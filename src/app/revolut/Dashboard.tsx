@@ -304,8 +304,8 @@ function Invest() {
       <div className="rv-scroll">
         <div className="rv-ph">
           <h1>Invest</h1>
-          <div className="big">€3,482.16</div>
-          <div className="chg up">▲ €126.40 · +3.76% all time</div>
+          <div className="big">€3.34</div>
+          <div className="chg up">▲ €0.12 · +3.76% all time</div>
         </div>
         <div className="rv-list">
           <div className="rv-sec-h" style={{ padding: "6px 4px" }}><b>Your stocks</b><a style={{ color: "var(--mut)", fontSize: 14 }}>Discover</a></div>
@@ -379,8 +379,8 @@ function Crypto({ flash }: { flash: (m: string) => void }) {
       <div className="rv-scroll">
         <div className="rv-ph">
           <h1>Crypto</h1>
-          <div className="big">€1,942.08</div>
-          <div className="chg up">▲ €58.12 · +3.08% today</div>
+          <div className="big">€10.23</div>
+          <div className="chg up">▲ €0.31 · +3.08% today</div>
         </div>
         <div className="rv-list">
           <div className="rv-sec-h" style={{ padding: "6px 4px" }}><b>Markets</b></div>
