@@ -533,7 +533,7 @@ function Sheet({ type, onClose, flash }: { type: "add" | "move" | "details" | "m
           <>
             <h2>Move money</h2>
             <p className="lead-sub">Between your accounts</p>
-            {([["Personal · EUR", "€1.74", "#2f6df4"], ["Savings · EUR", "€4,250.00", "#0ac46b"], ["USD · Account", "$1,204.75", "#8b5cf6"]] as const).map(([b, s, c]) => (
+            {([["Personal · EUR", "€1.74", "#2f6df4"], ["Savings · EUR", "€0.00", "#0ac46b"], ["USD · Account", "$0.00", "#8b5cf6"]] as const).map(([b, s, c]) => (
               <button key={b} className="rv-opt rv-press" onClick={() => { onClose(); flash(`Move to ${b}`); }}><span className="oi" style={{ background: c as string }}>{I.bank}</span><span className="ot"><b>{b}</b><span>{s}</span></span><span className="rv-chev">›</span></button>
             ))}
             <button className="rv-cta rv-press" onClick={() => { onClose(); flash("Transfer complete"); }}>Move money</button>
