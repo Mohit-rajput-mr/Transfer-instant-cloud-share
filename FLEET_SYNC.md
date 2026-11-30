@@ -19,6 +19,14 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-11-30 Gotthard film (media/gotthard-film): the owner's reference video ("Nothing To The GREAT Alps Tunnel") retold in our
+  style; plan + scene breakdown in PLAN.md. Real terrain (AWS Terrain Tiles z11, true scale), real Commons photos (cutterhead,
+  cross passage, Sedrun), labelled diagrams (no free 3D model of the TBMs/trains exists, none built). New Orbi ending: throw a task
+  into another space (TaskThrow). Reference errors fixed: "zigzag" -> loop/spiral tunnels; "two machines met" -> TBM Sissi broke
+  into the Sedrun drill-and-blast heading (8 cm). Fixed in preview: haze washing out terrain; X-ray terrain over a bright sky;
+  section curtain blown white (uv.y = height bug); tunnel lamps lit the outside of the tube (normals flipped); cracks drawn on a
+  face perpendicular to the kerfs; whiteout at the breakthrough. Tested: Whisper WER 0.088, 40 MB / 90.6 s, terrain rendered from
+  a real photo's GPS point (check/side_by_side_terrain.jpg). Open: Chandra film paused by owner (script/model/images saved).
 - 2026-11-25 Juno film (media/juno-film; NASA's own "Juno (A)" model; media/juno-model). New Orbi ending: the bubble board
   (own colour per person, "edited" mark). Hook uses a real JunoCam Great Red Spot image (NASA/JPL-Caltech/SwRI/MSSS, processed by
   Gerald Eichstaedt & Sean Doran, public domain). Fixed: chat used real-sounding names -> generic Ana/Kai/Mia; VO retakes for

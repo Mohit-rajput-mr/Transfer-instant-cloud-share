@@ -1,0 +1,90 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "hook",
+   "text": "Trains used to climb over the Alps. Now they go straight through.",
+   "dur": 3.939,
+   "at": 0.35
+  },
+  {
+   "key": "climb",
+   "text": "The old Gotthard line climbs to eleven hundred and fifty metres, looping through spiral tunnels just to gain height.",
+   "dur": 7.224,
+   "at": 4.79
+  },
+  {
+   "key": "flat",
+   "text": "So you dig at the foot of the mountains instead. Six hundred metres lower, almost flat, and fifty-seven kilometres long.",
+   "dur": 7.288,
+   "at": 12.46
+  },
+  {
+   "key": "machine",
+   "text": "By hand, that would take forever. So you bring a machine with a spinning steel head that grinds through solid rock.",
+   "dur": 6.776,
+   "at": 20.2
+  },
+  {
+   "key": "hot",
+   "text": "But with two kilometres of mountain overhead, the rock is about forty-five degrees. So you blow in cooled air.",
+   "dur": 8.184,
+   "at": 27.43
+  },
+  {
+   "key": "water",
+   "text": "Then water bursts from cracks. So you seal the tunnel, and drain the water away beneath the tracks.",
+   "dur": 6.503,
+   "at": 36.06
+  },
+  {
+   "key": "twin",
+   "text": "One tube for both directions is risky. So you dig two, one for each direction.",
+   "dur": 5.752,
+   "at": 43.01
+  },
+  {
+   "key": "escape",
+   "text": "And every three hundred metres or so, a passage links them, so passengers can escape into the other tube.",
+   "dur": 5.825,
+   "at": 49.17
+  },
+  {
+   "key": "split",
+   "text": "Digging from two ends would take decades. So you dig from five places at once, even from shafts eight hundred metres deep.",
+   "dur": 7.804,
+   "at": 55.44
+  },
+  {
+   "key": "meet",
+   "text": "In October twenty ten, a machine broke through to the crew digging toward it. Off by just eight centimetres.",
+   "dur": 7.843,
+   "at": 63.74
+  },
+  {
+   "key": "orbi",
+   "text": "A project this big works because every team gets the right job. Orbi Transfer works that way too.",
+   "dur": 6.861,
+   "at": 72.14
+  },
+  {
+   "key": "orbi2",
+   "text": "Pick up a task, and throw it into another space. It flies right in.",
+   "dur": 4.84,
+   "at": 79.4
+  },
+  {
+   "key": "orbi3",
+   "text": "No account, no app.",
+   "dur": 1.549,
+   "at": 84.64
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com.",
+   "dur": 1.975,
+   "at": 86.54
+  }
+ ],
+ "duration": 90.61
+}

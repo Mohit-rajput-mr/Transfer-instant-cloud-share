@@ -1,0 +1,16 @@
+[
+ {"key": "hook", "text": "Trains used to climb over the Alps. Now they go straight through.", "emo": 1.15, "gap": 0.5},
+ {"key": "climb", "text": "The old Gotthard line climbs to eleven hundred and fifty metres, looping through spiral tunnels just to gain height.", "emo": 1.0, "gap": 0.45},
+ {"key": "flat", "text": "So you dig at the foot of the mountains instead. Six hundred metres lower, almost flat, and fifty-seven kilometres long.", "emo": 1.0, "gap": 0.45},
+ {"key": "machine", "text": "By hand, that would take forever. So you bring a machine with a spinning steel head that grinds through solid rock.", "emo": 1.05, "gap": 0.45},
+ {"key": "hot", "text": "But with two kilometres of mountain overhead, the rock is about forty-five degrees. So you blow in cooled air.", "emo": 1.05, "gap": 0.45},
+ {"key": "water", "text": "Then water bursts from cracks. So you seal the tunnel, and drain the water away beneath the tracks.", "emo": 1.05, "gap": 0.45},
+ {"key": "twin", "text": "One tube for both directions is risky. So you dig two, one for each direction.", "emo": 1.0, "gap": 0.4},
+ {"key": "escape", "text": "And every three hundred metres or so, a passage links them, so passengers can escape into the other tube.", "emo": 1.0, "gap": 0.45},
+ {"key": "split", "text": "Digging from two ends would take decades. So you dig from five places at once, even from shafts eight hundred metres deep.", "emo": 1.05, "gap": 0.5},
+ {"key": "meet", "text": "In October twenty ten, a machine broke through to the crew digging toward it. Off by just eight centimetres.", "emo": 1.1, "gap": 0.55},
+ {"key": "orbi", "text": "A project this big works because every team gets the right job. Orbi Transfer works that way too.", "emo": 1.0, "gap": 0.4},
+ {"key": "orbi2", "text": "Pick up a task, and throw it into another space. It flies right in.", "emo": 1.0, "gap": 0.4},
+ {"key": "orbi3", "text": "No account, no app.", "emo": 1.0, "gap": 0.35},
+ {"key": "end", "text": "Orbi Transfer dot com.", "emo": 1.0, "gap": 0.3}
+]
