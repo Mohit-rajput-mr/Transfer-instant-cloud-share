@@ -188,6 +188,10 @@ const FINE = (() => {
   m.customProgramCacheKey = () => "fineland";
   const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.renderOrder = 1; mesh.frustumCulled = false; VALLEY.add(mesh); return mesh;
 })();
+/** the fine terrain's own height (what you actually see) at world x, z */
+const fineH = (x, z) => { const nx = Math.round((DET.x1 - DET.x0) / DET.step) + 1, P = FINE.geometry.attributes.position; const fx = (x - DET.x0) / DET.step, fz = (z - DET.z0) / DET.step;
+  if (fx < 0 || fz < 0 || fx >= nx - 1 || fz >= Math.round((DET.z1 - DET.z0) / DET.step)) return hW(x, z); const i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j, g = (ii, jj) => P.getY((j + jj) * nx + i + ii);
+  return lerp(lerp(g(0, 0), g(1, 0), a), lerp(g(0, 1), g(1, 1), a), b); };
 // the normal map's uv: world-planar
 { const g = FINE.geometry, p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / 6; uv[i * 2 + 1] = p.getZ(i) / 6; } g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); }
 // the cut face along the tunnel line (the "cross-section"): layered gneiss, drawn when the near half of the massif is removed
@@ -235,7 +239,11 @@ function track(curve, len, { sleepers = true } = {}) {
     im.receiveShadow = true; im.castShadow = true; G.add(im); }
   return G;
 }
-const LINEG = track(LINE, LINE.getLength()); VALLEY.add(LINEG);
+const sub = (c, a, b, n = 40) => new THREE.CatmullRomCurve3(Array.from({ length: n }, (_, i) => c.getPointAt(lerp(a, b, i / (n - 1)))));
+const LD0 = 0.47, LD1 = 0.72, NLD = 12;                                     // this stretch is "laid" in sections in shot 1
+const LINEG = new THREE.Group(); VALLEY.add(LINEG);
+{ const a = sub(LINE, 0, LD0, 120), b = sub(LINE, LD1, 1, 120); LINEG.add(track(a, a.getLength()), track(b, b.getLength())); }
+const LPARTS = Array.from({ length: NLD }, (_, k) => { const c = sub(LINE, lerp(LD0, LD1, k / NLD), lerp(LD0, LD1, (k + 1) / NLD), 12); const g = track(c, c.getLength()); LINEG.add(g); return g; });
 const RAMPG = track(RAMP, RAMP.getLength()); VALLEY.add(RAMPG);
 const ZIGG = new THREE.Group(); VALLEY.add(ZIGG);
 const ZPARTS = (() => { const L = ZIG.getLength(), parts = [], n = 10; for (let k = 0; k < n; k++) { const a = k / n, b = (k + 1) / n;
@@ -258,6 +266,16 @@ const CAT = new THREE.Group(); VALLEY.add(CAT);
   for (const w of wires) { const pts = []; for (let i = 0; i < w.length - 1; i++) for (let k = 0; k < 6; k++) { const s = k / 6; const p = w[i].clone().lerp(w[i + 1], s); if (w === wires[0]) p.y -= Math.sin(s * Math.PI) * 0.9; pts.push(p); }
     CAT.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.012, 5), wm)); }
 }
+
+// a mountain-thick wall of rock that erupts from the valley floor (shot 4) and the TBM that drops in and drills it (5–6)
+const WU = 0.6, WFWD = V(-SUN.x, 0, -SUN.z).normalize(), WSIDE = V(-WFWD.z, 0, WFWD.x);           // its face looks into the sun
+const WP = LINE.getPointAt(WU).addScaledVector(LINE.getTangentAt(WU).setY(0).normalize().cross(V(0, 1, 0)), 160); WP.y = fineH(WP.x, WP.z) - 2;
+const WALL = (() => { const g = new THREE.BoxGeometry(300, 210, 120, 90, 60, 36); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = (jfbm(x / 18 + z / 23, y / 18) - 0.5) * 9 + (jfbm(x / 4 + 7, y / 4 + z / 5) - 0.5) * 2.2; const k = 1 + n / 110;
+    p.setXYZ(i, x * (Math.abs(x) > 140 ? k : 1) + (Math.abs(x) <= 140 ? n * 0.2 : 0), y + (y > 100 ? n * 2.2 : 0), z + (Math.abs(z) > 55 ? Math.sign(z) * n : 0)); }
+  g.computeVertexNormals(); const m = pbr("rock_face", 14, 10, { color: 0x9d968e }); const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true;
+  const G = new THREE.Group(); G.add(mesh); mesh.position.set(0, 105, 60); G.position.copy(WP); G.rotation.y = Math.atan2(WFWD.x, WFWD.z); VALLEY.add(G); G.visible = false; return G; })();
+const toWall = (fw, sd, up) => WP.clone().addScaledVector(WFWD, fw).addScaledVector(WSIDE, sd).add(V(0, up, 0));
 
 // =====================================================================================================================
 // THE TRAIN — SBB ICN (Printables #1351631, CC BY, Alex_Repairs): two cars, SBB livery, bogies, pantograph, lights
@@ -349,7 +367,7 @@ const TUN = new THREE.Group(); TUN.position.set(0, -6000, 0); scene.add(TUN); TU
 const CLIP = new THREE.Plane(V(-1, 0, 0), 1e6);                              // keeps x < constant (world x == tunnel x)
 const RB = 4.75, TL = 420, FLOOR_Y = -3.2;
 const clipMat = (m) => { m.clippingPlanes = [CLIP]; m.clipShadows = true; return m; };
-const rockFaceM = clipMat(pbr("rock_face", 5, 26, { color: 0x8f8c88, side: THREE.BackSide }));
+const rockFaceM = clipMat(pbr("rock_face", 5, 26, { color: 0x8f8c88, side: THREE.BackSide })); rockFaceM.emissive = new THREE.Color(1.0, 0.32, 0.08); rockFaceM.emissiveMap = rockFaceM.map; rockFaceM.emissiveIntensity = 0;
 const shotM = clipMat(pbr("concrete_wall_008", 7, 36, { color: 0xbab5ab, side: THREE.BackSide }));
 const liningM = clipMat(new THREE.MeshStandardMaterial({ color: 0xcbc7bf, roughness: 0.85, side: THREE.BackSide, map: tex("kit/ph/concrete_floor_worn_001/concrete_floor_worn_001_diff_1k.jpg", true, 6, 40) }));
 liningM.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOP = position;");
@@ -399,7 +417,7 @@ CRACKS.forEach((c) => { const a0 = Math.atan2(c.y, c.x); const pts = []; H.resee
   for (let i = 0; i < 12; i++) { const r = RB - 0.5; pts.push(V(Math.cos(a) * r, Math.sin(a) * r, z)); a += 0.02 + (H.rnd() - 0.5) * 0.05; z += 0.2 + (H.rnd() - 0.3) * 0.15; }
   CRACKG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.06, 5), crackM)); c.multiplyScalar(1).setX(Math.cos(a0) * (RB - 0.5)).setY(Math.sin(a0) * (RB - 0.5)); });
 const NW = 2200, WJ = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.03, 0.18, 2, 6), new THREE.MeshStandardMaterial({ color: 0xe6f4fb, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.55, emissive: new THREE.Color(0.25, 0.32, 0.38) }), NW);
-WJ.frustumCulled = false; scene.add(WJ); H.reseed(19); const WP = Array.from({ length: NW }, (_, i) => ({ c: i % CRACKS.length, u: H.rnd(), s: H.rnd(), j: V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5) }));
+WJ.frustumCulled = false; scene.add(WJ); H.reseed(19); const WATP = Array.from({ length: NW }, (_, i) => ({ c: i % CRACKS.length, u: H.rnd(), s: H.rnd(), j: V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5) }));
 const WFLOOR = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 80, 60, 400), new THREE.MeshPhysicalMaterial({ color: 0x546a70, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.82, clearcoat: 1, normalMap: tex("kit/ph/gravel_floor/gravel_floor_nor_gl_1k.jpg", false, 4, 40), normalScale: new THREE.Vector2(0.15, 0.15) }));
 WFLOOR.rotation.x = -Math.PI / 2; WFLOOR.position.set(0, FLOOR_Y, -30); TUN.add(WFLOOR);
 // waterproof membrane (yellow-green PVC sheet) — revealed as it is laid over the shotcrete — + drains under the track (cutaway)
@@ -468,6 +486,7 @@ H.reseed(33); const DP = Array.from({ length: NDB }, () => ({ a: H.rnd() * TAU, 
 const puffTex = H.canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, "rgba(255,255,255,0.8)"); gr.addColorStop(0.5, "rgba(230,225,215,0.3)"); gr.addColorStop(1, "rgba(220,215,205,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
 const DUST = []; H.reseed(44); for (let i = 0; i < 70; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: 0xcbc3b6, transparent: true, depthWrite: false, opacity: 0 })); s.userData = { a: H.rnd() * TAU, r: H.rnd(), u: H.rnd() }; scene.add(s); DUST.push(s); }
 const TBM2 = makeTBM(); TBM2.rotation.y = Math.PI; TUN.add(TBM2); TBM2.visible = false;
+const TBMO = makeTBM(); scene.add(TBMO); TBMO.visible = false; TBMO.rotation.y = Math.atan2(-WFWD.x, -WFWD.z);
 const BREAK = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.2, 1), new THREE.MeshStandardMaterial({ color: 0x6c665f, roughness: 0.95, map: tex("kit/ph/rock_face/rock_face_diff_1k.jpg", true, 0.3, 0.3) }), 380);
 BREAK.frustumCulled = false; BREAK.castShadow = true; scene.add(BREAK); H.reseed(55); const BP = Array.from({ length: 380 }, () => ({ a: H.rnd() * TAU, r: Math.sqrt(H.rnd()) * RB * 0.92, v: V(H.rnd() - 0.5, H.rnd() * 0.6, 0.4 + H.rnd()), s: 0.35 + H.rnd() * 1.5, w: V(H.rnd(), H.rnd(), H.rnd()) }));
 const breakL = new THREE.PointLight(0xfff1dc, 0, 40, 1.2); TUN.add(breakL);
@@ -486,8 +505,12 @@ const HELMET = new THREE.Group(); A.root.add(HELMET);
   const lampH = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.04, 16), metal(0x333333, 0.4)); lampH.rotation.x = Math.PI / 2; lampH.position.set(0, 0.055, 0.108); HELMET.add(lampH);
   const lampG = new THREE.Mesh(new THREE.CircleGeometry(0.022, 16), glow(0xfff6e0, 4)); lampG.position.set(0, 0.055, 0.129); HELMET.add(lampG); }
 
+HELMET.name = "helmet";
 const PICK = await new Promise((ok) => new GLTFLoader().load("kit/ph/picke_dirty_01/picke_dirty_01_1k.gltf", (g) => ok(g.scene)));
 PICK.traverse((o) => { if (o.isMesh) { o.castShadow = true; } }); scene.add(PICK); PICK.visible = false;
+const CREW = [0, 1, 2].map(() => { const c = A.root.clone(); scene.add(c); c.visible = false; const pk = PICK.clone(); scene.add(pk); pk.visible = false; return { c, pk }; });
+function crewCopy(offs) { CREW.forEach(({ c, pk }, i) => { const o = offs[i]; if (!o) { c.visible = pk.visible = false; return; } c.visible = pk.visible = true; c.position.copy(A.root.position).add(o); c.quaternion.copy(A.root.quaternion);
+  const h = c.getObjectByName("helmet"); h.position.copy(HELMET.position); h.quaternion.copy(HELMET.quaternion); pk.position.copy(PICK.position).add(o); pk.quaternion.copy(PICK.quaternion); pk.scale.copy(PICK.scale); }); }
 const SWEAT = new THREE.InstancedMesh(new THREE.SphereGeometry(0.006, 8, 6), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transmission: 0, transparent: true, opacity: 0.85, clearcoat: 1 }), 40); SWEAT.frustumCulled = false; scene.add(SWEAT); SWEAT.visible = false;
 
 // =====================================================================================================================
@@ -550,7 +573,7 @@ function passenger(T, side, z, pose, ry = 0) { const car = T.children[0]; T.upda
 function allOff() { SKYU.uDark.value = 0; LANDU.uHaze.value.setRGB(0.6, 0.7, 0.84);
   VALLEY.visible = true; TUN.visible = false; XR.visible = false; TRAIN.visible = true; TRAIN.userData.hl.intensity = 0; winGlowM.opacity = 0; SPK.visible = false;
   setX(0); LANDU.uCut.value = 0; LANDU.uFog.value = 30000; LANDU.uDetOn.value = 1; FINE.visible = true; CUT.visible = false; ZIGG.visible = false; ZPARTS.forEach((p) => { p.visible = true; p.position.y = 0; }); RAMPG.visible = false; LINEG.visible = true; CAT.visible = true;
-  A.root.visible = false; PICK.visible = false; SWEAT.visible = false; TBM.visible = true; TBM2.visible = false; TTRAIN.visible = false; TTRAIN2.visible = false; [TRAIN, TTRAIN].forEach((T) => (interiorOf(T).userData.light.intensity = 0)); BREAK.visible = false; DEB.visible = false; DUST.forEach((d) => (d.visible = false)); AIR.visible = false; WJ.visible = false; WFLOOR.visible = false; MEMB.visible = false; DRAIN.visible = false; CRACKG.visible = false;
+  A.root.visible = false; PICK.visible = false; SWEAT.visible = false; crewCopy([]); WALL.visible = false; TBMO.visible = false; rockFaceM.emissiveIntensity = 0; LPARTS.forEach((g) => { g.visible = true; g.position.y = 0; }); TBM.visible = true; TBM2.visible = false; TTRAIN.visible = false; TTRAIN2.visible = false; [TTRAIN, TTRAIN2].forEach((T) => { T.children[0].rotation.x = 0; T.children[0].position.y = 0; }); [TRAIN, TTRAIN].forEach((T) => (interiorOf(T).userData.light.intensity = 0)); BREAK.visible = false; DEB.visible = false; DUST.forEach((d) => { d.visible = false; d.material.color.set(0xcbc3b6); }); AIR.visible = false; WJ.visible = false; WFLOOR.visible = false; MEMB.visible = false; DRAIN.visible = false; CRACKG.visible = false;
   TUBE.rock.visible = true; TUBE.shot.visible = false; TUBE.lining.visible = false; DUCT.visible = false; FAN.visible = false; FACE.visible = true; SECT.visible = false; CLIP.constant = 1e6; invert.visible = true; ttr.visible = true; LAMPS.visible = true; WALK.visible = true; breakL.intensity = 0;
   XA.visible = XB.visible = true; XRUNGS.visible = false; XCAPA.visible = XCAPB.visible = false; XHEAD.forEach((h) => (h.visible = false)); XSHAFT.forEach((s) => (s.visible = false)); XPARTS.forEach((m) => (m.visible = false)); DEPTH.visible = false;
   H.zoom = 1; H.bloom.strength = 0.22; H.grade.uniforms.uLift.value = 0; valleyLight(); camRange(0.3, 160000);
@@ -571,15 +594,17 @@ H.frame("", async (t) => {
     tunnelSet(); TBM.visible = false; FACE.visible = false; const P = window.POSES[Math.round((t - 1) * 10)]; worker(TW(0, FLOOR_Y, -10), P.ry ?? Math.PI / 2, P.pose, P.pick ?? null);
     look(TW(0, -2.2, -6.2), TW(0, -2.2, -10), 40); return; }
   const L0 = LINE.getLength();
-  // ---- 1: a train runs up the valley on its tracks, straight at the mountains
+  // ---- 1: the rails slam down section by section toward the mountains; then the train blasts past and heads for the massif
   if (t < at("l2")) {
-    const u = 0.32 + (0.9 - 0.32) * prog(t, 0, at("l2") + 1), tp = (trainOn(LINE, u), TRAIN.position.clone()); spin(TRAIN, u * L0); keyAt(tp, 140);
-    const t1 = fr("l1", 0.5), fwd = LINE.getTangentAt(u).setY(0).normalize(), side = V(-fwd.z, 0, fwd.x);
-    if (t < t1) { // track-level, ahead of the train: the nose comes at us, rails glinting
-      const k = prog(t, 0, t1); move(t, 0, t1, [tp.clone().addScaledVector(fwd, 34).addScaledVector(side, -4.0).add(V(0, 0.8, 0)), tp.clone().addScaledVector(fwd, 4).add(V(0, 2.2, 0)), 34], [tp.clone().addScaledVector(fwd, 20).addScaledVector(side, -5.0).add(V(0, 1.2, 0)), tp.clone().addScaledVector(fwd, 6).add(V(0, 2.4, 0)), 40]);
-    } else { // high behind: the train heads straight for the massif
-      move(t, t1, at("l2"), [tp.clone().addScaledVector(fwd, -110).addScaledVector(side, -40).add(V(0, 45, 0)), tp.clone().addScaledVector(fwd, 900).add(V(0, 250, 0)), 46], [tp.clone().addScaledVector(fwd, -80).addScaledVector(side, -30).add(V(0, 70, 0)), tp.clone().addScaledVector(fwd, 2200).add(V(0, 700, 0)), 46]); }
-    cl("rail", t, fr("l1", 0.2), end("l1") + 0.3, tp.clone().add(V(0, 5, 0)), 790, 820);
+    const tA = 1.7, t1 = fr("l1", 0.62);
+    LPARTS.forEach((g, k) => { const a = 0.4 + k * 0.1, q = prog(t, a, a + 0.32); g.visible = q > 0; g.position.y = (1 - q) * (1 - q) * 45 - Math.sin(q * Math.PI) * 0.0; });
+    CAT.visible = t > tA - 0.2;
+    const u = t < tA ? 0.461 : 0.461 + (t - tA) * 0.0125; trainOn(LINE, u); TRAIN.visible = t > tA - 0.3; const tp = TRAIN.position.clone(); spin(TRAIN, u * L0); keyAt(t < t1 ? LINE.getPointAt(LD0 + 0.02) : tp, 160);
+    const fwd = LINE.getTangentAt(LD0).setY(0).normalize(), side = V(-fwd.z, 0, fwd.x), C1 = LINE.getPointAt(LD0 - 0.002);
+    if (t < t1) move(t, 0, t1, [C1.clone().addScaledVector(side, -3.4).add(V(0, 3.2, 0)), LINE.getPointAt(LD0 + 0.03).addScaledVector(side, -3).add(V(0, 0, 0)), 50], [C1.clone().addScaledVector(side, -4.2).add(V(0, 2.4, 0)), LINE.getPointAt(LD0 + 0.06).add(V(0, 6, 0)), 46]);
+    else { const f2 = LINE.getTangentAt(u).setY(0).normalize(), s2 = V(-f2.z, 0, f2.x);
+      move(t, t1, at("l2"), [tp.clone().addScaledVector(f2, -110).addScaledVector(s2, -40).add(V(0, 45, 0)), tp.clone().addScaledVector(f2, 900).add(V(0, 250, 0)), 46], [tp.clone().addScaledVector(f2, -80).addScaledVector(s2, -30).add(V(0, 70, 0)), tp.clone().addScaledVector(f2, 2200).add(V(0, 700, 0)), 46]); }
+    cl("rail", t, fr("l1", 0.5), end("l1") + 0.3, tp.clone().add(V(0, 5, 0)), 790, 820);
   }
   // ---- 2: up the steep slope: it slows, slips (sparks), slides back → the tracks zigzag up; it climbs leg by leg
   else if (t < at("l3")) {
@@ -621,8 +646,18 @@ H.frame("", async (t) => {
       else move(t, t1, at("l4"), [along(0, 9000, 7000, -9000), onLine(0.42, 600), 52], [along(0, 7000, 6000, -7500), onLine(0.42, 600), 50]);
       cl("line", t, t1 + 1.0, end("l3") + 0.6, onLine(0.25, 400), 540, LAND ? 1250 : 1150); }
   }
-  // ---- 4: by hand: workers with pickaxes at the rock face → centuries
+  // ---- 4: "so thick": a mountain-thick wall of rock erupts out of the valley; four tiny workers chip at its foot; then the close-up
   else if (t < at("l5")) {
+    const t4a = fr("l4", 0.5);
+    const cyc0 = ((t - at("l4")) * 0.9) % 1, up0 = cyc0 < 0.6 ? smooth(cyc0 / 0.6) : 1 - smooth(clamp((cyc0 - 0.6) / 0.15));
+    const pose0 = { shR: [lerp(-40, -172, up0), 0, -8], shL: [lerp(-46, -168, up0), 0, 8], elR: [lerp(-4, -55, up0), 0, 0], elL: [lerp(-8, -55, up0), 0, 0], chest: [lerp(38, -14, up0), 0, 0], head: [lerp(18, -8, up0), 0, 0], hipR: [lerp(-28, -4, up0), 0, 0], knR: [lerp(32, 6, up0), 0, 0] };
+    if (t < t4a) { TRAIN.visible = false; WALL.visible = true; const r = prog(t, at("l4") - 0.1, at("l4") + 1.1); const rise = r < 1 ? 1 - Math.pow(1 - r, 3) * Math.cos(r * 9) : 1;
+      WALL.position.copy(WP).add(V(0, (rise - 1) * 215, 0)); const shake = (r > 0 && r < 1) ? (1 - r) * 0.6 : 0; keyAt(toWall(-20, 0, 40), 260);
+      const base = toWall(-2.5, -6, 0); base.y = fineH(base.x, base.z); worker(base, Math.atan2(WFWD.x, WFWD.z), pose0, Math.PI / 2); A.root.scale.setScalar(1);
+      crewCopy([WSIDE.clone().multiplyScalar(3.2), WSIDE.clone().multiplyScalar(6.6).add(WFWD.clone().multiplyScalar(-0.4)), WSIDE.clone().multiplyScalar(9.4)]);
+      DUST.forEach((d, k) => { d.visible = r > 0 && r < 1.6; const u = (d.userData.u + t * 0.3) % 1; d.position.copy(toWall(-8 - u * 30, (d.userData.a / TAU - 0.5) * 300, 4 + u * 30)); d.scale.setScalar(14 + u * 40); d.material.color.set(0x9c8a74); d.material.opacity = 0.28 * (1 - u) * clamp((1.25 - r) * 3); });
+      const C = toWall(-28, -1, 0); C.y = fineH(C.x, C.z) + 1.7; move(t, at("l4"), t4a, [C.clone().add(V(Math.sin(t * 40) * shake, Math.cos(t * 33) * shake, 0)), toWall(0, -1, 12), 72], [C.clone().add(V(0, 0.3, 0)), toWall(0, -1, 15), 72]);
+      return; }
     tunnelSet(); TBM.visible = false; WALK.visible = false; ttr.visible = false; LAMPS.visible = false; FACE.position.set(0, 0, -3); faceU.uK.value = 0; FACE.visible = true; setTunLights(0.55, [1, 0.85, 0.65]);
     // a full pickaxe swing every 1.1 s: slow wind-up overhead, fast strike, recover
     const cyc = ((t - at("l4")) * 0.9) % 1, up = cyc < 0.6 ? smooth(cyc / 0.6) : 1 - smooth(clamp((cyc - 0.6) / 0.15)), hit = Math.max(0, 1 - Math.abs(cyc - 0.76) / 0.08);
@@ -632,20 +667,33 @@ H.frame("", async (t) => {
     DUST.forEach((s, i) => { s.visible = i < 14; const u = ((s.userData.u + t * 0.35) % 1); s.position.copy(TW(0.4 + Math.cos(s.userData.a) * 0.6, -0.2 + u * 1.5, -2.7 + u * 1.5)); s.scale.setScalar(0.4 + u * 1.6); s.material.opacity = 0.35 * (1 - u); });
     DEB.visible = true; { const m4 = new THREE.Matrix4(); DP.forEach((d, i) => { const u = ((d.u + t * 1.3) % 1); const vis = i < 40 ? 1 : 0; const p = TW(0.5 + d.v.x * u * 1.4, 0.2 + d.v.y * u - 4.9 * u * u * 0.6, -2.9 + d.v.z * u * 1.2); p.y = Math.max(p.y, FLOOR_Y - 6000 + 0.05); const s = vis * d.s * 0.8; m4.makeScale(s, s, s).setPosition(p); DEB.setMatrixAt(i, m4); }); DEB.instanceMatrix.needsUpdate = true; }
     const W0 = TW(0.5, -2.0, -1.8); breakL.position.set(-2.2, 0.5, 0.5); breakL.intensity = 22;
-    move(t, at("l4"), at("l5"), [W0.clone().add(V(-4.2, 0.9, 3.2)), TW(0.3, -2.1, -1.4), 44], [W0.clone().add(V(-3.6, 0.6, 2.5)), TW(0.3, -2.0, -1.5), 42]);
+    move(t, t4a, at("l5"), [W0.clone().add(V(-4.2, 0.9, 3.2)), TW(0.3, -2.1, -1.4), 44], [W0.clone().add(V(-3.6, 0.6, 2.5)), TW(0.3, -2.0, -1.5), 42]);
     const yrs = Math.round(lerp(1, 300, ease(prog(t, fr("l4", 0.4), end("l4"))))); bigShow("big", t, fr("l4", 0.4), at("l5"), `${yrs}`, "YEARS OF DIGGING · BY HAND");
   }
   // ---- 5: the TBM's cutterhead spins up and chews through the rock (front, then the side cutaway)
   // ---- 6: "This is a tunnel boring machine": pull back along the whole machine (cutaway)
   else if (t < at("l7")) {
-    tunnelSet(); const t5b = fr("l5", 0.5), t6 = at("l6"); const sp = ease(prog(t, at("l5"), fr("l5", 0.3)));
+    const tO = lerp(at("l5"), at("l6"), 0.42), t6 = at("l6");
+    if (t < tO || t >= t6) { // outdoors at the wall
+      WALL.visible = true; WALL.position.copy(WP); TRAIN.visible = false; TBMO.visible = true; keyAt(toWall(-60, 0, 10), 220);
+      const drop = prog(t, at("l5"), at("l5") + 1.0), land = drop < 1 ? 1 - drop * drop : 0, bounce = drop >= 1 ? Math.abs(Math.sin(prog(t, at("l5") + 1.0, at("l5") + 1.5) * Math.PI)) * 2.5 * (1 - prog(t, at("l5") + 1.0, at("l5") + 1.5)) : 0;
+      const drive = t < t6 ? 8 * ease(prog(t, at("l5") + 1.6, tO)) : 8 + 14 * ease(prog(t, t6, at("l7")));
+      TBMO.position.copy(toWall(-1.2 + drive, 0, 0)); TBMO.position.y = fineH(TBMO.position.x, TBMO.position.z) + 4.75 + 0.3 + land * 260 + bounce;
+      const spn = clamp((t - at("l5") - 1.3) * 1.2); TBMO.userData.ch.rotation.z = -(t - at("l5")) * 1.8 * spn;
+      const impact = clamp(1 - Math.abs(t - at("l5") - 1.0) * 3), grind = t > at("l5") + 1.6 ? 1 : 0;
+      DUST.forEach((d) => { d.visible = true; const u = (d.userData.u + t * 0.4) % 1, a = d.userData.a; d.position.copy(grind ? toWall(-1 - u * 8, Math.cos(a) * (5 + u * 10), 4.8 + Math.sin(a) * (4 + u * 6)) : toWall(-20 + Math.cos(a) * u * 50, Math.sin(a) * u * 50, 1 + u * 6)); d.scale.setScalar(grind ? 4 + u * 12 : 10 + u * 40); d.material.opacity = (grind ? 0.4 : 0.6 * impact) * (1 - u); });
+      const shake = impact * 0.8;
+      if (t < t6) move(t, at("l5"), tO, [toWall(-95, -55, 22).add(V(Math.sin(t * 37) * shake, Math.cos(t * 29) * shake, 0)), toWall(-25, 0, 30), 52], [toWall(-60, -38, 9).add(V(Math.sin(t * 37) * shake, 0, 0)), toWall(-8, 0, 6), 48]);
+      else { move(t, t6, at("l7"), [toWall(-70, -60, 30), toWall(-60, 0, 5), 50], [toWall(-150, -130, 75), toWall(-80, 0, 5), 50]); cl("tbm", t, t6 + 0.1, at("l7") - 0.2, TBMO.position.clone().add(V(0, 6, 0)), 540, 420); }
+      return; }
+    tunnelSet(); const t5b = lerp(tO, t6, 0.55); const sp = 1;
     TBM.position.set(0, 0, -1.0); CH.rotation.z = -(t - at("l5")) * 1.6 * sp - 0.3; FACE.position.set(0, 0, -2.05); faceU.uK.value = 1;
     DEB.visible = true; { const m4 = new THREE.Matrix4(); DP.forEach((d, i) => { const u = (d.u + t * 0.8) % 1; const a = d.a - t * 1.6 * sp; const p = TW(Math.cos(a) * d.r, Math.sin(a) * d.r - u * u * 2.4, -1.85 + u * 0.4); const s = sp * (u < 0.9 ? 1 : 0) * d.s * 0.7; m4.makeScale(s, s, s).setPosition(p); DEB.setMatrixAt(i, m4); }); DEB.instanceMatrix.needsUpdate = true; }
     DUST.forEach((s) => { s.visible = true; const u = (s.userData.u + t * 0.22) % 1; s.position.copy(TW(Math.cos(s.userData.a) * s.userData.r * 4.2, Math.sin(s.userData.a) * s.userData.r * 3.6, -1.8 + u * 5)); s.scale.setScalar(1 + u * 4); s.material.opacity = sp * 0.22 * (1 - u); });
     if (t < t5b) { // from inside the rock, looking at the cutterhead face (the rock face peeled away)
       FACE.visible = false; DUST.forEach((s) => (s.material.opacity *= 0.5));
-      const C = TW(0, 0, -1.9); move(t, at("l5"), t5b, [C.clone().add(V(0.6, 0.4, -10.5)), C.clone().add(V(0, 0, 0)), 52], [C.clone().add(V(-1.2, -0.3, -8.2)), C.clone().add(V(0, 0, 0)), 54]);
-      cl("disc", t, fr("l5", 0.25), t5b - 0.1, TW(2.6, 1.8, -2.0), 790, 520);
+      const C = TW(0, 0, -1.9); move(t, tO, t5b, [C.clone().add(V(0.6, 0.4, -10.5)), C.clone().add(V(0, 0, 0)), 52], [C.clone().add(V(-1.2, -0.3, -8.2)), C.clone().add(V(0, 0, 0)), 54]);
+      cl("disc", t, tO + 0.2, t5b - 0.1, TW(2.6, 1.8, -2.0), 790, 520);
     } else if (t < t6) { FACE.visible = false; move(t, t5b, t6, [TW(2.6, 3.4, -5.2), TW(1.6, 1.8, -1.9), 44], [TW(1.4, 3.0, -4.6), TW(1.2, 1.6, -1.9), 40]);
       cl("disc", t, t5b, t6, TW(1.9, 2.2, -2.0), 790, 520);
     } else { CLIP.constant = 0.25; SECT.visible = true; setSection(2.05); setTunLights(1.1); cutLight(TW(0, 0, 20));
@@ -655,7 +703,7 @@ H.frame("", async (t) => {
   // ---- 7: the deeper, the hotter: the rock heats up, a worker struggles to breathe
   else if (t < at("l8")) {
     tunnelSet(); TBM.position.set(0, 0, -1); FACE.position.set(0, 0, -2.05); faceU.uK.value = 1; const heat = ease(prog(t, at("l7"), end("l7")));
-    setTunLights(0.9, [1, lerp(0.9, 0.62, heat), lerp(0.78, 0.42, heat)]);
+    setTunLights(0.9, [1, lerp(0.9, 0.62, heat), lerp(0.78, 0.42, heat)]); rockFaceM.emissiveIntensity = 0.9 * heat * heat; H.bloom.strength = 0.22 + 0.4 * heat;
     const br = Math.sin(t * 5.5), wipe = Math.sin((t - at("l7")) * 2.4) * 0.5 + 0.5; worker(TW(-2.2, FLOOR_Y + 0.7, 30), 0.35, { chest: [14 + br * 3, 0, 0], head: [lerp(4, 16, wipe), 0, 6], shR: [lerp(-100, -128, wipe), 0, lerp(-30, -18, wipe)], elR: [-125, 0, 0], shL: [-15, 0, 16], elL: [-50, 0, 0], hipL: [-12, 0, 0], hipR: [-24, 0, 0], knR: [30, 0, 0], knL: [14, 0, 0] });
     SWEAT.visible = true; { const m4 = new THREE.Matrix4(); for (let i = 0; i < 40; i++) { const u = ((i * 0.137 + t * 0.9) % 1); const src = A.at(V((i % 5 - 2) * 0.03, 1.6 - (i % 3) * 0.04, 0.1)); m4.makeScale(1, 1.6, 1).setPosition(src.add(V(0, -u * u * 1.4, 0.02 * u))); SWEAT.setMatrixAt(i, m4); } SWEAT.instanceMatrix.needsUpdate = true; }
     const F = A.at(V(0, 1.55, 0.08));
@@ -668,7 +716,7 @@ H.frame("", async (t) => {
     tunnelSet(); TBM.visible = false; FACE.visible = false; TUBE.shot.visible = true;
     DUCT.visible = true; FAN.visible = true; const grow = ease(prog(t, at("l8"), fr("l8", 0.6))); ductU.uLen.value = 2 + grow * 200; FAN.userData.rot.rotation.z = (t - at("l8")) * 14 * clamp(prog(t, at("l8"), at("l8") + 0.8));
     AIR.visible = true; { const m4 = new THREE.Matrix4(); AP.forEach((a, i) => { const u = (a.u + t * 0.6 * a.v) % 1; const z = 1 - u * 120; const inside = -z < ductU.uLen.value; const p = TW(1.9 + Math.cos(a.a) * a.r * 0.85, 2.55 + Math.sin(a.a) * a.r * 0.85, z); const s = inside ? 1 : 0; m4.makeScale(s, s, s * (2 + a.v * 2)).setPosition(p); AIR.setMatrixAt(i, m4); }); AIR.instanceMatrix.needsUpdate = true; }
-    const cool = ease(prog(t, fr("l8", 0.35), end("l8") + 0.5)); setTunLights(1, [lerp(1, 0.86, cool), lerp(0.66, 0.93, cool), lerp(0.45, 1.0, cool)]);
+    const cool = ease(prog(t, fr("l8", 0.35), end("l8") + 0.5)); rockFaceM.emissiveIntensity = 0.9 * (1 - cool); setTunLights(1, [lerp(1, 0.86, cool), lerp(0.66, 0.93, cool), lerp(0.45, 1.0, cool)]);
     move(t, at("l8"), at("l9"), [TW(-2.4, -1.0, 6), TW(1.9, 2.4, -30), 50], [TW(-1.6, 0.2, -10), TW(1.9, 2.6, -60), 48]);
     cl("duct", t, fr("l8", 0.25), end("l8") + 0.5, TW(1.9, 3.8, -18), 790, 420);
     const deg = Math.round(lerp(45, 24, cool)); bigShow("big", t, at("l8") + 0.1, at("l9"), `${deg}°C`, "AIR AT THE FACE", deg > 34 ? "#ff6a3d" : "#7fd0ff");
@@ -676,7 +724,7 @@ H.frame("", async (t) => {
   // ---- 9: water bursts through cracks in the rock, the floor floods
   else if (t < at("l10")) {
     tunnelSet(); TBM.visible = false; FACE.visible = false; CRACKG.visible = true; WJ.visible = true; const k = prog(t, at("l9"), end("l9") + 1);
-    { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); WP.forEach((w, i) => { const c = CRACKS[w.c]; const on = clamp((t - at("l9") - w.c * 0.18) * 2.5); const u = (w.u + t * 1.5) % 1; const n = V(-c.x, -c.y, 0).normalize();
+    { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); WATP.forEach((w, i) => { const c = CRACKS[w.c]; const on = clamp((t - at("l9") - w.c * 0.18) * 2.5); const u = (w.u + t * 1.5) % 1; const n = V(-c.x, -c.y, 0).normalize();
       const v0 = n.clone().multiplyScalar(2.2 + w.s * 1.8).add(V(w.j.x * 0.6, 0.5 + w.j.y * 0.6, w.j.z * 0.8)); const tt = u * 0.9; const p = c.clone().addScaledVector(v0, tt).add(V(0, -4.9 * tt * tt, 0)); const vis = on * (p.y > FLOOR_Y + WFLOOR.position.y * 0 ? 1 : 0);
       q.setFromUnitVectors(V(0, 1, 0), v0.clone().add(V(0, -9.8 * tt, 0)).normalize()); m4.compose(TUN.localToWorld(p.clone()), q, V(vis * (0.6 + w.s * 0.5), vis * (1.2 + w.s * 1.2), vis * (0.6 + w.s * 0.5))); WJ.setMatrixAt(i, m4); }); WJ.instanceMatrix.needsUpdate = true; }
     WFLOOR.visible = true; WFLOOR.position.y = FLOOR_Y + 0.05 + 0.45 * ease(k); WFLOOR.material.normalMap.offset.set(0, t * 0.05);
@@ -699,16 +747,17 @@ H.frame("", async (t) => {
   else if (t < at("l12")) {
     tunnelSet(); TBM.visible = false; FACE.visible = false; TUBE.rock.visible = false; TUBE.lining.visible = true;
     const tf = lerp(at("l11"), end("l11"), 0.92), tt = Math.min(t, tf) - at("l11"), slow = t < tf ? 1 : 0;
-    const gap = Math.max(3.2, 140 - tt * 38); TTRAIN.visible = TTRAIN2.visible = true;
+    const gap = Math.max(0, 140 - (Math.min(t, tf) - at("l11")) * 38 * 1.03); const imp = ease(prog(t, tf, tf + 0.45)); TTRAIN.visible = TTRAIN2.visible = true;
     TTRAIN.position.set(0, FLOOR_Y + 0.05, -60 + gap / 2 + 13.2); TTRAIN.rotation.set(0, 0, 0); TTRAIN2.position.set(0, FLOOR_Y + 0.05, -60 - gap / 2 - 13.2); TTRAIN2.rotation.set(0, Math.PI, 0);
-    [TTRAIN, TTRAIN2].forEach((T) => { T.userData.hl.intensity = 120; winGlowM.opacity = 1; spin(T, tt * 38); }); TUN.updateMatrixWorld(true);
+    [TTRAIN, TTRAIN2].forEach((T) => { T.userData.hl.intensity = 120 * (1 - imp * 0.8); winGlowM.opacity = 1; spin(T, tt * 38); const c0 = T.children[0]; c0.rotation.x = 0.32 * imp; c0.position.y = 1.6 * imp; }); TUN.updateMatrixWorld(true);
+    DUST.forEach((d) => { d.visible = imp > 0; const u = (d.userData.u + (t - tf) * 0.5) % 1, a = d.userData.a; d.position.copy(TW(Math.cos(a) * u * 4, -1 + Math.abs(Math.sin(a)) * u * 4, -60 + Math.sin(a * 3) * u * 6)); d.scale.setScalar(2 + u * 6); d.material.opacity = 0.5 * (1 - u) * imp; });
     setTunLights(0.6); const C = TW(0, 0, -60);
     const ta = lerp(at("l11"), tf, 0.38), tb2 = lerp(at("l11"), tf, 0.72);
     if (t < ta) move(t, at("l11"), ta, [TW(1.2, 0.6, -60 + 1), TW(0, -0.5, -60 - gap / 2 - 20), 40], [TW(1.1, 0.4, -60 + 2), TW(0, -0.6, -60 - gap / 2 - 10), 40]);
     else if (t < tb2) move(t, ta, tb2, [TW(-1.2, 0.6, -60 - 1), TW(0, -0.5, -60 + gap / 2 + 20), 40], [TW(-1.1, 0.4, -60 - 2), TW(0, -0.6, -60 + gap / 2 + 10), 40]);
     else if (t < tf) move(t, tb2, tf, [TW(3.3, -1.5, -60 + 9), C.clone().add(V(0, -0.5, 0)), 56], [TW(3.3, -1.7, -60 + 6), C.clone().add(V(0, -0.4, 0)), 56], slow);
-    else look(TW(3.3, -1.7, -60 + 6), C.clone().add(V(0, -0.4, 0)), 56);
-    flash(t, tf, 0.25, 3, "#ff3a2a"); bigShow("big", t, tf, at("l12") + 0.1, "!", "SAME TRACK · OPPOSITE WAYS", "#ff5a4a");
+    else { const sh = (1 - imp) * 0.25 + 0.05 * Math.max(0, 1 - (t - tf)); look(TW(3.3 + Math.sin(t * 45) * sh, -1.7 + Math.cos(t * 39) * sh, -60 + 6), C.clone().add(V(0, -0.4, 0)), 56); }
+    flash(t, tf, 0.25, 3, "#ff3a2a"); bigShow("big", t, tf, at("l12") + 0.1, "CRASH", "SAME TRACK · OPPOSITE WAYS", "#ff5a4a");
   }
   // ---- 12: a second tube bores in beside the first; each direction gets its own track
   else if (t < at("l13")) {
@@ -734,7 +783,7 @@ H.frame("", async (t) => {
     } else { xraySet(0.8); xsetTube(XA, 0, 1); xsetTube(XB, 0, 1); XCAPA.visible = true; XCAPA.material.color.setRGB(2.4, 0.3, 0.25); const s0 = DEEP; const p = TUBEA.getPointAt(s0); XCAPA.position.copy(p); XCAPA.quaternion.setFromUnitVectors(V(0, 1, 0), TDIR);
       DEPTH.visible = true; const top = hW(p.x, p.z), gk = ease(prog(t, t1 + 0.3, t1 + 1.6)); depthLine.scale.y = Math.max(0.01, (top - p.y) * gk); depthLine.position.set(p.x, p.y + (top - p.y) * gk / 2, p.z);
       const k = ease(prog(t, t1, at("l14"))); move(t, t1, at("l14"), [p.clone().addScaledVector(TSIDE, -1600).add(V(0, 600, -900)), p, 44], [p.clone().addScaledVector(TSIDE, -9000).add(V(0, 4500, -6000)), p.clone().add(V(0, 900, 0)), 44]);
-      bigShow("big2", t, t1 + 0.5, at("l14"), `${((top - p.y) / 1609).toFixed(1)} MILES`, "OF ROCK OVERHEAD", "#ff8f7a"); }
+      H.cam.rotateZ(Math.PI * ease(prog(t, t1 + 0.4, t1 + 1.8))); bigShow("big2", t, t1 + 0.5, at("l14"), `${((top - p.y) / 1609).toFixed(1)} MILES`, "OF ROCK OVERHEAD", "#ff8f7a"); }
   }
   // ---- 14: emergency passages join the tubes every few hundred yards (they appear like rungs)
   else if (t < at("l15")) {

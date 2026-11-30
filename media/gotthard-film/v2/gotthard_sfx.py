@@ -82,6 +82,9 @@ for i in range(9): place(np.sin(2 * np.pi * np.cumsum(np.full(int(0.12 * SR), 38
 train_run(0.0, t1, 28, 0.55)
 place(whoosh(1.6, 120, 3000), t1 - 0.8, 0.35, -0.4)
 train_run(t1, at("l2"), 28, 0.25)
+# the rails slam down section by section, the train blasts past
+for k in range(12): place(clink(0.5, 700 + k * 25) + boom(0.12, 55)[: int(0.5 * SR)], 0.4 + k * 0.1 + 0.3, 1.0, 0.3 - k * 0.04)
+place(whoosh(1.3, 100, 4000), 2.1, 0.5, 0.6)
 # ---------- 2: the climb that fails (strain, screech, sparks, slide), then the zigzag clanks into place ----------
 a2, b2 = at("l2"), fr("l2", 0.45)
 n = int((b2 - a2) * SR); tt = np.arange(n) / SR; k = tt / (b2 - a2)
@@ -102,6 +105,9 @@ for i in range(int((b3 - a3) * 6)): place(tick(2600 if i % 2 else 2200, 0.01), a
 place(whoosh(1.4, 100, 2500), b3 - 0.5, 0.4); place(boom(0.3, 30), b3 + 0.1)
 bed(b3, at("l4"), lambda n: np.sin(2 * np.pi * 55 * np.arange(n) / SR) * 0.4 + filt(noise(n), 200, 2000) * 0.2, 0.12)
 x = np.arange(int(2.5 * SR)) / SR; place(np.sin(2 * np.pi * np.cumsum(300 + 500 * x / 2.5) / SR) * np.sin(np.pi * x / 2.5) * 0.1, b3 + 0.5)   # the glowing line drawn
+# ---------- 4a: a mountain-thick wall erupts from the ground ----------
+n = int(1.8 * SR); tt = np.arange(n) / SR; place(filt(noise(n), 25, 400) * np.minimum(1, tt / 0.1) * np.exp(-tt / 0.9) * 1.2 + np.sin(2 * np.pi * 30 * tt) * np.exp(-tt / 0.8) * 0.6, at("l4") - 0.1, 0.7)
+place(boom(0.8, 26), at("l4") + 0.95)
 # ---------- 4: pickaxes ----------
 a4 = at("l4"); kk = 0
 while True:
@@ -109,13 +115,16 @@ while True:
     if th > at("l5"): break
     place(clink(0.5, 2100 + 150 * (kk % 3)), th, 1.0, 0.2); place(filt(noise(int(0.3 * SR)), 200, 3000) * env(int(0.3 * SR), 0.005, 0.08), th + 0.02, 0.2); kk += 1
 bed(a4, at("l5"), lambda n: filt(noise(n), 40, 300), 0.08)                                                              # tunnel air
+# ---------- 5a: the TBM falls out of the sky and lands ----------
+x = np.arange(int(1.0 * SR)) / SR; place(filt(noise(len(x)), 300, 3000) * (x / 1.0) ** 2 * 0.5, at("l5"), 0.4)     # falling whistle-rush
+place(boom(1.0, 24), at("l5") + 1.0); place(filt(noise(int(1.5 * SR)), 100, 4000) * env(int(1.5 * SR), 0.003, 0.4), at("l5") + 1.0, 0.6)
 # ---------- 5–6: the TBM ----------
 a5 = at("l5"); b6 = at("l7"); n = int((b6 - a5) * SR); tt = np.arange(n) / SR; sp = np.clip(tt / (L["l5"]["dur"] * 0.3), 0, 1)
 motor = np.sin(2 * np.pi * np.cumsum(40 + 50 * sp) / SR) * 0.5 + np.sin(2 * np.pi * np.cumsum(80 + 100 * sp) / SR) * 0.2
 grind = filt(noise(n), 80, 1500) * (0.5 + 0.5 * np.abs(np.sin(2 * np.pi * 1.6 * tt * 6 / 6.28))) * sp
 crunch = filt((rng.random(n) < 0.0015) * noise(n) * 8, 200, 5000) * sp
 place((motor * 0.5 + grind * 0.8 + crunch * 0.4) * np.clip((b6 - a5 - tt) / 0.6, 0, 1), a5, 0.5)
-place(boom(0.3, 30), fr("l5", 0.5)); place(whoosh(2.5, 60, 1500), at("l6") - 0.2, 0.3)
+place(whoosh(2.5, 60, 1500), at("l6") - 0.2, 0.3)
 # ---------- 7: heat: drone + laboured breathing ----------
 a7, b7 = at("l7"), at("l8"); n = int((b7 - a7) * SR); tt = np.arange(n) / SR
 breath = filt(noise(n), 300, 2500) * np.clip(np.sin(tt * 5.5 / 2), 0, 1) ** 2
@@ -140,6 +149,9 @@ train_run(a11, tf, 30, 0.35, -0.5); train_run(a11 + 0.05, tf, 31, 0.35, 0.5)
 place(horn(1.3), a11 + 0.4, 0.22, -0.6); place(horn(1.1, (330, 415)), a11 + 0.9, 0.22, 0.6); place(horn(1.6), tf - 1.7, 0.25, -0.5)
 place(whoosh(1.0, 80, 4000)[::-1], tf - 1.0, 0.4)
 n = int(1.2 * SR); tt = np.arange(n) / SR; place(np.sin(2 * np.pi * 70 * tt) * np.exp(-tt / 0.6) * 0.6 + np.sin(2 * np.pi * 1200 * tt) * np.exp(-tt / 0.3) * 0.08, tf, 0.6)
+# the crash itself
+place(boom(1.1, 30), tf); place(filt(noise(int(2.0 * SR)), 300, 9000) * env(int(2.0 * SR), 0.002, 0.35), tf, 0.7)
+for i in range(16): place(clink(0.25, 500 + i * 90), tf + 0.05 + rng.random() * 0.8, 1.0, rng.random() * 2 - 1)
 # ---------- 12: a second tube bores in ----------
 a12 = at("l12"); n = int(L["l12"]["dur"] * 0.6 * SR); place(filt(noise(n), 30, 300) * np.sin(np.pi * np.arange(n) / n), a12, 0.35); place(whoosh(1.2), fr("l12", 0.5), 0.2)
 # ---------- 13: brakes, power-down, alarm; then up through the rock ----------
