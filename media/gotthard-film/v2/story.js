@@ -141,7 +141,9 @@ const UPD = (() => { let best = -1, dir = V(1, 0, 0); for (let a = -1.2; a <= 1.
 const ACROSS = V(-UPD.z, 0, UPD.x);
 // slope base: the first point up the flank where the next 100 m climb more than 25 m
 const SB = (() => { for (let u = 0; u < 2000; u += 10) { const p = RB0.clone().addScaledVector(UPD, u), q = p.clone().addScaledVector(UPD, 100); if (hW(q.x, q.z) - hW(p.x, p.z) > 25) { p.y = hW(p.x, p.z); return p; } } return RB0.clone(); })();
-const RAMP = new THREE.CatmullRomCurve3(Array.from({ length: 26 }, (_, i) => { const p = SB.clone().addScaledVector(UPD, -160 + i * 20); p.y = hW(p.x, p.z) + 0.8; return p; }));
+const STEEP = (() => { let best = 0, bu = 0; for (let u = 0; u < 2200; u += 10) { const p = RB0.clone().addScaledVector(UPD, u), q = p.clone().addScaledVector(UPD, 250); const g = hW(q.x, q.z) - hW(p.x, p.z); if (g > best) { best = g; bu = u; } } return { u: bu, grade: best / 250 }; })();
+const RAMP = (() => { const raw = []; for (let i = 0; i <= 40; i++) { const u = STEEP.u - 160 + i * 11; const p = RB0.clone().addScaledVector(UPD, u); p.y = hW(p.x, p.z) + 0.8; raw.push(p); }
+  const sm = raw.map((p, i) => { let y = 0, n = 0; for (let k = -2; k <= 2; k++) { const q = raw[clamp(i + k, 0, raw.length - 1)]; y += q.y; n++; } return p.clone().setY(y / n); }); return new THREE.CatmullRomCurve3(sm); })();
 // zigzag: 7 legs along the contour, each one bench higher (~4 % grade), hairpins between them
 const ZLEGS = (() => { const legs = [], L = 560, rise = 22; let side = 1, y = SB.y + 2;
   for (let k = 0; k < 7; k++) { let u = -40; while (u < 1500) { const c = SB.clone().addScaledVector(UPD, u); if (hW(c.x, c.z) >= y + rise / 2) break; u += 2; }
@@ -319,15 +321,22 @@ function makeTrain(cars = 2) {
       const l2 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.7, 8), dark); l2.position.set(0, 1.15, -0.25); l2.rotation.x = 0.85; pg.add(l2);
       const bow = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.05, 0.1), metal(0x9a9a9a, 0.3)); bow.position.set(0, 1.5, 0.35); pg.add(bow);
       for (const sx of [-0.5, 0.5]) { const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 10), new THREE.MeshPhysicalMaterial({ color: 0x8a4a2a, roughness: 0.25 })); ins.position.set(sx, 0.15, 0.6); pg.add(ins); } }
-    car.position.z = c * 26.5; T.add(car); }
+    car.position.z = c * 26.5; car.userData.isCar = true; T.add(car); }
+  T.userData.ncars = cars;
   // headlights (two lamps + a red tail on the far end)
   const hm = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 3.8, 3.2), toneMapped: false }); for (const x of [-0.85, 0.85]) { const h = new THREE.Mesh(new THREE.CircleGeometry(0.13, 16), hm); h.position.set(x, 1.55, -13.05); h.rotation.y = Math.PI; T.add(h); }
   const tl = new THREE.SpotLight(0xfff4dd, 0, 260, 0.38, 0.6, 1.2); tl.position.set(0, 1.6, -13.4); tl.target.position.set(0, 0, -90); T.add(tl, tl.target); T.userData.hl = tl;
   return T;
 }
 const TRAIN = makeTrain(2); scene.add(TRAIN);
-function trainOn(curve, u, T = TRAIN, back = false) { const u0 = clamp(u, 0, 1); const p = curve.getPointAt(u0), d = curve.getTangentAt(u0).normalize(); if (back) d.negate();
-  T.position.copy(p).add(V(0, 0.33, 0)); T.rotation.order = "YXZ"; T.rotation.set(Math.asin(clamp(d.y, -1, 1)), Math.atan2(-d.x, -d.z), 0); }
+function trainOn(curve, u, T = TRAIN, back = false) { const Lc = curve.getLength(), u0 = clamp(u, 0, 1);
+  const at = (sd) => { const k = clamp(sd / Lc, 0, 1); const p = curve.getPointAt(k), d = curve.getTangentAt(k).normalize(); if (back) d.negate(); return { p, d }; };
+  const { p, d } = at(u0 * Lc); T.position.copy(p).add(V(0, 0.33, 0)); T.rotation.order = "YXZ"; T.rotation.set(Math.asin(clamp(d.y, -1, 1)), Math.atan2(-d.x, -d.z), 0); T.updateMatrixWorld(true);
+  const tq = T.quaternion.clone().invert(); let c = 0;
+  for (const car of T.children) { if (!car.isGroup || car.userData.isCar !== true) continue; if (c > 0) { const q = at(u0 * Lc + (back ? 1 : -1) * c * 26.5), rev = c === T.userData.ncars - 1;
+      const e = new THREE.Euler(rev ? -Math.asin(clamp(q.d.y, -1, 1)) : Math.asin(clamp(q.d.y, -1, 1)), Math.atan2(-q.d.x, -q.d.z) + (rev ? Math.PI : 0), 0, "YXZ");
+      car.position.copy(T.worldToLocal(q.p.clone().add(V(0, 0.33, 0)))); car.quaternion.copy(tq.clone().multiply(new THREE.Quaternion().setFromEuler(e))); }
+    c++; } }
 const spin = (T, dist) => T.userData.wheels.forEach((w) => (w.rotation.x = -dist / 0.46));
 // sparks at the slipping wheels
 const NSP = 160, SPK = new THREE.InstancedMesh(new THREE.BoxGeometry(0.02, 0.02, 0.25), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.6, 0.8), toneMapped: false }), NSP); SPK.frustumCulled = false; scene.add(SPK); SPK.visible = false;
@@ -578,14 +587,14 @@ H.frame("", async (t) => {
     if (t < t1) { RAMPG.visible = true;
       // charges up full of confidence → slows → wheels spin like mad (sparks, judder) → gives up and rolls back down, further than it started
       const k = prog(t, at("l2"), t1); const up = k < 0.45 ? out(k / 0.45) : 1, back = smooth(clamp((k - 0.72) / 0.28));
-      const s = 0.03 + 0.26 * up - 0.3 * back * back + (k > 0.45 && k < 0.72 ? Math.sin(t * 38) * 0.0012 : 0);
+      const s = 0.2 + 0.32 * up - 0.36 * back * back + (k > 0.45 && k < 0.72 ? Math.sin(t * 38) * 0.0012 : 0);
       trainOn(RAMP, Math.max(0.0, s)); spin(TRAIN, k < 0.45 ? s * Lr : k < 0.72 ? s * Lr + (t - lerp(at("l2"), t1, 0.45)) * 90 : s * Lr); const tp = TRAIN.position.clone(); keyAt(tp, 140);
       const slip = win(t, lerp(at("l2"), t1, 0.42), lerp(at("l2"), t1, 0.74), 0.08, 0.15); SPK.visible = slip > 0.01;
       { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); TRAIN.updateMatrixWorld(true); const ws = TRAIN.userData.wheels; SPP.forEach((p, i) => { const w = ws[p.w % ws.length].getWorldPosition(V(0, 0, 0)); const u = (p.u + t * 3) % 1; const v = p.v.clone().applyQuaternion(TRAIN.quaternion); const pos = w.clone().add(V(0, -0.35, 0)).addScaledVector(v, u * 1.6).add(V(0, -2 * u * u, 0)); q.setFromUnitVectors(V(0, 0, 1), v.normalize()); m4.compose(pos, q, V(1.5, 1.5, slip * (1 - u) * 1.5)); SPK.setMatrixAt(i, m4); }); SPK.instanceMatrix.needsUpdate = true; }
       DUST.forEach((d) => (d.visible = false));
-      const upD = RAMP.getTangentAt(0.2).normalize(), sd = V(-upD.z, 0, upD.x).normalize(), mid = RAMP.getPointAt(0.18);
+      const upD = RAMP.getTangentAt(0.5).setY(0).normalize(), sd = V(-upD.z, 0, upD.x).normalize(), mid = RAMP.getPointAt(0.42);
       const shake = slip * 0.25 + back * (1 - back) * 1.2;
-      move(t, at("l2"), t1, [mid.clone().addScaledVector(sd, 75).addScaledVector(upD, -15).add(V(Math.sin(t * 31) * shake, -2 + Math.cos(t * 27) * shake, 0)), tp.clone().lerp(mid, 0.5).add(V(0, 4, 0)), 32], [mid.clone().addScaledVector(sd, 62).addScaledVector(upD, -12).add(V(Math.sin(t * 31) * shake, -2, 0)), tp.clone().lerp(mid, 0.6).add(V(0, 4, 0)), 30]);
+      const C0 = RAMP.getPointAt(0.3).addScaledVector(sd, 52).addScaledVector(upD, -30).add(V(0, 6, 0)); const F0 = RAMP.getPointAt(0.52).add(V(0, 10, 0)); move(t, at("l2"), t1, [C0.clone().add(V(Math.sin(t * 31) * shake, Math.cos(t * 27) * shake, 0)), F0, 46], [C0.clone().addScaledVector(upD, 8).add(V(Math.sin(t * 31) * shake, 3, 0)), F0.clone().lerp(tp, 0.3), 44]);
       bigShow("big", t, lerp(at("l2"), t1, 0.5), lerp(at("l2"), t1, 0.9), "!", "", "#ff5a4a");
       cl("steep", t, lerp(at("l2"), t1, 0.35), t1, tp.clone().add(V(0, 5, 0)), 300, 560);
     } else { ZIGG.visible = true; RAMPG.visible = true;
