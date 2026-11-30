@@ -90,6 +90,8 @@ const L = {
 
 /* HOME recent (Today) — as per screenshot */
 const HOME_TX: Tx[] = [
+  { id: "h0", logo: L.msOut, name: "Mohit Sanjay Rajput", time: "Today, 5:16 PM", sub: "Sent from Revolut", amt: "-€285", cat: "Transfers" },
+  { id: "h0b", logo: L.lj, name: "Leonardo Jo", time: "Today, 5:14 PM", sub: "Half of Bonus", amt: "+€285", in: true, note: "Half of Bonus", cat: "Transfers" },
   { id: "h1", logo: L.msOut, name: "Mohit Sanjay Rajput", time: "Today, 7:19 AM", amt: "-€40", cat: "Transfers" },
   { id: "h2", logo: L.hostinger, name: "Hostinger", time: "Today, 7:16 AM", amt: "-€22.27", amt2: "-$24.43", cat: "Services" },
   { id: "h3", logo: L.msIn, name: "MOHIT SANJAY RAJPUT", time: "Today, 7:13 AM", sub: "MOHIT SANJAY RAJPUT", amt: "+€23", in: true, cat: "Transfers" },
