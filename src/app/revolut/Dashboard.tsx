@@ -67,43 +67,44 @@ function Logo({ bg, fg = "#fff", txt, icon, ring, badge, sz = 15 }: { bg: string
   );
 }
 
-type Tx = { id: string; logo: ReactNode; name: string; time: string; sub?: string; amt: string; in?: boolean; strike?: boolean; detail?: boolean; dir?: "in" | "out" };
+type Tx = { id: string; logo: ReactNode; name: string; time: string; sub?: string; amt: string; amt2?: string; in?: boolean; strike?: boolean; note?: string; cat?: string };
 
+const hostingerBlocked = (
+  <div className="rv-logo" style={{ background: "#673de6", color: "#fff", fontSize: 18, fontWeight: 800 }}>H
+    <span className="rv-badge" style={{ background: "#ff3b30" }}><svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3"><path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" /></svg></span>
+  </div>
+);
 const L = {
-  canva: <Logo bg="#00c4cc" fg="#073" txt="Ca" sz={14} />,
-  canvaBlocked: (<div className="rv-logo" style={{ background: "#00c4cc", color: "#073", fontSize: 14 }}>Ca<span className="rv-badge" style={{ background: "#ff3b30" }}><svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3"><path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" /></svg></span></div>),
   apple: <Logo bg="#101014" icon={I.apple} />,
   spotify: <Logo bg="#1db954" txt="♪" sz={20} />,
   netflix: <Logo bg="#e50914" txt="N" sz={18} />,
-  amazon: <Logo bg="#ff9900" fg="#111" txt="a" sz={20} />,
   bolt: <Logo bg="#34d186" fg="#063" icon={I.bolt} />,
-  lidl: <Logo bg="#0050aa" txt="Lidl" sz={12} />,
   vivari: <Logo bg="#111" fg="#ffd400" txt="VA" sz={13} />,
   card7931: <Logo bg="#4a0f2e" fg="#e78" txt="7931" sz={10} badge="add" />,
-  ms: <Logo bg="#2f2f35" txt="MS" badge="out" />,
+  hostinger: <Logo bg="#673de6" txt="H" sz={18} />,
+  hostingerBlocked,
+  msOut: <Logo bg="#2f2f35" txt="MS" badge="out" />,
+  msIn: <Logo bg="#2f2f35" txt="MS" badge="add" />,
   lj: <Logo bg="#2f2f35" fg="#d8c7a0" txt="LJ" ring badge="in" />,
 };
 
-/* HOME recent (Today) */
+/* HOME recent (Today) — as per screenshot */
 const HOME_TX: Tx[] = [
-  { id: "h1", logo: L.canvaBlocked, name: "Canva", time: "Today, 3:38 AM", sub: "You blocked Canva from charging your account. Unblock payments to try again", amt: "€12", strike: true },
-  { id: "h2", logo: L.apple, name: "Apple", time: "Today, 2:14 AM", sub: "iCloud+", amt: "-€2.99" },
-  { id: "h3", logo: L.spotify, name: "Spotify", time: "Today, 1:02 AM", sub: "Premium", amt: "-€11.99" },
-  { id: "h4", logo: L.amazon, name: "Amazon", time: "Today, 12:40 AM", sub: "Shopping", amt: "-€48.30" },
-  { id: "h5", logo: L.netflix, name: "Netflix", time: "Today, 12:05 AM", sub: "Subscription", amt: "-€15.49" },
-  { id: "h6", logo: L.card7931, name: "Money added via ··7931", time: "Today, 12:01 AM", amt: "+€50", in: true },
+  { id: "h1", logo: L.msOut, name: "Mohit Sanjay Rajput", time: "Today, 7:19 AM", amt: "-€40", cat: "Transfers" },
+  { id: "h2", logo: L.hostinger, name: "Hostinger", time: "Today, 7:16 AM", amt: "-€22.27", amt2: "-$24.43", cat: "Services" },
+  { id: "h3", logo: L.msIn, name: "MOHIT SANJAY RAJPUT", time: "Today, 7:13 AM", sub: "MOHIT SANJAY RAJPUT", amt: "+€23", in: true, cat: "Transfers" },
+  { id: "h4", logo: L.hostingerBlocked, name: "Hostinger", time: "Today, 7:12 AM", sub: "You blocked Hostinger from charging your account. Unblock payments to try again", amt: "€22.27", strike: true, cat: "Services" },
+  { id: "h5", logo: L.apple, name: "Apple", time: "Today, 12:13 AM", amt: "-€9.99", cat: "Entertainment" },
 ];
 
-/* ACTIVITY — exact from screenshots */
+/* ACTIVITY */
 const OCT30: Tx[] = [
-  { id: "a1", logo: L.bolt, name: "Bolt", time: "3:37 AM", amt: "-€16.50" },
-  { id: "a2", logo: L.card7931, name: "Money added via ··7931", time: "3:36 AM", amt: "+€20", in: true },
-  { id: "a3", logo: L.ms, name: "Mohit Sanjay Rajput", time: "12:33 AM", sub: "Sent from Revolut", amt: "-€2,400" },
-  { id: "a4", logo: L.lj, name: "Leonardo Jo", time: "12:33 AM", sub: "Half of Bonus", amt: "+€500", in: true, detail: true },
-  { id: "a5", logo: L.lj, name: "Leonardo Jo", time: "12:33 AM", amt: "+€1,650", in: true },
-  { id: "a6", logo: L.lj, name: "Leonardo Jo", time: "12:32 AM", amt: "+€247.50", in: true },
+  { id: "a1", logo: L.lj, name: "Leonardo Jo", time: "12:35 AM", sub: "Half of Bonus", amt: "+€285", in: true, note: "Half of Bonus", cat: "Transfers" },
+  { id: "a2", logo: L.msOut, name: "Mohit Sanjay Rajput", time: "12:34 AM", sub: "Sent from Revolut", amt: "-€285", cat: "Transfers" },
+  { id: "a3", logo: L.bolt, name: "Bolt", time: "3:37 AM", amt: "-€16.50", cat: "Transport" },
+  { id: "a4", logo: L.card7931, name: "Money added via ··7931", time: "3:36 AM", amt: "+€20", in: true, cat: "Top-up" },
 ];
-const OCT29: Tx[] = [{ id: "b1", logo: L.vivari, name: "Vivari", time: "3:20 PM", amt: "-€4.10" }];
+const OCT29: Tx[] = [{ id: "b1", logo: L.vivari, name: "Vivari", time: "3:20 PM", amt: "-€4.10", cat: "Shopping" }];
 
 const splitAmt = (s: string) => {
   const m = s.match(/^([+-]?€[\d,]+)(\.\d+)?$/);
@@ -116,7 +117,10 @@ function TxRow({ t, onClick }: { t: Tx; onClick?: () => void }) {
     <button className="rv-tx rv-press" onClick={onClick}>
       {t.logo}
       <div className="rv-tx-mid"><b>{t.name}</b><span>{t.sub ? `${t.time} · ${t.sub}` : t.time}</span></div>
-      <div className={"rv-tx-amt" + (t.in ? " in" : t.strike ? " strike" : "")}>{splitAmt(t.amt)}</div>
+      <div className="rv-tx-amts">
+        <div className={"rv-tx-amt" + (t.in ? " in" : t.strike ? " strike" : "")}>{splitAmt(t.amt)}</div>
+        {t.amt2 && <div className="rv-tx-amt2">{t.amt2}</div>}
+      </div>
     </button>
   );
 }
@@ -186,7 +190,7 @@ export default function Dashboard() {
               <Activity onBack={() => setActivity(false)} onDetail={(t) => setDetail(t)} />
             ) : (
               <div className="rv-view" key={tab} style={{ position: "absolute", inset: 0 }}>
-                {tab === 0 && <Home onProfile={() => setProfile(true)} onActivity={() => setActivity(true)} onAction={setSheet} />}
+                {tab === 0 && <Home onProfile={() => setProfile(true)} onActivity={() => setActivity(true)} onAction={setSheet} onDetail={(t) => setDetail(t)} />}
                 {tab === 1 && <Invest />}
                 {tab === 2 && <Payments flash={flash} />}
                 {tab === 3 && <Crypto flash={flash} />}
@@ -203,7 +207,7 @@ export default function Dashboard() {
               ))}
             </nav>
 
-            {detail && <Detail onClose={() => setDetail(null)} flash={flash} />}
+            {detail && <Detail tx={detail} onClose={() => setDetail(null)} flash={flash} />}
             {profile && <Profile onClose={() => setProfile(false)} flash={flash} />}
             {sheet && <Sheet type={sheet} onClose={() => setSheet(null)} flash={flash} />}
             {toast && <div className="rv-toast">{toast}</div>}
@@ -215,7 +219,7 @@ export default function Dashboard() {
 }
 
 /* ================= HOME ================= */
-function Home({ onProfile, onActivity, onAction }: { onProfile: () => void; onActivity: () => void; onAction: (s: "add" | "move" | "details" | "more") => void }) {
+function Home({ onProfile, onActivity, onAction, onDetail }: { onProfile: () => void; onActivity: () => void; onAction: (s: "add" | "move" | "details" | "more") => void; onDetail: (t: Tx) => void }) {
   return (
     <div className="rv-screen rv-bg">
       <div className="rv-safe-t" />
@@ -243,7 +247,7 @@ function Home({ onProfile, onActivity, onAction }: { onProfile: () => void; onAc
         <div className="rv-panel">
           <div className="rv-sec-h"><b>Today</b><a onClick={onActivity}>See all</a></div>
           <div className="rv-group">
-            {HOME_TX.map((t) => <TxRow key={t.id} t={t} onClick={onActivity} />)}
+            {HOME_TX.map((t) => <TxRow key={t.id} t={t} onClick={() => onDetail(t)} />)}
           </div>
           <div className="rv-pad-b" />
         </div>
@@ -272,11 +276,11 @@ function Activity({ onBack, onDetail }: { onBack: () => void; onDetail: (t: Tx) 
         </div>
         <div className="rv-list" style={{ padding: "6px 14px 0" }}>
           <div className="rv-group" style={{ padding: "4px 12px" }}>
-            {OCT30.map((t) => <TxRow key={t.id} t={t} onClick={t.detail ? () => onDetail(t) : undefined} />)}
+            {OCT30.map((t) => <TxRow key={t.id} t={t} onClick={() => onDetail(t)} />)}
           </div>
-          <div className="rv-date-h"><b>October 29</b><span>+€4.73</span></div>
+          <div className="rv-date-h"><b>October 29</b><span style={{ color: "var(--mut)" }}>-€4.10</span></div>
           <div className="rv-group" style={{ padding: "4px 12px" }}>
-            {OCT29.map((t) => <TxRow key={t.id} t={t} />)}
+            {OCT29.map((t) => <TxRow key={t.id} t={t} onClick={() => onDetail(t)} />)}
           </div>
           <div className="rv-pad-b" />
         </div>
@@ -426,8 +430,9 @@ function RevPoints() {
 }
 
 /* ================= DETAIL ================= */
-function Detail({ onClose, flash }: { onClose: () => void; flash: (m: string) => void }) {
+function Detail({ tx, onClose, flash }: { tx: Tx; onClose: () => void; flash: (m: string) => void }) {
   const [excl, setExcl] = useState(false);
+  const amtStyle = tx.in ? { color: "var(--green)" } : tx.strike ? { color: "var(--dim)", textDecoration: "line-through" } : {};
   return (
     <div className="rv-overlay">
       <div className="rv-safe-t" />
@@ -436,31 +441,31 @@ function Detail({ onClose, flash }: { onClose: () => void; flash: (m: string) =>
         <button className="rv-rbtn rv-press">⋯</button>
       </div>
       <div className="rv-ov-body">
-        <div className="rv-d-ava" style={{ background: "#2f2f35", color: "#d8c7a0", border: "2px solid #b79b6a" }}>LJ
-          <span className="rv-badge" style={{ right: 4, bottom: 4 }}>{I.arrowIn}</span>
-        </div>
-        <div className="rv-d-name">Leonardo Jo</div>
-        <div className="rv-d-amt">+€500</div>
-        <div className="rv-d-date">Oct 30, 12:33 AM</div>
+        <div className="rv-d-logo">{tx.logo}</div>
+        <div className="rv-d-name">{tx.name}</div>
+        <div className="rv-d-amt" style={amtStyle}>{splitAmt(tx.amt)}</div>
+        {tx.amt2 && <div className="rv-d-date" style={{ marginTop: 2 }}>{tx.amt2}</div>}
+        <div className="rv-d-date">{tx.time}</div>
 
         <div className="rv-chips">
-          <button className="rv-dchip pri rv-press" onClick={() => flash("Send to Leonardo Jo")}>{I.send}Send</button>
-          <button className="rv-dchip rv-press" onClick={() => flash("Request from Leonardo Jo")}>{I.req}Request</button>
+          <button className="rv-dchip pri rv-press" onClick={() => flash(`Send to ${tx.name}`)}>{I.send}Send</button>
+          <button className="rv-dchip rv-press" onClick={() => flash(`Request from ${tx.name}`)}>{I.req}Request</button>
           <button className="rv-dchip rv-press" onClick={() => flash("Schedule payment")}>{I.cal}Schedule</button>
         </div>
 
+        {tx.note && (
+          <div className="rv-rowcard">
+            <div className="rv-note" style={{ padding: "14px 16px" }}><div className="k">Note</div><div className="v">{tx.note}</div></div>
+          </div>
+        )}
         <div className="rv-rowcard">
-          <div className="rv-note" style={{ padding: "14px 16px" }}><div className="k">Note</div><div className="v">Half of Bonus</div></div>
+          <div className="rv-drow"><span className="k">{tx.in ? "To" : "From"}</span><span className="v g"><RMark size={15} color="#0ac46b" />Personal · EUR</span></div>
+          <div className="rv-drow"><span className="k">Category</span><span className="v g">{I.pay}{tx.cat || "Transfers"}</span></div>
+          <div className="rv-drow"><span className="k">Status</span><span className="v" style={tx.strike ? { color: "var(--red)" } : { color: "var(--green)" }}>{tx.strike ? "Blocked" : "Completed"}</span></div>
         </div>
         <div className="rv-rowcard">
-          <div className="rv-drow"><span className="k">To</span><span className="v g"><RMark size={15} color="#0ac46b" />Personal · EUR</span></div>
           <button className="rv-drow rv-press" onClick={() => flash("Downloading confirmation…")}><span className="k">Confirmation</span><span className="v g">{I.dl}Download</span></button>
-        </div>
-        <div className="rv-rowcard">
           <button className="rv-drow rv-press" onClick={() => setExcl((e) => !e)}><span className="k">Exclude from analytics</span><span className={"rv-toggle" + (excl ? " on" : "")} /></button>
-          <div className="rv-drow"><span className="k">Category</span><span className="v g">{I.pay}Transfers</span></div>
-          <div className="rv-drow"><span className="k">Total received</span><span className="v">€13,705.65</span></div>
-          <button className="rv-drow rv-press" onClick={() => flash("21 transactions")}><span className="v">See all 21 transactions</span><span className="rv-chev">›</span></button>
         </div>
       </div>
     </div>

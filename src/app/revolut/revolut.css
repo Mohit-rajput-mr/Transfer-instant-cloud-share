@@ -105,7 +105,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .rv-tx-mid { flex: 1; min-width: 0; }
 .rv-tx-mid b { font-size: 16px; font-weight: 600; display: block; }
 .rv-tx-mid span { color: var(--dim); font-size: 13px; display: block; margin-top: 1px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.rv-tx-amt { font-size: 16px; font-weight: 700; white-space: nowrap; align-self: flex-start; padding-top: 2px; }
+.rv-tx-amts { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; align-self: flex-start; padding-top: 2px; }
+.rv-tx-amt { font-size: 16px; font-weight: 700; white-space: nowrap; }
+.rv-tx-amt2 { font-size: 13px; font-weight: 600; color: var(--dim); white-space: nowrap; }
 .rv-tx-amt.in { color: var(--green); }
 .rv-tx-amt.strike { color: var(--dim); text-decoration: line-through; }
 .rv-group { background: var(--card); border-radius: 20px; padding: 4px 12px; margin-bottom: 8px; }
@@ -161,8 +163,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .rv-rbtn svg { width: 19px; height: 19px; }
 .rv-ov-body { flex: 1; overflow-y: auto; padding: 0 16px 40px; text-align: center; }
 .rv-ov-body::-webkit-scrollbar { width: 0; }
-.rv-d-ava { width: 96px; height: 96px; margin: 8px auto 0; border-radius: 50%; display: grid; place-items: center; font-size: 32px; font-weight: 600; position: relative; }
-.rv-d-name { font-size: 21px; font-weight: 600; margin: 14px 0 6px; }
+.rv-d-logo { width: 96px; height: 96px; margin: 14px auto 10px; display: grid; place-items: center; }
+.rv-d-logo .rv-logo { transform: scale(2.15); }
+.rv-d-name { font-size: 21px; font-weight: 600; margin: 16px 0 6px; }
 .rv-d-amt { font-size: 46px; font-weight: 800; }
 .rv-d-date { color: var(--mut); font-size: 15px; margin-top: 8px; }
 .rv-chips { display: flex; gap: 9px; overflow-x: auto; padding: 20px 0 6px; }
