@@ -1,0 +1,85 @@
+# Film render farm (owner 2026-11-30): renders a film on many free GitHub runners at once, then commits the MP4 back.
+# Trigger: push a request file media/render-requests/<name>.json, e.g.
+#   {"film": "media/gotthard-film/v2", "out": "media/gotthard-film/OrbiTransfer-gotthard-v2-9x16.mp4",
+#    "shards": 20, "rs": 0.75, "ar": "port", "from": 0, "to": 0}      (to = 0 → the whole film)
+# Each shard renders its slice with media/kit/render.cjs (headless Chromium, SwiftShader — identical to the sandbox),
+# the last job joins the frames with the film's score.wav and pushes the MP4 to the same branch.
+# Never deploys anything: Vercel only builds the live branch, and the MP4 lives under media/.
+name: render-film
+on:
+  push:
+    paths: ["media/render-requests/*.json"]
+concurrency: { group: "render-${{ github.ref }}", cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { req: "${{ steps.r.outputs.req }}", shards: "${{ steps.r.outputs.shards }}", name: "${{ steps.r.outputs.name }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: media/render-requests, fetch-depth: 2 }
+      - id: r
+        run: |
+          f=$(git diff --name-only HEAD~1 HEAD -- 'media/render-requests/*.json' | head -1)
+          [ -n "$f" ] || f=$(ls -t media/render-requests/*.json | head -1)
+          echo "request: $f"; cat "$f"
+          echo "req=$(jq -c . "$f")" >> $GITHUB_OUTPUT
+          echo "name=$(basename "$f" .json)" >> $GITHUB_OUTPUT
+          n=$(jq -r '.shards // 20' "$f"); echo "shards=$(jq -nc "[range(0;$n)]")" >> $GITHUB_OUTPUT
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { shard: "${{ fromJson(needs.plan.outputs.shards) }}" } }
+    env: { REQ: "${{ needs.plan.outputs.req }}", SHARD: "${{ matrix.shard }}" }
+    steps:
+      - id: cfg
+        run: |
+          echo "film=$(echo "$REQ" | jq -r .film)" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "media/kit\n${{ steps.cfg.outputs.film }}", sparse-checkout-cone-mode: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Chromium
+        run: |
+          mkdir -p ~/pw && cd ~/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium
+      - name: Render slice
+        run: |
+          FILM=$(echo "$REQ" | jq -r .film); RS=$(echo "$REQ" | jq -r '.rs // 0.75'); AR=$(echo "$REQ" | jq -r '.ar // "port"')
+          N=$(echo "$REQ" | jq -r '.shards // 20'); FROM=$(echo "$REQ" | jq -r '.from // 0'); TO=$(echo "$REQ" | jq -r '.to // 0')
+          cd "$FILM"
+          [ "$TO" -gt 0 ] || TO=$(node -e "console.log(Math.round(require('./vo/lines.json').duration*30))")
+          A=$((FROM + (TO-FROM)*SHARD/N)); B=$((FROM + (TO-FROM)*(SHARD+1)/N))
+          echo "frames $A..$B"; export NODE_PATH=~/pw/node_modules
+          [ "$AR" = land ] && export AR=land || unset AR
+          # two browsers per runner (2 vCPU each is SwiftShader's sweet spot on a 4-core runner)
+          M=$(( (A+B)/2 )); RS=$RS node kit/render.cjs $A $M ~/frames & RS=$RS node kit/render.cjs $M $B ~/frames; wait
+          echo "rendered $(ls ~/frames | wc -l)"
+          # encode this slice into its own clip (same settings on every shard → the clips join without re-encoding)
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+          mkdir -p ~/seg && ffmpeg -y -loglevel error -framerate 30 -start_number $A -i ~/frames/%05d.png -frames:v $((B-A)) -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -r 30 ~/seg/$(printf %03d $SHARD).mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: "seg-${{ matrix.shard }}", path: ~/seg, retention-days: 1 }
+  join:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    env: { REQ: "${{ needs.plan.outputs.req }}" }
+    steps:
+      - id: cfg
+        run: echo "film=$(echo "$REQ" | jq -r .film)" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "${{ steps.cfg.outputs.film }}\nmedia/render-requests", sparse-checkout-cone-mode: false }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "seg-*", path: seg, merge-multiple: true }
+      - name: Encode + commit
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+          FILM=$(echo "$REQ" | jq -r .film); OUT=$(echo "$REQ" | jq -r .out); FROM=$(echo "$REQ" | jq -r '.from // 0')
+          ls seg; for f in $(ls seg/*.mp4 | sort); do echo "file '$PWD/$f'" >> list.txt; done
+          ffmpeg -y -loglevel error -f concat -safe 0 -i list.txt -ss $(echo "$FROM/30" | bc -l) -i "$FILM/score.wav" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart "$OUT"
+          ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT"
+          ls -la "$OUT"
+          git config user.name "render-film bot"; git config user.email "render-film@users.noreply.github.com"
+          git add -f "$OUT"; git commit -m "render-film: ${{ needs.plan.outputs.name }} → $OUT"
+          for i in 1 2 3 4; do git pull --rebase --no-edit origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done

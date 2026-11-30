@@ -1,6 +1,6 @@
 // Renders film.html frame by frame (headless Chromium, WebGL on SwiftShader):
 //   node render.cjs <fromFrame> <toFrame> <outDir>     or     node render.cjs still 1.5,12 <outDir>
-const { chromium } = require("/opt/node22/lib/node_modules/playwright");
+const { chromium } = (() => { try { return require("/opt/node22/lib/node_modules/playwright"); } catch { return require("playwright"); } })(); // sandbox copy, else the one the CI runner installs
 const http = require("http"), fs = require("fs"), path = require("path");
 const FPS = 30, DIR = process.cwd(); // run from the film's source folder: node kit/render.cjs …
 const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".svg": "image/svg+xml", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".wasm": "application/wasm", ".gltf": "model/gltf+json", ".glb": "model/gltf-binary", ".bin": "application/octet-stream", ".gz": "application/gzip" };
