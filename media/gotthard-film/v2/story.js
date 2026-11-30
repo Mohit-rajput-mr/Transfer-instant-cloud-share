@@ -9,6 +9,7 @@
 import { THREE, H, RoundedBoxGeometry } from "./kit/hd.js";
 import { loadAnatomy, standardLayers, shell } from "./kit/anatomy.js";
 import { GLTFLoader } from "./kit/lib/jsm/loaders/GLTFLoader.js";
+import { makePerson } from "./person.js";
 const { V, clamp, ease, smooth, out, lerp, win, prog, at, end, fr, move, look, callout, hudEl, hudShow, flash, metal, paint, glow } = H;
 const scene = H.scene, TAU = Math.PI * 2, LAND = H.land;
 const texL = new THREE.TextureLoader();
@@ -159,7 +160,7 @@ const ZIG = (() => { const all = []; ZLEGS.forEach((l, k) => { all.push(...(k ? 
 // FINE TERRAIN (10 m grid) around the line: seamless with the coarse mesh at its edge, benches cut for every track
 // =====================================================================================================================
 const BEDS = []; const addBed = (curve, len, width = 5) => { const n = Math.ceil(len / 4); for (let i = 0; i <= n; i++) { const p = curve.getPointAt(i / n); BEDS.push([p.x, p.y - 0.75, p.z, width]); } };
-addBed(LINE, LINE.getLength()); addBed(RAMP, RAMP.getLength()); addBed(ZIG, ZIG.getLength(), 5.5);
+addBed(LINE, LINE.getLength()); addBed(RAMP, RAMP.getLength()); addBed(ZIG, ZIG.getLength(), 3.8);
 const BGRID = new Map(); const bk = (x, z) => `${Math.floor(x / 40)},${Math.floor(z / 40)}`;
 BEDS.forEach((b) => { const k = bk(b[0], b[2]); if (!BGRID.has(k)) BGRID.set(k, []); BGRID.get(k).push(b); });
 function bedAt(x, z) { let best = null, bd = 1e9; const i = Math.floor(x / 40), j = Math.floor(z / 40);
@@ -171,7 +172,7 @@ const FINE = (() => {
     const x = DET.x0 + i * DET.step, z = DET.z0 + j * DET.step, k = j * nx + i;
     const edge = Math.min(x - DET.x0, DET.x1 - x, z - DET.z0, DET.z1 - z), w = smooth(clamp(edge / 220));
     let y = lerp(hCoarse(x, z), hW(x, z) + (jfbm(x / 160, z / 160) - 0.5) * 14 + (jfbm(x / 22, z / 22) - 0.5) * 2.2, w);
-    const [b, d] = bedAt(x, z); if (b) { const f = 1 - smooth(clamp((d - b[3]) / 26)); y = lerp(y, b[1], f * w); }
+    const [b, d] = bedAt(x, z); if (b) { const f = 1 - smooth(clamp((d - b[3]) / (b[3] < 4 ? 9 : 26))); y = lerp(y, b[1], f * w); }
     pos.set([x, y, z], k * 3); }
   let n = 0; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; idx.set([a, c, b, b, c, d], n); n += 6; }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
@@ -273,7 +274,7 @@ const WP = LINE.getPointAt(WU).addScaledVector(LINE.getTangentAt(WU).setY(0).nor
 const WALL = (() => { const g = new THREE.BoxGeometry(300, 210, 120, 90, 60, 36); const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = (jfbm(x / 18 + z / 23, y / 18) - 0.5) * 9 + (jfbm(x / 4 + 7, y / 4 + z / 5) - 0.5) * 2.2; const k = 1 + n / 110;
     p.setXYZ(i, x * (Math.abs(x) > 140 ? k : 1) + (Math.abs(x) <= 140 ? n * 0.2 : 0), y + (y > 100 ? n * 2.2 : 0), z + (Math.abs(z) > 55 ? Math.sign(z) * n : 0)); }
-  g.computeVertexNormals(); const m = pbr("rock_face", 14, 10, { color: 0x9d968e }); const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true;
+  g.computeVertexNormals(); const m = pbr("rock_face", 9, 7, { color: 0xa39b92, normalScale: new THREE.Vector2(2.2, 2.2) }); const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true;
   const G = new THREE.Group(); G.add(mesh); mesh.position.set(0, 105, 60); G.position.copy(WP); G.rotation.y = Math.atan2(WFWD.x, WFWD.z); VALLEY.add(G); G.visible = false; return G; })();
 const toWall = (fw, sd, up) => WP.clone().addScaledVector(WFWD, fw).addScaledVector(WSIDE, sd).add(V(0, up, 0));
 
@@ -346,6 +347,15 @@ function makeTrain(cars = 2) {
         for (const wx of [-0.72, 0.72]) { const w = new THREE.Mesh(wheelG, wheelM); w.position.set(wx, 0, wz); bog.add(w); T.userData.wheels.push(w); } } }
     // window glow (for the tunnel / dark scenes)
     for (const s of [-1, 1]) { const gl2 = new THREE.Mesh(new THREE.PlaneGeometry(22.6, 0.86), winGlowM); gl2.position.set(s * 1.44, 0.55 + 2.56, 0); gl2.rotation.y = s * Math.PI / 2; car.add(gl2); }
+    // underfloor equipment between the bogies, gangway bellows at coupled ends, roof air-con units on the coaches
+    { const eq = metal(0x2f3134, 0.6), blk = new THREE.MeshStandardMaterial({ color: 0x101112, roughness: 0.9 });
+      for (const [z, l, x] of [[-4.2, 2.6, 0.55], [-0.6, 3.4, -0.5], [3.4, 2.2, 0.6], [5.6, 1.4, -0.7]]) { const b = new THREE.Mesh(new RoundedBoxGeometry(1.1, 0.5, l, 2, 0.05), eq); b.position.set(x, 0.72, z); b.castShadow = true; car.add(b); }
+      const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 13.5), blk); skirt.position.set(0, 0.98, 0); car.add(skirt);
+      const ends = mid ? [-13.3, 13.3] : (c === 0 || c === cars - 1) && cars > 1 ? [13.3] : [];
+      for (const z of ends) { const bel = new THREE.Mesh(new RoundedBoxGeometry(2.5, 3.0, 0.9, 3, 0.18), blk); bel.position.set(0, 2.45, z); car.add(bel);
+        for (let r = 0; r < 4; r++) { const rib = new THREE.Mesh(new THREE.BoxGeometry(2.56, 3.06, 0.05), metal(0x1c1d1f, 0.7)); rib.position.set(0, 2.45, z - 0.33 + r * 0.22); car.add(rib); } }
+      if (mid) for (const z of [-6, 6]) { const ac = new THREE.Mesh(new RoundedBoxGeometry(1.7, 0.32, 3.2, 3, 0.1), metal(0x8e9196, 0.45)); ac.position.set(0, 4.42, z); ac.castShadow = true; car.add(ac);
+        const gr = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.6), new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.8 })); gr.rotation.x = -Math.PI / 2; gr.position.set(0, 4.585, z); car.add(gr); } }
     if (c === 0) car.add(makeInterior());
     if (c === 0) { const pg = new THREE.Group(); pg.position.set(0, 4.72, 5); car.add(pg);
       const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.9, 8), dark); l1.position.set(0, 0.55, 0.45); l1.rotation.x = -1.1; pg.add(l1);
@@ -429,7 +439,7 @@ const CRACKG = new THREE.Group(); TUN.add(CRACKG);
 CRACKS.forEach((c) => { const a0 = Math.atan2(c.y, c.x); const pts = []; H.reseed(Math.round(c.z * 7)); let a = a0 - 0.12, z = c.z - 1.2;
   for (let i = 0; i < 12; i++) { const r = RB - 0.5; pts.push(V(Math.cos(a) * r, Math.sin(a) * r, z)); a += 0.02 + (H.rnd() - 0.5) * 0.05; z += 0.2 + (H.rnd() - 0.3) * 0.15; }
   CRACKG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.06, 5), crackM)); c.multiplyScalar(1).setX(Math.cos(a0) * (RB - 0.5)).setY(Math.sin(a0) * (RB - 0.5)); });
-const NW = 2200, WJ = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.03, 0.18, 2, 6), new THREE.MeshStandardMaterial({ color: 0xe6f4fb, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.55, emissive: new THREE.Color(0.25, 0.32, 0.38) }), NW);
+const NW = 2200, WJ = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.03, 0.18, 2, 6), new THREE.MeshStandardMaterial({ color: 0xe6f4fb, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.42, emissive: new THREE.Color(0.3, 0.38, 0.45) }), NW);
 WJ.frustumCulled = false; scene.add(WJ); H.reseed(19); const WATP = Array.from({ length: NW }, (_, i) => ({ c: i % CRACKS.length, u: H.rnd(), s: H.rnd(), j: V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5) }));
 const WFLOOR = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 80, 60, 400), new THREE.MeshPhysicalMaterial({ color: 0x546a70, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.82, clearcoat: 1, normalMap: tex("kit/ph/gravel_floor/gravel_floor_nor_gl_1k.jpg", false, 4, 40), normalScale: new THREE.Vector2(0.15, 0.15) }));
 WFLOOR.rotation.x = -Math.PI / 2; WFLOOR.position.set(0, FLOOR_Y, -30); TUN.add(WFLOOR);
@@ -500,7 +510,7 @@ const puffTex = H.canvasTex(128, 128, (g) => { const gr = g.createRadialGradient
 const DUST = []; H.reseed(44); for (let i = 0; i < 70; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: 0xcbc3b6, transparent: true, depthWrite: false, opacity: 0 })); s.userData = { a: H.rnd() * TAU, r: H.rnd(), u: H.rnd() }; scene.add(s); DUST.push(s); }
 const TBM2 = makeTBM(); TBM2.rotation.y = Math.PI; TUN.add(TBM2); TBM2.visible = false;
 const TBMO = makeTBM(); scene.add(TBMO); TBMO.visible = false; TBMO.rotation.y = Math.atan2(-WFWD.x, -WFWD.z);
-const BREAK = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.2, 1), new THREE.MeshStandardMaterial({ color: 0x6c665f, roughness: 0.95, map: tex("kit/ph/rock_face/rock_face_diff_1k.jpg", true, 0.3, 0.3) }), 380);
+const BREAK = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ flatShading: true, color: 0x9a9187, roughness: 0.95, map: tex("kit/ph/rock_face/rock_face_diff_1k.jpg", true, 0.3, 0.3) }), 380);
 BREAK.frustumCulled = false; BREAK.castShadow = true; scene.add(BREAK); H.reseed(55); const BP = Array.from({ length: 380 }, () => ({ a: H.rnd() * TAU, r: Math.sqrt(H.rnd()) * RB * 0.92, v: V(H.rnd() - 0.5, H.rnd() * 0.6, 0.4 + H.rnd()), s: 0.35 + H.rnd() * 1.5, w: V(H.rnd(), H.rnd(), H.rnd()) }));
 const breakL = new THREE.PointLight(0xfff1dc, 0, 40, 1.2); TUN.add(breakL);
 const TTRAIN = makeTrain(6); TUN.add(TTRAIN); TTRAIN.visible = false;
@@ -527,7 +537,27 @@ PICK.traverse((o) => { if (o.isMesh) { o.castShadow = true; } }); scene.add(PICK
 const CREW = [0, 1, 2].map(() => { const c = A.root.clone(); scene.add(c); c.visible = false; const pk = PICK.clone(); scene.add(pk); pk.visible = false; return { c, pk }; });
 function crewCopy(offs) { CREW.forEach(({ c, pk }, i) => { const o = offs[i]; if (!o) { c.visible = pk.visible = false; return; } c.visible = pk.visible = true; c.position.copy(A.root.position).add(o); c.quaternion.copy(A.root.quaternion);
   const h = c.getObjectByName("helmet"); h.position.copy(HELMET.position); h.quaternion.copy(HELMET.quaternion); pk.position.copy(PICK.position).add(o); pk.quaternion.copy(PICK.quaternion); pk.scale.copy(PICK.scale); }); }
+const PWK = makePerson({ shirt: 0xff6a10 }); scene.add(PWK.root); PWK.root.visible = false;
+const PP = makePerson({ shirt: 0x3d6e8f, pants: 0x2c2f38, helmet: false, stripes: false }); scene.add(PP.root); PP.root.visible = false;
+const PICKW = PICK.clone(); PICKW.visible = true;
 const SWEAT = new THREE.InstancedMesh(new THREE.SphereGeometry(0.006, 8, 6), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transmission: 0, transparent: true, opacity: 0.85, clearcoat: 1 }), 40); SWEAT.frustumCulled = false; scene.add(SWEAT); SWEAT.visible = false;
+// rigged people (person.js): a worker, three more for the wall gag, a passenger
+const CREWX = [0, 1, 2].map(() => { const P = makePerson({ shirt: 0xff6a10 }); scene.add(P.root); P.root.visible = false; P.pick = PICK.clone(); return P; });
+PWK.pick = PICKW;
+const lv = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+/** the pickaxe swing at phase u (0..1): slow wind-up overhead, fast strike, recover */
+function swing(P, u) { const up = u < 0.6 ? smooth(u / 0.6) : 1 - smooth(clamp((u - 0.6) / 0.15));
+  P.base().pose({ Spine: [lerp(36, -10, up), 0, 0], Head: [lerp(-8, -14, up), 0, 0], LeftUpLeg: [-22, 0, 0], LeftLeg: [24, 0, 0], RightLeg: [lerp(14, 4, up), 0, 0] })
+    .aim({ LeftArm: lv([0.15, -0.6, 1], [0.25, 0.9, 0.35], up), LeftForeArm: lv([-0.15, -0.9, 0.6], [-0.1, 0.6, -0.8], up), RightArm: lv([-0.15, -0.6, 1], [-0.25, 0.9, 0.35], up), RightForeArm: lv([0.15, -0.9, 0.6], [0.1, 0.6, -0.8], up) });
+  P.hold(P.pick, { grip: 0.1 }); }
+function place(P, p, ry) { P.root.visible = true; P.root.position.copy(p); P.root.rotation.set(0, ry, 0); P.root.updateMatrixWorld(true); }
+/** a passenger in seat (side, z) of car 0 of train T; returns the head position */
+function seat(P, T, side, z, eul, aim) { const car = T.children[0]; T.updateMatrixWorld(true); P.root.visible = true;
+  const q = car.getWorldQuaternion(new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0))); P.root.quaternion.copy(q);
+  P.root.position.copy(car.localToWorld(V(side * 0.72, 1.62, z + 0.08))); P.root.updateMatrixWorld(true);
+  P.base().pose({ LeftUpLeg: [-86, 0, -4], RightUpLeg: [-86, 0, 4], LeftLeg: [86, 0, 0], RightLeg: [86, 0, 0], ...eul }).aim(aim);
+  const hips = P.bones.Hips.getWorldPosition(V()), want = car.localToWorld(V(side * 0.72, 1.62 + 0.62, z + 0.12)); P.root.position.add(want.sub(hips)); P.root.updateMatrixWorld(true);
+  return P.at("Head", [0, 8, 0]); }
 
 // =====================================================================================================================
 // X-RAY (mountain scale): both tubes, cross passages, headings, shafts, trains as light capsules
@@ -538,7 +568,7 @@ const tubeCurve = (off) => new THREE.CatmullRomCurve3(Array.from({ length: 41 },
 const TUBEA = tubeCurve(-XOFF), TUBEB = tubeCurve(XOFF);
 const xm = (c, o = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), transparent: true, opacity: o, toneMapped: false, depthWrite: false });
 const XSEG = 400, XRAD = 12;
-const mkTube = (curve) => new THREE.Mesh(new THREE.TubeGeometry(curve, XSEG, XTR, XRAD), xm([0.55, 0.9, 1.7]));
+const mkTube = (curve) => new THREE.Mesh(new THREE.TubeGeometry(curve, XSEG, XTR, XRAD), xm([0.9, 1.6, 2.8]));
 const XA = mkTube(TUBEA), XB = mkTube(TUBEB); XR.add(XA, XB);
 const xsetTube = (mesh, a, b) => { a = clamp(a); b = clamp(b); mesh.geometry.setDrawRange(Math.floor(a * XSEG) * XRAD * 6, Math.max(0, Math.floor((b - a) * XSEG)) * XRAD * 6); };
 const NR = Math.floor(TLEN / 325);                                            // a cross passage every ~325 m (true spacing)
@@ -589,7 +619,7 @@ function passenger(T, side, z, pose, ry = 0) { const car = T.children[0]; T.upda
 function allOff() { SKYU.uDark.value = 0; LANDU.uHaze.value.setRGB(0.6, 0.7, 0.84);
   VALLEY.visible = true; TUN.visible = false; XR.visible = false; TRAIN.visible = true; TRAIN.userData.hl.intensity = 0; winGlowM.opacity = 0; SPK.visible = false;
   setX(0); LANDU.uCut.value = 0; LANDU.uFog.value = 30000; LANDU.uDetOn.value = 1; FINE.visible = true; CUT.visible = false; ZIGG.visible = false; ZPARTS.forEach((p) => { p.visible = true; p.position.y = 0; }); RAMPG.visible = false; LINEG.visible = true; CAT.visible = true;
-  A.root.visible = false; PICK.visible = false; SWEAT.visible = false; crewCopy([]); WALL.visible = false; TBMO.visible = false; rockFaceM.emissiveIntensity = 0; LPARTS.forEach((g) => { g.visible = true; g.position.y = 0; }); TBM.visible = true; TBM2.visible = false; TTRAIN.visible = false; TTRAIN2.visible = false; [TTRAIN, TTRAIN2].forEach((T) => { T.children[0].rotation.x = 0; T.children[0].position.y = 0; }); [TRAIN, TTRAIN].forEach((T) => (interiorOf(T).userData.light.intensity = 0)); BREAK.visible = false; DEB.visible = false; DUST.forEach((d) => { d.visible = false; d.material.color.set(0xcbc3b6); }); AIR.visible = false; WJ.visible = false; WFLOOR.visible = false; MEMB.visible = false; DRAIN.visible = false; CRACKG.visible = false;
+  A.root.visible = false; PICK.visible = false; SWEAT.visible = false; PWK.root.visible = false; PP.root.visible = false; CREWX.forEach((P) => (P.root.visible = false)); PWK.wet(0); crewCopy([]); WALL.visible = false; TBMO.visible = false; rockFaceM.emissiveIntensity = 0; LPARTS.forEach((g) => { g.visible = true; g.position.y = 0; }); TBM.visible = true; TBM2.visible = false; TTRAIN.visible = false; TTRAIN2.visible = false; [TTRAIN, TTRAIN2].forEach((T) => { T.children[0].rotation.x = 0; T.children[0].position.y = 0; }); [TRAIN, TTRAIN].forEach((T) => (interiorOf(T).userData.light.intensity = 0)); BREAK.visible = false; DEB.visible = false; DUST.forEach((d) => { d.visible = false; d.material.color.set(0xcbc3b6); }); AIR.visible = false; WJ.visible = false; WFLOOR.visible = false; MEMB.visible = false; DRAIN.visible = false; CRACKG.visible = false;
   TUBE.rock.visible = true; TUBE.shot.visible = false; TUBE.lining.visible = false; DUCT.visible = false; FAN.visible = false; FACE.visible = true; SECT.visible = false; CLIP.constant = 1e6; invert.visible = true; ttr.visible = true; LAMPS.visible = true; WALK.visible = true; breakL.intensity = 0;
   XA.visible = XB.visible = true; XRUNGS.visible = false; XCAPA.visible = XCAPB.visible = false; XHEAD.forEach((h) => (h.visible = false)); XSHAFT.forEach((s) => (s.visible = false)); XPARTS.forEach((m) => (m.visible = false)); DEPTH.visible = false;
   H.zoom = 1; H.bloom.strength = 0.22; H.grade.uniforms.uLift.value = 0; valleyLight(); camRange(0.3, 160000);
@@ -607,19 +637,23 @@ const onLine = (s, dy = 0) => { const p = PORT_N.clone().addScaledVector(TDIR, s
 H.frame("", async (t) => {
   allOff();
   if (window.POSES && t >= 1 && t < 1 + window.POSES.length * 0.1 - 0.01) { // pose lab (only when poses.js is loaded): t = 1 + 0.1 i → pose i
-    tunnelSet(); TBM.visible = false; FACE.visible = false; const P = window.POSES[Math.round((t - 1) * 10)]; worker(TW(0, FLOOR_Y, -10), P.ry ?? Math.PI / 2, P.pose, P.pick ?? null);
+    tunnelSet(); TBM.visible = false; FACE.visible = false; const P = window.POSES[Math.round((t - 1) * 10)];
+    if (P.x) { PWK.root.visible = true; PWK.root.position.copy(TW(0, FLOOR_Y, -10)); PWK.root.rotation.set(0, P.ry ?? 0, 0); PWK.base(P.clip || null, P.at || 0).pose(P.x); if (P.a) PWK.aim(P.a); if (P.pick) PWK.hold(PICKW, P.pick); }
+    else worker(TW(0, FLOOR_Y, -10), P.ry ?? Math.PI / 2, P.pose, P.pick ?? null);
     look(TW(0.9, -1.9, -7.6), TW(0, -1.9, -10), 40); return; }
   const L0 = LINE.getLength();
   // ---- 1: the rails slam down section by section toward the mountains; then the train blasts past and heads for the massif
   if (t < at("l2")) {
-    const tA = 1.7, t1 = fr("l1", 0.62);
-    LPARTS.forEach((g, k) => { const a = 0.4 + k * 0.1, q = prog(t, a, a + 0.32); g.visible = q > 0; g.position.y = (1 - q) * (1 - q) * 45 - Math.sin(q * Math.PI) * 0.0; });
+    const tA = 1.85, t1 = fr("l1", 0.62);
+    LPARTS.forEach((g, k) => { const a = 0.6 + k * 0.09, q = prog(t, a, a + 0.36); g.visible = q > 0; g.position.y = q < 1 ? (1 - q) * (1 - q) * 30 : 0; });
+    DUST.forEach((d, i) => { const k = i % NLD, a = 0.6 + k * 0.09 + 0.36, age = t - a; d.visible = age > 0 && age < 1.2 && i < NLD * 4; if (!d.visible) return; const p = LINE.getPointAt(lerp(LD0, LD1, (k + 0.5) / NLD)); const sd = LINE.getTangentAt(LD0).setY(0).normalize(); d.position.copy(p).add(V(-sd.z * ((i >> 4) - 1.5) * 2.5, 0.6 + age * 1.5, sd.x * ((i >> 4) - 1.5) * 2.5)); d.scale.setScalar(2 + age * 5); d.material.color.set(0x9c9384); d.material.opacity = 0.32 * (1 - age / 1.2); });
     CAT.visible = t > tA - 0.2;
-    const u = t < tA ? 0.461 : 0.461 + (t - tA) * 0.0125; trainOn(LINE, u); TRAIN.visible = t > tA - 0.3; const tp = TRAIN.position.clone(); spin(TRAIN, u * L0); keyAt(t < t1 ? LINE.getPointAt(LD0 + 0.02) : tp, 160);
+    const u = t < tA ? 0.4635 : 0.4635 + (t - tA) * 0.0125; trainOn(LINE, u); TRAIN.visible = t > tA - 0.3; const tp = TRAIN.position.clone(); spin(TRAIN, u * L0); keyAt(t < t1 ? LINE.getPointAt(LD0 + 0.02) : tp, 160);
     const fwd = LINE.getTangentAt(LD0).setY(0).normalize(), side = V(-fwd.z, 0, fwd.x), C1 = LINE.getPointAt(LD0 - 0.002);
-    if (t < t1) move(t, 0, t1, [C1.clone().addScaledVector(side, -3.4).add(V(0, 3.2, 0)), LINE.getPointAt(LD0 + 0.03).addScaledVector(side, -3).add(V(0, 0, 0)), 50], [C1.clone().addScaledVector(side, -4.2).add(V(0, 2.4, 0)), LINE.getPointAt(LD0 + 0.06).add(V(0, 6, 0)), 46]);
+    if (t < tA) move(t, 0, tA, [C1.clone().addScaledVector(side, -5).add(V(0, 16, 0)), LINE.getPointAt(LD0 + 0.016), 50], [C1.clone().addScaledVector(side, -6).add(V(0, 11, 0)), LINE.getPointAt(LD0 + 0.03), 50]);
+    else if (t < t1) move(t, tA, t1, [C1.clone().addScaledVector(side, -6).add(V(0, 11, 0)), LINE.getPointAt(LD0 + 0.03), 50], [C1.clone().addScaledVector(side, -9).add(V(0, 3.5, 0)), tp.clone().add(V(0, 2, 0)), 50]);
     else { const f2 = LINE.getTangentAt(u).setY(0).normalize(), s2 = V(-f2.z, 0, f2.x);
-      move(t, t1, at("l2"), [tp.clone().addScaledVector(f2, -110).addScaledVector(s2, -40).add(V(0, 45, 0)), tp.clone().addScaledVector(f2, 900).add(V(0, 250, 0)), 46], [tp.clone().addScaledVector(f2, -80).addScaledVector(s2, -30).add(V(0, 70, 0)), tp.clone().addScaledVector(f2, 2200).add(V(0, 700, 0)), 46]); }
+      move(t, t1, at("l2"), [tp.clone().addScaledVector(f2, -60).addScaledVector(s2, -6).add(V(0, 20, 0)), tp.clone().addScaledVector(f2, 90).add(V(0, 6, 0)), 48], [tp.clone().addScaledVector(f2, -48).addScaledVector(s2, -5).add(V(0, 26, 0)), tp.clone().addScaledVector(f2, 260).add(V(0, 60, 0)), 48]); }
     cl("rail", t, fr("l1", 0.5), end("l1") + 0.3, tp.clone().add(V(0, 5, 0)), 790, 820);
   }
   // ---- 2: up the steep slope: it slows, slips (sparks), slides back → the tracks zigzag up; it climbs leg by leg
@@ -635,14 +669,14 @@ H.frame("", async (t) => {
       DUST.forEach((d) => (d.visible = false));
       const upD = RAMP.getTangentAt(0.5).setY(0).normalize(), sd0 = V(-upD.z, 0, upD.x).normalize(), sd = sd0.dot(SUN) > 0 ? sd0.negate() : sd0, mid = RAMP.getPointAt(0.42);   // camera on the side the sun rakes across, not straight into
       const shake = slip * 0.25 + back * (1 - back) * 1.2;
-      const C0 = RAMP.getPointAt(0.4).addScaledVector(sd, 34).addScaledVector(upD, -22); C0.y = fineH(C0.x, C0.z) + 5; const F0 = tp.clone().add(V(0, 2.5, 0)).lerp(RAMP.getPointAt(0.62), 0.25); move(t, at("l2"), t1, [C0.clone().add(V(Math.sin(t * 31) * shake, Math.cos(t * 27) * shake, 0)), F0, 50], [C0.clone().addScaledVector(upD, 6).add(V(Math.sin(t * 31) * shake, 2, 0)), F0, 48]);
+      const C0 = RAMP.getPointAt(0.45).addScaledVector(sd, 58).addScaledVector(upD, -16); C0.y = fineH(C0.x, C0.z) + 16; const F0 = tp.clone().lerp(RAMP.getPointAt(0.5), 0.5).add(V(0, 1, 0)); move(t, at("l2"), t1, [C0.clone().add(V(Math.sin(t * 31) * shake, Math.cos(t * 27) * shake, 0)), F0, 50], [C0.clone().addScaledVector(upD, 6).add(V(Math.sin(t * 31) * shake, 2, 0)), F0, 48]);
       bigShow("big", t, lerp(at("l2"), t1, 0.5), lerp(at("l2"), t1, 0.9), "!", "", "#ff5a4a");
       cl("steep", t, lerp(at("l2"), t1, 0.35), t1, tp.clone().add(V(0, 5, 0)), 300, 560);
     } else { ZIGG.visible = true; RAMPG.visible = true;
       ZPARTS.forEach((p, i) => { const a = t1 + 0.1 + i * 0.16, k = out(prog(t, a, a + 0.4)); p.visible = k > 0.001; p.position.y = (1 - k) * 25; });
       const u = 0.06 + 0.12 * smooth(prog(t, t1 + 1.7, at("l3") + 3)); trainOn(ZIG, u); spin(TRAIN, u * 4000);
-      const c = ZIG.getPointAt(0.45); keyAt(c, 900);
-      move(t, t1, at("l3"), [c.clone().addScaledVector(ACROSS, -500).addScaledVector(UPD, -1250).add(V(0, 260, 0)), c.clone().add(V(0, -10, 0)), 34], [c.clone().addScaledVector(ACROSS, -380).addScaledVector(UPD, -1000).add(V(0, 230, 0)), c.clone().add(V(0, -10, 0)), 32]);
+      const c = ZLEGS.reduce((a, l) => a.add(l.pts[14]), V()).multiplyScalar(1 / ZLEGS.length); keyAt(c, 900);
+      const tz = ZIG.getPointAt(clamp(0.06 + 0.12 * smooth(prog(t, t1 + 1.7, at("l3") + 3)))).lerp(c, 0.55); move(t, t1, at("l3"), [c.clone().addScaledVector(UPD, -340).addScaledVector(ACROSS, 60).add(V(0, 400, 0)), tz, 44], [c.clone().addScaledVector(UPD, -260).addScaledVector(ACROSS, 40).add(V(0, 300, 0)), tz, 42]);
       cl("zig", t, t1 + 1.0, end("l2") + 0.5, ZIG.getPointAt(0.62).add(V(0, 15, 0)), 790, 560); }
   }
   // ---- 3: hours on the zigzag (the clock runs) → the mountain cut open: one straight line through it
@@ -652,14 +686,14 @@ H.frame("", async (t) => {
       // inside: a passenger slumps against the window, sighs, checks his watch; the slope crawls past outside
       const car = TRAIN.children[0]; interiorOf(TRAIN).userData.light.intensity = 6; LINEG.visible = false; const k = prog(t, at("l3"), t1);
       const watch = win(t, lerp(at("l3"), t1, 0.55), t1 + 0.5, 0.25, 0.2), sigh = Math.sin(t * 1.6) * 0.5 + 0.5;
-      const head = passenger(TRAIN, 1, -2.7, { chest: [10 + sigh * 4, 0, lerp(-8, -4, watch)], head: [lerp(8, -18, watch), 0, lerp(-26, -10, watch)],
-        shR: [-30, 0, -2], elR: [-35, 0, 0], shL: [-30, 0, 2], elL: [-35, 0, 0] });
+      const head = seat(PP, TRAIN, 1, -2.7, { Spine: [lerp(16 + sigh * 4, -12, watch), 0, 0], Head: [lerp(24, -28, watch), 0, lerp(14, 0, watch)] },
+        { LeftArm: lv([0.15, -0.85, 0.45], [0.35, 1, 0.05], watch), LeftForeArm: lv([-1, 0.2, 0.35], [-0.25, 1, -0.15], watch), RightArm: lv([-0.15, -0.85, 0.45], [-0.35, 1, 0.05], watch), RightForeArm: lv([1, 0.28, 0.3], [0.25, 1, -0.15], watch) });
       move(t, at("l3"), t1, [car.localToWorld(V(-0.95, 2.75, -4.0)), head.clone().add(V(0, -0.2, 0)), 50], [car.localToWorld(V(-0.85, 2.7, -3.7)), head.clone().add(V(0, -0.15, 0)), 46]);
       const mins = Math.floor(lerp(35, 290, ease(k))); bigShow("big", t, at("l3") + 0.1, t1, `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}`, "AND STILL CLIMBING", "#fff");
-    } else { xraySet(0); LANDU.uCut.value = 1; CUT.visible = true; XB.visible = false; xsetTube(XA, 0, ease(prog(t, t1 + 0.5, end("l3") + 0.4)));
+    } else { xraySet(0); LANDU.uCut.value = 1; CUT.visible = true; XB.visible = false; const dk = ease(prog(t, t1 + 0.5, end("l3") + 0.4)); xsetTube(XA, 0, dk); XA.scale.setScalar(1); XHEAD[0].visible = dk > 0 && dk < 1; XHEAD[0].scale.setScalar(1.3); XHEAD[0].position.copy(TUBEA.getPointAt(Math.max(0.001, dk)));
       const k = ease(prog(t, t1, at("l4") + 1)); keyAt(onLine(0.5), 40000);
       if (LAND) move(t, t1, at("l4"), [onLine(0.5).addScaledVector(TSIDE, -52000).add(V(0, 9000, 0)), onLine(0.5, 300), 40], [onLine(0.5).addScaledVector(TSIDE, -47000).add(V(0, 7000, 0)), onLine(0.5, 300), 40]);
-      else move(t, t1, at("l4"), [along(0, 9000, 7000, -9000), onLine(0.42, 600), 52], [along(0, 7000, 6000, -7500), onLine(0.42, 600), 50]);
+      else move(t, t1, at("l4"), [along(0, 9000, 7000, -9000), onLine(0.42, 600), 52], [along(0, 5200, 4600, -5600), onLine(0.38, 500), 48]);
       cl("line", t, t1 + 1.0, end("l3") + 0.6, onLine(0.25, 400), 540, LAND ? 1250 : 1150); }
   }
   // ---- 4: "so thick": a mountain-thick wall of rock erupts out of the valley; four tiny workers chip at its foot; then the close-up
@@ -669,8 +703,7 @@ H.frame("", async (t) => {
     const pose0 = { shR: [lerp(-40, -128, up0), 0, -8], shL: [lerp(-46, -124, up0), 0, 8], elR: [lerp(-4, -60, up0), 0, 0], elL: [lerp(-8, -60, up0), 0, 0], chest: [lerp(38, -14, up0), 0, 0], head: [lerp(18, -8, up0), 0, 0], hipR: [lerp(-28, -4, up0), 0, 0], knR: [lerp(32, 6, up0), 0, 0] };
     if (t < t4a) { TRAIN.visible = false; WALL.visible = true; const r = prog(t, at("l4") - 0.1, at("l4") + 1.1); const rise = r < 1 ? 1 - Math.pow(1 - r, 3) * Math.cos(r * 9) : 1;
       WALL.position.copy(WP).add(V(0, (rise - 1) * 215, 0)); const shake = (r > 0 && r < 1) ? (1 - r) * 0.6 : 0; keyAt(toWall(-20, 0, 40), 260);
-      const base = toWall(-2.5, -6, 0); base.y = fineH(base.x, base.z); worker(base, Math.atan2(WFWD.x, WFWD.z), pose0, Math.PI / 2); A.root.scale.setScalar(1);
-      crewCopy([WSIDE.clone().multiplyScalar(3.2), WSIDE.clone().multiplyScalar(6.6).add(WFWD.clone().multiplyScalar(-0.4)), WSIDE.clone().multiplyScalar(9.4)]);
+      [PWK, ...CREWX].forEach((P, i) => { const b = toWall(-2.4 - (i % 2) * 0.5, -6 + i * 3.3, 0); b.y = fineH(b.x, b.z); place(P, b, Math.atan2(WFWD.x, WFWD.z)); swing(P, (((t - at("l4")) * 0.9 + i * 0.27) % 1)); });
       DUST.forEach((d, k) => { d.visible = r > 0 && r < 1.6; const u = (d.userData.u + t * 0.3) % 1; d.position.copy(toWall(-8 - u * 30, (d.userData.a / TAU - 0.5) * 300, 4 + u * 30)); d.scale.setScalar(14 + u * 40); d.material.color.set(0x9c8a74); d.material.opacity = 0.28 * (1 - u) * clamp((1.25 - r) * 3); });
       const C = toWall(-28, -1, 0); C.y = fineH(C.x, C.z) + 1.7; move(t, at("l4"), t4a, [C.clone().add(V(Math.sin(t * 40) * shake, Math.cos(t * 33) * shake, 0)), toWall(0, -1, 12), 72], [C.clone().add(V(0, 0.3, 0)), toWall(0, -1, 15), 72]);
       return; }
@@ -679,9 +712,9 @@ H.frame("", async (t) => {
     const cyc = ((t - at("l4")) * 0.9) % 1, up = cyc < 0.6 ? smooth(cyc / 0.6) : 1 - smooth(clamp((cyc - 0.6) / 0.15)), hit = Math.max(0, 1 - Math.abs(cyc - 0.76) / 0.08);
     const pose = { shR: [lerp(-40, -128, up), 0, -8], shL: [lerp(-46, -124, up), 0, 8], elR: [lerp(-4, -60, up), 0, 0], elL: [lerp(-8, -60, up), 0, 0], chest: [lerp(38, -14, up), 0, 0], head: [lerp(18, -8, up), 0, 0],
       hipR: [lerp(-28, -4, up), 0, 0], knR: [lerp(32, 6, up), 0, 0], hipL: [lerp(-8, 2, up), 0, 0], knL: [lerp(14, 4, up), 0, 0] };
-    worker(TW(0.5, FLOOR_Y - 0.06 * (1 - up), -1.0), Math.PI, pose, Math.PI / 2);
+    place(PWK, TW(0.5, FLOOR_Y, -1.0), Math.PI); swing(PWK, cyc);
     DUST.forEach((s, i) => { s.visible = i < 14; const u = ((s.userData.u + t * 0.35) % 1); s.position.copy(TW(0.4 + Math.cos(s.userData.a) * 0.6, -0.2 + u * 1.5, -2.7 + u * 1.5)); s.scale.setScalar(0.4 + u * 1.6); s.material.opacity = 0.35 * (1 - u); });
-    DEB.visible = true; { const m4 = new THREE.Matrix4(); DP.forEach((d, i) => { const u = ((d.u + t * 1.3) % 1); const vis = i < 40 ? 1 : 0; const p = TW(0.5 + d.v.x * u * 1.4, 0.2 + d.v.y * u - 4.9 * u * u * 0.6, -2.9 + d.v.z * u * 1.2); p.y = Math.max(p.y, FLOOR_Y - 6000 + 0.05); const s = vis * d.s * 0.8; m4.makeScale(s, s, s).setPosition(p); DEB.setMatrixAt(i, m4); }); DEB.instanceMatrix.needsUpdate = true; }
+    DEB.visible = true; { const m4 = new THREE.Matrix4(); const age = (((((t - at("l4")) * 0.9 - 0.76) % 1) + 1) % 1) / 0.9; DP.forEach((d, i) => { const vis = i < 36 ? 1 : 0; const tt = Math.min(age, 0.75); const v = V((d.v.x - 0.5) * 2.2, 1.2 + d.v.y * 1.8, 1.0 + d.v.z * 1.6); const p = TW(0.4, FLOOR_Y + 1.1, -2.85).add(v.multiplyScalar(tt)).add(V(0, -4.9 * tt * tt, 0)); p.y = Math.max(p.y, FLOOR_Y - 6000 + 0.04); const s = vis * d.s * 0.55; m4.makeScale(s, s, s).setPosition(p); DEB.setMatrixAt(i, m4); }); DEB.instanceMatrix.needsUpdate = true; }
     const W0 = TW(0.5, -2.0, -1.8); breakL.position.set(-2.2, 0.5, 0.5); breakL.intensity = 22;
     move(t, t4a, at("l5"), [W0.clone().add(V(-4.2, 0.9, 3.2)), TW(0.3, -2.1, -1.4), 44], [W0.clone().add(V(-3.6, 0.6, 2.5)), TW(0.3, -2.0, -1.5), 42]);
     const yrs = Math.round(lerp(1, 300, ease(prog(t, fr("l4", 0.4), end("l4"))))); bigShow("big", t, fr("l4", 0.4), at("l5"), `${yrs}`, "YEARS OF DIGGING · BY HAND");
@@ -692,15 +725,15 @@ H.frame("", async (t) => {
     const tO = lerp(at("l5"), at("l6"), 0.42), t6 = at("l6");
     if (t < tO || t >= t6) { // outdoors at the wall
       WALL.visible = true; WALL.position.copy(WP); TRAIN.visible = false; TBMO.visible = true; keyAt(toWall(-60, 0, 10), 220);
-      const drop = prog(t, at("l5"), at("l5") + 1.0), land = drop < 1 ? 1 - drop * drop : 0, bounce = drop >= 1 ? Math.abs(Math.sin(prog(t, at("l5") + 1.0, at("l5") + 1.5) * Math.PI)) * 2.5 * (1 - prog(t, at("l5") + 1.0, at("l5") + 1.5)) : 0;
-      const drive = t < t6 ? 8 * ease(prog(t, at("l5") + 1.6, tO)) : 8 + 14 * ease(prog(t, t6, at("l7")));
-      TBMO.position.copy(toWall(-1.2 + drive, 0, 0)); TBMO.position.y = fineH(TBMO.position.x, TBMO.position.z) + 4.75 + 0.3 + land * 260 + bounce;
+      const TL5 = at("l5") + 1.5, drop = prog(t, at("l5") - 0.2, TL5), land = drop < 1 ? 1 - drop * drop : 0, bounce = t >= TL5 ? Math.abs(Math.sin(prog(t, TL5, TL5 + 0.5) * Math.PI)) * 2.5 * (1 - prog(t, TL5, TL5 + 0.5)) : 0;
+      const drive = t < t6 ? 8 * ease(prog(t, TL5 + 0.6, tO)) : 8 + 14 * ease(prog(t, t6, at("l7")));
+      TBMO.position.copy(toWall(-1.2 + drive, 0, 0)); TBMO.position.y = fineH(TBMO.position.x, TBMO.position.z) + 4.75 + 0.3 + land * 160 + bounce;
       const spn = clamp((t - at("l5") - 1.3) * 1.2); TBMO.userData.ch.rotation.z = -(t - at("l5")) * 1.8 * spn;
-      const impact = clamp(1 - Math.abs(t - at("l5") - 1.0) * 3), grind = t > at("l5") + 1.6 ? 1 : 0;
-      DUST.forEach((d) => { d.visible = true; const u = (d.userData.u + t * 0.4) % 1, a = d.userData.a; d.position.copy(grind ? toWall(-1 - u * 8, Math.cos(a) * (5 + u * 10), 4.8 + Math.sin(a) * (4 + u * 6)) : toWall(-20 + Math.cos(a) * u * 50, Math.sin(a) * u * 50, 1 + u * 6)); d.scale.setScalar(grind ? 4 + u * 12 : 10 + u * 40); d.material.opacity = (grind ? 0.4 : 0.6 * impact) * (1 - u); });
+      const impact = clamp(1 - Math.abs(t - TL5) * 3), grind = t > TL5 + 0.6 ? 1 : 0;
+      DUST.forEach((d) => { d.visible = true; const u = (d.userData.u + t * 0.4) % 1, a = d.userData.a; d.position.copy(grind ? toWall(-1 - u * 8, Math.cos(a) * (5 + u * 10), 4.8 + Math.sin(a) * (4 + u * 6)) : toWall(-20 + Math.cos(a) * u * 50, Math.sin(a) * u * 50, 1 + u * 6)); d.scale.setScalar(grind ? 3 + u * 8 : 8 + u * 30); d.material.color.set(0xa39684); d.material.opacity = (grind ? 0.22 : 0.45 * impact) * (1 - u); });
       const shake = impact * 0.8;
-      if (t < t6) move(t, at("l5"), tO, [toWall(-95, -55, 22).add(V(Math.sin(t * 37) * shake, Math.cos(t * 29) * shake, 0)), toWall(-25, 0, 30), 52], [toWall(-60, -38, 9).add(V(Math.sin(t * 37) * shake, 0, 0)), toWall(-8, 0, 6), 48]);
-      else { move(t, t6, at("l7"), [toWall(-70, -60, 30), toWall(-60, 0, 5), 50], [toWall(-150, -130, 75), toWall(-80, 0, 5), 50]); cl("tbm", t, t6 + 0.1, at("l7") - 0.2, TBMO.position.clone().add(V(0, 6, 0)), 540, 420); }
+      if (t < t6) { const fol = TBMO.position.clone().add(V(0, -4, 0)).lerp(toWall(-30, 0, 6), 0.35); move(t, at("l5"), tO, [toWall(-80, -62, 14).add(V(Math.sin(t * 37) * shake, Math.cos(t * 29) * shake, 0)), fol, 58], [toWall(-46, -40, 9).add(V(Math.sin(t * 37) * shake, 0, 0)), toWall(-12, 0, 5), 50]); }
+      else { move(t, t6, at("l7"), [toWall(-30, -16, 7), toWall(-12, 0, 4.5), 50], [toWall(-75, -62, 26), toWall(-70, 0, 4), 54]); cl("tbm", t, t6 + 0.1, at("l7") - 0.2, TBMO.position.clone().add(V(0, 6, 0)), 540, 420); }
       return; }
     tunnelSet(); const t5b = lerp(tO, t6, 0.55); const sp = 1;
     TBM.position.set(0, 0, -1.0); CH.rotation.z = -(t - at("l5")) * 1.6 * sp - 0.3; FACE.position.set(0, 0, -2.05); faceU.uK.value = 1;
@@ -720,10 +753,12 @@ H.frame("", async (t) => {
   else if (t < at("l8")) {
     tunnelSet(); TBM.position.set(0, 0, -1); FACE.position.set(0, 0, -2.05); faceU.uK.value = 1; const heat = ease(prog(t, at("l7"), end("l7")));
     setTunLights(0.9, [1, lerp(0.9, 0.62, heat), lerp(0.78, 0.42, heat)]); rockFaceM.emissiveIntensity = 0.9 * heat * heat; H.bloom.strength = 0.22 + 0.4 * heat;
-    const br = Math.sin(t * 5.5), wipe = Math.sin((t - at("l7")) * 2.4) * 0.5 + 0.5; worker(TW(-2.2, FLOOR_Y + 0.7, 30), 0.35, { chest: [14 + br * 3, 0, 0], head: [-12 + br * 3, 0, 6], shR: [-62, 0, lerp(-14, 10, wipe)], elR: [-92, 0, lerp(-15, 15, wipe)], shL: [-15, 0, 12], elL: [-45, 0, 0], hipL: [-12, 0, 0], hipR: [-24, 0, 0], knR: [30, 0, 0], knL: [14, 0, 0] });
-    SWEAT.visible = true; { const m4 = new THREE.Matrix4(); for (let i = 0; i < 40; i++) { const u = ((i * 0.137 + t * 0.9) % 1); const src = A.at(V((i % 5 - 2) * 0.03, 1.6 - (i % 3) * 0.04, 0.1)); m4.makeScale(1, 1.6, 1).setPosition(src.add(V(0, -u * u * 1.4, 0.02 * u))); SWEAT.setMatrixAt(i, m4); } SWEAT.instanceMatrix.needsUpdate = true; }
-    const F = A.at(V(0, 1.55, 0.08));
-    move(t, at("l7"), at("l8"), [F.clone().add(V(1.0, 0.1, 2.2)), F.clone().add(V(0, -0.15, 0)), 40], [F.clone().add(V(0.6, 0.0, 1.5)), F.clone().add(V(0, -0.1, 0)), 36]);
+    const br = Math.sin(t * 5.5); place(PWK, TW(-2.2, FLOOR_Y + 0.7, 30), 0.35); PWK.hold(null);
+    PWK.base().pose({ Spine: [28 + br * 4, 0, 0], Spine1: [16, 0, 0], Neck: [-18, 0, 0], Head: [-26 + br * 5, 0, 0], LeftUpLeg: [-34, 0, 0], RightUpLeg: [-34, 0, 0], LeftLeg: [42, 0, 0], RightLeg: [42, 0, 0] })
+      .aim({ LeftArm: [0.25, -1, 0.75], LeftForeArm: [0.05, -1, 0.3], RightArm: [-0.25, -1, 0.75], RightForeArm: [-0.05, -1, 0.3] });
+    SWEAT.visible = true; { const m4 = new THREE.Matrix4(); for (let i = 0; i < 40; i++) { const u = ((i * 0.137 + t * 0.6) % 1); const src = PWK.at("Head", [(i % 5 - 2) * 2.2, 4 - (i % 3) * 3, 9]); const s = i < 12 && u < 0.5 ? 1 : 0; m4.makeScale(s, s * 1.6, s).setPosition(src.add(V(0, -u * u * 0.6, 0.02 * u))); SWEAT.setMatrixAt(i, m4); } SWEAT.instanceMatrix.needsUpdate = true; }
+    const F = PWK.at("Head", [0, 0, 6]);
+    move(t, at("l7"), at("l8"), [F.clone().add(V(2.4, 0.2, 1.4)), F.clone().add(V(0, -0.45, 0)), 44], [F.clone().add(V(1.8, 0.0, 1.0)), F.clone().add(V(0, -0.4, 0)), 40]);
     H.grade.uniforms.uLift.value = 0.03 * heat;
     const deg = Math.round(lerp(28, 45, heat)); bigShow("big", t, at("l7") + 0.2, at("l8") + 0.3, `${deg}°C`, "IN THE ROCK", deg > 38 ? "#ff6a3d" : "#ffd166");
   }
@@ -734,7 +769,7 @@ H.frame("", async (t) => {
     AIR.visible = true; { const m4 = new THREE.Matrix4(); AP.forEach((a, i) => { const u = (a.u + t * 0.6 * a.v) % 1; const z = 1 - u * 120; const inside = -z < ductU.uLen.value; const p = TW(1.9 + Math.cos(a.a) * a.r * 0.85, 2.55 + Math.sin(a.a) * a.r * 0.85, z); const s = inside ? 1 : 0; m4.makeScale(s, s, s * (2 + a.v * 2)).setPosition(p); AIR.setMatrixAt(i, m4); }); AIR.instanceMatrix.needsUpdate = true; }
     const cool = ease(prog(t, fr("l8", 0.35), end("l8") + 0.5)); rockFaceM.emissiveIntensity = 0.9 * (1 - cool); setTunLights(1, [lerp(1, 0.86, cool), lerp(0.66, 0.93, cool), lerp(0.45, 1.0, cool)]);
     move(t, at("l8"), at("l9"), [TW(-2.4, -1.0, 6), TW(1.9, 2.4, -30), 50], [TW(-1.6, 0.2, -10), TW(1.9, 2.6, -60), 48]);
-    cl("duct", t, fr("l8", 0.25), end("l8") + 0.5, TW(1.9, 3.8, -18), 790, 420);
+    cl("duct", t, fr("l8", 0.25), end("l8") + 0.5, TW(1.9, 3.8, -18), 790, 640);
     const deg = Math.round(lerp(45, 24, cool)); bigShow("big", t, at("l8") + 0.1, at("l9"), `${deg}°C`, "AIR AT THE FACE", deg > 34 ? "#ff6a3d" : "#7fd0ff");
   }
   // ---- 9: water bursts through cracks in the rock, the floor floods
@@ -742,10 +777,12 @@ H.frame("", async (t) => {
     tunnelSet(); TBM.visible = false; FACE.visible = false; CRACKG.visible = true; WJ.visible = true; const k = prog(t, at("l9"), end("l9") + 1);
     { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); WATP.forEach((w, i) => { const c = CRACKS[w.c]; const on = clamp((t - at("l9") - w.c * 0.18) * 2.5); const u = (w.u + t * 1.5) % 1; const n = V(-c.x, -c.y, 0).normalize();
       const v0 = n.clone().multiplyScalar(2.2 + w.s * 1.8).add(V(w.j.x * 0.6, 0.5 + w.j.y * 0.6, w.j.z * 0.8)); const tt = u * 0.9; const p = c.clone().addScaledVector(v0, tt).add(V(0, -4.9 * tt * tt, 0)); const vis = on * (p.y > FLOOR_Y + WFLOOR.position.y * 0 ? 1 : 0);
-      q.setFromUnitVectors(V(0, 1, 0), v0.clone().add(V(0, -9.8 * tt, 0)).normalize()); m4.compose(TUN.localToWorld(p.clone()), q, V(vis * (0.6 + w.s * 0.5), vis * (1.2 + w.s * 1.2), vis * (0.6 + w.s * 0.5))); WJ.setMatrixAt(i, m4); }); WJ.instanceMatrix.needsUpdate = true; }
+      q.setFromUnitVectors(V(0, 1, 0), v0.clone().add(V(0, -9.8 * tt, 0)).normalize()); m4.compose(TUN.localToWorld(p.clone()), q, V(vis * (0.35 + w.s * 0.3), vis * (2.2 + w.s * 2), vis * (0.35 + w.s * 0.3))); WJ.setMatrixAt(i, m4); }); WJ.instanceMatrix.needsUpdate = true; }
     WFLOOR.visible = true; WFLOOR.position.y = FLOOR_Y + 0.05 + 0.45 * ease(k); WFLOOR.material.normalMap.offset.set(0, t * 0.05);
-    const soak = clamp((t - at("l9") - 0.3) * 2); worker(TW(-1.9, FLOOR_Y, -14.6), lerp(-0.6, 1.9, soak), { shR: [lerp(-10, -78, soak), 0, 4], shL: [lerp(-10, -78, soak), 0, -4], elR: [lerp(-10, -70, soak), 0, 0], elL: [lerp(-10, -70, soak), 0, 0], chest: [lerp(0, 20, soak), lerp(0, 28, soak), 0], head: [lerp(0, 24, soak), 0, 0], hipR: [lerp(0, -30, soak), 0, 0], knR: [lerp(0, 35, soak), 0, 0] });
-    move(t, at("l9"), at("l10"), [TW(1.6, -0.4, -7.5), TW(-2.6, -1.2, -16), 46], [TW(1.3, -0.8, -9.5), TW(-2.6, -1.2, -16.5), 42]);
+    const soak = clamp((t - at("l9") - 0.3) * 2); place(PWK, TW(-1.9, FLOOR_Y, -14.6), lerp(-0.6, 1.9, soak)); PWK.hold(null); PWK.wet(soak * 0.8);
+    PWK.base().pose({ Spine: [lerp(0, 12, soak), lerp(0, 25, soak), 0], Head: [lerp(0, 22, soak), 0, 0], RightUpLeg: [lerp(0, 18, soak), 0, 0], RightLeg: [lerp(0, 20, soak), 0, 0] })
+      .aim({ LeftArm: lv([0.2, -1, 0.05], [0.45, 0.25, 1], soak), LeftForeArm: lv([0.1, -1, 0.1], [-0.8, 0.5, 0.3], soak), RightArm: lv([-0.2, -1, 0.05], [-0.45, 0.25, 1], soak), RightForeArm: lv([-0.1, -1, 0.1], [0.8, 0.5, 0.3], soak) });
+    move(t, at("l9"), at("l10"), [TW(0.6, -1.0, -9.6), TW(-2.4, -1.2, -15.2), 50], [TW(0.2, -1.3, -11.2), TW(-2.3, -1.3, -15.4), 46]);
   }
   // ---- 10: waterproof lining + drains: the membrane wraps the rock, the lining closes, cutaway to the pipes under the track
   else if (t < at("l11")) {
@@ -755,7 +792,7 @@ H.frame("", async (t) => {
     if (t < t1) move(t, at("l10"), t1, [TW(0, -0.6, 3), TW(0, 1.0, -40), 52], [TW(-1.4, -0.2, -8), TW(-2.5, 1.4, -38), 46]);
     else { DRAIN.visible = true; CLIP.constant = 0.0; SECT.visible = false; invert.visible = true; cutLight(TW(0, -3, -24));
       const m4 = new THREE.Matrix4(); for (let i = 0; i < NDF; i++) { const x = [-2.7, 0, 2.7][i % 3]; const u = ((i / NDF) * 3 + t * 0.12) % 1; m4.makeTranslation(x, FLOOR_Y - (x ? 0.4 : 0.95), -u * 120); DFLOW.setMatrixAt(i, m4); } DFLOW.instanceMatrix.needsUpdate = true;
-      move(t, t1, at("l11"), [TW(9, FLOOR_Y + 1.2, -6), TW(0, FLOOR_Y - 0.5, -22), 40], [TW(7, FLOOR_Y + 0.4, -14), TW(0, FLOOR_Y - 0.6, -28), 38]);
+      move(t, t1, at("l11"), [TW(8.5, FLOOR_Y + 2.6, -9), TW(-0.5, FLOOR_Y - 0.6, -19), 44], [TW(7.2, FLOOR_Y + 1.6, -15), TW(-0.5, FLOOR_Y - 0.7, -25), 42]);
       cl("drain", t, t1 + 0.3, at("l11"), TW(0, FLOOR_Y - 0.95, -24), 300, 1120); }
     cl("memb", t, at("l10") + 0.5, t1, TW(-3.5, 2.4, -22), 300, 420);
   }
@@ -766,7 +803,7 @@ H.frame("", async (t) => {
     const gap = Math.max(0, 140 - (Math.min(t, tf) - at("l11")) * 38 * 1.03); const imp = ease(prog(t, tf, tf + 0.45)); TTRAIN.visible = TTRAIN2.visible = true;
     TTRAIN.position.set(0, FLOOR_Y + 0.05, -60 + gap / 2 + 13.2); TTRAIN.rotation.set(0, 0, 0); TTRAIN2.position.set(0, FLOOR_Y + 0.05, -60 - gap / 2 - 13.2); TTRAIN2.rotation.set(0, Math.PI, 0);
     [TTRAIN, TTRAIN2].forEach((T) => { T.userData.hl.intensity = 120 * (1 - imp * 0.8); winGlowM.opacity = 1; spin(T, tt * 38); const c0 = T.children[0]; c0.rotation.x = 0.32 * imp; c0.position.y = 1.6 * imp; }); TUN.updateMatrixWorld(true);
-    DUST.forEach((d) => { d.visible = imp > 0; const u = (d.userData.u + (t - tf) * 0.5) % 1, a = d.userData.a; d.position.copy(TW(Math.cos(a) * u * 4, -1 + Math.abs(Math.sin(a)) * u * 4, -60 + Math.sin(a * 3) * u * 6)); d.scale.setScalar(2 + u * 6); d.material.opacity = 0.5 * (1 - u) * imp; });
+    DUST.forEach((d) => { d.visible = imp > 0; const u = (d.userData.u + (t - tf) * 0.5) % 1, a = d.userData.a; d.position.copy(TW(Math.cos(a) * u * 4, -1 + Math.abs(Math.sin(a)) * u * 4, -60 + Math.sin(a * 3) * u * 6)); d.scale.setScalar(1.5 + u * 4); d.material.opacity = 0.16 * (1 - u) * imp; });
     setTunLights(0.6); const C = TW(0, 0, -60);
     const ta = lerp(at("l11"), tf, 0.38), tb2 = lerp(at("l11"), tf, 0.72);
     if (t < ta) move(t, at("l11"), ta, [TW(1.2, 0.6, -60 + 1), TW(0, -0.5, -60 - gap / 2 - 20), 40], [TW(1.1, 0.4, -60 + 2), TW(0, -0.6, -60 - gap / 2 - 10), 40]);
@@ -794,7 +831,7 @@ H.frame("", async (t) => {
       const t0 = lerp(at("l13"), t1, 0.4);
       if (t < t0) move(t, at("l13"), t0, [TW(2.7, -1.6, -48), TW(0, 0.6, -66), 46], [TW(2.4, -1.8, -54), TW(0, 0.8, -68), 42]);
       else { const il = interiorOf(TTRAIN).userData.light; il.intensity = 5 * fl; il.color.setRGB(1, 0.15, 0.1); const car = TTRAIN.children[0]; const w = Math.sin(t * 3) * 0.5 + 0.5;
-        const head = passenger(TTRAIN, 1, -2.7, { chest: [16, lerp(-14, 14, w), 0], head: [-4, lerp(-38, 38, w), 0], shR: [-38, 0, -4], elR: [-40, 0, 0], shL: [-38, 0, 4], elL: [-40, 0, 0] });
+        const head = seat(PP, TTRAIN, 1, -2.7, { Spine: [18, lerp(-12, 12, w), 0], Head: [-6, lerp(-38, 38, w), 0] }, { LeftArm: [0.25, -0.75, 0.75], LeftForeArm: [0.05, -0.35, 1], RightArm: [-0.25, -0.75, 0.75], RightForeArm: [-0.05, -0.35, 1] });
         move(t, t0, t1, [car.localToWorld(V(-0.95, 2.75, -4.0)), head.clone().add(V(0, -0.2, 0)), 50], [car.localToWorld(V(-0.85, 2.7, -3.6)), head.clone().add(V(0, -0.15, 0)), 46]); }
     } else { xraySet(0.8); xsetTube(XA, 0, 1); xsetTube(XB, 0, 1); XCAPA.visible = true; XCAPA.material.color.setRGB(2.4, 0.3, 0.25); const s0 = DEEP; const p = TUBEA.getPointAt(s0); XCAPA.position.copy(p); XCAPA.quaternion.setFromUnitVectors(V(0, 1, 0), TDIR);
       DEPTH.visible = true; const top = hW(p.x, p.z), gk = ease(prog(t, t1 + 0.3, t1 + 1.6)); depthLine.scale.y = Math.max(0.01, (top - p.y) * gk); depthLine.position.set(p.x, p.y + (top - p.y) * gk / 2, p.z);
@@ -834,9 +871,9 @@ H.frame("", async (t) => {
     TBM2.visible = true; TBM2.position.set(0, 0, -26 + 4.5 * ease(burst)); TBM2.userData.ch.rotation.z = t * 1.6;
     FACE.visible = burst <= 0; FACE.position.set(0, 0, -22.5); FACE.rotation.y = 0; faceU.uK.value = 0;
     const shake = burst <= 0 ? Math.sin(t * 40) * 0.01 * prog(t, at("l17"), tb) : 0;
-    BREAK.visible = burst > 0; { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); BP.forEach((b) => {}); BP.forEach((b, i) => { const u = burst; const tt = u * 1.4; const p = V(Math.cos(b.a) * b.r, Math.sin(b.a) * b.r, -22.4).add(b.v.clone().multiplyScalar(tt * 6)).add(V(0, -4.9 * tt * tt, 0)); p.y = Math.max(p.y, FLOOR_Y + 0.2 * b.s); q.setFromEuler(new THREE.Euler(b.w.x * tt * 6, b.w.y * tt * 6, 0)); m4.compose(TUN.localToWorld(p), q, V(b.s, b.s, b.s)); BREAK.setMatrixAt(i, m4); }); BREAK.instanceMatrix.needsUpdate = true; }
-    breakL.position.set(0, 1.5, burst > 0 ? -24 : -15); breakL.intensity = burst > 0 ? 120 * (1 - burst * 0.5) : 14;
-    DUST.forEach((s) => { s.visible = burst > 0; const u = (s.userData.u + t * 0.18) % 1; s.position.copy(TW(Math.cos(s.userData.a) * s.userData.r * 4, Math.sin(s.userData.a) * s.userData.r * 3.4, -22 + u * 16)); s.scale.setScalar(1.2 + u * 3); s.material.opacity = 0.22 * (1 - burst * 0.6) * (1 - u); });
+    BREAK.visible = burst > 0; { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); BP.forEach((b) => {}); BP.forEach((b, i) => { const u = burst; const tt = u * 1.4; const p = V(Math.cos(b.a) * b.r, Math.sin(b.a) * b.r, -22.4).add(b.v.clone().multiplyScalar(tt * 6)).add(V(0, -4.9 * tt * tt, 0)); p.y = Math.max(p.y, FLOOR_Y + 0.2 * b.s); q.setFromEuler(new THREE.Euler(b.w.x * tt * 6, b.w.y * tt * 6, 0)); m4.compose(TUN.localToWorld(p), q, V(b.s * (0.7 + b.w.x * 0.8), b.s * (0.5 + b.w.y * 0.6), b.s * (0.7 + b.w.z * 0.7))); BREAK.setMatrixAt(i, m4); }); BREAK.instanceMatrix.needsUpdate = true; }
+    breakL.position.set(0.5, 1.8, burst > 0 ? -13 : -15); breakL.intensity = burst > 0 ? 60 : 14;
+    DUST.forEach((s) => { s.visible = burst > 0; const u = (s.userData.u + t * 0.18) % 1; s.position.copy(TW(Math.cos(s.userData.a) * s.userData.r * 4, Math.sin(s.userData.a) * s.userData.r * 3.4, -22 + u * 16)); s.scale.setScalar(1.0 + u * 2.5); s.material.opacity = 0.14 * (1 - burst * 0.6) * (1 - u); });
     move(t, at("l17"), at("l18"), [TW(1.4 + shake, -0.9, -6), TW(0, 0, -23), 44], [TW(0.9, -1.1, -10), TW(0, 0, -23), 40]);
     flash(t, tb, 0.35, 3, "#fff3dc");
     bigShow("big", t, tb + 1.2, at("l18") + 0.2, "8 cm", "OFF, AFTER 57 KM OF DIGGING");

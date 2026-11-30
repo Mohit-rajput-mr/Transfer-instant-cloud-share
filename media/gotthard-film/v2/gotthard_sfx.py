@@ -83,10 +83,10 @@ train_run(0.0, t1, 28, 0.55)
 place(whoosh(1.6, 120, 3000), t1 - 0.8, 0.35, -0.4)
 train_run(t1, at("l2"), 28, 0.25)
 # the rails slam down section by section, the train blasts past
-for k in range(12): place(clink(0.5, 700 + k * 25) + boom(0.12, 55)[: int(0.5 * SR)], 0.4 + k * 0.1 + 0.3, 1.0, 0.3 - k * 0.04)
-place(whoosh(1.3, 100, 4000), 2.1, 0.5, 0.6)
+for k in range(12): place(clink(0.5, 700 + k * 25) + boom(0.12, 55)[: int(0.5 * SR)], 0.6 + k * 0.09 + 0.36, 1.0, 0.3 - k * 0.04)   # story: a = 0.6 + k*0.09, lands +0.36
+place(whoosh(1.3, 100, 4000), 2.15, 0.5, 0.6)   # story: train passes the camera ~2.4 s
 # ---------- 2: the climb that fails (strain, screech, sparks, slide), then the zigzag clanks into place ----------
-a2, b2 = at("l2"), fr("l2", 0.45)
+a2, b2 = at("l2"), lerp(at("l2"), at("l3"), 0.55)   # story: climb ends at lerp(l2, l3, 0.55)
 n = int((b2 - a2) * SR); tt = np.arange(n) / SR; k = tt / (b2 - a2)
 f = np.where(k < 0.45, lerp(140, 260, k / 0.45), np.where(k < 0.72, 290 + 30 * np.sin(tt * 40), lerp(260, 90, np.clip((k - 0.72) / 0.28, 0, 1))))
 motor = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.25 + np.sign(np.sin(2 * np.pi * np.cumsum(f * 2) / SR)) * 0.05
@@ -96,7 +96,7 @@ place(sc, a2, 0.4, 0.2)
 spark = filt((rng.random(n) < 0.004) * noise(n), 3000, 12000) * slip; place(spark, a2, 0.6, 0.2)
 ks = a2 + 0.72 * (b2 - a2); place(filt(noise(int(1.6 * SR)), 50, 700) * env(int(1.6 * SR), 0.1, 0.6), ks, 0.45)          # rolling back
 place(boom(0.35, 45), b2 - 0.15, 1.0)                                                                                   # thump at the bottom
-for i in range(10): place(clink(0.35, 900 + i * 40) + boom(0.08, 60)[: int(0.5 * SR)], b2 + 0.1 + i * 0.16 + 0.35, 1.0, (i % 2 - 0.5) * 0.8)
+for i in range(10): place(clink(0.35, 900 + i * 40) + boom(0.08, 60)[: int(0.5 * SR)], b2 + 0.1 + i * 0.16 + 0.3, 1.0, (i % 2 - 0.5) * 0.8)   # story: part i lands at t1 + 0.1 + i*0.16 + ~0.3
 train_run(b2 + 1.7, at("l3"), 6, 0.2)
 # ---------- 3: cabin hum + a clock racing, then the mountain opens ----------
 a3, b3 = at("l3"), fr("l3", 0.42)
@@ -109,17 +109,27 @@ x = np.arange(int(2.5 * SR)) / SR; place(np.sin(2 * np.pi * np.cumsum(300 + 500 
 n = int(1.8 * SR); tt = np.arange(n) / SR; place(filt(noise(n), 25, 400) * np.minimum(1, tt / 0.1) * np.exp(-tt / 0.9) * 1.2 + np.sin(2 * np.pi * 30 * tt) * np.exp(-tt / 0.8) * 0.6, at("l4") - 0.1, 0.7)
 place(boom(0.8, 26), at("l4") + 0.95)
 # ---------- 4: pickaxes ----------
-a4 = at("l4"); kk = 0
-while True:
+a4 = at("l4"); t4a = fr("l4", 0.5)
+for w in range(4):                      # the wall gag: four tiny workers, phase w*0.27, quiet + distant
+    kk = 0
+    while True:
+        th = a4 + (kk + 0.76 - w * 0.27) / 0.9
+        if th > t4a: break
+        if th > a4: place(clink(0.18, 2300 + 120 * w), th, 1.0, (w - 1.5) * 0.4)
+        kk += 1
+kk = 0
+while True:                              # the close-up: one worker, full volume
     th = a4 + (kk + 0.76) / 0.9
     if th > at("l5"): break
-    place(clink(0.5, 2100 + 150 * (kk % 3)), th, 1.0, 0.2); place(filt(noise(int(0.3 * SR)), 200, 3000) * env(int(0.3 * SR), 0.005, 0.08), th + 0.02, 0.2); kk += 1
+    if th > t4a: place(clink(0.5, 2100 + 150 * (kk % 3)), th, 1.0, 0.2); place(filt(noise(int(0.3 * SR)), 200, 3000) * env(int(0.3 * SR), 0.005, 0.08), th + 0.02, 0.2)
+    kk += 1
 bed(a4, at("l5"), lambda n: filt(noise(n), 40, 300), 0.08)                                                              # tunnel air
 # ---------- 5a: the TBM falls out of the sky and lands ----------
-x = np.arange(int(1.0 * SR)) / SR; place(filt(noise(len(x)), 300, 3000) * (x / 1.0) ** 2 * 0.5, at("l5"), 0.4)     # falling whistle-rush
-place(boom(1.0, 24), at("l5") + 1.0); place(filt(noise(int(1.5 * SR)), 100, 4000) * env(int(1.5 * SR), 0.003, 0.4), at("l5") + 1.0, 0.6)
+TL5 = at("l5") + 1.5                     # story: the TBM falls from at(l5)-0.2 and lands at at(l5)+1.5
+x = np.arange(int(1.7 * SR)) / SR; place(filt(noise(len(x)), 300, 3000) * (x / 1.7) ** 2 * 0.5, at("l5") - 0.2, 0.4)     # falling whistle-rush
+place(boom(1.0, 24), TL5); place(filt(noise(int(1.5 * SR)), 100, 4000) * env(int(1.5 * SR), 0.003, 0.4), TL5, 0.6)
 # ---------- 5–6: the TBM ----------
-a5 = at("l5"); b6 = at("l7"); n = int((b6 - a5) * SR); tt = np.arange(n) / SR; sp = np.clip(tt / (L["l5"]["dur"] * 0.3), 0, 1)
+a5 = TL5 + 0.3; b6 = at("l7"); n = int((b6 - a5) * SR); tt = np.arange(n) / SR; sp = np.clip(tt / 1.2, 0, 1)   # story: spin-up after landing
 motor = np.sin(2 * np.pi * np.cumsum(40 + 50 * sp) / SR) * 0.5 + np.sin(2 * np.pi * np.cumsum(80 + 100 * sp) / SR) * 0.2
 grind = filt(noise(n), 80, 1500) * (0.5 + 0.5 * np.abs(np.sin(2 * np.pi * 1.6 * tt * 6 / 6.28))) * sp
 crunch = filt((rng.random(n) < 0.0015) * noise(n) * 8, 200, 5000) * sp
