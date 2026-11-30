@@ -284,13 +284,14 @@ const buf = async (u, T) => new T(await (await fetch(u)).arrayBuffer());
 const ICN = await (async () => { const [P, N, I] = await Promise.all([buf("kit/models/train-icn/pos.bin", Float32Array), buf("kit/models/train-icn/nor.bin", Float32Array), buf("kit/models/train-icn/idx.bin", Uint32Array)]);
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
   g.translate(0, 6, 38.5); g.scale(0.285, 0.347, 0.347); return g; })();       // 26 m long, 2.85 m wide, base at y 0, centred, nose → −z
-const liveryM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.15, clearcoat: 0.9, clearcoatRoughness: 0.1 });
-liveryM.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOP = position;");
+function makeLivery(cab) {
+const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.15, clearcoat: 0.9, clearcoatRoughness: 0.1 });
+m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOP = position;");
   s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;").replace("#include <color_fragment>", `#include <color_fragment>
     { float y = vOP.y, z = vOP.z; vec3 c = vec3(0.92, 0.92, 0.91);
       float win = smoothstep(2.08, 2.12, y) * (1.0 - smoothstep(3.0, 3.04, y)) * step(abs(z), 11.6);
       float post = step(0.82, fract(z / 2.6 + 0.3)) * win;                                        // window pillars
-      float cab = smoothstep(11.6, 11.9, abs(z)) * smoothstep(1.9, 2.0, y) * (1.0 - smoothstep(3.25, 3.3, y)); // the cab's wraparound windscreen
+      float cab = ${cab ? 1 : 0}.0 * smoothstep(11.6, 11.9, abs(z)) * smoothstep(1.9, 2.0, y) * (1.0 - smoothstep(3.25, 3.3, y)); // the cab's wraparound windscreen
       float red = smoothstep(0.66, 0.7, y) * (1.0 - smoothstep(1.02, 1.06, y));
       float door = step(abs(abs(z) - 9.2), 0.62) * step(0.55, y) * (1.0 - step(3.05, y));
       c = mix(c, vec3(0.70, 0.05, 0.06), red);
@@ -299,8 +300,20 @@ liveryM.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#inc
       c = mix(c, vec3(0.28, 0.29, 0.31), smoothstep(3.78, 3.86, y));
       if (y < 0.55) c = vec3(0.12, 0.12, 0.13);
       diffuseColor.rgb = c; }`).replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-    { float g = smoothstep(2.08, 2.12, vOP.y) * (1.0 - smoothstep(3.0, 3.04, vOP.y)) + smoothstep(11.6, 11.9, abs(vOP.z)) * smoothstep(1.9, 2.0, vOP.y) * (1.0 - smoothstep(3.25, 3.3, vOP.y)); roughnessFactor = mix(roughnessFactor, 0.04, clamp(g, 0.0, 1.0)); }`); };
-liveryM.customProgramCacheKey = () => "sbb2";
+    { float g = smoothstep(2.08, 2.12, vOP.y) * (1.0 - smoothstep(3.0, 3.04, vOP.y)) + ${cab ? 1 : 0}.0 * smoothstep(11.6, 11.9, abs(vOP.z)) * smoothstep(1.9, 2.0, vOP.y) * (1.0 - smoothstep(3.25, 3.3, vOP.y)); roughnessFactor = mix(roughnessFactor, 0.04, clamp(g, 0.0, 1.0)); }`); };
+m.customProgramCacheKey = () => "sbb3" + cab; return m; }
+const liveryM = makeLivery(true), liveryMid = makeLivery(false);
+// a middle coach: the end car's plain rear half (no cab) + its mirror image, so both ends are coupling ends
+const ICNMID = (() => { const P = ICN.attributes.position, N = ICN.attributes.normal, I = ICN.index.array; const pos = [], nor = [];
+  // keep the half z ≥ 0 (clipping triangles that cross z = 0: the roof and floor are long faces), then add its mirror image
+  const vtx = (k) => ({ p: V(P.getX(k), P.getY(k), P.getZ(k)), n: V(N.getX(k), N.getY(k), N.getZ(k)) });
+  const cut = (a, b) => { const t = a.p.z / (a.p.z - b.p.z); return { p: a.p.clone().lerp(b.p, t), n: a.n.clone().lerp(b.n, t).normalize() }; };
+  const emit = (tri) => { for (const sg of [1, -1]) { const order = sg > 0 ? [0, 1, 2] : [0, 2, 1]; for (const o of order) { const v = tri[o]; pos.push(v.p.x, v.p.y, v.p.z * sg); nor.push(v.n.x, v.n.y, v.n.z * sg); } } };
+  for (let t = 0; t < I.length; t += 3) { const vs = [vtx(I[t]), vtx(I[t + 1]), vtx(I[t + 2])];
+    if (vs.some((v) => v.p.y > 3.85 && v.p.z > 11)) continue;
+    const poly = []; for (let k = 0; k < 3; k++) { const a = vs[k], b = vs[(k + 1) % 3]; const ai = a.p.z >= 0, bi = b.p.z >= 0; if (ai) poly.push(a); if (ai !== bi) poly.push(cut(a, b)); }
+    for (let k = 1; k + 1 < poly.length; k++) emit([poly[0], poly[k], poly[k + 1]]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); return g; })();
 const winGlowM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, 1.05), toneMapped: false, transparent: true, opacity: 0 });
 const seatM = new THREE.MeshStandardMaterial({ color: 0x2f3c55, roughness: 0.9, map: tex("kit/ph/denim_fabric/denim_fabric_diff_1k.jpg", true, 2, 2) });
 const wallM = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.6 }), floorM = new THREE.MeshStandardMaterial({ color: 0x55585e, roughness: 0.8, map: tex("kit/ph/rubber_tiles/rubber_tiles_diff_1k.jpg", true, 3, 20) });
@@ -324,7 +337,7 @@ function makeInterior() { const G = new THREE.Group(); G.name = "interior"; cons
 function makeTrain(cars = 2) {
   const T = new THREE.Group(); const wheelG = new THREE.CylinderGeometry(0.46, 0.46, 0.13, 28); wheelG.rotateZ(Math.PI / 2); const dark = metal(0x26272a, 0.55), wheelM = metal(0x77746f, 0.3);
   T.userData.wheels = [];
-  for (let c = 0; c < cars; c++) { const car = new THREE.Group(); const body = new THREE.Mesh(ICN, liveryM); body.castShadow = true; body.receiveShadow = true; body.position.y = 0.55; car.add(body);
+  for (let c = 0; c < cars; c++) { const car = new THREE.Group(); const mid = c > 0 && c < cars - 1; const body = new THREE.Mesh(mid ? ICNMID : ICN, mid ? liveryMid : liveryM); body.castShadow = true; body.receiveShadow = true; body.position.y = 0.55; car.add(body);
     if (c === cars - 1 && c > 0) car.rotation.y = Math.PI;
     for (const bz of [-8.6, 8.6]) { const bog = new THREE.Group(); bog.position.set(0, 0.46, bz); car.add(bog);
       const frm = new THREE.Mesh(new RoundedBoxGeometry(2.3, 0.42, 3.6, 2, 0.06), dark); frm.position.y = 0.2; frm.castShadow = true; bog.add(frm);
@@ -346,7 +359,7 @@ function makeTrain(cars = 2) {
   const tl = new THREE.SpotLight(0xfff4dd, 0, 260, 0.38, 0.6, 1.2); tl.position.set(0, 1.6, -13.4); tl.target.position.set(0, 0, -90); T.add(tl, tl.target); T.userData.hl = tl;
   return T;
 }
-const TRAIN = makeTrain(2); scene.add(TRAIN);
+const TRAIN = makeTrain(7); scene.add(TRAIN);
 function trainOn(curve, u, T = TRAIN, back = false) { const Lc = curve.getLength(), u0 = clamp(u, 0, 1);
   const at = (sd) => { const k = clamp(sd / Lc, 0, 1); const p = curve.getPointAt(k), d = curve.getTangentAt(k).normalize(); if (back) d.negate(); return { p, d }; };
   const { p, d } = at(u0 * Lc); T.position.copy(p).add(V(0, 0.33, 0)); T.rotation.order = "YXZ"; T.rotation.set(Math.asin(clamp(d.y, -1, 1)), Math.atan2(-d.x, -d.z), 0); T.updateMatrixWorld(true);
@@ -490,8 +503,8 @@ const TBMO = makeTBM(); scene.add(TBMO); TBMO.visible = false; TBMO.rotation.y =
 const BREAK = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.2, 1), new THREE.MeshStandardMaterial({ color: 0x6c665f, roughness: 0.95, map: tex("kit/ph/rock_face/rock_face_diff_1k.jpg", true, 0.3, 0.3) }), 380);
 BREAK.frustumCulled = false; BREAK.castShadow = true; scene.add(BREAK); H.reseed(55); const BP = Array.from({ length: 380 }, () => ({ a: H.rnd() * TAU, r: Math.sqrt(H.rnd()) * RB * 0.92, v: V(H.rnd() - 0.5, H.rnd() * 0.6, 0.4 + H.rnd()), s: 0.35 + H.rnd() * 1.5, w: V(H.rnd(), H.rnd(), H.rnd()) }));
 const breakL = new THREE.PointLight(0xfff1dc, 0, 40, 1.2); TUN.add(breakL);
-const TTRAIN = makeTrain(2); TUN.add(TTRAIN); TTRAIN.visible = false;
-const TTRAIN2 = makeTrain(2); TUN.add(TTRAIN2); TTRAIN2.visible = false;
+const TTRAIN = makeTrain(6); TUN.add(TTRAIN); TTRAIN.visible = false;
+const TTRAIN2 = makeTrain(6); TUN.add(TTRAIN2); TTRAIN2.visible = false;
 const interiorOf = (T) => T.children[0].getObjectByName("interior");
 
 // ---------- workers: BodyParts3D man (CC BY 4.0) in work trousers, hi-vis shirt, hard hat, with a pickaxe (Poly Haven CC0) ----------
@@ -615,7 +628,7 @@ H.frame("", async (t) => {
     if (t < t1) { RAMPG.visible = true;
       // charges up full of confidence → slows → wheels spin like mad (sparks, judder) → gives up and rolls back down, further than it started
       const k = prog(t, at("l2"), t1); const up = k < 0.45 ? out(k / 0.45) : 1, back = smooth(clamp((k - 0.72) / 0.28));
-      const s = 0.2 + 0.32 * up - 0.36 * back * back + (k > 0.45 && k < 0.72 ? Math.sin(t * 38) * 0.0012 : 0);
+      const s = 0.46 + 0.26 * up - 0.3 * back * back + (k > 0.45 && k < 0.72 ? Math.sin(t * 38) * 0.0012 : 0);
       trainOn(RAMP, Math.max(0.0, s)); spin(TRAIN, k < 0.45 ? s * Lr : k < 0.72 ? s * Lr + (t - lerp(at("l2"), t1, 0.45)) * 90 : s * Lr); const tp = TRAIN.position.clone(); keyAt(tp, 140);
       const slip = win(t, lerp(at("l2"), t1, 0.42), lerp(at("l2"), t1, 0.74), 0.08, 0.15); SPK.visible = slip > 0.01;
       { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); TRAIN.updateMatrixWorld(true); const ws = TRAIN.userData.wheels; SPP.forEach((p, i) => { const w = ws[p.w % ws.length].getWorldPosition(V(0, 0, 0)); const u = (p.u + t * 3) % 1; const v = p.v.clone().applyQuaternion(TRAIN.quaternion); const pos = w.clone().add(V(0, -0.35, 0)).addScaledVector(v, u * 1.6).add(V(0, -2 * u * u, 0)); q.setFromUnitVectors(V(0, 0, 1), v.normalize()); m4.compose(pos, q, V(1.5, 1.5, slip * (1 - u) * 1.5)); SPK.setMatrixAt(i, m4); }); SPK.instanceMatrix.needsUpdate = true; }
@@ -627,7 +640,7 @@ H.frame("", async (t) => {
       cl("steep", t, lerp(at("l2"), t1, 0.35), t1, tp.clone().add(V(0, 5, 0)), 300, 560);
     } else { ZIGG.visible = true; RAMPG.visible = true;
       ZPARTS.forEach((p, i) => { const a = t1 + 0.1 + i * 0.16, k = out(prog(t, a, a + 0.4)); p.visible = k > 0.001; p.position.y = (1 - k) * 25; });
-      const u = 0.01 + 0.16 * smooth(prog(t, t1 + 1.7, at("l3") + 3)); trainOn(ZIG, u); spin(TRAIN, u * 4000);
+      const u = 0.06 + 0.12 * smooth(prog(t, t1 + 1.7, at("l3") + 3)); trainOn(ZIG, u); spin(TRAIN, u * 4000);
       const c = ZIG.getPointAt(0.45); keyAt(c, 900);
       move(t, t1, at("l3"), [c.clone().addScaledVector(ACROSS, -500).addScaledVector(UPD, -1250).add(V(0, 260, 0)), c.clone().add(V(0, -10, 0)), 34], [c.clone().addScaledVector(ACROSS, -380).addScaledVector(UPD, -1000).add(V(0, 230, 0)), c.clone().add(V(0, -10, 0)), 32]);
       cl("zig", t, t1 + 1.0, end("l2") + 0.5, ZIG.getPointAt(0.62).add(V(0, 15, 0)), 790, 560); }
