@@ -497,7 +497,10 @@ const interiorOf = (T) => T.children[0].getObjectByName("interior");
 // ---------- workers: BodyParts3D man (CC BY 4.0) in work trousers, hi-vis shirt, hard hat, with a pickaxe (Poly Haven CC0) ----------
 const A = standardLayers(await loadAnatomy(), { inside: false });
 A.mat.shirt.color.set(0xff6a10); A.mat.shorts.color.set(0x2b3446); A.mat.shoes.color.set(0x2e261e);
-A.layer("pants", (p) => p.name === "Skin", A.mat.shorts, (g) => shell(g, (v) => v.y > 0.09 && v.y < 1.0 && Math.abs(v.x) < 0.2, (v) => 0.014));
+A.layer("pants", (p) => p.name === "Skin", A.mat.shorts, (g) => shell(g, (v) => v.y > 0.09 && v.y < 0.66 && Math.abs(v.x) < 0.2, (v) => 0.014));
+// a hi-vis vest instead of a sleeved shirt: sleeves tear at the armpits when the arms move (the sleeve stays with the torso)
+A.root.remove(A.layers.shirt); A.layers.shirt.visible = false;
+A.layer("vest", (p) => p.name === "Skin", A.mat.shirt, (g) => shell(g, (v) => v.y > 0.985 && v.y < 1.44 && Math.abs(v.x) < 0.145 && !(v.y > 1.2 && Math.abs(v.x) > 0.095), (v) => 0.013 + 0.006 * Math.max(0, 1.2 - v.y) * 4));
 A.root.visible = false; scene.add(A.root);
 const HELMET = new THREE.Group(); A.root.add(HELMET);
 { const hm = paint(0xf2c413, 0.3); const dome = new THREE.Mesh(new THREE.SphereGeometry(0.09, 32, 16, 0, TAU, 0, Math.PI / 2), hm); dome.scale.set(1, 1.0, 1.2); HELMET.add(dome);
@@ -592,7 +595,7 @@ H.frame("", async (t) => {
   allOff();
   if (window.POSES && t >= 1 && t < 1 + window.POSES.length * 0.1 - 0.01) { // pose lab (only when poses.js is loaded): t = 1 + 0.1 i → pose i
     tunnelSet(); TBM.visible = false; FACE.visible = false; const P = window.POSES[Math.round((t - 1) * 10)]; worker(TW(0, FLOOR_Y, -10), P.ry ?? Math.PI / 2, P.pose, P.pick ?? null);
-    look(TW(0, -2.2, -6.2), TW(0, -2.2, -10), 40); return; }
+    look(TW(0.9, -1.9, -7.6), TW(0, -1.9, -10), 40); return; }
   const L0 = LINE.getLength();
   // ---- 1: the rails slam down section by section toward the mountains; then the train blasts past and heads for the massif
   if (t < at("l2")) {
@@ -636,8 +639,8 @@ H.frame("", async (t) => {
       // inside: a passenger slumps against the window, sighs, checks his watch; the slope crawls past outside
       const car = TRAIN.children[0]; interiorOf(TRAIN).userData.light.intensity = 6; LINEG.visible = false; const k = prog(t, at("l3"), t1);
       const watch = win(t, lerp(at("l3"), t1, 0.55), t1 + 0.5, 0.25, 0.2), sigh = Math.sin(t * 1.6) * 0.5 + 0.5;
-      const head = passenger(TRAIN, 1, -2.7, { chest: [14 + sigh * 5, 0, 0], head: [lerp(16, 30, watch), lerp(0, 18, watch), lerp(-14, 0, watch)],
-        shR: [lerp(-42, -10, watch), 0, -6], elR: [lerp(-138, -20, watch), 0, 0], shL: [lerp(-12, -58, watch), 0, lerp(4, -22, watch)], elL: [lerp(-20, -110, watch), 0, 0] });
+      const head = passenger(TRAIN, 1, -2.7, { chest: [10 + sigh * 4, 0, lerp(-8, -4, watch)], head: [lerp(8, -18, watch), 0, lerp(-26, -10, watch)],
+        shR: [-30, 0, -2], elR: [-35, 0, 0], shL: [-30, 0, 2], elL: [-35, 0, 0] });
       move(t, at("l3"), t1, [car.localToWorld(V(-0.95, 2.75, -4.0)), head.clone().add(V(0, -0.2, 0)), 50], [car.localToWorld(V(-0.85, 2.7, -3.7)), head.clone().add(V(0, -0.15, 0)), 46]);
       const mins = Math.floor(lerp(35, 290, ease(k))); bigShow("big", t, at("l3") + 0.1, t1, `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}`, "AND STILL CLIMBING", "#fff");
     } else { xraySet(0); LANDU.uCut.value = 1; CUT.visible = true; XB.visible = false; xsetTube(XA, 0, ease(prog(t, t1 + 0.5, end("l3") + 0.4)));
@@ -650,7 +653,7 @@ H.frame("", async (t) => {
   else if (t < at("l5")) {
     const t4a = fr("l4", 0.5);
     const cyc0 = ((t - at("l4")) * 0.9) % 1, up0 = cyc0 < 0.6 ? smooth(cyc0 / 0.6) : 1 - smooth(clamp((cyc0 - 0.6) / 0.15));
-    const pose0 = { shR: [lerp(-40, -172, up0), 0, -8], shL: [lerp(-46, -168, up0), 0, 8], elR: [lerp(-4, -55, up0), 0, 0], elL: [lerp(-8, -55, up0), 0, 0], chest: [lerp(38, -14, up0), 0, 0], head: [lerp(18, -8, up0), 0, 0], hipR: [lerp(-28, -4, up0), 0, 0], knR: [lerp(32, 6, up0), 0, 0] };
+    const pose0 = { shR: [lerp(-40, -128, up0), 0, -8], shL: [lerp(-46, -124, up0), 0, 8], elR: [lerp(-4, -60, up0), 0, 0], elL: [lerp(-8, -60, up0), 0, 0], chest: [lerp(38, -14, up0), 0, 0], head: [lerp(18, -8, up0), 0, 0], hipR: [lerp(-28, -4, up0), 0, 0], knR: [lerp(32, 6, up0), 0, 0] };
     if (t < t4a) { TRAIN.visible = false; WALL.visible = true; const r = prog(t, at("l4") - 0.1, at("l4") + 1.1); const rise = r < 1 ? 1 - Math.pow(1 - r, 3) * Math.cos(r * 9) : 1;
       WALL.position.copy(WP).add(V(0, (rise - 1) * 215, 0)); const shake = (r > 0 && r < 1) ? (1 - r) * 0.6 : 0; keyAt(toWall(-20, 0, 40), 260);
       const base = toWall(-2.5, -6, 0); base.y = fineH(base.x, base.z); worker(base, Math.atan2(WFWD.x, WFWD.z), pose0, Math.PI / 2); A.root.scale.setScalar(1);
@@ -661,7 +664,7 @@ H.frame("", async (t) => {
     tunnelSet(); TBM.visible = false; WALK.visible = false; ttr.visible = false; LAMPS.visible = false; FACE.position.set(0, 0, -3); faceU.uK.value = 0; FACE.visible = true; setTunLights(0.55, [1, 0.85, 0.65]);
     // a full pickaxe swing every 1.1 s: slow wind-up overhead, fast strike, recover
     const cyc = ((t - at("l4")) * 0.9) % 1, up = cyc < 0.6 ? smooth(cyc / 0.6) : 1 - smooth(clamp((cyc - 0.6) / 0.15)), hit = Math.max(0, 1 - Math.abs(cyc - 0.76) / 0.08);
-    const pose = { shR: [lerp(-40, -172, up), 0, -8], shL: [lerp(-46, -168, up), 0, 8], elR: [lerp(-4, -55, up), 0, 0], elL: [lerp(-8, -55, up), 0, 0], chest: [lerp(38, -14, up), 0, 0], head: [lerp(18, -8, up), 0, 0],
+    const pose = { shR: [lerp(-40, -128, up), 0, -8], shL: [lerp(-46, -124, up), 0, 8], elR: [lerp(-4, -60, up), 0, 0], elL: [lerp(-8, -60, up), 0, 0], chest: [lerp(38, -14, up), 0, 0], head: [lerp(18, -8, up), 0, 0],
       hipR: [lerp(-28, -4, up), 0, 0], knR: [lerp(32, 6, up), 0, 0], hipL: [lerp(-8, 2, up), 0, 0], knL: [lerp(14, 4, up), 0, 0] };
     worker(TW(0.5, FLOOR_Y - 0.06 * (1 - up), -1.0), Math.PI, pose, Math.PI / 2);
     DUST.forEach((s, i) => { s.visible = i < 14; const u = ((s.userData.u + t * 0.35) % 1); s.position.copy(TW(0.4 + Math.cos(s.userData.a) * 0.6, -0.2 + u * 1.5, -2.7 + u * 1.5)); s.scale.setScalar(0.4 + u * 1.6); s.material.opacity = 0.35 * (1 - u); });
@@ -704,7 +707,7 @@ H.frame("", async (t) => {
   else if (t < at("l8")) {
     tunnelSet(); TBM.position.set(0, 0, -1); FACE.position.set(0, 0, -2.05); faceU.uK.value = 1; const heat = ease(prog(t, at("l7"), end("l7")));
     setTunLights(0.9, [1, lerp(0.9, 0.62, heat), lerp(0.78, 0.42, heat)]); rockFaceM.emissiveIntensity = 0.9 * heat * heat; H.bloom.strength = 0.22 + 0.4 * heat;
-    const br = Math.sin(t * 5.5), wipe = Math.sin((t - at("l7")) * 2.4) * 0.5 + 0.5; worker(TW(-2.2, FLOOR_Y + 0.7, 30), 0.35, { chest: [14 + br * 3, 0, 0], head: [lerp(4, 16, wipe), 0, 6], shR: [lerp(-100, -128, wipe), 0, lerp(-30, -18, wipe)], elR: [-125, 0, 0], shL: [-15, 0, 16], elL: [-50, 0, 0], hipL: [-12, 0, 0], hipR: [-24, 0, 0], knR: [30, 0, 0], knL: [14, 0, 0] });
+    const br = Math.sin(t * 5.5), wipe = Math.sin((t - at("l7")) * 2.4) * 0.5 + 0.5; worker(TW(-2.2, FLOOR_Y + 0.7, 30), 0.35, { chest: [14 + br * 3, 0, 0], head: [-12 + br * 3, 0, 6], shR: [-62, 0, lerp(-14, 10, wipe)], elR: [-92, 0, lerp(-15, 15, wipe)], shL: [-15, 0, 12], elL: [-45, 0, 0], hipL: [-12, 0, 0], hipR: [-24, 0, 0], knR: [30, 0, 0], knL: [14, 0, 0] });
     SWEAT.visible = true; { const m4 = new THREE.Matrix4(); for (let i = 0; i < 40; i++) { const u = ((i * 0.137 + t * 0.9) % 1); const src = A.at(V((i % 5 - 2) * 0.03, 1.6 - (i % 3) * 0.04, 0.1)); m4.makeScale(1, 1.6, 1).setPosition(src.add(V(0, -u * u * 1.4, 0.02 * u))); SWEAT.setMatrixAt(i, m4); } SWEAT.instanceMatrix.needsUpdate = true; }
     const F = A.at(V(0, 1.55, 0.08));
     move(t, at("l7"), at("l8"), [F.clone().add(V(1.0, 0.1, 2.2)), F.clone().add(V(0, -0.15, 0)), 40], [F.clone().add(V(0.6, 0.0, 1.5)), F.clone().add(V(0, -0.1, 0)), 36]);
@@ -728,7 +731,7 @@ H.frame("", async (t) => {
       const v0 = n.clone().multiplyScalar(2.2 + w.s * 1.8).add(V(w.j.x * 0.6, 0.5 + w.j.y * 0.6, w.j.z * 0.8)); const tt = u * 0.9; const p = c.clone().addScaledVector(v0, tt).add(V(0, -4.9 * tt * tt, 0)); const vis = on * (p.y > FLOOR_Y + WFLOOR.position.y * 0 ? 1 : 0);
       q.setFromUnitVectors(V(0, 1, 0), v0.clone().add(V(0, -9.8 * tt, 0)).normalize()); m4.compose(TUN.localToWorld(p.clone()), q, V(vis * (0.6 + w.s * 0.5), vis * (1.2 + w.s * 1.2), vis * (0.6 + w.s * 0.5))); WJ.setMatrixAt(i, m4); }); WJ.instanceMatrix.needsUpdate = true; }
     WFLOOR.visible = true; WFLOOR.position.y = FLOOR_Y + 0.05 + 0.45 * ease(k); WFLOOR.material.normalMap.offset.set(0, t * 0.05);
-    const soak = clamp((t - at("l9") - 0.3) * 2); worker(TW(-1.9, FLOOR_Y, -14.6), lerp(-0.6, 1.9, soak), { shR: [lerp(-10, -150, soak), 0, -20], shL: [lerp(-10, -150, soak), 0, 20], elR: [lerp(-10, -60, soak), 0, 0], elL: [lerp(-10, -60, soak), 0, 0], chest: [lerp(0, 18, soak), lerp(0, 30, soak), 0], head: [lerp(0, 25, soak), 0, 0], hipR: [lerp(0, -30, soak), 0, 0], knR: [lerp(0, 35, soak), 0, 0] });
+    const soak = clamp((t - at("l9") - 0.3) * 2); worker(TW(-1.9, FLOOR_Y, -14.6), lerp(-0.6, 1.9, soak), { shR: [lerp(-10, -78, soak), 0, 4], shL: [lerp(-10, -78, soak), 0, -4], elR: [lerp(-10, -70, soak), 0, 0], elL: [lerp(-10, -70, soak), 0, 0], chest: [lerp(0, 20, soak), lerp(0, 28, soak), 0], head: [lerp(0, 24, soak), 0, 0], hipR: [lerp(0, -30, soak), 0, 0], knR: [lerp(0, 35, soak), 0, 0] });
     move(t, at("l9"), at("l10"), [TW(1.6, -0.4, -7.5), TW(-2.6, -1.2, -16), 46], [TW(1.3, -0.8, -9.5), TW(-2.6, -1.2, -16.5), 42]);
   }
   // ---- 10: waterproof lining + drains: the membrane wraps the rock, the lining closes, cutaway to the pipes under the track
@@ -778,7 +781,7 @@ H.frame("", async (t) => {
       const t0 = lerp(at("l13"), t1, 0.4);
       if (t < t0) move(t, at("l13"), t0, [TW(2.7, -1.6, -48), TW(0, 0.6, -66), 46], [TW(2.4, -1.8, -54), TW(0, 0.8, -68), 42]);
       else { const il = interiorOf(TTRAIN).userData.light; il.intensity = 5 * fl; il.color.setRGB(1, 0.15, 0.1); const car = TTRAIN.children[0]; const w = Math.sin(t * 3) * 0.5 + 0.5;
-        const head = passenger(TTRAIN, 1, -2.7, { chest: [10, lerp(-20, 20, w), 0], head: [-6, lerp(-35, 35, w), 0], shR: [-150, 0, -30], elR: [-120, 0, 0], shL: [-150, 0, 30], elL: [-120, 0, 0] });
+        const head = passenger(TTRAIN, 1, -2.7, { chest: [16, lerp(-14, 14, w), 0], head: [-4, lerp(-38, 38, w), 0], shR: [-38, 0, -4], elR: [-40, 0, 0], shL: [-38, 0, 4], elL: [-40, 0, 0] });
         move(t, t0, t1, [car.localToWorld(V(-0.95, 2.75, -4.0)), head.clone().add(V(0, -0.2, 0)), 50], [car.localToWorld(V(-0.85, 2.7, -3.6)), head.clone().add(V(0, -0.15, 0)), 46]); }
     } else { xraySet(0.8); xsetTube(XA, 0, 1); xsetTube(XB, 0, 1); XCAPA.visible = true; XCAPA.material.color.setRGB(2.4, 0.3, 0.25); const s0 = DEEP; const p = TUBEA.getPointAt(s0); XCAPA.position.copy(p); XCAPA.quaternion.setFromUnitVectors(V(0, 1, 0), TDIR);
       DEPTH.visible = true; const top = hW(p.x, p.z), gk = ease(prog(t, t1 + 0.3, t1 + 1.6)); depthLine.scale.y = Math.max(0.01, (top - p.y) * gk); depthLine.position.set(p.x, p.y + (top - p.y) * gk / 2, p.z);
