@@ -1,0 +1,125 @@
+{
+ "lines": [
+  {
+   "key": "l1",
+   "text": "If you lay train tracks through the mountains, you have a railway.",
+   "at": 0.4,
+   "dur": 5.01
+  },
+  {
+   "key": "l2",
+   "text": "But the train can't climb the steep slopes, so you make the tracks zigzag up the mountain.",
+   "at": 6.31,
+   "dur": 6.97
+  },
+  {
+   "key": "l3",
+   "text": "But now, the journey takes hours, so you dig a tunnel straight through the rock.",
+   "at": 14.87,
+   "dur": 6.18
+  },
+  {
+   "key": "l4",
+   "text": "But the mountain is so thick that digging by hand would take centuries.",
+   "at": 22.45,
+   "dur": 5.4
+  },
+  {
+   "key": "l5",
+   "text": "So you bring in a giant machine with a spinning steel head that chews through solid rock.",
+   "at": 28.85,
+   "dur": 6.97
+  },
+  {
+   "key": "l6",
+   "text": "This is a tunnel boring machine.",
+   "at": 36.72,
+   "dur": 2.65
+  },
+  {
+   "key": "l7",
+   "text": "But the deeper you dig, the hotter it gets, and workers can barely breathe.",
+   "at": 40.97,
+   "dur": 5.79
+  },
+  {
+   "key": "l8",
+   "text": "So you pump cool, fresh air through enormous ventilation pipes.",
+   "at": 47.66,
+   "dur": 4.22
+  },
+  {
+   "key": "l9",
+   "text": "But water starts pouring through cracks in the rock.",
+   "at": 53.18,
+   "dur": 3.83
+  },
+  {
+   "key": "l10",
+   "text": "So you install waterproof lining and drainage pipes beneath the tracks.",
+   "at": 57.91,
+   "dur": 4.61
+  },
+  {
+   "key": "l11",
+   "text": "But now, trains traveling in opposite directions could collide.",
+   "at": 63.83,
+   "dur": 3.83
+  },
+  {
+   "key": "l12",
+   "text": "So you dig a second tunnel beside the first, giving each direction its own track.",
+   "at": 68.56,
+   "dur": 6.18
+  },
+  {
+   "key": "l13",
+   "text": "But if a train breaks down, passengers could be trapped miles underground.",
+   "at": 76.04,
+   "dur": 5.01
+  },
+  {
+   "key": "l14",
+   "text": "So you connect the tunnels with emergency passages every few hundred yards.",
+   "at": 81.95,
+   "dur": 5.01
+  },
+  {
+   "key": "l15",
+   "text": "But digging from one side would still take decades.",
+   "at": 88.25,
+   "dur": 3.83
+  },
+  {
+   "key": "l16",
+   "text": "So you start digging from both ends, and several points in between.",
+   "at": 92.88,
+   "dur": 5.01
+  },
+  {
+   "key": "l17",
+   "text": "And when the machines finally meet, they're almost perfectly aligned.",
+   "at": 99.19,
+   "dur": 4.22
+  },
+  {
+   "key": "l18",
+   "text": "You've just carved two tunnels stretching thirty-five miles beneath the Swiss Alps, with more than a mile of solid mountain overhead.",
+   "at": 105.01,
+   "dur": 8.54
+  },
+  {
+   "key": "orbi",
+   "text": "Big projects move fast when every crew gets the right job. On Orbi Transfer, you can pick up a task and throw it to another team's space.",
+   "at": 114.74,
+   "dur": 10.89
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. No account, no app.",
+   "at": 126.03,
+   "dur": 3.44
+  }
+ ],
+ "duration": 130.77
+}

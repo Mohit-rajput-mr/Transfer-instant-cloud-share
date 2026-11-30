@@ -19,6 +19,14 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-11-30 Gotthard v2 (media/gotthard-film/v2, by me; owner rejected v1). Root causes of v1: rewrote the dialogue, dropped beats,
+  used photos, diagrams instead of acted-out scenes. v2: the reference's 18 lines word for word, each problem acted out first
+  (owner: "show the problem, funny, people's emotions") then the fix; all CGI (ICN train Printables CC BY, BodyParts3D people,
+  Poly Haven pickaxe/textures, real DEM terrain, CAD-grade TBM). NOT an ad (owner): no product lines, ends "Now you know." +
+  end card. Bugs found+fixed in preview: train upside down (Euler x reset), route ran north/away from the massif (DEM y axis),
+  particles under TUN placed in world coords → offset twice (invisible water/debris), section hole touching its outline,
+  camera targets interpolating through the train. Verified: Whisper on score.wav = 18 lines + end, in order; contact sheets
+  9:16 + 16:9. Open: TBM cutaway pull-back (l6) is still dim; water streaks read as sticks up close.
 - 2026-11-30 Gotthard film (media/gotthard-film): the owner's reference video ("Nothing To The GREAT Alps Tunnel") retold in our
   style; plan + scene breakdown in PLAN.md. Real terrain (AWS Terrain Tiles z11, true scale), real Commons photos (cutterhead,
   cross passage, Sedrun), labelled diagrams (no free 3D model of the TBMs/trains exists, none built). New Orbi ending: throw a task

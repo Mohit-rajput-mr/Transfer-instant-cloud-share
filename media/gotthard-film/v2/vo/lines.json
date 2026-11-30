@@ -1,0 +1,120 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "l1",
+   "text": "If you lay train tracks through the mountains, you have a railway.",
+   "dur": 4.259,
+   "at": 0.35
+  },
+  {
+   "key": "l2",
+   "text": "But the train can't climb the steep slopes, so you make the tracks zigzag up the mountain.",
+   "dur": 4.685,
+   "at": 6.01
+  },
+  {
+   "key": "l3",
+   "text": "But now, the journey takes hours, so you dig a tunnel straight through the rock.",
+   "dur": 4.408,
+   "at": 12.89
+  },
+  {
+   "key": "l4",
+   "text": "But the mountain is so thick that digging by hand would take centuries.",
+   "dur": 4.365,
+   "at": 18.9
+  },
+  {
+   "key": "l5",
+   "text": "So you bring in a giant machine with a spinning steel head that chews through solid rock.",
+   "dur": 5.88,
+   "at": 24.57
+  },
+  {
+   "key": "l6",
+   "text": "This is a tunnel boring machine.",
+   "dur": 2.68,
+   "at": 31.65
+  },
+  {
+   "key": "l7",
+   "text": "But the deeper you dig, the hotter it gets, and workers can barely breathe.",
+   "dur": 4.899,
+   "at": 35.93
+  },
+  {
+   "key": "l8",
+   "text": "So you pump cool, fresh air through enormous ventilation pipes.",
+   "dur": 4.749,
+   "at": 42.23
+  },
+  {
+   "key": "l9",
+   "text": "But water starts pouring through cracks in the rock.",
+   "dur": 3.256,
+   "at": 48.27
+  },
+  {
+   "key": "l10",
+   "text": "So you install waterproof lining and drainage pipes beneath the tracks.",
+   "dur": 4.024,
+   "at": 52.93
+  },
+  {
+   "key": "l11",
+   "text": "But now, trains traveling in opposite directions could collide.",
+   "dur": 4.28,
+   "at": 58.25
+  },
+  {
+   "key": "l12",
+   "text": "So you dig a second tunnel beside the first, giving each direction its own track.",
+   "dur": 4.6,
+   "at": 64.33
+  },
+  {
+   "key": "l13",
+   "text": "But if a train breaks down, passengers could be trapped miles underground.",
+   "dur": 4.365,
+   "at": 70.23
+  },
+  {
+   "key": "l14",
+   "text": "So you connect the tunnels with emergency passages every few hundred yards.",
+   "dur": 4.109,
+   "at": 76.0
+  },
+  {
+   "key": "l15",
+   "text": "But digging from one side would still take decades.",
+   "dur": 2.573,
+   "at": 81.41
+  },
+  {
+   "key": "l16",
+   "text": "So you start digging from both ends, and several points in between.",
+   "dur": 4.24,
+   "at": 84.78
+  },
+  {
+   "key": "l17",
+   "text": "And when the machines finally meet, they're almost perfectly aligned.",
+   "dur": 3.64,
+   "at": 90.42
+  },
+  {
+   "key": "l18",
+   "text": "You've just carved two tunnels stretching thirty-five miles beneath the Swiss Alps, with more than a mile of solid mountain overhead.",
+   "dur": 7.352,
+   "at": 95.86
+  },
+  {
+   "key": "end",
+   "text": "Now you know.",
+   "dur": 1.4,
+   "at": 105.01
+  }
+ ],
+ "duration": 109.01
+}

@@ -1,0 +1,116 @@
+[
+ {
+  "key": "l1",
+  "text": "If you lay train tracks through the mountains, you have a railway.",
+  "emo": 1.05,
+  "gap": 1.4
+ },
+ {
+  "key": "l2",
+  "text": "But the train can't climb the steep slopes, so you make the tracks zigzag up the mountain.",
+  "emo": 1.0,
+  "gap": 2.2
+ },
+ {
+  "key": "l3",
+  "text": "But now, the journey takes hours, so you dig a tunnel straight through the rock.",
+  "emo": 1.0,
+  "gap": 1.6
+ },
+ {
+  "key": "l4",
+  "text": "But the mountain is so thick that digging by hand would take centuries.",
+  "emo": 1.0,
+  "gap": 1.3
+ },
+ {
+  "key": "l5",
+  "text": "So you bring in a giant machine with a spinning steel head that chews through solid rock.",
+  "emo": 1.05,
+  "gap": 1.2
+ },
+ {
+  "key": "l6",
+  "text": "This is a tunnel boring machine.",
+  "emo": 1.1,
+  "gap": 1.6
+ },
+ {
+  "key": "l7",
+  "text": "But the deeper you dig, the hotter it gets, and workers can barely breathe.",
+  "emo": 1.0,
+  "gap": 1.4
+ },
+ {
+  "key": "l8",
+  "text": "So you pump cool, fresh air through enormous ventilation pipes.",
+  "emo": 1.0,
+  "gap": 1.3
+ },
+ {
+  "key": "l9",
+  "text": "But water starts pouring through cracks in the rock.",
+  "emo": 1.05,
+  "gap": 1.4
+ },
+ {
+  "key": "l10",
+  "text": "So you install waterproof lining and drainage pipes beneath the tracks.",
+  "emo": 1.0,
+  "gap": 1.3
+ },
+ {
+  "key": "l11",
+  "text": "But now, trains traveling in opposite directions could collide.",
+  "emo": 1.05,
+  "gap": 1.8
+ },
+ {
+  "key": "l12",
+  "text": "So you dig a second tunnel beside the first, giving each direction its own track.",
+  "emo": 1.0,
+  "gap": 1.3
+ },
+ {
+  "key": "l13",
+  "text": "But if a train breaks down, passengers could be trapped miles underground.",
+  "emo": 1.05,
+  "gap": 1.4
+ },
+ {
+  "key": "l14",
+  "text": "So you connect the tunnels with emergency passages every few hundred yards.",
+  "emo": 1.0,
+  "gap": 1.3
+ },
+ {
+  "key": "l15",
+  "text": "But digging from one side would still take decades.",
+  "emo": 1.0,
+  "gap": 0.8
+ },
+ {
+  "key": "l16",
+  "text": "So you start digging from both ends, and several points in between.",
+  "emo": 1.0,
+  "gap": 1.4
+ },
+ {
+  "key": "l17",
+  "text": "And when the machines finally meet, they're almost perfectly aligned.",
+  "emo": 1.1,
+  "gap": 1.8
+ },
+ {
+  "key": "l18",
+  "text": "You've just carved two tunnels stretching thirty-five miles beneath the Swiss Alps, with more than a mile of solid mountain overhead.",
+  "emo": 1.05,
+  "gap": 1.8
+ },
+ {
+  "key": "end",
+  "text": "Now you know.",
+  "emo": 1.0,
+  "gap": 0.8
+ }
+]
