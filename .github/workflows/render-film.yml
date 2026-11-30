@@ -10,7 +10,7 @@ on:
   push:
     paths: ["media/render-requests/*.json"]
 concurrency: { group: "render-${{ github.ref }}", cancel-in-progress: false }
-permissions: { contents: write }
+permissions: { contents: write, actions: read }
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -28,6 +28,7 @@ jobs:
           n=$(jq -r '.shards // 20' "$f"); echo "shards=$(jq -nc "[range(0;$n)]")" >> $GITHUB_OUTPUT
   render:
     needs: plan
+    if: ${{ !fromJson(needs.plan.outputs.req).reuse_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy: { fail-fast: false, matrix: { shard: "${{ fromJson(needs.plan.outputs.shards) }}" } }
@@ -63,6 +64,7 @@ jobs:
         with: { name: "seg-${{ matrix.shard }}", path: ~/seg, retention-days: 1 }
   join:
     needs: [plan, render]
+    if: ${{ always() && needs.plan.result == 'success' && (needs.render.result == 'success' || needs.render.result == 'skipped') }}
     runs-on: ubuntu-latest
     env: { REQ: "${{ needs.plan.outputs.req }}" }
     steps:
@@ -71,7 +73,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { sparse-checkout: "${{ steps.cfg.outputs.film }}\nmedia/render-requests", sparse-checkout-cone-mode: false }
       - uses: actions/download-artifact@v4
-        with: { pattern: "seg-*", path: seg, merge-multiple: true }
+        with: { pattern: "seg-*", path: seg, merge-multiple: true, run-id: "${{ fromJson(needs.plan.outputs.req).reuse_run || github.run_id }}", github-token: "${{ github.token }}" }
       - name: Encode + commit
         run: |
           LOG=/tmp/join.log; BR="${GITHUB_REF_NAME}"
@@ -87,11 +89,8 @@ jobs:
           ) > $LOG 2>&1; ok=$?
           cat $LOG; tail -8 $LOG | while IFS= read -r l; do echo "::warning::join: ${l:0:300}"; done
           [ $ok = 0 ] || exit 1
-          # commit on top of the branch's current tip (the shallow, sparse checkout can't rebase)
-          OUT=$(cat /tmp/out.txt)
-          git config user.name "render-film bot"; git config user.email "render-film@users.noreply.github.com"
-          for i in 1 2 3 4 5; do
-            git fetch -q --depth=1 origin "$BR" && git checkout -q -f -B out FETCH_HEAD && git sparse-checkout add "$(dirname "$OUT")" && mkdir -p "$(dirname "$OUT")" && cp /tmp/out.mp4 "$OUT" \
-              && git add -f "$OUT" && git commit -qm "render-film: ${{ needs.plan.outputs.name }} → $OUT" && git push origin "HEAD:$BR" 2>/tmp/push.err && { echo "::warning::pushed $OUT"; exit 0; }
-            echo "::warning::push try $i: $(tail -2 /tmp/push.err | tr '\n' ' ')"; sleep $((i*5))
-          done; exit 1
+          # deliver as a GitHub Release asset: a full film is over git's 100 MB file limit
+          TAG="render-${{ needs.plan.outputs.name }}"; F="$(basename "$(cat /tmp/out.txt)")"; cp /tmp/out.mp4 "/tmp/$F"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Render: ${{ needs.plan.outputs.name }}" --notes "Rendered by the render-film workflow (run ${{ github.run_id }}). Not a site release." --target "$GITHUB_SHA" --prerelease
+          gh release upload "$TAG" "/tmp/$F" --clobber && echo "::warning::released $TAG/$F ($(du -h /tmp/$F | cut -f1))"
+        env: { GH_TOKEN: "${{ github.token }}", REQ: "${{ needs.plan.outputs.req }}" }
