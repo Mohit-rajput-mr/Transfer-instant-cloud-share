@@ -288,7 +288,7 @@ function makeLivery(cab) {
 const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.15, clearcoat: 0.9, clearcoatRoughness: 0.1 });
 m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOP = position;");
   s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;").replace("#include <color_fragment>", `#include <color_fragment>
-    { float y = vOP.y, z = vOP.z; vec3 c = vec3(0.92, 0.92, 0.91);
+    { float y = vOP.y, z = vOP.z; vec3 c = vec3(0.80, 0.81, 0.81) * (0.78 + 0.22 * smoothstep(0.7, 2.3, y)) * (1.0 - 0.18 * smoothstep(3.4, 3.9, y));
       float win = smoothstep(2.08, 2.12, y) * (1.0 - smoothstep(3.0, 3.04, y)) * step(abs(z), 11.6);
       float post = step(0.82, fract(z / 2.6 + 0.3)) * win;                                        // window pillars
       float cab = ${cab ? 1 : 0}.0 * smoothstep(11.6, 11.9, abs(z)) * smoothstep(1.9, 2.0, y) * (1.0 - smoothstep(3.25, 3.3, y)); // the cab's wraparound windscreen
@@ -633,9 +633,9 @@ H.frame("", async (t) => {
       const slip = win(t, lerp(at("l2"), t1, 0.42), lerp(at("l2"), t1, 0.74), 0.08, 0.15); SPK.visible = slip > 0.01;
       { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); TRAIN.updateMatrixWorld(true); const ws = TRAIN.userData.wheels; SPP.forEach((p, i) => { const w = ws[p.w % ws.length].getWorldPosition(V(0, 0, 0)); const u = (p.u + t * 3) % 1; const v = p.v.clone().applyQuaternion(TRAIN.quaternion); const pos = w.clone().add(V(0, -0.35, 0)).addScaledVector(v, u * 1.6).add(V(0, -2 * u * u, 0)); q.setFromUnitVectors(V(0, 0, 1), v.normalize()); m4.compose(pos, q, V(1.5, 1.5, slip * (1 - u) * 1.5)); SPK.setMatrixAt(i, m4); }); SPK.instanceMatrix.needsUpdate = true; }
       DUST.forEach((d) => (d.visible = false));
-      const upD = RAMP.getTangentAt(0.5).setY(0).normalize(), sd = V(-upD.z, 0, upD.x).normalize(), mid = RAMP.getPointAt(0.42);
+      const upD = RAMP.getTangentAt(0.5).setY(0).normalize(), sd0 = V(-upD.z, 0, upD.x).normalize(), sd = sd0.dot(SUN) > 0 ? sd0.negate() : sd0, mid = RAMP.getPointAt(0.42);   // camera on the side the sun rakes across, not straight into
       const shake = slip * 0.25 + back * (1 - back) * 1.2;
-      const C0 = RAMP.getPointAt(0.3).addScaledVector(sd, 52).addScaledVector(upD, -30).add(V(0, 6, 0)); const F0 = RAMP.getPointAt(0.52).add(V(0, 10, 0)); move(t, at("l2"), t1, [C0.clone().add(V(Math.sin(t * 31) * shake, Math.cos(t * 27) * shake, 0)), F0, 46], [C0.clone().addScaledVector(upD, 8).add(V(Math.sin(t * 31) * shake, 3, 0)), F0.clone().lerp(tp, 0.3), 44]);
+      const C0 = RAMP.getPointAt(0.4).addScaledVector(sd, 34).addScaledVector(upD, -22); C0.y = fineH(C0.x, C0.z) + 5; const F0 = tp.clone().add(V(0, 2.5, 0)).lerp(RAMP.getPointAt(0.62), 0.25); move(t, at("l2"), t1, [C0.clone().add(V(Math.sin(t * 31) * shake, Math.cos(t * 27) * shake, 0)), F0, 50], [C0.clone().addScaledVector(upD, 6).add(V(Math.sin(t * 31) * shake, 2, 0)), F0, 48]);
       bigShow("big", t, lerp(at("l2"), t1, 0.5), lerp(at("l2"), t1, 0.9), "!", "", "#ff5a4a");
       cl("steep", t, lerp(at("l2"), t1, 0.35), t1, tp.clone().add(V(0, 5, 0)), 300, 560);
     } else { ZIGG.visible = true; RAMPG.visible = true;
