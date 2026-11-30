@@ -268,12 +268,12 @@ function Activity({ onBack, onDetail }: { onBack: () => void; onDetail: (t: Tx) 
       <div className="rv-scroll">
         <div className="rv-ph" style={{ paddingTop: 6 }}>
           <button className="rv-rbtn rv-press" onClick={onBack}>{I.back}</button>
-          <div className="rv-amount" style={{ margin: "12px 0 2px" }}><span className="int" style={{ fontSize: 40 }}>€5</span><span className="dec" style={{ fontSize: 24, color: "var(--mut)" }}>.73</span></div>
+          <div className="rv-amount" style={{ margin: "12px 0 2px" }}><span className="int" style={{ fontSize: 32 }}>€5</span><span className="dec" style={{ fontSize: 20, color: "var(--mut)" }}>.73</span></div>
           <div className="sub">October 30, 3:37 AM</div>
         </div>
         <div className="rv-people" style={{ padding: "16px 14px 4px" }}>
           {months.map((mm, k) => (
-            <button key={mm} className="rv-press" onClick={() => setM(k)} style={{ flex: "0 0 auto", padding: "8px 18px", borderRadius: 20, border: 0, background: m === k ? "#26262b" : "transparent", color: m === k ? "#fff" : "var(--dim)", fontSize: 16, fontWeight: 500 }}>{mm}</button>
+            <button key={mm} className="rv-press" onClick={() => setM(k)} style={{ flex: "0 0 auto", padding: "7px 16px", borderRadius: 20, border: 0, background: m === k ? "#26262b" : "transparent", color: m === k ? "#fff" : "var(--dim)", fontSize: 13, fontWeight: 500 }}>{mm}</button>
           ))}
         </div>
         <div className="rv-list" style={{ padding: "6px 14px 0" }}>
