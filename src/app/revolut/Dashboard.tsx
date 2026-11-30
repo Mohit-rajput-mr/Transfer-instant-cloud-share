@@ -91,7 +91,7 @@ const L = {
 /* HOME recent (Today) — as per screenshot */
 const HOME_TX: Tx[] = [
   { id: "h0", logo: L.msOut, name: "Mohit Sanjay Rajput", time: "Today, 5:16 PM", sub: "Sent from Revolut", amt: "-€285", cat: "Transfers" },
-  { id: "h0b", logo: L.lj, name: "Leonardo Jo", time: "Today, 5:14 PM", sub: "Half of Bonus", amt: "+€285", in: true, note: "Half of Bonus", cat: "Transfers" },
+  { id: "h0b", logo: L.lj, name: "Leonardo Jo", time: "Today, 5:14 PM", amt: "+€285", in: true, cat: "Transfers" },
   { id: "h1", logo: L.msOut, name: "Mohit Sanjay Rajput", time: "Today, 7:19 AM", amt: "-€40", cat: "Transfers" },
   { id: "h2", logo: L.hostinger, name: "Hostinger", time: "Today, 7:16 AM", amt: "-€22.27", amt2: "-$24.43", cat: "Services" },
   { id: "h3", logo: L.msIn, name: "MOHIT SANJAY RAJPUT", time: "Today, 7:13 AM", sub: "MOHIT SANJAY RAJPUT", amt: "+€23", in: true, cat: "Transfers" },
@@ -101,7 +101,7 @@ const HOME_TX: Tx[] = [
 
 /* ACTIVITY */
 const OCT30: Tx[] = [
-  { id: "a1", logo: L.lj, name: "Leonardo Jo", time: "12:35 AM", sub: "Half of Bonus", amt: "+€285", in: true, note: "Half of Bonus", cat: "Transfers" },
+  { id: "a1", logo: L.lj, name: "Leonardo Jo", time: "12:35 AM", amt: "+€285", in: true, cat: "Transfers" },
   { id: "a2", logo: L.msOut, name: "Mohit Sanjay Rajput", time: "12:34 AM", sub: "Sent from Revolut", amt: "-€285", cat: "Transfers" },
   { id: "a3", logo: L.bolt, name: "Bolt", time: "3:37 AM", amt: "-€16.50", cat: "Transport" },
   { id: "a4", logo: L.card7931, name: "Money added via ··7931", time: "3:36 AM", amt: "+€20", in: true, cat: "Top-up" },
