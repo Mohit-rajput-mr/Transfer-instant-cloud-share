@@ -76,7 +76,30 @@ really happened. Read all of it before you start.
 4. Commit + push the source and the MP4; log the film, mistakes found and fixes in `FLEET_SYNC.md` → Defect log.
 5. Answer the owner SHORT: what changed, what is still weak, the video.
 
-## 7. Explainer / math-trick films (Infinite chocolate v1→v3, owner approved v3)
+## 7. The quality bar — "How stitches work" v2 (owner: "nice, understand this type of quality for future videos", 2026-12-01)
+Approved: `media/stitches-film/OrbiTransfer-stitches-v2-9x16.mp4` (source `media/stitches-film/source`). Every new film must
+reach at least this and push further. What made it work, and what to do every time:
+1. **Never a silent gap.** Stretching a short reference to 1 min+ leaves silences: fill each one with our OWN extra line that
+   explains exactly what is on screen (true facts only), placed right after the reference line it expands. The reference
+   lines stay word-for-word and in order. Time each new line to its shot (cut to the inside view as the line starts).
+2. **Show the mechanism, not just the result.** The fix must visibly DO the work: each stitch closes its own part of the cut
+   as it is sewn, then the final pull closes it all. Progressive, step-by-step change beats one global fade.
+3. **Deform real surfaces physically.** Model the change in material coordinates (where the stuff WAS) and map it to where it
+   is NOW (`mapDv` stretch map in stitches story_b.js): tissue slides, textures/pores/hair move with it, nothing swims.
+   Add the secondary signs of force: dimples where something pulls, blanching under tension, tension ripples, edges that
+   roll up. Never use a rig that stretches skin (the walking rig was rejected: "leg glitches") — keep the scanned pose and
+   move the camera instead, or use a properly rigged model.
+4. **Hyper-real close-ups.** Layered materials in every hero close-up: cut edge, wet specular inside, depth darkening, fat,
+   fresh blood beads, knots, a light glint that runs along a moving part. Small physical "special effects" sell realism.
+5. **Two views of every process:** the surface the reference shows, AND an "inside" cutaway (labelled "not to scale") that
+   explains the how (cells, fibres, vessels). Cut between them with a short whoosh/flash.
+6. **Workflow that caught every bug:** preview 6–18 stills (`kit/preview.py`) after EVERY change and look at them; fix the
+   root cause (wrong winding, shared uniform, wrong face, framing) before rendering. Render only on the farm.
+7. **Farm gotcha:** the workflow used to diff HEAD~1..HEAD, so a merge on top re-rendered the other film. Fixed 2026-12-01:
+   it now diffs the whole push (`github.event.before`..HEAD). Still check the run renders YOUR request.
+8. **Deliver:** a contact sheet at 2 fps of the final MP4, Whisper on the MP4 (WER ≈ 0), a ≤45 MB copy sent, the full master
+   kept in the GitHub release, FLEET_SYNC entry.
+## 8. Explainer / math-trick films (Infinite chocolate v1→v3, owner approved v3)
 - **The trick must be the REAL one, exact.** Research the science first (chocolate = dissection paradox: diagonal cut
   dropping 1 block over 4, strip cut, swap → +1 block, bar ¼ block shorter). Compute every piece in code and check the
   numbers (area stays 24.000). Random or approximate cuts were rejected ("doesn't make sense").
@@ -92,7 +115,7 @@ really happened. Read all of it before you start.
   materials, wear on surfaces. Keep cameras steady: on a near top-down camera even 2 cm of drift rolls the frame ±20°.
 - No cartoon people. If a realistic person isn't available, show hands/objects only rather than a cartoon character.
 
-## 8. Quality control — run this EVERY time, in order
+## 9. Quality control — run this EVERY time, in order
 1. Stills first (`kit/preview.py`): every line at 2–3 moments, checked by eye for the list in §6 + tool direction,
    colour contrast, label overlap, frame roll.
 2. Voice: every take Whisper-checked (wer 0); then Whisper on the mixed `score.wav` → all lines, in order.
