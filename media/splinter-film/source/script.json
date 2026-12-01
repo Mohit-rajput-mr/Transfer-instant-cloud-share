@@ -60,9 +60,15 @@
   "gap": 1.4
  },
  {
+  "key": "cl",
+  "text": "Your skin is a living shield. It fights off germs, pushes out intruders, and then quietly heals itself.",
+  "emo": 0.9,
+  "gap": 1.0
+ },
+ {
   "key": "end",
   "text": "Now you know.",
   "emo": 1.0,
-  "gap": 1.2
+  "gap": 3.0
  }
 ]

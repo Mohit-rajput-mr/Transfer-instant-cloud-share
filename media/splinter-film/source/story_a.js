@@ -63,7 +63,7 @@ function skinMat() { const m = new THREE.MeshPhysicalMaterial({ color: 0xd99a7e,
   const m = new THREE.Mesh(g, skinMat()); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; HANDIN.add(m);
   // the fingernail of the index finger: a thin glossy shell on the back of the tip
   const nail = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.32), new THREE.MeshPhysicalMaterial({ color: 0xf0c8c0, roughness: 0.18, clearcoat: 1, transparent: true, opacity: 0.85 }));
-  nail.scale.set(0.0062, 0.003, 0.009); nail.position.set(-0.3105, 0.741, 0.0805); nail.rotation.set(-Math.PI / 2 - 0.25, 0, 0); HANDIN.add(nail); }
+  nail.scale.set(0.0062, 0.003, 0.009); nail.position.set(-0.3105, 0.741, 0.0805); nail.rotation.set(-Math.PI / 2 - 0.25, 0, 0); HANDIN.add(nail); window.NAIL = nail; }
 const padW = () => HAND.localToWorld(V(0, 0, 0));          // the pad centre in the world
 
 // =====================================================================================================================
@@ -82,8 +82,9 @@ function splinterGeo(L = 1, w = 0.07) { const g = new THREE.CylinderGeometry(1, 
   for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 0.5, a = Math.atan2(p.getZ(i), p.getX(i)); const taper = Math.pow(Math.sin(Math.PI * Math.min(1, y * 1.05 + 0.02)), 0.45) * (y > 0.85 ? 1 - (y - 0.85) * 3.5 : 1);
     const rough = 1 + 0.25 * Math.sin(a * 3 + y * 20) + 0.15 * (hash(i * 3) - 0.5); const r = w * Math.max(0.05, taper) * rough;
     p.setXYZ(i, Math.cos(a) * r * 1.4, (y - 0.5) * L, Math.sin(a) * r * 0.8); } g.computeVertexNormals(); return g; }
-const woodMat = new THREE.MeshStandardMaterial({ map: tex("kit/ph/weathered_planks/weathered_planks_diff_2k.jpg", true, 0.12, 1.6), color: 0xd8b088, roughness: 0.8, normalMap: tex("kit/ph/weathered_planks/weathered_planks_nor_gl_2k.jpg", false, 0.12, 1.6) });
+const woodMat = new THREE.MeshStandardMaterial({ map: tex("kit/ph/weathered_planks/weathered_planks_diff_2k.jpg", true, 0.12, 1.6), color: 0xffd6a4, roughness: 0.75, normalMap: tex("kit/ph/weathered_planks/weathered_planks_nor_gl_2k.jpg", false, 0.12, 1.6) });
 const SPL = new THREE.Mesh(splinterGeo(0.007, 0.00042), woodMat); SPL.castShadow = true; scene.add(SPL);   // 6 mm shard at metre scale (in the finger)
+const STUB = new THREE.Mesh(splinterGeo(0.0018, 0.00045), woodMat); STUB.castShadow = true; STUB.visible = false; scene.add(STUB);   // what stays on the plank when the sliver snaps off
 
 // =====================================================================================================================
 // TWEEZERS (Printables #1357756, CC BY): the two arms bend together at the tips (a warp of the real mesh)

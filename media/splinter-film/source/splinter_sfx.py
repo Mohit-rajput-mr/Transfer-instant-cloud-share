@@ -8,7 +8,7 @@ D = json.load(open("vo/lines.json")); L = {l["key"]: l for l in D["lines"]}; DUR
 N = int(DUR * SR); T_ = np.arange(N) / SR; rng = np.random.default_rng(9)
 A = lambda k: L[k]["at"]
 T = dict(catchA=1.15, awayA=1.7, upA=2.3, twIn=2.6, twGrab=3.35, twOut=4.6, shalA=A("a1"), shalGrab=A("a1") + 2.6, shalOut=A("a1") + 4.6, deepA=A("l2"), tryA=A("l2") + 2.6, tryGrab=A("l2") + 3.6,
-         bactA=A("a2"), swellA=A("l3"), pusA=A("l3") + 3.0, cellsA=A("a3"), pressA=A("l4"), wallA=A("a4"), breakA=A("a4") + 3.6, outA=A("l5"), pluck=A("l5") + 3.4, healA=A("l5") + 4.6, handA=A("a5"))
+         bactA=A("a2"), swellA=A("l3"), pusA=A("l3") + 3.0, cellsA=A("a3"), pressA=A("l4"), wallA=A("a4"), breakA=A("a4") + 3.6, outA=A("l5"), pluck=A("l5") + 3.4, healA=A("l5") + 4.6, handA=A("a5"), clA=A("cl"), clB=A("cl") + 3.7)
 out = np.zeros((2, N))
 def filt(x, lo=None, hi=None, order=4):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
@@ -54,6 +54,11 @@ put(filt(noise(int(0.15 * SR)), 300, 2500) * env(int(0.15 * SR), 0.002, 0.03), T
 for d in range(3, 10): put(click(1800, 0.01), T["outA"] + (T["healA"] + 1 - T["outA"]) * (d - 2) / 7, 0.12)
 # the pluck
 put(whoosh(0.6, 500, 4000), T["pluck"] - 1.2, 0.15); put(click(3800, 0.015), T["pluck"], 0.45); put(filt(noise(int(0.3 * SR)), 1000, 5000) * env(int(0.3 * SR), 0.005, 0.08), T["pluck"] + 0.1, 0.2)
+# the soft ending: whooshes into the two closing shots, then a warm, slow pad (A major) that swells and dies away with the fade
+for t0 in (T["clA"], T["clB"]): put(whoosh(1.2, 120, 1800), t0 - 0.6, 0.22)
+n = N - int(T["clA"] * SR); x = np.arange(n) / SR; envp = np.clip(x / 2.5, 0, 1) * np.clip((n / SR - x) / 4.0, 0, 1) ** 1.5
+pad = sum(np.sin(2 * np.pi * f * x + ph) for f, ph in ((110, 0), (164.8, 1), (220, 2), (277.2, 3), (329.6, 4))) * (0.8 + 0.2 * np.sin(2 * np.pi * 0.25 * x))
+put(filt(pad, None, 1500) * envp, T["clA"], 0.035)
 mix = out / max(1e-6, np.abs(out).max()) * 0.7
 with wave.open("extra.wav", "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix.T * 32767).astype(np.int16).tobytes())

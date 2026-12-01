@@ -7,6 +7,7 @@ import numpy as np
 SR = 48000
 EV = json.load(open("events.json"))
 DUR = EV["duration"]
+import os as _os; TAIL = float(_os.environ.get("TAIL_FADE", "0.8"))   # seconds of the final fade (a soft ending: 2-3)
 N = int(SR * DUR)
 t = np.arange(N) / SR
 rng = np.random.default_rng(11)
@@ -60,7 +61,7 @@ nbars = int(DUR / BAR) + 1
 
 def energy(x):
     # intro soft, product scenes full, facts softer, end swells
-    return np.interp(x, [0, 0.4, 5.6, 6.0, 17.2, 17.6, DUR - 0.8, DUR], [0.7, 0.9, 0.9, 1, 1, 0.9, 0.8, 0])
+    return np.interp(x, [0, 0.4, 5.6, 6.0, 17.2, 17.6, DUR - TAIL, DUR], [0.7, 0.9, 0.9, 1, 1, 0.9, 0.8, 0])
 
 
 for b in range(nbars):
@@ -229,7 +230,7 @@ mix = music * 0.9 + sfx
 mix[0] += vo
 mix[1] += vo
 # fade in / out, soft clip, normalise to -1 dBFS
-fade = np.clip(t / 0.05, 0, 1) * np.clip((DUR - t) / 0.8, 0, 1)
+fade = np.clip(t / 0.05, 0, 1) * np.clip((DUR - t) / TAIL, 0, 1)
 mix *= fade
 mix = np.tanh(mix * 1.1) / np.tanh(1.1)
 mix *= 0.89 / np.max(np.abs(mix))

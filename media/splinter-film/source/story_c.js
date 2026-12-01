@@ -12,13 +12,14 @@ hudEl("inside", center(pill("INSIDE THE FINGERTIP · NOT TO SCALE")), { left: "0
 hudEl("st1", card("STEP 1", "INFECTION", "#8fe36a"), { left: "0px", top: "170px" });
 hudEl("st2", card("STEP 2", "PUS", "#f6e08a"), { left: "0px", top: "170px" });
 hudEl("st3", card("STEP 3", "PRESSURE", "#bfe4ff"), { left: "0px", top: "170px" });
+hudEl("healed", card("WEEKS LATER", "HEALED", "#a8f0c6"), { left: "0px", top: "170px" });
 hudEl("day", card("DAYS LATER", "DAY 2", "#fff", "dayN"), { left: "0px", top: "170px" });
 
 // =====================================================================================================================
 // THE FILM
 // =====================================================================================================================
-const A = at, E = end;
-function sets(s) { const hand = s === "hand"; HAND.visible = hand; SPL.visible = hand; WALL.visible = s === "wall"; if (s === "wall") HAND.visible = SPL.visible = true;
+const A = at, E = end; window.ENDIN = 1.1; window.FADEOUT = 1.8;   // a soft ending: the end card eases in, the picture fades out slowly
+function sets(s) { SPL.scale.set(1, 1, 1); STUB.visible = false; NAIL.visible = true; const hand = s === "hand"; HAND.visible = hand; SPL.visible = hand; WALL.visible = s === "wall"; if (s === "wall") HAND.visible = SPL.visible = true;
   SET.visible = s === "top" || s === "cut"; TWZ.visible = false; TOPU.uCut.value = s === "cut" ? 1 : 0; SECTION.visible = SIDES.visible = s === "cut";
   for (const o of [BAC, WBC, NUC]) o.visible = s === "cut"; if (s !== "cut") for (const o of [POCKET, WALLC, ARROWS]) o.visible = false;
   scene.background = null; BG.visible = true; if (SET.visible) camRange(0.05, 400); else camRange(0.002, 20); }
@@ -30,11 +31,12 @@ function lightSet() { H.key.color.set(0xfff2e6); H.key.intensity = 3.0; H.key.po
   H.hemi.color.set(0xb0d0ff); H.hemi.groundColor.set(0x5a3030); H.hemi.intensity = 0.55; H.envK.value = 0.7; H.rimA.intensity = 0.9; H.rimB.intensity = 0.6; }
 const qTw = (tilt = 0.25, yaw = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, yaw, 0));
 
+const SL = { x: 0.0045, tipZ: 0.0085, ent: 0.68, a1: 0.8 };   // the plank sliver: side offset, where its tip ends under the pad, entry point along it, angle once in the skin
 H.frame("", async (t) => {
   H.cam.up.set(0, 1, 0); H.zoom = 1; H.bloom.strength = 0.22; H.grade.uniforms.uVig.value = 0.3;
   // ---------- one timeline for every state (the sound script copies these times) ----------
   const T = { catchA: 1.15, awayA: 1.7, upA: 2.3, twIn: 2.6, twGrab: 3.35, twOut: 4.6, shalA: A("a1"), shalGrab: A("a1") + 2.6, shalOut: A("a1") + 4.6, deepA: A("l2"), tryA: A("l2") + 2.6, tryGrab: A("l2") + 3.6,
-    bactA: A("a2"), swellA: A("l3"), pusA: A("l3") + 3.0, cellsA: A("a3"), pressA: A("l4"), wallA: A("a4"), breakA: A("a4") + 3.6, outA: A("l5"), pluck: A("l5") + 3.4, healA: A("l5") + 4.6, handA: A("a5") };
+    bactA: A("a2"), swellA: A("l3"), pusA: A("l3") + 3.0, cellsA: A("a3"), pressA: A("l4"), wallA: A("a4"), breakA: A("a4") + 3.6, outA: A("l5"), pluck: A("l5") + 3.4, healA: A("l5") + 4.6, handA: A("a5"), clA: A("cl"), clB: A("cl") + 3.7 };
   SS.shallow = t < T.deepA ? 1 : 0;
   SS.splD = SS.shallow ? -1.2 : lerp(-1.2, 1.6, smooth(prog(t, T.deepA + 0.2, T.deepA + 2.2)));
   SS.splA = SS.shallow ? 0.28 : lerp(0.28, 0.55, smooth(prog(t, T.deepA + 0.2, T.deepA + 2.2)));
@@ -55,10 +57,19 @@ H.frame("", async (t) => {
     sets("wall"); lightHand(); H.key.position.set(0.2, 0.35, -0.15); H.rimA.intensity = 0.7;
     // a horizontal weathered plank; the finger (pad down) drags along it, a sliver catches, the finger lifts
     WALL.rotation.set(-Math.PI / 2, 0, 0); WALL.position.set(0, -0.0203, 0.1);
-    const slide = lerp(-0.035, 0.0, smooth(prog(t, 0, T.catchA + 0.1))), lift = smooth(prog(t, T.awayA, T.upA)) * 0.012;
+    // physics of a splinter: a raised sliver points AGAINST the drag; the finger is pulled back (toward -z) onto its free tip,
+    // the tip spears into the pad pointing backwards, the sliver snaps at its root (a stub stays on the plank) and rides out in the skin
+    const s0 = 0.024, ease = (u) => lerp(s0, 0.0, smooth(prog(u, 0, T.catchA + 0.1)));
+    const slide = ease(t), sC = ease(T.catchA), lift = smooth(prog(t, T.awayA, T.upA)) * 0.012;
     HAND.rotation.set(Math.PI / 2, 0, 0); HAND.position.set(0, lift + 0.0001, slide); HAND.updateMatrixWorld(true);
-    SPL.visible = t > T.catchA; SPL.position.copy(HAND.localToWorld(V(0.0005, 0.001, 0.0016))); SPL.quaternion.copy(HAND.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.15, 0.1, 0.25)));
-    const sh = t > T.catchA && t < T.catchA + 0.25 ? 0.0004 * Math.sin((t - T.catchA) * 90) : 0; look(V(0.07 + sh, 0.009 + lift * 0.6, slide - 0.02), V(0.0, 0.002 + lift * 0.8, slide + 0.006), 34); flash(t, T.catchA, 0.12, 6);
+    const L = 0.009, a0 = 0.3, dd = (a) => V(0, Math.sin(a), Math.cos(a)); const B = V(SL.x, 0.0001, SL.tipZ - L * Math.cos(a0));   // root on the plank, free tip toward the finger
+    const kk = smooth(prog(t, T.catchA, T.catchA + 0.35)), a = lerp(a0, SL.a1, kk);
+    let C; if (t < T.catchA) C = B.clone().addScaledVector(dd(a0), L / 2);
+    else { const Ent = B.clone().addScaledVector(dd(a0), SL.ent * L).add(V(0, lift, slide - sC)); C = Ent.addScaledVector(dd(a), (0.5 - SL.ent) * L); }
+    SPL.visible = true; SPL.scale.set(1.35, 9 / 7, 1.35); SPL.position.copy(C); SPL.quaternion.setFromUnitVectors(V(0, 1, 0), dd(a));
+    STUB.visible = t >= T.catchA; STUB.position.copy(B.clone().addScaledVector(dd(a0), 0.0007)); STUB.quaternion.setFromUnitVectors(V(0, 1, 0), dd(a0 + 0.15));
+    const sh = t > T.catchA && t < T.catchA + 0.25 ? 0.0004 * Math.sin((t - T.catchA) * 90) : 0; const cz = 0.25 * slide + 0.002; NAIL.visible = false;
+    const pk = smooth(prog(t, T.catchA + 0.3, T.upA)); look(V(0.085 + sh, 0.011 + lift * 0.15, cz - 0.003), V(0.0, 0.002 + lift * 0.7, cz - 0.001).lerp(C, pk * 0.8), lerp(38, 33, smooth(prog(t, 0, T.catchA))) - pk * 9); flash(t, T.catchA, 0.12, 6);
   } else if (t < T.shalA) { // the fingertip, splinter sticking out; tweezers come in, grab, pull it out
     sets("hand"); lightHand(); HAND.position.set(0, 0, 0); HAND.rotation.set(0, 0, 0); HAND.updateMatrixWorld(true); WALL.visible = false;
     const pull = smooth(prog(t, T.twGrab + 0.15, T.twOut)); const dir = V(0.75, 0.45, 0.5).normalize(); SPL.position.copy(V(0.0005, 0.001, 0.0016).addScaledVector(dir, pull * 0.009)); SPL.quaternion.setFromUnitVectors(V(0, 1, 0), dir); SPL.visible = t < T.shalA - 0.3;
@@ -93,8 +104,18 @@ H.frame("", async (t) => {
         tweezers(t < T.pluck ? 0.1 : 0.95, tipW.clone().add(V(0, (1 - k) * 40 + up * 30, 0)), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.4, 0, 0.15)), 1000);
         if (t > T.pluck) { SPLM.position.add(V(0, up * 30, 0)); } } }
   } else { // the healthy fingertip
-    sets("hand"); lightHand(); HAND.position.set(0, 0, 0); HAND.rotation.set(0, 0, 0); SPL.visible = false; WALL.visible = false; const k = prog(t, T.handA, E("end") + 2);
-    look(V(0.03 * Math.sin(k * 1.2 - 0.3), 0.004 + k * 0.01, 0.06 + k * 0.05), V(0, 0.002, 0), 30); }
+    if (t < T.clA) { sets("hand"); lightHand(); HAND.position.set(0, 0, 0); HAND.rotation.set(0, 0, 0); SPL.visible = false; WALL.visible = false; const k = prog(t, T.handA, T.clA);
+      look(V(0.03 * Math.sin(k * 1.2 - 0.3), 0.004 + k * 0.01, 0.06 + k * 0.03), V(0, 0.002, 0), 30); }
+    else if (t < T.clB) { // CONCLUSION 1: inside the healed fingertip, every layer intact again, no germs, no pus; the camera drifts back
+      sets("cut"); lightSet(); H.key.color.set(0xffe2c4); Object.assign(SS, { dome: 0, bact: 0, wbc: 0, pocket: 0, wall: 0, press: 0 }); SECU.uDome.value = 0; SECU.uInfl.value = 0;
+      TOPU.uRed.value = 0; TOPU.uWhite.value = 0; TOPU.uOpen.value = 0; TOPU.uShadow.value = 0; updateTop(); updateInside(t, sp); SPLM.visible = false; for (const o of [BAC, WBC, NUC, POCKET, WALLC, ARROWS]) o.visible = false;
+      hudShow("healed", win(t, T.clA + 0.4, T.clB, 0.5, 0.5));
+      move(t, T.clA, T.clB, [SW(-4, 2.5, 26), SW(0.5, -3.4, 0), 34], [SW(5, 4.0, 29), SW(1.8, -3.4, 0), 34], 0); }
+    else { // CONCLUSION 2: the finger rests on the same plank, nothing in it; the camera rises away, warm light, the picture settles
+      sets("wall"); lightHand(); H.key.color.set(0xffd2a6); H.key.position.set(0.2, 0.3, -0.12); H.rimA.intensity = 0.8; SPL.visible = false; NAIL.visible = false;
+      WALL.rotation.set(-Math.PI / 2, 0, 0); WALL.position.set(0, -0.0203, 0.1); HAND.rotation.set(Math.PI / 2, 0, 0); HAND.position.set(0, 0.0001, 0.004); HAND.updateMatrixWorld(true);
+      const k = smooth(prog(t, T.clB, E("end") + 1)); look(V(lerp(0.07, 0.13, k), lerp(0.01, 0.06, k), lerp(0.006, 0.035, k)), V(0, lerp(0.003, 0.012, k), lerp(0.002, -0.006, k)), 34); }
+  }
   if (window.DBG && window.DBG[0]) { const d = window.DBG[0].split(",").map(Number); look(V(d[0], d[1], d[2]), V(d[3], d[4], d[5]), d[6]); }
 });
 await H.ready();

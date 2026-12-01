@@ -265,10 +265,10 @@ function frame(endLine, shots) {
     }
     $("sub").textContent = sub;
     S($("sub"), { opacity: t > at("end") - 0.1 ? 0 : 1 });
-    const e = clamp((t - at("end") + 0.1) / 0.5);
+    const e = clamp((t - at("end") + 0.1) / (window.ENDIN || 0.5));
     S($("endc"), { opacity: e });
     document.querySelector("#endc .em").style.transform = `rotate(${(t - at("end")) * 25}deg) scale(${lerp(0.6, 1, back(e))})`;
-    S($("fade"), { opacity: Math.max(1 - clamp(t / 0.35), clamp((t - (window.DURATION - 0.5)) / 0.5)) });
+    S($("fade"), { opacity: Math.max(1 - clamp(t / 0.35), clamp((t - (window.DURATION - (window.FADEOUT || 0.5))) / (window.FADEOUT || 0.5))) });
     if (e < 1) comp.render();
   };
 }

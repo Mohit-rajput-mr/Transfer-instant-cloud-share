@@ -23,7 +23,7 @@
    "key": "a2",
    "text": "Down there, it's out of reach, and germs carried in on the wood can start an infection.",
    "dur": 5.325,
-   "at": 17.95
+   "at": 17.94
   },
   {
    "key": "l3",
@@ -59,14 +59,20 @@
    "key": "a5",
    "text": "But if a splinter is deep or infected, the safest move is to have a doctor take it out.",
    "dur": 5.688,
-   "at": 61.19
+   "at": 61.18
+  },
+  {
+   "key": "cl",
+   "text": "Your skin is a living shield. It fights off germs, pushes out intruders, and then quietly heals itself.",
+   "dur": 6.627,
+   "at": 68.27
   },
   {
    "key": "end",
    "text": "Now you know.",
    "dur": 1.4,
-   "at": 68.27
+   "at": 75.9
   }
  ],
- "duration": 72.67
+ "duration": 82.1
 }
