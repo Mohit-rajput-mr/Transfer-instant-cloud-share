@@ -1,0 +1,77 @@
+# REFERENCE FILM RULES — how to make a film when the owner attaches a reference video (owner, 2026-12-01, hard rule)
+
+The owner sends a reference Short (Zack D. Films style or similar) and says "make this". That means: **the same film —
+same story, same lines, same order, same gags — but clearly better in 3D, detail, textures, camera and sound.** It does
+NOT mean "a new film inspired by it". Approved example: `media/gotthard-film/OrbiTransfer-gotthard-v4-9x16.mp4`
+(source `media/gotthard-film/v2/`). The first attempt at that film was rejected; v2→v4 fixed it. Every mistake below
+really happened. Read all of it before you start.
+
+## 0. Getting the reference
+- YouTube blocks downloads from the cloud sandbox ("Sign in to confirm you're not a bot"). Do not fight it. Ask the owner
+  once to upload the MP4 / screen recording into the chat. You can read the title with
+  `curl "https://www.youtube.com/oembed?url=<link>&format=json"`.
+- Save it as `media/<film>/reference/reference.mp4`; make a 2-frames-per-second contact sheet and READ EVERY FRAME.
+- Transcribe it (Whisper, `media/kit/vo.py` venv). Write `OWNER_BRIEF.md` (owner's words, verbatim) and a `PLAN.md`:
+  one row per line → what the reference shows → what we show (better).
+
+## 1. Story and dialogue — copy the structure exactly
+- **Same lines, same order.** Only tiny wording fixes (grammar, a wrong fact). No new narration, no dropped beats.
+  (v1 of Gotthard invented lines and skipped beats → rejected.)
+- If the reference isn't English, translate the lines faithfully into natural English.
+- **Act out every line.** Each line = a problem shown, then the fix shown. Never a diagram standing in for the action.
+- **Keep the reference's "illogical but fun" gags** — that is why these films go viral: rails dropping from the sky,
+  a train charging diagonally up a hill and sliding back, a mountain-thick wall erupting with tiny workers at its foot,
+  a machine falling out of the sky, two trains actually crashing, the camera flipping upside down. Find every such gag
+  in the reference and do it bigger. Add more where a line is otherwise static.
+- **People show emotion**: bored, angry, sweating, shocked, scared — faces and body language, not just labels.
+- **Not an ad** unless the owner says so: no product lines. End with "Now you know." + the end card.
+- Facts must be true (check them). Counters/labels on screen use real numbers.
+
+## 2. Visual quality — "high end only" (also CLAUDE.md + MODEL_SOURCING_RULES.md)
+- All CGI. **No photos, no screenshots, no reference frames** in the film.
+- **Real models for real things** (trains, vehicles, landmarks, statues, people): source a licensed model
+  (CC0 / CC BY / CC BY-SA / VRM licence allowing commercial use) — never build them from boxes and cylinders.
+- **Vehicles**: full length (e.g. a 7-car train, not 2), every car with bogies, wheels, underfloor equipment, gangway
+  bellows, roof units, pantograph. Check it from ABOVE and from below: a mirrored/cut mesh once lost its roof and showed
+  the inside ("looks 2D") — always render a top view before rendering the film.
+- **People**: use the rigged expressive character `media/kit/models/vrm-sample/person.vrm` through
+  `media/gotthard-film/v2/person.js` (`makePerson`, `pose`, `aim`, `face({ happy|angry|sad|surprised|relaxed|blink|aa|oh })`,
+  `hold(tool)`). Never the BodyParts3D anatomy scan for acting (its sleeves/shoulders tear when arms move) and never
+  faceless mannequins. Dress them for the job (hi-vis, hard hat with lamp, long trousers). Test every pose in the pose
+  lab (`poses.js` + `t = 1 + 0.1·i`) before rendering — no hands through bodies, no tools through legs.
+- **Terrain/rock/water**: real elevation data where it's a real place; PBR textures (Poly Haven); water as thin
+  translucent streams with spray, not white sticks; rocks as lit faceted chunks, not black balls; dust light, never a
+  white-out that hides the action.
+- **Lighting**: a visible sun outdoors; raking light so objects read as 3D (a flat-lit white train looked 2D).
+
+## 3. Camera
+- The subject fills the frame and is fully visible. Mistakes we made: train only a sliver at the edge, tiny figures on a
+  huge rock face, a machine reduced to a line on the grass, a callout pointing at empty grass, too much sky.
+- Mix angles: track-level, close, chase, aerial, cutaway, x-ray. Move with purpose; shake only on impacts.
+- Never zoom so close that the viewer loses what is happening; never so far that the hero is a dot.
+
+## 4. Sound — every second matches the picture
+- Every action has its own sound (clank, screech, crash, splash, pickaxe, wind, hum, alarm).
+- **Time every sound from the same formula the picture uses** (copy the timing expression from story.js into the
+  sfx script and comment it). The Gotthard v2 sounds were up to 1 s off because they were timed to an older cut.
+- Voice-over: Chatterbox via `media/kit/vo.py`, checked by Whisper. Final check: Whisper on `score.wav` → all lines,
+  in order.
+
+## 5. Format and rendering
+- **Portrait 9:16 only** unless the owner asks for 16:9.
+- Length ~1–2 min: the reference lines spoken a little slower, with sound-only gaps for each gag.
+- Render on the GitHub render farm, not in the sandbox (20 fps/min there vs ~100–200 on the farm):
+  push `media/render-requests/<name>.json` — e.g.
+  `{"film":"media/<film>/source","out":"media/<film>/<Name>-9x16.mp4","shards":30,"rs":0.8,"ar":"port","from":0,"to":0}` —
+  workflow `.github/workflows/render-film.yml` renders on 20 runners and publishes the MP4 as a GitHub Release asset
+  (`render-<name>`); download it with `gh api`. `rs` 0.8 ≈ 30 min/film; `rs` 1.5 is sharper but ~2.5× slower.
+- Test a few frames locally first (`python3 kit/preview.py sheet.png l3:0.5 …`), never render the film to find bugs.
+
+## 6. Before you send (all must pass)
+1. 2-fps contact sheet of the final MP4: every line has its scene; no black/blank/glitch frames, no primitives.
+2. Look for these specifically: missing faces/roofs/backfaces, torn clothes, hands through bodies, floating objects,
+   overlapping labels, subjects cut by the frame edge.
+3. Whisper: all lines present, in order. Audio track present (the owner previews in the Claude app: also update the
+   player artifact with a 720p ≤20 MB copy so it plays with sound).
+4. Commit + push the source and the MP4; log the film, mistakes found and fixes in `FLEET_SYNC.md` → Defect log.
+5. Answer the owner SHORT: what changed, what is still weak, the video.

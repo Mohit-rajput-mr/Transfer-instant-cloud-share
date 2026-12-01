@@ -14,6 +14,8 @@
   **Never build famous real things (statues, people, landmarks, vehicles) from code:** source a real licensed model first —
   follow `media/MODEL_SOURCING_RULES.md` (owner 2026-11-24, hard rule).
 
+- **Owner attached a reference video ("make this")?** Follow `media/REFERENCE_FILM_RULES.md` (owner 2026-12-01, hard rule):
+  same story/lines/order/gags as the reference, much better 3D; every mistake we already made is listed there.
 - **Always answer the owner SHORT.** Main points only, one line each. No long reports, no tables unless asked.
 - Live branch: `claude/festive-keller-rln4jk`. Vercel project `orbit` is linked to GitHub: a push to that branch deploys
   production by itself (check `https://orbitransfer.com/api/version`). Merge other branches into it; never deploy another branch.

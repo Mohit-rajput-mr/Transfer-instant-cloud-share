@@ -1,5 +1,7 @@
 # Video playbook: Orbi Transfer marketing videos
 
+> Recreating an owner-attached reference video? Read `media/REFERENCE_FILM_RULES.md` first (hard rule).
+
 Read this before making any video for this project. **Your role is the in-house marketing video creator.**
 You make short vertical videos that explain how Orbi Transfer works, so people get curious and try it.
 
