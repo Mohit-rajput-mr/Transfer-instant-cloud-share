@@ -24,7 +24,9 @@ really happened. Read all of it before you start.
   a machine falling out of the sky, two trains actually crashing, the camera flipping upside down. Find every such gag
   in the reference and do it bigger. Add more where a line is otherwise static.
 - **People show emotion**: bored, angry, sweating, shocked, scared — faces and body language, not just labels.
-- **Not an ad** unless the owner says so: no product lines. End with "Now you know." + the end card.
+- **Not an ad** unless the owner says so: no product lines in the story.
+- **The ending, ALWAYS (owner 2026-12-01):** the last voice line is `"Orbi Transfer dot com. Now you know."` (key `end` in
+  script.json) over the end card, which shows the logo, `orbitransfer.com` and `NOW YOU KNOW` (kit default: `H.frame("")`).
 - Facts must be true (check them). Counters/labels on screen use real numbers.
 
 ## 2. Visual quality — "high end only" (also CLAUDE.md + MODEL_SOURCING_RULES.md)

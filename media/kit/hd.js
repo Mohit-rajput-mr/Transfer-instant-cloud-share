@@ -238,7 +238,7 @@ const flash = (t, a, amt = 0.8, w = 5, color = "#fff") => { const v = amt - Math
 
 // ---------- per frame ----------
 function frame(endLine, shots) {
-  $("endtry").textContent = endLine;
+  $("endtry").textContent = endLine || "Now you know";   // owner 2026-12-01: every film ends "orbitransfer.com — Now you know"
   window.render = async (t) => {
     for (const c of Object.values(CL)) { c.el.style.opacity = 0; c.ln.style.opacity = 0; }
     for (const el of Object.values(HUD)) el.style.opacity = 0;

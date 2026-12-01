@@ -1,5 +1,7 @@
 # Video playbook: Orbi Transfer marketing videos
 
+> **Ending, every film (owner 2026-12-01):** voice "Orbi Transfer dot com. Now you know." + end card with orbitransfer.com and NOW YOU KNOW.
+
 > Recreating an owner-attached reference video? Read `media/REFERENCE_FILM_RULES.md` first (hard rule).
 
 Read this before making any video for this project. **Your role is the in-house marketing video creator.**
