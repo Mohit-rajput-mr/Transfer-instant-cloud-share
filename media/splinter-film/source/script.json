@@ -1,0 +1,68 @@
+[
+ {
+  "key": "l1",
+  "text": "If you get a splinter, most people just go ahead and pull them out.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "a1",
+  "text": "A shallow splinter sits in the outer layer of skin, so tweezers can grab it and slide it right out.",
+  "emo": 1.0,
+  "gap": 1.4
+ },
+ {
+  "key": "l2",
+  "text": "But sometimes, they get lodged so deep into your skin that you can't reach them.",
+  "emo": 1.05,
+  "gap": 0.6
+ },
+ {
+  "key": "a2",
+  "text": "Down there, it's out of reach, and germs carried in on the wood can start an infection.",
+  "emo": 1.0,
+  "gap": 1.2
+ },
+ {
+  "key": "l3",
+  "text": "If the area gets infected, it will start to swell, as pus forms under the skin.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "a3",
+  "text": "That pus is mostly white blood cells fighting the germs, mixed with dead cells and fluid, and it collects around the splinter.",
+  "emo": 1.0,
+  "gap": 1.2
+ },
+ {
+  "key": "l4",
+  "text": "This creates pressure around the splinter, that can sometimes push it upwards towards the skin's surface.",
+  "emo": 1.05,
+  "gap": 0.6
+ },
+ {
+  "key": "a4",
+  "text": "Your body treats the splinter like an intruder. It walls it off, and squeezes it toward the surface, like a pimple.",
+  "emo": 1.05,
+  "gap": 1.2
+ },
+ {
+  "key": "l5",
+  "text": "And if you're lucky, after a certain period of time, your body could have completely removed it from your skin.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "a5",
+  "text": "But if a splinter is deep or infected, the safest move is to have a doctor take it out.",
+  "emo": 1.0,
+  "gap": 1.4
+ },
+ {
+  "key": "end",
+  "text": "Now you know.",
+  "emo": 1.0,
+  "gap": 1.2
+ }
+]
