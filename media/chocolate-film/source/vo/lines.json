@@ -1,65 +1,66 @@
 {
+ "sr": 24000,
  "lines": [
   {
    "key": "l1",
    "text": "If you cut this chocolate bar into three pieces, like this, you get one extra block of chocolate.",
-   "at": 0.4,
-   "dur": 7.22
+   "dur": 6.243,
+   "at": 0.35
   },
   {
    "key": "l2",
    "text": "And if you cut it one more time, you get another extra block.",
-   "at": 10.82,
-   "dur": 5.3
+   "dur": 3.661,
+   "at": 9.79
   },
   {
    "key": "l3",
    "text": "It feels like you've made a chocolate bar that never runs out.",
-   "at": 18.72,
-   "dur": 4.92
+   "dur": 4.408,
+   "at": 16.05
   },
   {
    "key": "l4",
    "text": "But in reality, you keep making the chocolate blocks smaller.",
-   "at": 26.04,
-   "dur": 4.15
+   "dur": 3.747,
+   "at": 22.86
   },
   {
    "key": "l5",
    "text": "Watch the cut. Each piece slides down the slope by exactly a quarter of a block.",
-   "at": 32.18,
-   "dur": 6.45
+   "dur": 5.089,
+   "at": 28.61
   },
   {
    "key": "l6",
    "text": "So every column ends up a quarter of a block shorter.",
-   "at": 40.64,
-   "dur": 4.53
+   "dur": 3.576,
+   "at": 35.7
   },
   {
    "key": "l7",
    "text": "Four columns, four quarters. Stack them up, and you get exactly one block.",
-   "at": 46.77,
-   "dur": 5.3
+   "dur": 5.368,
+   "at": 40.87
   },
   {
    "key": "l8",
    "text": "That free block was shaved off the whole bar.",
-   "at": 54.07,
-   "dur": 3.76
+   "dur": 2.509,
+   "at": 48.24
   },
   {
    "key": "l9",
    "text": "Keep going, and the bar just keeps getting shorter.",
-   "at": 59.23,
-   "dur": 3.76
+   "dur": 2.68,
+   "at": 52.15
   },
   {
    "key": "end",
    "text": "Now you know.",
-   "at": 65.59,
-   "dur": 1.45
+   "dur": 0.909,
+   "at": 57.43
   }
  ],
- "duration": 70.55
+ "duration": 60.14
 }

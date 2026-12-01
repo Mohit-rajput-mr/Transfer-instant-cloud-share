@@ -160,7 +160,7 @@ function stroke(t, ta, tb, a, b) { const k = prog(t, ta, tb); if (k <= 0 || k >=
 // =====================================================================================================================
 const BIG = (id, top) => hudEl(id, `<div style="width:${H.W}px;text-align:center"><div id="${id}n" style="font:900 150px/0.9 D;font-stretch:112%;color:#fff;text-shadow:0 8px 30px rgba(0,0,40,.55)"></div><div id="${id}s" style="font:800 38px D;color:#ffe08a;letter-spacing:.1em;margin-top:10px;text-shadow:0 4px 18px rgba(0,0,40,.7)"></div></div>`, { left: "0px", top: `${top}px` });
 BIG("big", 180); BIG("big2", 1420);
-const bigShow = (id, t, a, b, n, s, col = "#fff") => { hudShow(id, win(t, a, b, 0.25, 0.3), { transform: `scale(${lerp(1.2, 1, out(prog(t, a, a + 0.35)))})` }); H.$(id + "n").textContent = n; H.$(id + "s").textContent = s; H.$(id + "n").style.color = col; };
+const bigShow = (id, t, a, b, n, s, col = "#fff") => { hudShow(id, win(t, a, b, 0.25, 0.3), { transform: `scale(${lerp(1.2, 1, out(prog(t, a, a + 0.35)))})` }); H.$(id + "n").textContent = n; H.$(id + "s").textContent = s; H.$(id + "n").style.color = col; H.$(id + "n").style.fontSize = n.length > 9 ? "96px" : n.length > 6 ? "120px" : "150px"; };
 const labTex = (txt, col = "#ffd166") => H.canvasTex(256, 128, (g, w, h) => { g.fillStyle = "rgba(10,14,30,0.78)"; g.beginPath(); g.roundRect(4, 14, w - 8, h - 28, 30); g.fill(); g.fillStyle = col; g.font = "900 76px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, w / 2, h / 2 + 4); });
 const LAB1 = labTex("1"), QTEX = labTex("¼");
 const QLAB = [0, 1, 2, 3].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: labTex("¼"), depthTest: false, transparent: true })); s.scale.set(0.016, 0.008, 1); s.renderOrder = 9; scene.add(s); s.visible = false; return s; });
@@ -256,21 +256,21 @@ H.frame("", async (t) => {
     } else if (t < at("l7")) { // every column is a quarter shorter: the gap under the original outline
       showAfter(0); GHOST.visible = true; setLine(ORIGLINE, 6, -1.6, 4.2); setLine(TOPLINE, 5.75, -1.6, 4.2);
       SLIV.forEach((m, i) => { place(m, i, 5.75); m.userData.hi.value = 1; const e = win(t, at("l6") + 0.4 + i * 0.25, 99, 0.3, 0.1); m.visible = e > 0.01; m.scale.set(1, 1, e); });
-      QLAB.forEach((q, i) => { q.visible = t > at("l6") + 0.6 + i * 0.25; q.material.map = QTEX; q.scale.set(0.011, 0.0055, 1); q.position.copy(BC(i + 0.5, 6.45, SLAB + PIL + 0.01)); });
-      move(t, at("l6"), at("l7"), view(0.0, 0.27, 0.07, 40, BC(2, 4.6)), view(0.0, 0.25, 0.07, 40, BC(2, 4.7)));
+      QLAB.forEach((q, i) => { q.visible = t > at("l6") + 0.6 + i * 0.25; q.material.map = QTEX; q.scale.set(0.014, 0.007, 1); q.position.copy(BC(i + 0.5, 6.55, SLAB + PIL + 0.01)); });
+      move(t, at("l6"), at("l7"), view(0.0, 0.33, 0.08, 42, BC(1.9, 4.2)), view(0.0, 0.31, 0.08, 42, BC(1.9, 4.3)));
       bigShow("big", t, at("l6") + 0.5, at("l7"), "−¼", "EVERY COLUMN", "#ff6a4a");
     } else if (t < at("l8")) { // stack the four quarters: exactly one block — the same size as the "free" one
       showAfter(0); GHOST.visible = true; setLine(ORIGLINE, 6, -1.6, 4.2);
       SLIV.forEach((m, i) => { const e = ease(prog(t, at("l7") + 0.3 + i * 0.35, at("l7") + 1.5 + i * 0.35)); const to = [4.9, 6.2 + i * 0.25];
         place(m, lerp(i, to[0], e), lerp(5.75, to[1], e), 0.03 * Math.sin(e * Math.PI)); m.scale.set(1, 1, 1); });
-      const fb = PILE[0]; const e2 = ease(prog(t, fr("l7", 0.75), end("l7") + 0.8)); place(fb, 4.9 + 1.3 * (1 - e2) * 0 + 1.3, 6.2); fb.position.x = lerp(6.4, 6.25, e2) * S;
-      move(t, at("l7"), at("l8"), view(0.0, 0.28, 0.07, 42, BC(3.4, 5.0)), view(0.0, 0.27, 0.07, 42, BC(3.6, 5.2)));
+      const fb = PILE[0]; place(fb, 4.9, 4.85); fb.userData.hi.value = win(t, fr("l7", 0.7), at("l8"), 0.2, 0.2) * 0.5;
+      move(t, at("l7"), at("l8"), view(0.0, 0.34, 0.08, 44, BC(3.6, 4.6)), view(0.0, 0.33, 0.08, 44, BC(3.8, 4.8)));
       bigShow("big", t, fr("l7", 0.45), at("l8"), "4 × ¼ = 1", "THE \"FREE\" BLOCK", "#ffe08a");
     } else { // the free block was shaved off the bar: area 24 = 23 + 1
-      showAfter(0); GHOST.visible = true; setLine(ORIGLINE, 6, -1.6, 4.2); setLine(TOPLINE, 5.75, -1.6, 4.2); place(PILE[0], 4.9, 6.2);
+      showAfter(0); GHOST.visible = true; setLine(ORIGLINE, 6, -1.6, 4.2); setLine(TOPLINE, 5.75, -1.6, 4.2); place(PILE[0], 4.9, 4.85); PILE[0].userData.hi.value = 0;
       SLIV.forEach((m, i) => { place(m, 4.9, 6.2 + i * 0.25, 0.0002); m.visible = t < at("l8") + 0.6; });
-      move(t, at("l8"), at("l9"), view(0.0, 0.34, 0.08, 42, BC(2.2, 3.5)), view(0.0, 0.33, 0.08, 42, BC(2.2, 3.5)));
-      bigShow("big", t, at("l8") + 0.2, at("l9"), "24 = 23 + 1", "NOTHING IS FREE", "#ffe08a"); bigShow("big2", t, at("l8") + 0.8, at("l9"), "15.0 → 14.4 cm", "", "#ff6a4a");
+      move(t, at("l8"), at("l9"), view(0.0, 0.37, 0.08, 44, BC(2.6, 3.8)), view(0.0, 0.36, 0.08, 44, BC(2.6, 3.8)));
+      bigShow("big", t, at("l8") + 0.2, at("l9"), "24 = 23 + 1", "NOTHING IS FREE", "#ffe08a"); bigShow("big2", t, at("l8") + 0.8, at("l9"), "−6 mm", "15.0 → 14.4 CM", "#ff6a4a");
     }
   }
   // ---- 9: keep going: the bar keeps shrinking (tricks 2–6, fast), the red line slides down the ruler
