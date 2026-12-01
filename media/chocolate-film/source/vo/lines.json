@@ -1,0 +1,41 @@
+{
+ "lines": [
+  {
+   "key": "l1",
+   "text": "If you cut this chocolate bar into three pieces, like this, you get one extra block of chocolate.",
+   "at": 0.4,
+   "dur": 7.22
+  },
+  {
+   "key": "l2",
+   "text": "And if you cut it one more time, you get another extra block.",
+   "at": 9.82,
+   "dur": 5.3
+  },
+  {
+   "key": "l3",
+   "text": "It feels like you've made chocolate that never runs out.",
+   "at": 16.92,
+   "dur": 4.15
+  },
+  {
+   "key": "l4",
+   "text": "But really, you keep making the chocolate blocks smaller.",
+   "at": 23.07,
+   "dur": 3.76
+  },
+  {
+   "key": "l5",
+   "text": "Everything you shave off them comes back together on top, as the extra block.",
+   "at": 28.83,
+   "dur": 5.68
+  },
+  {
+   "key": "end",
+   "text": "Now you know.",
+   "at": 36.12,
+   "dur": 1.45
+  }
+ ],
+ "duration": 41.07
+}
