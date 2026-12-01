@@ -2,7 +2,7 @@
 // =====================================================================================================================
 // OVERLAYS
 // =====================================================================================================================
-H.callouts({ cSpl: ["Splinter", "#e0b07a", "a shard of wood"], cEpi: ["Epidermis", "#f2c9a8", "outer skin"], cDer: ["Dermis", "#f4a6b0", ""], cDuct: ["Sweat duct", "#c98ed0", ""], cBone: ["Bone", "#efe6d2", "fingertip"],
+H.callouts({ cSpl: ["Splinter", "#e0b07a", "a shard of wood"], cEpi: ["Epidermis", "#f2c9a8", "outer skin"], cDer: ["Dermis", "#f4a6b0", ""], cDuct: ["Blood vessels", "#ff8080", ""], cBone: ["Fat", "#ffd36a", ""],
   cDeep: ["Too deep to grab", "#ff8a7a", ""], cBac: ["Germs", "#8fe36a", "from the wood"], cWbc: ["White blood cells", "#fff2c8", "fight the germs"], cPus: ["Pus", "#f6e08a", "cells + fluid"],
   cWall: ["Walled off", "#e59bb0", ""], cPress: ["Pressure", "#bfe4ff", "pushes it up"], cTw: ["Tweezers", "#dfe6ee", ""] });
 const pill = (s) => `<div style="padding:12px 22px;border-radius:30px;background:rgba(8,10,16,.72);border:1.5px solid rgba(255,255,255,.25);font:700 26px M;letter-spacing:.14em;color:#e8edf2">${s}</div>`;
@@ -21,7 +21,7 @@ hudEl("day", card("DAYS LATER", "DAY 2", "#fff", "dayN"), { left: "0px", top: "1
 const A = at, E = end; window.ENDIN = 1.1; window.FADEOUT = 1.8;   // a soft ending: the end card eases in, the picture fades out slowly
 function sets(s) { SPL.scale.set(1, 1, 1); STUB.visible = false; NAIL.visible = true; const hand = s === "hand"; HAND.visible = hand; SPL.visible = hand; WALL.visible = s === "wall"; if (s === "wall") HAND.visible = SPL.visible = true;
   SET.visible = s === "top" || s === "cut"; TWZ.visible = false; TOPU.uCut.value = s === "cut" ? 1 : 0; SECTION.visible = SIDES.visible = s === "cut";
-  for (const o of [BAC, WBC, NUC]) o.visible = s === "cut"; if (s !== "cut") for (const o of [POCKET, WALLC, ARROWS]) o.visible = false;
+  for (const o of [BAC, WBC, VESS]) o.visible = s === "cut"; NUC.visible = false; BG.material.uniforms.uSpace.value = s === "cut" ? 1 : 0; if (s !== "cut") for (const o of [POCKET, WALLC, ARROWS]) o.visible = false;
   scene.background = null; BG.visible = true; if (SET.visible) camRange(0.05, 400); else camRange(0.002, 20); }
 function lightHand() { H.key.color.set(0xfff1e2); H.key.intensity = 3.2; H.key.position.set(0.25, 0.3, 0.35); H.key.target.position.set(0, 0, 0); H.key.castShadow = true;
   const s = H.key.shadow.camera; Object.assign(s, { left: -0.08, right: 0.08, top: 0.08, bottom: -0.08, near: 0.05, far: 2 }); s.updateProjectionMatrix();
@@ -38,16 +38,19 @@ H.frame("", async (t) => {
   const T = { catchA: 1.15, awayA: 1.7, upA: 2.3, twIn: 2.6, twGrab: 3.35, twOut: 4.6, shalA: A("a1"), shalGrab: A("a1") + 2.6, shalOut: A("a1") + 4.6, deepA: A("l2"), tryA: A("l2") + 2.6, tryGrab: A("l2") + 3.6,
     bactA: A("a2"), swellA: A("l3"), pusA: A("l3") + 3.0, cellsA: A("a3"), pressA: A("l4"), wallA: A("a4"), breakA: A("a4") + 3.6, outA: A("l5"), pluck: A("l5") + 3.4, healA: A("l5") + 4.6, handA: A("a5"), clA: A("cl"), clB: A("cl") + 3.7 };
   SS.shallow = t < T.deepA ? 1 : 0;
-  SS.splD = SS.shallow ? -1.2 : lerp(-1.2, 1.6, smooth(prog(t, T.deepA + 0.2, T.deepA + 2.2)));
-  SS.splA = SS.shallow ? 0.28 : lerp(0.28, 0.55, smooth(prog(t, T.deepA + 0.2, T.deepA + 2.2)));
+  SS.splD = SS.shallow ? -0.3 : lerp(-0.3, 0.35, smooth(prog(t, T.deepA + 0.2, T.deepA + 2.2)));
+  SS.splA = SS.shallow ? 0.18 : lerp(0.18, 1.3, smooth(prog(t, T.deepA + 0.2, T.deepA + 2.2)));
   SS.bact = prog(t, T.bactA + 0.5, T.swellA + 1); SS.wbc = prog(t, T.pusA, T.cellsA + 6); SS.pocket = smooth(prog(t, T.cellsA + 1, T.pressA + 3)) * (1 - smooth(prog(t, T.outA + 1, T.healA)));
   SS.press = win(t, T.pressA + 0.3, T.breakA, 0.5, 0.5); SS.wall = smooth(prog(t, T.wallA + 0.3, T.wallA + 2.5)) * (1 - smooth(prog(t, T.outA, T.healA)));
   SS.spl = smooth(prog(t, T.pressA + 1, T.breakA + 1.0)) * 0.6 + smooth(prog(t, T.outA, T.pluck)) * 0.28;
   SS.dome = (smooth(prog(t, T.swellA - 0.2, T.swellA + 2.6)) * 1.2 + smooth(prog(t, T.cellsA, T.pressA + 2)) * 0.8 + smooth(prog(t, T.pressA, T.breakA)) * 0.35) * (1 - 0.88 * smooth(prog(t, T.pluck, T.healA + 2.5)));
   TOPU.uRed.value = smooth(prog(t, T.swellA, T.swellA + 2.5)) * (1 - 0.85 * smooth(prog(t, T.pluck, T.healA + 2.5))); TOPU.uWhite.value = smooth(prog(t, T.wallA + 2, T.breakA + 1)) * (1 - smooth(prog(t, T.pluck - 1, T.pluck + 0.5)));
-  TOPU.uShadow.value = (t > T.deepA ? 1 : 0) * (1 - smooth(prog(t, T.swellA + 1, T.swellA + 3)));
+  TOPU.uShadow.value = 0 * (t > T.deepA ? 1 : 0) * (1 - smooth(prog(t, T.swellA + 1, T.swellA + 3)));
   SECU.uDome.value = SS.dome; SECU.uInfl.value = smooth(prog(t, T.bactA + 2, T.swellA + 2)) * (1 - 0.8 * smooth(prog(t, T.pluck, T.healA + 2)));
   const sp = placeSplinter(); let exitP = sp.top.clone(), out0 = false; for (let i = 0; i <= 60; i++) { const q = sp.top.clone().lerp(sp.bot, i / 60); if (q.y <= domeH(q.x, 0)) { exitP = q; out0 = i > 0; break; } }
+  // the entry wound: a dimple and a dark hole where the splinter went in (gone once the swelling takes over / after it is out)
+  const inK = (SS.shallow ? 0.35 : smooth(prog(t, T.deepA + 0.3, T.deepA + 2.2))) * (1 - smooth(prog(t, T.swellA - 0.2, T.swellA + 1.5))) * (t < T.clA ? 1 : 0);
+  SS.dip = 0.4 * inK; SS.dipX = exitP.x; SECU.uDip.value = SS.dip; SECU.uDipX.value = SS.dipX; TOPU.uHole.value = inK; TOPU.uHoleP.value.set(exitP.x, 0);
   TOPU.uOpenP.value.set(exitP.x, 0);
   TOPU.uOpen.value = (out0 ? smooth(prog(t, T.breakA - 1, T.breakA + 0.4)) : 0) * (1 - smooth(prog(t, T.pluck + 0.5, T.healA + 2)));
   SPLM.visible = t < T.pluck + 1.5;
@@ -66,7 +69,7 @@ H.frame("", async (t) => {
     const kk = smooth(prog(t, T.catchA, T.catchA + 0.35)), a = lerp(a0, SL.a1, kk);
     let C; if (t < T.catchA) C = B.clone().addScaledVector(dd(a0), L / 2);
     else { const Ent = B.clone().addScaledVector(dd(a0), SL.ent * L).add(V(0, lift, slide - sC)); C = Ent.addScaledVector(dd(a), (0.5 - SL.ent) * L); }
-    SPL.visible = true; SPL.scale.set(1.35, 9 / 7, 1.35); SPL.position.copy(C); SPL.quaternion.setFromUnitVectors(V(0, 1, 0), dd(a));
+    SPL.visible = true; SPL.scale.set(1.35, 9 / 7, 1.35); SPL.position.copy(C); SPL.quaternion.setFromUnitVectors(V(0, -1, 0), dd(a));
     STUB.visible = t >= T.catchA; STUB.position.copy(B.clone().addScaledVector(dd(a0), 0.0007)); STUB.quaternion.setFromUnitVectors(V(0, 1, 0), dd(a0 + 0.15));
     const sh = t > T.catchA && t < T.catchA + 0.25 ? 0.0004 * Math.sin((t - T.catchA) * 90) : 0; const cz = 0.25 * slide + 0.002; NAIL.visible = false;
     const pk = smooth(prog(t, T.catchA + 0.3, T.upA)); look(V(0.085 + sh, 0.011 + lift * 0.15, cz - 0.003), V(0.0, 0.002 + lift * 0.7, cz - 0.001).lerp(C, pk * 0.8), lerp(38, 33, smooth(prog(t, 0, T.catchA))) - pk * 9); flash(t, T.catchA, 0.12, 6);
@@ -84,8 +87,8 @@ H.frame("", async (t) => {
     if (t < T.deepA) { // the shallow one: tweezers reach in and slide it out
       const g = smooth(prog(t, T.shalGrab + 0.2, T.shalOut)); SS.splX = -3.2 - g * 6; const twK = smooth(prog(t, T.shalA + 1, T.shalGrab)); const tipW = SW(sp.top.x - 0.1, sp.top.y + 0.1, 0.4);
       tweezers(t < T.shalGrab ? 0.1 : 0.95, tipW.clone().add(V(0, (1 - twK) * 50, 0)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.75)), 1000);
-      callout("cEpi", t, T.shalA + 0.3, T.shalA + 3.5, SW(8, -0.3, 0), 760, 760); callout("cSpl", t, T.shalA + 0.6, T.shalGrab, SW(sp.top.x + 2, sp.top.y - 0.4, 0.3), 300, 1000); callout("cDuct", t, T.shalA + 1.5, T.shalOut, SW(-11.6, -1.5, 0), 300, 1390); }
-    else if (t < T.tryA) { SS.splX = -0.6; callout("cDeep", t, T.deepA + 1.2, T.tryA, SW(sp.top.x + 3, sp.top.y - 1.5, 0.3), 760, 1000); callout("cDer", t, T.deepA + 0.4, T.tryA, SW(9, -2.2, 0), 760, 760); callout("cBone", t, T.deepA + 0.8, T.tryA, SW(9, -9.5, 0), 760, 1390); }
+      callout("cEpi", t, T.shalA + 0.3, T.shalA + 3.5, SW(8, -0.3, 0), 760, 760); callout("cSpl", t, T.shalA + 0.6, T.shalGrab, SW(sp.top.x + 2, sp.top.y - 0.4, 0.3), 300, 1000); callout("cDuct", t, T.shalA + 1.5, T.shalOut, SW(-11.6, -7.3, 0.7), 300, 1390); }
+    else if (t < T.tryA) { SS.splX = -0.6; callout("cDeep", t, T.deepA + 1.2, T.tryA, SW(sp.top.x + 3, sp.top.y - 1.5, 0.3), 760, 1000); callout("cDer", t, T.deepA + 0.4, T.tryA, SW(9, -2.2, 0), 760, 760); callout("cBone", t, T.deepA + 0.8, T.tryA, SW(9, -10.3, 0.6), 760, 1390); }
     else if (t < T.swellA) { SS.splX = -0.6; callout("cBac", t, T.bactA + 1.2, T.swellA, SW(sp.top.x + 3.5, sp.top.y - 1.2, 0.5), 760, 1000); hudShow("st1", win(t, T.bactA + 0.3, T.swellA)); }
     else { SS.splX = -0.6; callout("cWbc", t, T.cellsA - 0.5, T.cellsA + 4, SW(sp.top.x + 4.2, sp.top.y - 2.2, 0.5), 760, 1000); callout("cPus", t, T.cellsA + 3.5, T.pressA, POCKET.position.clone().add(SET.position).add(V(1.5, 0.5, 0.5)), 300, 760);
       callout("cPress", t, T.pressA + 1, T.wallA, SW(sp.top.x + 3, sp.top.y - 4.5, 0.6), 760, 1390); callout("cWall", t, T.wallA + 1, T.breakA, WALLC.position.clone().add(SET.position).add(V(2.5, 0, 0.2)), 300, 1390);
@@ -94,9 +97,9 @@ H.frame("", async (t) => {
     sets("top"); lightSet(); updateTop(); SS.splX = -0.6; SECTION.visible = false;
     const shot = t < T.bactA ? 0 : t < T.pusA ? 1 : 2;
     if (shot === 0) { // tweezers try and slip on the skin
-      move(t, T.tryA, T.bactA, [SW(0.5, 4.8, 17), SW(-1.5, 0.2, 0), 32], [SW(0.2, 4.0, 14), SW(-1.6, 0.1, 0), 32], 0); const k = prog(t, T.tryA, T.bactA);
-      const slip = t > T.tryGrab ? smooth(prog(t, T.tryGrab, T.tryGrab + 0.35)) : 0; tweezers(t < T.tryGrab ? 0.1 : 0.98, SW(-1.8, 0.2 + (1 - smooth(prog(t, T.tryA, T.tryGrab))) * 40 + slip * 3, 0.2), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5, 0, 0.1)), 1000);
-      callout("cDeep", t, T.tryA + 0.4, T.bactA, SW(-2, 0, 0), 760, 1000); }
+      move(t, T.tryA, T.bactA, [SW(exitP.x + 0.8, 10, 8), SW(exitP.x, 0, -0.6), 30], [SW(exitP.x + 0.4, 8.2, 6.2), SW(exitP.x, 0, -0.4), 30], 0); const k = prog(t, T.tryA, T.bactA);
+      const slip = t > T.tryGrab ? smooth(prog(t, T.tryGrab, T.tryGrab + 0.35)) : 0; tweezers(t < T.tryGrab ? 0.1 : 0.98, SW(exitP.x, 0.2 + (1 - smooth(prog(t, T.tryA, T.tryGrab))) * 40 + slip * 3, 0.2), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5, 0, 0.1)), 1000);
+      callout("cDeep", t, T.tryA + 0.4, T.bactA, SW(exitP.x - 0.4, 0, 0), 760, 1000); }
     else if (shot === 1) move(t, T.swellA, T.pusA, [SW(0.5, 2.6, 15), SW(0, 0.6, 0), 30], [SW(-0.5, 2.4, 11.5), SW(0, 1.0, 0), 30], 0);
     else { const a0 = t < T.outA ? T.breakA : T.outA, b0 = t < T.outA ? T.outA : T.handA; move(t, a0, b0, t < T.outA ? [SW(2.5, 9.5, 11), SW(-1.4, 2.0, 0), 30] : [SW(2.0, 9.0, 10.5), SW(-1.4, 2.0, 0), 30], t < T.outA ? [SW(1.6, 8.0, 8.5), SW(-1.5, 2.1, 0), 30] : [SW(0.6, 9.0, 16), SW(-0.8, 0.6, 0), 30], 0);
       if (t > T.outA) { hudShow("day", win(t, T.outA + 0.3, T.handA)); H.$("dayN").textContent = `DAY ${Math.round(lerp(2, 9, smooth(prog(t, T.outA, T.healA + 1))))}`; }
@@ -107,7 +110,7 @@ H.frame("", async (t) => {
     if (t < T.clA) { sets("hand"); lightHand(); HAND.position.set(0, 0, 0); HAND.rotation.set(0, 0, 0); SPL.visible = false; WALL.visible = false; const k = prog(t, T.handA, T.clA);
       look(V(0.03 * Math.sin(k * 1.2 - 0.3), 0.004 + k * 0.01, 0.06 + k * 0.03), V(0, 0.002, 0), 30); }
     else if (t < T.clB) { // CONCLUSION 1: inside the healed fingertip, every layer intact again, no germs, no pus; the camera drifts back
-      sets("cut"); lightSet(); H.key.color.set(0xffe2c4); Object.assign(SS, { dome: 0, bact: 0, wbc: 0, pocket: 0, wall: 0, press: 0 }); SECU.uDome.value = 0; SECU.uInfl.value = 0;
+      sets("cut"); lightSet(); H.key.color.set(0xffe2c4); Object.assign(SS, { dome: 0, bact: 0, wbc: 0, pocket: 0, wall: 0, press: 0, dip: 0 }); SECU.uDome.value = 0; SECU.uDip.value = 0; TOPU.uHole.value = 0; SECU.uInfl.value = 0;
       TOPU.uRed.value = 0; TOPU.uWhite.value = 0; TOPU.uOpen.value = 0; TOPU.uShadow.value = 0; updateTop(); updateInside(t, sp); SPLM.visible = false; for (const o of [BAC, WBC, NUC, POCKET, WALLC, ARROWS]) o.visible = false;
       hudShow("healed", win(t, T.clA + 0.4, T.clB, 0.5, 0.5));
       move(t, T.clA, T.clB, [SW(-4, 2.5, 26), SW(0.5, -3.4, 0), 34], [SW(5, 4.0, 29), SW(1.8, -3.4, 0), 34], 0); }
