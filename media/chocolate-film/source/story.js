@@ -206,7 +206,7 @@ H.frame("", async (t) => {
     else { GIRL.root.visible = true; GIRL.root.position.set(0.03, 0, -0.42); GIRL.root.rotation.set(0, 0, 0); const k = prog(t, t1, t1 + 0.4);
       GIRL.base().pose({ Spine: [lerp(6, -4, k), 0, 0], Head: [lerp(8, 18, k), 0, 0] }).aim({ RightArm: [-0.25, -0.75, 0.55], RightForeArm: [0.4, 0.75, 0.5], LeftArm: [0.25, -0.75, 0.55], LeftForeArm: [-0.4, 0.75, 0.5] });
       GIRL.hold(BITE, { grip: -0.02 }); GIRL.face({ surprised: k, oh: 0.8 * k, sad: 0.4 * k });
-      const F = GIRL.at("Head", [0, 6, 0]); move(t, t1, at("l5"), [F.clone().add(V(-0.08, -0.04, 1.2)), F.clone().add(V(0, -0.14, 0)), 32], [F.clone().add(V(-0.05, -0.05, 0.95)), F.clone().add(V(0, -0.12, 0)), 30]); }
+      const F = GIRL.at("Head", [0, 6, 0]); move(t, t1, at("l5"), [F.clone().add(V(-0.1, -0.04, 1.55)), F.clone().add(V(0, -0.18, 0)), 34], [F.clone().add(V(-0.07, -0.05, 1.3)), F.clone().add(V(0, -0.16, 0)), 32]); }
   }
   // ---- 5: where the free square really comes from: a quarter-square shaved off every column, stacked into one square
   else {
@@ -216,9 +216,9 @@ H.frame("", async (t) => {
     // the bar shortens by a quarter square while the four strips lift off its top and stack into one square beside it
     WHOLE.scale.set(1, lerp(1, 5.75 / 6, ease(prog(t, ta + 0.3, t1))), 1);
     STRIPS.forEach((m, i) => { const st = prog(t, t1 + i * 0.15, t2 + i * 0.08 - 0.3), e = ease(st); m.visible = t > ta + 0.3;
-      const from = V(i * S, 5.75 * S, 0), to = V(5 * S, (2.5 + i * 0.25) * S, 0); m.position.copy(from.clone().lerp(to, e)).add(V(0, 0, Math.sin(e * Math.PI) * 0.03)); });
-    move(t, ta, at("end"), top(0.36, 0.02, 44), top(0.34, 0.02, 44));
-    bigShow("big", t, t1 + 0.3, at("end"), "4 × ¼ = 1", "THE \"FREE\" BLOCK", "#ffd166");
+      const from = V(i * S, 5.75 * S, 0), to = V(1.5 * S, (6.25 + i * 0.25) * S, 0); m.position.copy(from.clone().lerp(to, e)).add(V(0, 0, Math.sin(e * Math.PI) * 0.03)); });
+    { const c = BC(2, 4.2); move(t, ta, at("end"), [c.clone().add(V(0, 0.36, 0.09)), c, 44], [c.clone().add(V(0, 0.33, 0.09)), c, 44]); }
+    bigShow("big2", t, t1 + 0.3, at("end"), "4 × ¼ = 1", "THE \"FREE\" BLOCK", "#ffd166");
   }
 });
 await H.ready();
