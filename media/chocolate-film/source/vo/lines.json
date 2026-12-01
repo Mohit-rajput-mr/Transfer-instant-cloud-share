@@ -11,32 +11,56 @@
    "key": "l2",
    "text": "And if you cut it one more time, you get another extra block.",
    "dur": 3.661,
-   "at": 8.79
+   "at": 9.79
   },
   {
    "key": "l3",
-   "text": "It feels like you've made chocolate that never runs out.",
-   "dur": 2.701,
-   "at": 14.25
+   "text": "It feels like you've made a chocolate bar that never runs out.",
+   "dur": 4.408,
+   "at": 16.05
   },
   {
    "key": "l4",
-   "text": "But really, you keep making the chocolate blocks smaller.",
-   "dur": 3.149,
-   "at": 18.96
+   "text": "But in reality, you keep making the chocolate blocks smaller.",
+   "dur": 3.747,
+   "at": 22.86
   },
   {
    "key": "l5",
-   "text": "Everything you shave off them comes back together on top, as the extra block.",
-   "dur": 4.92,
-   "at": 24.1
+   "text": "Watch the cut. Each piece slides down the slope by exactly a quarter of a block.",
+   "dur": 5.089,
+   "at": 28.61
+  },
+  {
+   "key": "l6",
+   "text": "So every column ends up a quarter of a block shorter.",
+   "dur": 3.576,
+   "at": 35.7
+  },
+  {
+   "key": "l7",
+   "text": "Four columns, four quarters. Stack them up, and you get exactly one block.",
+   "dur": 5.368,
+   "at": 40.87
+  },
+  {
+   "key": "l8",
+   "text": "That free block was shaved off the whole bar.",
+   "dur": 2.509,
+   "at": 48.24
+  },
+  {
+   "key": "l9",
+   "text": "Keep going, and the bar just keeps getting shorter.",
+   "dur": 2.68,
+   "at": 52.15
   },
   {
    "key": "end",
    "text": "Now you know.",
    "dur": 0.909,
-   "at": 30.62
+   "at": 57.43
   }
  ],
- "duration": 33.33
+ "duration": 60.14
 }
