@@ -41,6 +41,13 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   particles under TUN placed in world coords → offset twice (invisible water/debris), section hole touching its outline,
   camera targets interpolating through the train. Verified: Whisper on score.wav = 18 lines + end, in order; contact sheets
   9:16 + 16:9. Open: TBM cutaway pull-back (l6) is still dim; water streaks read as sticks up close.
+- 2026-12-01 Splinter film (media/splinter-film; owner reference "How Splinters Get Unstuck", 30.5 s → 72.7 s): same 5 lines + 5 own
+  gap lines (true: LiveScience/KidsHealth). Real BodyParts3D hand, Printables tweezers (CC BY), Poly Haven planks; one mm-scale
+  fingertip skin set (top = skin with fingerprint whorl + pores, section = corneum/epidermis/papillae/spiral sweat ducts/dermis/
+  fat/bone; a swelling dome bends every layer; splinter rides up with it, breaks through an opening; germs, white cells, pus pocket,
+  wall, pressure arrows). Defects fixed in preview: GLSL `flat` keyword; wall lit from behind; camera inside the wall box → plank
+  shot from the side; exit point measured on a flat surface → on the swollen one; inside shots cropped the splinter → re-aimed.
+  Verified: Whisper WER 0.0 on the MP4, 2-fps sheet clean. Farm render (render-splinter-9x16), 39 MB copy committed.
 - 2026-12-01 Stitches v2 (owner: fill the silent gaps with our own lines; skin must stretch as each stitch closes the wound;
   more realism + light effects). Added 5 narration lines (a1–a5), all facts true; picture re-timed so each new line plays over
   its shot. Wound rebuilt in material coordinates with a stretch map: each bite snugs its part of the cut as it is sewn, the
