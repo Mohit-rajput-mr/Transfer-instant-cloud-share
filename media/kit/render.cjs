@@ -13,7 +13,7 @@ const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "applic
   const LAND = process.env.AR === "land"; const page = await browser.newPage({ viewport: LAND ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 } });
   page.on("pageerror", (e) => console.log("pageerror", e.message));
   page.on("console", (m) => (["error","warning"].includes(m.type()) || process.env.LOG) && console.log("console", m.text()));
-  await page.goto(`http://localhost:${port}/film.html?rs=${process.env.RS || 0.8}${process.env.AR === "land" ? "&ar=land" : ""}`);
+  await page.goto(`http://localhost:${port}/${process.env.PAGE || "film.html"}?rs=${process.env.RS || 0.8}${process.env.AR === "land" ? "&ar=land" : ""}`);
   await page.waitForFunction(() => window.ready === true, null, { timeout: 120000 });
   if (process.env.DBG) await page.evaluate((c) => { window.DBG = c; }, process.env.DBG.split(";;"));
   const dur = await page.evaluate(() => window.DURATION);
