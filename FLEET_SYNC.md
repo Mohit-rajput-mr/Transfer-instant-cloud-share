@@ -19,6 +19,10 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-01 Gotthard v4 APPROVED by owner ("good as per my reference"): media/gotthard-film/OrbiTransfer-gotthard-v4-9x16.mp4.
+  v3→v4: coach roofs were cut away by the mid-coach builder (vs.some → vs.every); expressive human characters (pixiv VRM
+  sample, kit/models/vrm-sample, commercial use OK) via v2/person.js. Render farm: .github/workflows/render-film.yml —
+  push media/render-requests/<name>.json, 20 parallel runners, MP4 delivered as a GitHub Release asset (~30 min/film at rs 0.8).
 - 2026-11-30 Gotthard v2 (media/gotthard-film/v2, by me; owner rejected v1). Root causes of v1: rewrote the dialogue, dropped beats,
   used photos, diagrams instead of acted-out scenes. v2: the reference's 18 lines word for word, each problem acted out first
   (owner: "show the problem, funny, people's emotions") then the fix; all CGI (ICN train Printables CC BY, BodyParts3D people,
