@@ -1,0 +1,42 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "l1",
+   "text": "When you get stitches, a doctor threads a needle through your wound, and pulls it tight to close the skin.",
+   "dur": 5.027,
+   "at": 0.35
+  },
+  {
+   "key": "l2",
+   "text": "As the stitches hold the edges together, the wound becomes inflamed, as new cells begin to repair the tissue.",
+   "dur": 6.072,
+   "at": 13.78
+  },
+  {
+   "key": "l3",
+   "text": "Afterwards, connective tissues and collagen start to create skin.",
+   "dur": 4.536,
+   "at": 27.05
+  },
+  {
+   "key": "l4",
+   "text": "Then, blood vessels form to nourish these developing tissues, filling in the area.",
+   "dur": 4.792,
+   "at": 38.19
+  },
+  {
+   "key": "l5",
+   "text": "And over a few weeks, the wound will have healed together, and the stitches are removed.",
+   "dur": 4.899,
+   "at": 49.98
+  },
+  {
+   "key": "end",
+   "text": "Now you know.",
+   "dur": 1.4,
+   "at": 61.28
+  }
+ ],
+ "duration": 65.68
+}

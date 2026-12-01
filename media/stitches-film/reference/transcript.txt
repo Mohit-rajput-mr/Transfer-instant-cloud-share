@@ -1,0 +1,5 @@
+[  0.00-  6.24] When you get stitches, a doctor threads a needle through your wound and pulls it tight to close
+[  6.24- 13.04] the skin. As the stitches hold the edges together, the wound becomes inflamed as new cells begin to
+[ 13.04- 19.12] repair the tissue. Afterwards, connective tissues and collagen start to create skin.
+[ 19.12- 24.80] Then, blood vessels form to nourish these developing tissues, filling in the area.
+[ 24.80- 30.80] And over a few weeks, the wound will have healed together and the stitches are removed.
