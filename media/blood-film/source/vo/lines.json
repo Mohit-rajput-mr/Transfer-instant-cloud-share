@@ -1,0 +1,78 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "l1",
+   "text": "If you somehow removed all of the blood vessels in your body, and tied them together,",
+   "dur": 4.749,
+   "at": 0.35
+  },
+  {
+   "key": "l2",
+   "text": "you might think it would be about this long. The length of a football field.",
+   "dur": 4.237,
+   "at": 6.5
+  },
+  {
+   "key": "l3",
+   "text": "But the human body has billions of these tiny vessels, that weave in and out of every body part.",
+   "dur": 7.181,
+   "at": 12.34
+  },
+  {
+   "key": "l4",
+   "text": "The smallest ones are thinner than a hair. Blood cells squeeze through them one at a time.",
+   "dur": 5.944,
+   "at": 20.72
+  },
+  {
+   "key": "l5",
+   "text": "And with all of them combined, if you started in New York,",
+   "dur": 3.427,
+   "at": 28.06
+  },
+  {
+   "key": "l6",
+   "text": "your blood vessels would make it all the way to the Grand Canyon.",
+   "dur": 3.469,
+   "at": 32.29
+  },
+  {
+   "key": "l7",
+   "text": "It would go on to reach all the way across the Pacific Ocean, over Japan, Asia, and all of Europe.",
+   "dur": 6.947,
+   "at": 36.96
+  },
+  {
+   "key": "l8",
+   "text": "And not only would it make it all the way back to your starting point,",
+   "dur": 3.64,
+   "at": 45.1
+  },
+  {
+   "key": "l9",
+   "text": "but it would be able to make this trip two to four times over.",
+   "dur": 4.856,
+   "at": 49.34
+  },
+  {
+   "key": "l10",
+   "text": "That's about a hundred thousand kilometres of blood vessels, inside every one of us.",
+   "dur": 4.771,
+   "at": 55.8
+  },
+  {
+   "key": "l11",
+   "text": "So the next time you feel your heartbeat, remember: it's pushing your blood along a path long enough to wrap around the whole planet.",
+   "dur": 6.115,
+   "at": 61.77
+  },
+  {
+   "key": "end",
+   "text": "Now you know.",
+   "dur": 1.4,
+   "at": 70.09
+  }
+ ],
+ "duration": 73.89
+}

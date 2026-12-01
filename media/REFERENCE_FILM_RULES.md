@@ -34,7 +34,14 @@ really happened. Read all of it before you start.
 - **Vehicles**: full length (e.g. a 7-car train, not 2), every car with bogies, wheels, underfloor equipment, gangway
   bellows, roof units, pantograph. Check it from ABOVE and from below: a mirrored/cut mesh once lost its roof and showed
   the inside ("looks 2D") — always render a top view before rendering the film.
-- **People**: use the rigged expressive character `media/kit/models/vrm-sample/person.vrm` through
+- **Realistic people (owner 2026-12-01: "more natural, why is his skin stretchy")**: use the Microsoft Rocketbox avatars (MIT,
+  real clothes + scanned-style textures, authored skin weights → no stretching): `media/kit/rocketbox.js`
+  (`loadRocketbox`, `pose({ "Bip01 L UpperArm": [0, 58, -20], "Bip01 R UpperArm": [0, -58, 20] })` = relaxed arms, `xray(k)`
+  = glass body). More avatars: `git clone --filter=blob:none --sparse https://github.com/microsoft/microsoft-rocketbox`.
+  NEVER the BodyParts3D anatomy man with shell clothes as a person (painted-on shirt, stretched skin). Set the pose EVERY
+  frame — the farm renders shards out of order, a pose set in one shot leaks into others.
+- **Expressive cartoon-free faces**: if a film needs facial acting, try the Rocketbox `_facial.fbx` first; the VRM sample is anime-styled.
+- **People (older note)**: use the rigged expressive character `media/kit/models/vrm-sample/person.vrm` through
   `media/gotthard-film/v2/person.js` (`makePerson`, `pose`, `aim`, `face({ happy|angry|sad|surprised|relaxed|blink|aa|oh })`,
   `hold(tool)`). Never the BodyParts3D anatomy scan for acting (its sleeves/shoulders tear when arms move) and never
   faceless mannequins. Dress them for the job (hi-vis, hard hat with lamp, long trousers). Test every pose in the pose
