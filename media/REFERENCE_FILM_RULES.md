@@ -130,3 +130,13 @@ reach at least this and push further. What made it work, and what to do every ti
 4. Farm render: after pushing, CHECK the run renders YOUR request (a merge commit once made it render another film).
 5. Final MP4: ffprobe (1080×1920, audio present, right length) + 1-fps contact sheet read frame by frame.
 6. Deliver: 720p preview in chat + pushed; full file on the Release; FLEET_SYNC Defect log updated; answer SHORT.
+
+## 8. Accepted anatomy look — "How Splinters Get Unstuck" v3 (owner: "nice", 2026-12-01)
+Use this look for every skin / body cross-section from now on (code: media/splinter-film/source/story_a.js + story_b.js):
+- Cut-away shots on a deep-blue starry nebula backdrop (BG `uSpace`).
+- Layers, top to bottom: thick tan-brown layered, fibrous epidermis → glossy pink dermis with a magenta cell-wall network →
+  pale lavender band → soft lilac hypodermis → orange fat with yellow globules; glossy red arteries and blue veins as 3D tubes on the cut face.
+- Foreign bodies are real-looking 3D objects (the splinter: dark grooved wooden spike, ragged top, needle point).
+- Surface close-ups: pale pink crackled skin (polygonal plates, soft red creases), a dark entry hole with a dimple.
+- Immune cells as glowing yellow points (bloom); pus as a translucent yellow pocket.
+- ShaderMaterial palettes are written in sRGB and converted with pow(c, 2.2), or they wash out.
