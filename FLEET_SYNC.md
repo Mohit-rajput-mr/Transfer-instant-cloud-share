@@ -38,6 +38,12 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   particles under TUN placed in world coords → offset twice (invisible water/debris), section hole touching its outline,
   camera targets interpolating through the train. Verified: Whisper on score.wav = 18 lines + end, in order; contact sheets
   9:16 + 16:9. Open: TBM cutaway pull-back (l6) is still dim; water streaks read as sticks up close.
+- 2026-12-01 Stitches v2 (owner: fill the silent gaps with our own lines; skin must stretch as each stitch closes the wound;
+  more realism + light effects). Added 5 narration lines (a1–a5), all facts true; picture re-timed so each new line plays over
+  its shot. Wound rebuilt in material coordinates with a stretch map: each bite snugs its part of the cut as it is sewn, the
+  final pull closes it all; dimples, blanching, tension ripples, everted edges, cut epidermis rim, fat in the depth, blood
+  beads, knots, a glint running along the thread. Verified: Whisper WER 0.0 on the MP4; 2-fps sheet clean. Farm render
+  (render-stitches-v2-9x16), delivery copy media/stitches-film/OrbiTransfer-stitches-v2-9x16.mp4 (41 MB, 75.5 s).
 - 2026-12-01 Stitches film (media/stitches-film; owner reference "How Stitches Work", 31 s → ours 65.7 s, same 5 lines + "Now you know").
   Real BodyParts3D leg skin (CC BY 4.0), Printables sneakers/scissors (CC BY), Poly Haven fabrics. Wound modelled on a fine patch
   laid exactly on the calf; 10-bite running suture with a curved needle, tightening, snip; healing on the skin AND in a skin
