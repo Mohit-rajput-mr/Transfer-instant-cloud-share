@@ -23,10 +23,15 @@ float vor(vec3 p){ vec3 i = floor(p), f = fract(p); float d = 9.0; for (int x = 
 // =====================================================================================================================
 // STUDIO BACKGROUND: a clean blue gradient (like the reference) with a soft light falloff
 // =====================================================================================================================
-const BG = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uK: { value: 1 } },
+const BG = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uK: { value: 1 }, uSpace: { value: 0 } },
   vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }`,
-  fragmentShader: `uniform float uK; varying vec3 vD; void main(){ vec3 d = normalize(vD); float y = d.y;
+  fragmentShader: `uniform float uK, uSpace; varying vec3 vD; ${NOISE} void main(){ vec3 d = normalize(vD); float y = d.y;
     vec3 c = mix(vec3(0.16, 0.42, 0.72), vec3(0.32, 0.66, 0.92), smoothstep(-0.6, 0.5, y)); c *= 0.85 + 0.25 * smoothstep(-0.2, 0.9, dot(d, normalize(vec3(-0.3, 0.4, 0.8))));
+    if (uSpace > 0.0) { float n = fbm(d * 2.6 + 4.0), m = fbm(d * 7.0 + 9.0);                       // the inside shots: a deep-blue starry nebula
+      vec3 sp = vec3(0.01, 0.035, 0.11) + vec3(0.04, 0.22, 0.48) * pow(n, 2.2) * 2.2 + vec3(0.1, 0.35, 0.6) * pow(m, 4.0) * 1.4;
+      vec3 q = d * 170.0, i = floor(q), f = fract(q); float h = hh(i); vec3 o = vec3(hh(i + 3.1), hh(i + 7.7), hh(i + 11.3)) * 0.6 + 0.2;
+      sp += vec3(0.85, 0.92, 1.0) * step(0.975, h) * smoothstep(0.16, 0.0, length(f - o)) * (0.6 + 1.4 * hh(i + 5.0));
+      c = mix(c, sp, uSpace); }
     gl_FragColor = vec4(c * uK, 1.0);
     #include <colorspace_fragment>
   }` }));
@@ -82,8 +87,18 @@ function splinterGeo(L = 1, w = 0.07) { const g = new THREE.CylinderGeometry(1, 
   for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 0.5, a = Math.atan2(p.getZ(i), p.getX(i)); const taper = Math.pow(Math.sin(Math.PI * Math.min(1, y * 1.05 + 0.02)), 0.45) * (y > 0.85 ? 1 - (y - 0.85) * 3.5 : 1);
     const rough = 1 + 0.25 * Math.sin(a * 3 + y * 20) + 0.15 * (hash(i * 3) - 0.5); const r = w * Math.max(0.05, taper) * rough;
     p.setXYZ(i, Math.cos(a) * r * 1.4, (y - 0.5) * L, Math.sin(a) * r * 0.8); } g.computeVertexNormals(); return g; }
+function spikeGeo(L = 1, R = 0.05) { const g = new THREE.CylinderGeometry(1, 1, 1, 22, 90, false); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 0.5, a = Math.atan2(p.getZ(i), p.getX(i)), rim = Math.hypot(p.getX(i), p.getZ(i)) > 0.5;
+    const taper = Math.pow(clamp(y * 1.02), 0.85) * (1 - 0.06 * Math.sin(y * 9.0 + 1.3)) * (1 - 0.4 * smooth(clamp((y - 0.82) / 0.18)));   // needle point at the bottom, a splintered narrower top                       // needle point at the bottom
+    const groove = 1 + 0.1 * Math.sin(a * 9 + y * 2.0 + hash(Math.round(a * 3)) * 2) + 0.05 * Math.sin(a * 23 + y * 6) + 0.05 * (hash(i * 7) - 0.5);
+    let r = R * Math.max(0.012, taper) * groove * (rim ? 1 : 0); let yy = y;
+    if (y > 0.98 && !rim) yy = 1 + 0.03 * (hash(Math.round(a * 4) * 13) - 0.5);                                  // a torn, uneven top end
+    else if (y > 0.98) yy = 1 + 0.04 * Math.sin(a * 5) * (hash(Math.round(a * 6)) - 0.3);
+    p.setXYZ(i, Math.cos(a) * r * 1.15, (yy - 0.5) * L, Math.sin(a) * r * 0.9); } g.computeVertexNormals(); return g; }
+const spikeMat = new THREE.MeshStandardMaterial({ map: tex("kit/ph/weathered_planks/weathered_planks_diff_2k.jpg", true, 0.25, 3.0), color: 0xb4a08e, roughness: 0.85,
+  normalMap: tex("kit/ph/weathered_planks/weathered_planks_nor_gl_2k.jpg", false, 0.25, 3.0), normalScale: new THREE.Vector2(2.2, 2.2) });
 const woodMat = new THREE.MeshStandardMaterial({ map: tex("kit/ph/weathered_planks/weathered_planks_diff_2k.jpg", true, 0.12, 1.6), color: 0xffd6a4, roughness: 0.75, normalMap: tex("kit/ph/weathered_planks/weathered_planks_nor_gl_2k.jpg", false, 0.12, 1.6) });
-const SPL = new THREE.Mesh(splinterGeo(0.007, 0.00042), woodMat); SPL.castShadow = true; scene.add(SPL);   // 6 mm shard at metre scale (in the finger)
+const SPL = new THREE.Mesh(spikeGeo(0.007, 0.0004), spikeMat); SPL.castShadow = true; scene.add(SPL);   // 6 mm shard at metre scale (in the finger)
 const STUB = new THREE.Mesh(splinterGeo(0.0018, 0.00045), woodMat); STUB.castShadow = true; STUB.visible = false; scene.add(STUB);   // what stays on the plank when the sliver snaps off
 
 // =====================================================================================================================
