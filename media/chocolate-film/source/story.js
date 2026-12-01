@@ -25,13 +25,14 @@ const S = 0.025, SLAB = 0.0042, PIL = 0.0032;                              // sq
 const TOP = 0.75;
 const table = new THREE.Mesh(new THREE.BoxGeometry(3, 0.04, 2), new THREE.MeshStandardMaterial({ color: 0xf2f1ee, roughness: 0.6 })); table.position.set(0, TOP - 0.02, 0); table.receiveShadow = true; scene.add(table);
 const matTex = H.canvasTex(4096, 3072, (g, w, h) => {                       // 60 × 45 cm mat: 1 cm grid, 5 cm bold, numbered edges
-  g.fillStyle = "#2d6fd0"; g.fillRect(0, 0, w, h);
-  const px = w / 60; for (let i = 0; i <= 60; i++) { g.strokeStyle = i % 5 ? "rgba(255,255,255,0.32)" : "rgba(255,255,255,0.62)"; g.lineWidth = i % 5 ? 2 : 4; g.beginPath(); g.moveTo(i * px, 0); g.lineTo(i * px, h); g.stroke(); }
-  for (let j = 0; j <= 45; j++) { g.strokeStyle = j % 5 ? "rgba(255,255,255,0.32)" : "rgba(255,255,255,0.62)"; g.lineWidth = j % 5 ? 2 : 4; g.beginPath(); g.moveTo(0, j * px); g.lineTo(w, j * px); g.stroke(); }
+  g.fillStyle = "#1f6b45"; g.fillRect(0, 0, w, h);
+  for (let k = 0; k < 900; k++) { g.strokeStyle = `rgba(${Math.random() < 0.5 ? "255,255,255" : "0,30,15"},${0.04 + Math.random() * 0.06})`; g.lineWidth = 1 + Math.random() * 1.5; const x = Math.random() * w, y = Math.random() * h, a = Math.random() * Math.PI, L = 20 + Math.random() * 260; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+  const px = w / 60; for (let i = 0; i <= 60; i++) { g.strokeStyle = i % 5 ? "rgba(235,245,225,0.30)" : "rgba(255,236,150,0.62)"; g.lineWidth = i % 5 ? 2 : 4; g.beginPath(); g.moveTo(i * px, 0); g.lineTo(i * px, h); g.stroke(); }
+  for (let j = 0; j <= 45; j++) { g.strokeStyle = j % 5 ? "rgba(235,245,225,0.30)" : "rgba(255,236,150,0.62)"; g.lineWidth = j % 5 ? 2 : 4; g.beginPath(); g.moveTo(0, j * px); g.lineTo(w, j * px); g.stroke(); }
   g.fillStyle = "rgba(255,255,255,0.75)"; g.font = "bold 30px Arial"; for (let i = 5; i < 60; i += 5) { g.fillText(String(i), i * px + 6, 34); g.fillText(String(i), i * px + 6, h - 12); }
   const im = g.getImageData(0, 0, w, h); for (let k = 0; k < im.data.length; k += 4) { const n = (Math.random() - 0.5) * 10; im.data[k] += n; im.data[k + 1] += n; im.data[k + 2] += n; } g.putImageData(im, 0, 0); });
-const MAT = new THREE.Mesh(new RoundedBoxGeometry(0.6, 0.003, 0.45, 2, 0.001), [new THREE.MeshStandardMaterial({ color: 0x1f56a8, roughness: 0.7 }), new THREE.MeshStandardMaterial({ color: 0x1f56a8, roughness: 0.7 }),
-  new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.72 }), new THREE.MeshStandardMaterial({ color: 0x1f56a8 }), new THREE.MeshStandardMaterial({ color: 0x1f56a8 }), new THREE.MeshStandardMaterial({ color: 0x1f56a8 })]);
+const MAT = new THREE.Mesh(new RoundedBoxGeometry(0.6, 0.003, 0.45, 2, 0.001), [new THREE.MeshStandardMaterial({ color: 0x17553a, roughness: 0.7 }), new THREE.MeshStandardMaterial({ color: 0x17553a, roughness: 0.7 }),
+  new THREE.MeshPhysicalMaterial({ map: matTex, roughness: 0.62, sheen: 0.3, sheenColor: new THREE.Color(0x9fd8b0) }), new THREE.MeshStandardMaterial({ color: 0x17553a }), new THREE.MeshStandardMaterial({ color: 0x17553a }), new THREE.MeshStandardMaterial({ color: 0x17553a })]);
 MAT.position.set(0.0, TOP + 0.0015, -0.02); MAT.receiveShadow = true; scene.add(MAT);
 const SURF = TOP + 0.003;
 const BAR = new THREE.Group(); BAR.rotation.x = -Math.PI / 2; BAR.position.set(-2 * S, SURF, 3 * S); scene.add(BAR);
@@ -58,7 +59,7 @@ const NZ = `float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 437
   float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }`;
 function chocMat(kind, hi) {                                               // kind: "gloss" (moulded faces) | "cut" (snapped faces)
   const m = new THREE.MeshPhysicalMaterial(kind === "gloss"
-    ? { color: 0x3a1a0c, roughness: 0.2, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.1, sheen: 0.0 }
+    ? { color: 0x3a1a0c, roughness: 0.24, metalness: 0, clearcoat: 0.85, clearcoatRoughness: 0.14, sheen: 0.0 }
     : { color: 0x34200f, roughness: 0.92, metalness: 0 });
   m.onBeforeCompile = (s) => { s.uniforms.uHi = hi;
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = position;");
@@ -141,19 +142,20 @@ const buf = async (u, T) => new T(await (await fetch(u)).arrayBuffer());
 const part = async (n) => { const [P, N, I] = await Promise.all([buf(`kit/models/chef-knife/${n}_pos.bin`, Float32Array), buf(`kit/models/chef-knife/${n}_nor.bin`, Float32Array), buf(`kit/models/chef-knife/${n}_idx.bin`, Uint32Array)]);
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g; };
 const KNIFE = new THREE.Group(); scene.add(KNIFE);
-{ const blade = new THREE.Mesh(await part("blade"), new THREE.MeshPhysicalMaterial({ color: 0xe2e6ea, metalness: 0.45, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.1 })); const handle = new THREE.Mesh(await part("handle"), new THREE.MeshPhysicalMaterial({ color: 0x18191b, roughness: 0.42, clearcoat: 0.6 }));
+{ const blade = new THREE.Mesh(await part("blade"), new THREE.MeshPhysicalMaterial({ color: 0xe8ecf0, metalness: 0.6, roughness: 0.26, clearcoat: 0.6, clearcoatRoughness: 0.1 })); const handle = new THREE.Mesh(await part("handle"), new THREE.MeshPhysicalMaterial({ color: 0x18191b, roughness: 0.42, clearcoat: 0.6 }));
   const rivet = new THREE.Mesh(await part("rivet"), metal(0xc0c4c8, 0.2)); [blade, handle, rivet].forEach((m) => { m.castShadow = true; KNIFE.add(m); }); }
 const KS = 1.4; KNIFE.scale.setScalar(KS);                                 // blade 28 cm: longer than the bar's diagonal
 const EDGE = 0.0205 * KS;                                                  // the edge is 2 cm below the knife's origin
 /** the blade lies along the cut a→b (board coords, squares), edge `depth` metres below the chocolate's top; `slide` moves it along the cut (rocking) */
 function knife(a, b, depth, slide = 0, tilt = 0) { const pa = BC(a[0], a[1]), pb = BC(b[0], b[1]); const dir = pb.clone().sub(pa).setY(0).normalize(); const mid = pa.clone().lerp(pb, 0.5);
-  KNIFE.visible = true; const yTop = SURF + SLAB + PIL; KNIFE.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dir, V(0, 1, 0), dir.clone().cross(V(0, 1, 0)).negate())); KNIFE.rotateX(tilt);
+  KNIFE.visible = true; const yTop = SURF + SLAB + PIL; KNIFE.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dir, V(0, 1, 0), dir.clone().cross(V(0, 1, 0)))); KNIFE.rotateZ(tilt);
   KNIFE.position.copy(mid).addScaledVector(dir, -0.11 * KS + slide).setY(yTop + EDGE - depth); }
 const DEPTH_THROUGH = SLAB + PIL + 0.0012;                                 // edge just into the mat
 /** a knife stroke over [ta, tb] along a→b: comes down, rocks through, lifts away */
-function stroke(t, ta, tb, a, b) { const k = prog(t, ta, tb); if (k <= 0 || k >= 1) return 0;
+const blur = (n = 4) => { H.trail.enabled = true; H.trailSteps = n; };
+function stroke(t, ta, tb, a, b) { const k = prog(t, ta, tb); if (k <= 0 || k >= 1) return 0; blur(3);
   const down = smooth(clamp(k / 0.45)), up = smooth(clamp((k - 0.75) / 0.25)); const d = lerp(-0.03, DEPTH_THROUGH, down) - up * 0.04;
-  knife(a, b, d, lerp(0.015, -0.015, smooth(k)), 0.0); return down; }
+  knife(a, b, d, lerp(0.02, -0.02, smooth(k)), 0.06 * Math.sin(k * Math.PI * 2.2) * (1 - up)); return down; }
 
 // =====================================================================================================================
 // HUD + labels
@@ -177,30 +179,31 @@ function arrow(from, to, A = ARROW) { const ARROW_ = A; ARROW_.visible = true; c
 // and down the slope → the poking square is cut off and goes to the pile
 // =====================================================================================================================
 const K = { d0: 0.02, d1: 0.24, v0: 0.27, v1: 0.43, m0: 0.46, m1: 0.72, s0: 0.75, s1: 0.86, p1: 1.0 };
-function trick(i, t, ta, tb, { pile = true } = {}) {
-  const M = MS[i], st = M.st, T0 = 6 - 0.25 * i, k = prog(t, ta, tb), at_ = (u) => lerp(ta, tb, u);
-  let phase = 0;
-  // 1) the diagonal cut (first time only)
-  if (st.diag && k < K.d1 + 0.02) { if (k < (K.d0 + K.d1) / 2 + 0.05) { WHOLE.visible = true; place(WHOLE, 0, 0); } else { M.top.forEach((m) => atOff(m, [0, 0.03])); M.below.forEach((m) => atOff(m)); hi(M.below, win(k, 0.18, 0.3, 0.03, 0.04)); }
-    stroke(t, at_(K.d0), at_(K.d1), [-1.2, 3.3], [5.2, 1.7]); crumbs([0, 3], [4, 2], prog(k, 0.12, K.d1 + 0.05)); return; }
-  hi(M.below, 0);
-  // 2) the vertical cut on the top part at x = 3
-  if (k < K.m0) { M.below.forEach((m) => atOff(m)); const cut = k > (K.v0 + K.v1) / 2;
-    if (!cut) M.top.forEach((m) => atOff(m, [0, st.diag ? 0.03 : 0])); else { M.tL.forEach((m) => atOff(m, [0, st.diag ? 0.03 : 0])); M.tR.forEach((m) => atOff(m, [0.06, st.diag ? 0.03 : 0])); hi(M.tR, win(k, (K.v0 + K.v1) / 2, K.m0 + 0.2, 0.03, 0.06)); }
-    stroke(t, at_(K.v0), at_(K.v1), [3, 7.5], [3, 1.2]); crumbs([3, 2.25], [3, T0], prog(k, K.v0 + 0.06, K.v1 + 0.03)); return; }
-  // 3) the moves: strip lifts, turns, flies to the left; the block slides one column right, down the slope
+const Kt = (ta, tb) => Object.fromEntries(Object.entries(K).map(([k, v]) => [k, lerp(ta, tb, v)]));
+/** trick i at time t; P = absolute phase times {d0,d1 (diagonal), v0,v1 (vertical cut), m0,m1 (moves), s0,s1 (snap), p1 (to the pile)} */
+function trick(i, t, P, { pile = true } = {}) {
+  const M = MS[i], st = M.st, T0 = 6 - 0.25 * i;
+  if (st.diag && t < P.d1 + 0.05) { if (t < (P.d0 + P.d1) / 2 + 0.1) { place(WHOLE, 0, 0); } else { M.top.forEach((m) => atOff(m, [0, 0.03])); M.below.forEach((m) => atOff(m)); hi(M.below, win(t, (P.d0 + P.d1) / 2 + 0.1, P.d1 + 0.6, 0.15, 0.3)); }
+    stroke(t, P.d0, P.d1, [-1.2, 3.3], [5.2, 1.7]); crumbs([0, 3], [4, 2], prog(t, P.d0 + (P.d1 - P.d0) * 0.4, P.d1)); return "diag"; }
+  hi(M.below, st.diag ? win(t, P.d1, P.v0 + 0.3, 0.05, 0.3) : 0);
+  if (t < P.m0) { M.below.forEach((m) => atOff(m)); const cut = t > (P.v0 + P.v1) / 2;
+    if (!cut) M.top.forEach((m) => atOff(m, [0, st.diag ? 0.03 : 0])); else { M.tL.forEach((m) => atOff(m, [0, st.diag ? 0.03 : 0])); M.tR.forEach((m) => atOff(m, [0.07, st.diag ? 0.03 : 0])); hi(M.tR, win(t, (P.v0 + P.v1) / 2, P.m0 + 0.6, 0.15, 0.3)); }
+    stroke(t, P.v0, P.v1, [3, 7.5], [3, 1.2]); crumbs([3, 2.25], [3, T0], prog(t, P.v0 + (P.v1 - P.v0) * 0.4, P.v1)); return "vert"; }
   M.below.forEach((m) => atOff(m));
-  const s = smooth(prog(k, K.m0, K.m1)), sR = smooth(prog(k, K.m0, K.m1 - 0.04));
+  const s = smooth(prog(t, P.m0, P.m1)), sR = smooth(prog(t, P.m0, P.m1 - (P.m1 - P.m0) * 0.12));
+  if (t > P.m0 && t < P.m1) blur(4);
   M.tL.forEach((m) => atOff(m, [1 * s, -0.25 * s], 0.0015 * Math.sin(s * Math.PI)));
-  if (k < K.s0) { M.tR.forEach((m) => { const p = m.userData.p; place(m, p.off[0] + 0.06 * (1 - sR) - 3 * sR, p.off[1] + 0.75 * sR, 0.045 * Math.sin(sR * Math.PI), 0); m.rotation.y = 0.9 * Math.sin(sR * Math.PI) * 0; m.rotation.x = 0; }); hi(M.tR, (1 - sR) * 0.8); return; }
-  // 4) the square that pokes up is cut off → "free" block → the pile
-  M.keep.forEach((m) => atOff(m)); hi(M.ex, win(k, K.s0, 1.0, 0.03, 0.05));
-  const sn = prog(k, K.s1, K.p1); M.ex.forEach((m) => { const p = m.userData.p; const mn = [Math.min(...p.poly.map((q) => q[0])), Math.min(...p.poly.map((q) => q[1]))];
+  if (t < P.s0) { M.tR.forEach((m) => { const p = m.userData.p; place(m, p.off[0] + 0.07 * (1 - sR) - 3 * sR, p.off[1] + 0.75 * sR, 0.045 * Math.sin(sR * Math.PI), 0); }); hi(M.tR, (1 - sR) * 0.8); return "move"; }
+  M.keep.forEach((m) => atOff(m)); hi(M.ex, win(t, P.s0, P.p1 + 0.6, 0.12, 0.4));
+  const sn = prog(t, P.s1, P.p1); if (sn > 0 && sn < 1) blur(4); M.ex.forEach((m) => { const p = m.userData.p; const mn = [Math.min(...p.poly.map((q) => q[0])), Math.min(...p.poly.map((q) => q[1]))];
     const tgt = pileXY(i); const e = smooth(sn); place(m, lerp(p.off[0], tgt[0] - mn[0], e), lerp(p.off[1] + 0.04 * clamp(sn * 8), tgt[1] - mn[1], e), 0.05 * Math.sin(e * Math.PI)); });
-  stroke(t, at_(K.s0), at_(K.s1), [-0.8, T0 - 0.25], [1.8, T0 - 0.25]);
-  if (pile) showPile(i);
+  stroke(t, P.s0, P.s1, [-0.8, T0 - 0.25], [1.8, T0 - 0.25]);
+  if (pile) showPile(i); return "snap";
 }
 const showAfter = (i) => MS[i].after.forEach((m) => atOff(m));
+const NUMT = Array.from({ length: 10 }, (_, i) => labTex(String(i + 1), "#ffffff"));
+const NUMS = Array.from({ length: 10 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: NUMT[0], depthTest: false, transparent: true })); s.scale.set(0.012, 0.006, 1); s.renderOrder = 9; scene.add(s); s.visible = false; return s; });
+function dof(focusPoint, ap = 0.00045) { H.bokeh.enabled = true; const d = H.cam.position.distanceTo(focusPoint); H.bokeh.uniforms.focus.value = d; H.bokeh.uniforms.aperture.value = ap; H.bokeh.uniforms.maxblur.value = 0.006; }
 
 // =====================================================================================================================
 // SHOTS
@@ -211,76 +214,68 @@ H.frame("", async (t) => {
   camRange(0.005, 20); H.bloom.strength = 0.15; H.zoom = 1; scene.background = new THREE.Color(0xe8ecf2);
   H.key.color.set(0xfff6ea); H.key.intensity = 2.8; H.key.castShadow = true; H.key.position.set(-0.35, TOP + 1.1, 0.45); H.key.target.position.set(0, TOP, 0);
   { const sc = H.key.shadow.camera; Object.assign(sc, { left: -0.25, right: 0.25, top: 0.25, bottom: -0.25, near: 0.3, far: 3 }); sc.updateProjectionMatrix(); H.key.shadow.mapSize.set(4096, 4096); H.key.shadow.bias = -0.00015; H.key.shadow.normalBias = 0.0006; H.key.shadow.radius = 4; }
-  H.hemi.intensity = 0.55; H.hemi.color.set(0xffffff); H.hemi.groundColor.set(0x8796b0); H.envK.value = 0.32;
+  H.hemi.intensity = 0.55; H.hemi.color.set(0xffffff); H.hemi.groundColor.set(0x8796b0); H.envK.value = 0.32; H.trail.uniforms.damp.value = 0.55;
   const C = BC(2, 3), view = (dx, h, back, fov, tgt = C) => [tgt.clone().add(V(dx, h, back)), tgt.clone(), fov];
 
-  // ---- 1: the first trick, step by step, the way the reference does it
-  if (t < at("l2")) {
-    const ta = 0.5, tb = end("l1") + 2.8; trick(0, t, ta, tb);
-    const k = prog(t, ta, tb);
-    if (k < K.m0) move(t, 0, lerp(ta, tb, K.m0), view(0.0, 0.33, 0.13, 40), view(0.0, 0.3, 0.1, 40));
-    else move(t, lerp(ta, tb, K.m0), at("l2"), view(0.0, 0.3, 0.1, 40), view(0.0, 0.33, 0.1, 44, BC(3, 3.2)));
-    if (k > K.s1) bigShow("big", t, lerp(ta, tb, K.s1), at("l2"), "+1", "FREE BLOCK?", "#ffe08a");
-  }
-  // ---- 2: one more vertical cut → another block
-  else if (t < at("l3")) {
-    const ta = at("l2") + 0.1, tb = end("l2") + 2.2; showPile(1); trick(1, t, ta, tb); const k = prog(t, ta, tb);
-    move(t, at("l2"), at("l3"), view(0.0, 0.33, 0.1, 44, BC(3, 3.2)), view(0.0, 0.31, 0.09, 44, BC(3, 3.2)));
-    if (k > K.s1) bigShow("big", t, lerp(ta, tb, K.s1), at("l3"), "+2", "AND ANOTHER", "#ffe08a");
-  }
-  // ---- 3: "never runs out": two more, quicker
-  else if (t < at("l4")) {
-    const ta = at("l3"), tm = (ta + at("l4")) / 2; showPile(2);
-    if (t < tm) trick(2, t, ta, tm - 0.05); else { showPile(3); trick(3, t, tm, at("l4") - 0.05); }
-    move(t, at("l3"), at("l4"), view(0.0, 0.34, 0.1, 44, BC(3, 3.2)), view(0.0, 0.36, 0.1, 44, BC(3, 3.2)));
-    bigShow("big", t, at("l3") + 0.3, at("l4"), t < tm + (at("l4") - tm) * 0.86 ? "+3" : "+4", "CHOCOLATE THAT NEVER ENDS?", "#ffe08a");
-  }
-  // ---- 4: but the bar is shrinking: the outline of the original bar, the ruler: 15.0 → 14.0 cm
-  else if (t < at("l5")) {
-    showAfter(3); showPile(4); GHOST.visible = t > at("l4") + 0.3; const T = 5;
-    setLine(ORIGLINE, 6, -1.6, 4.2); setLine(TOPLINE, lerp(6, T, ease(prog(t, at("l4") + 0.6, at("l4") + 2.0))), -1.6, 4.2);
-    move(t, at("l4"), at("l5"), view(0.0, 0.36, 0.08, 42, BC(1.6, 3.4)), view(0.0, 0.34, 0.07, 42, BC(1.4, 3.6)));
-    bigShow("big", t, at("l4") + 0.5, at("l5"), "15.0 → 12.5 cm", "4 BLOCKS \"FREE\" · BAR 2.5 CM SHORTER", "#ff6a4a");
-  }
-  // ---- 5–8: the maths, on one trick: the slope drops ¼ per column → every column ¼ shorter → 4 × ¼ = 1
-  else if (t < at("l9")) {
-    const st = MS[0];
-    if (t < at("l6")) { // slow replay of the slide: one column across the cut = a quarter block down
-      st.below.forEach((m) => atOff(m)); st.keep.forEach((m) => atOff(m)); const s = smooth(prog(t, at("l5") + 0.8, at("l5") + 3.2));
-      st.tL.forEach((m) => atOff(m, [1 * s, -0.25 * s])); hi(st.tL, 0.18 * win(t, at("l5") + 0.5, at("l6"), 0.3, 0.3)); st.keep.forEach((m) => atOff(m));
-      const zz = SLAB + PIL + 0.004, sa = smooth(prog(t, at("l5") + 0.8, at("l5") + 2.0)), sb = smooth(prog(t, at("l5") + 2.0, at("l5") + 3.2));
-      if (sa > 0.02) arrow(BC(0, 3, zz), BC(sa, 3, zz)); if (sb > 0.02) arrow(BC(1, 3, zz), BC(1, 3 - 0.25 * sb, zz), ARROW2);
-      QLAB[0].visible = sa > 0.6; QLAB[0].material.map = LAB1; QLAB[0].position.copy(BC(0.5, 3.35, zz + 0.004)); QLAB[1].visible = sb > 0.6; QLAB[1].position.copy(BC(1.45, 2.85, zz + 0.004));
-      move(t, at("l5"), at("l6"), view(0.0, 0.19, 0.06, 38, BC(1.3, 3.0)), view(0.0, 0.17, 0.05, 36, BC(1.2, 2.9)));
-      bigShow("big", t, at("l5") + 1.0, at("l6"), "1 → , ¼ ↓", "ONE BLOCK ACROSS = ¼ BLOCK DOWN", "#ffe08a"); H.$("bign").textContent = "→1  ↓¼";
-    } else if (t < at("l7")) { // every column is a quarter shorter: the gap under the original outline
-      showAfter(0); GHOST.visible = true; setLine(ORIGLINE, 6, -1.6, 4.2); setLine(TOPLINE, 5.75, -1.6, 4.2);
-      SLIV.forEach((m, i) => { place(m, i, 5.75); m.userData.hi.value = 1; const e = win(t, at("l6") + 0.4 + i * 0.25, 99, 0.3, 0.1); m.visible = e > 0.01; m.scale.set(1, 1, e); });
-      QLAB.forEach((q, i) => { q.visible = t > at("l6") + 0.6 + i * 0.25; q.material.map = QTEX; q.scale.set(0.014, 0.007, 1); q.position.copy(BC(i + 0.5, 6.55, SLAB + PIL + 0.01)); });
-      move(t, at("l6"), at("l7"), view(0.0, 0.33, 0.08, 42, BC(1.9, 4.2)), view(0.0, 0.31, 0.08, 42, BC(1.9, 4.3)));
-      bigShow("big", t, at("l6") + 0.5, at("l7"), "−¼", "EVERY COLUMN", "#ff6a4a");
-    } else if (t < at("l8")) { // stack the four quarters: exactly one block — the same size as the "free" one
-      showAfter(0); GHOST.visible = true; setLine(ORIGLINE, 6, -1.6, 4.2);
-      SLIV.forEach((m, i) => { const e = ease(prog(t, at("l7") + 0.3 + i * 0.35, at("l7") + 1.5 + i * 0.35)); const to = [4.9, 6.2 + i * 0.25];
-        place(m, lerp(i, to[0], e), lerp(5.75, to[1], e), 0.03 * Math.sin(e * Math.PI)); m.scale.set(1, 1, 1); });
-      const fb = PILE[0]; place(fb, 4.9, 4.85); fb.userData.hi.value = win(t, fr("l7", 0.7), at("l8"), 0.2, 0.2) * 0.5;
-      move(t, at("l7"), at("l8"), view(0.0, 0.34, 0.08, 44, BC(3.6, 4.6)), view(0.0, 0.33, 0.08, 44, BC(3.8, 4.8)));
-      bigShow("big", t, fr("l7", 0.45), at("l8"), "4 × ¼ = 1", "THE \"FREE\" BLOCK", "#ffe08a");
-    } else { // the free block was shaved off the bar: area 24 = 23 + 1
-      showAfter(0); GHOST.visible = true; setLine(ORIGLINE, 6, -1.6, 4.2); setLine(TOPLINE, 5.75, -1.6, 4.2); place(PILE[0], 4.9, 4.85); PILE[0].userData.hi.value = 0;
-      SLIV.forEach((m, i) => { place(m, 4.9, 6.2 + i * 0.25, 0.0002); m.visible = t < at("l8") + 0.6; });
-      move(t, at("l8"), at("l9"), view(0.0, 0.37, 0.08, 44, BC(2.6, 3.8)), view(0.0, 0.36, 0.08, 44, BC(2.6, 3.8)));
-      bigShow("big", t, at("l8") + 0.2, at("l9"), "24 = 23 + 1", "NOTHING IS FREE", "#ffe08a"); bigShow("big2", t, at("l8") + 0.8, at("l9"), "−6 mm", "15.0 → 14.4 CM", "#ff6a4a");
-    }
-  }
-  // ---- 9: keep going: the bar keeps shrinking (tricks 2–6, fast), the red line slides down the ruler
-  else {
-    const ta = at("l9"), tb = at("end") - 0.2, n = 5, d = (tb - ta) / n;
-    const i = Math.min(n - 1, Math.floor((t - ta) / d)); showPile(1 + i);
-    if (t < tb) trick(1 + i, t, ta + i * d, ta + (i + 1) * d - 0.02); else { showAfter(5); showPile(6); }
-    GHOST.visible = true; setLine(ORIGLINE, 6, -1.6, 4.2); setLine(TOPLINE, 6 - 0.25 * (t < tb ? 1 + i + (prog(t, ta + i * d, ta + (i + 1) * d) > K.m1 ? 1 : 0) : 6), -1.6, 4.2);
-    move(t, ta, at("end") + 2, view(0.0, 0.37, 0.1, 44, BC(2.6, 3.2)), view(0.0, 0.4, 0.1, 46, BC(2.6, 3.2)));
-    const cm = (15 - 0.625 * (t < tb ? 1 + i : 6)).toFixed(1); bigShow("big", t, ta + 0.2, at("end"), `${cm} cm`, "AND STILL SHRINKING", "#ff6a4a");
-  }
+  NUMS.forEach((n) => (n.visible = false)); const zz = SLAB + PIL + 0.004;
+  const T1 = { d0: at("l2") + 0.5, d1: at("l2") + 2.4, v0: at("l3") + 0.3, v1: at("l3") + 1.9, m0: at("l4") + 0.1, m1: at("l4") + 2.0, s0: at("l4") + 2.2, s1: at("l4") + 3.0, p1: at("l4") + 3.8 };
+  const top = (h = 0.34, tgt = C, fov = 40) => [tgt.clone().add(V(0, h, 0.11)), tgt.clone(), fov];   // near top-down: the knife reads along the cut
+  // ---- 1: the bar — count it: 4 × 6 = 24
+  if (t < at("l2")) { place(WHOLE, 0, 0);
+    for (let c = 0; c < 4; c++) { const n = NUMS[c]; n.visible = t > at("l1") + 0.4 + c * 0.18; n.material.map = NUMT[c]; n.position.copy(BC(c + 0.5, 6.45, zz)); }
+    for (let r = 0; r < 6; r++) { const n = NUMS[4 + r]; n.visible = t > fr("l1", 0.45) + r * 0.14; n.material.map = NUMT[r]; n.position.copy(BC(4.5, 5.5 - r, zz)); }
+    move(t, 0, at("l2"), [C.clone().add(V(0.05, 0.22, 0.2)), C.clone(), 40], top(0.36), 0.25); if (t < fr("l1", 0.5)) dof(C, 0.0005);
+    bigShow("big", t, fr("l1", 0.6), at("l2"), "4 × 6 = 24", "BLOCKS", "#ffffff"); }
+  // ---- 2–4: the first trick, one step per line (as the reference)
+  else if (t < at("l5")) { const ph = trick(0, t, T1);
+    if (t < at("l3")) { move(t, at("l2"), at("l3"), top(0.36), top(0.33, BC(2, 2.8)), 0.25);
+      if (t > T1.d1 + 0.2) { arrow(BC(4.25, 3, zz), BC(4.25, 2, zz)); NUMS[0].visible = true; NUMS[0].material.map = NUMT[0]; NUMS[0].position.copy(BC(4.75, 2.5, zz)); }
+      bigShow("big", t, T1.d1 + 0.1, at("l3"), "↘ 1 block", "THE CUT DROPS ONE BLOCK", "#ffe08a"); }
+    else if (t < at("l4")) move(t, at("l3"), at("l4"), top(0.33, BC(2, 2.8)), top(0.32, BC(2.4, 3.6)), 0.25);
+    else { move(t, at("l4"), at("l5"), top(0.32, BC(2.4, 3.6)), top(0.36, BC(2.8, 3.4)), 0.25);
+      if (t > T1.s1) bigShow("big", t, T1.s1, at("l5"), "+1", "FREE BLOCK?", "#ffe08a"); } }
+  // ---- 5: again → +2
+  else if (t < at("l6")) { showPile(1); const P = Kt(at("l5") - 0.2, at("l6") - 0.3); trick(1, t, P);
+    move(t, at("l5"), at("l6"), top(0.36, BC(2.8, 3.4)), top(0.35, BC(2.8, 3.4)), 0.25);
+    if (t > P.s1) bigShow("big", t, P.s1, at("l6"), "+2", "ANOTHER ONE", "#ffe08a"); }
+  // ---- 6: "never runs out": two more
+  else if (t < at("l7")) { const tm = (at("l6") + at("l7")) / 2; showPile(2);
+    const P = t < tm ? Kt(at("l6"), tm - 0.05) : Kt(tm, at("l7") - 0.05); if (t >= tm) showPile(3); trick(t < tm ? 2 : 3, t, P);
+    move(t, at("l6"), at("l7"), top(0.36, BC(2.8, 3.4)), top(0.38, BC(2.8, 3.4)), 0.25);
+    bigShow("big", t, at("l6") + 0.2, at("l7"), t < tm || t < P.s1 ? (t < tm ? "+3" : "+3") : "+4", "NEVER RUNS OUT?", "#ffe08a"); }
+  // ---- 7: the ruler: 15.0 → 12.5 cm
+  else if (t < at("l8")) { showAfter(3); showPile(4); GHOST.visible = t > at("l7") + 0.3;
+    setLine(ORIGLINE, 6, -1.6, 4.2); setLine(TOPLINE, lerp(6, 5, ease(prog(t, at("l7") + 0.6, at("l7") + 2.0))), -1.6, 4.2);
+    move(t, at("l7"), at("l8"), [BC(1.2, 3.6).add(V(0, 0.33, 0.07)), BC(1.2, 3.6), 42], [BC(0.6, 4.4).add(V(0, 0.2, 0.05)), BC(0.6, 4.6), 40], 0.25); dof(BC(-1, 5.4), 0.0003);
+    bigShow("big", t, at("l7") + 0.5, at("l8"), "15.0 → 12.5 cm", "THE BAR IS SHRINKING", "#ff6a4a"); }
+  // ---- 8: why — the slope: one block across = a quarter block down (slow replay with the slope triangle)
+  else if (t < at("l9")) { const st = MS[0];
+    st.below.forEach((m) => atOff(m)); st.keep.forEach((m) => atOff(m)); const s = smooth(prog(t, fr("l8", 0.35), fr("l8", 0.95)));
+    st.tL.forEach((m) => atOff(m, [1 * s, -0.25 * s])); hi(st.tL, 0.18 * win(t, at("l8") + 0.5, at("l9"), 0.3, 0.3));
+    const sa = smooth(prog(t, fr("l8", 0.35), fr("l8", 0.65))), sb = smooth(prog(t, fr("l8", 0.65), fr("l8", 0.95)));
+    if (sa > 0.02) arrow(BC(0, 3, zz), BC(sa, 3, zz)); if (sb > 0.02) arrow(BC(1, 3, zz), BC(1, 3 - 0.25 * sb, zz), ARROW2);
+    QLAB[0].visible = sa > 0.6; QLAB[0].material.map = LAB1; QLAB[0].scale.set(0.016, 0.008, 1); QLAB[0].position.copy(BC(0.5, 3.35, zz + 0.004)); QLAB[1].visible = sb > 0.6; QLAB[1].material.map = QTEX; QLAB[1].scale.set(0.016, 0.008, 1); QLAB[1].position.copy(BC(1.45, 2.85, zz + 0.004));
+    move(t, at("l8"), at("l9"), [BC(1.3, 3.0).add(V(0, 0.19, 0.06)), BC(1.3, 3.0), 38], [BC(1.2, 2.9).add(V(0, 0.17, 0.05)), BC(1.2, 2.9), 36], 0.25); dof(BC(1, 3, zz), 0.0004);
+    bigShow("big", t, fr("l8", 0.35), at("l9"), "→1  ↓¼", "ONE ACROSS = ¼ DOWN", "#ffe08a"); }
+  // ---- 9: every column a quarter shorter
+  else if (t < at("l10")) { showAfter(0); GHOST.visible = true; setLine(ORIGLINE, 6, -1.6, 4.2); setLine(TOPLINE, 5.75, -1.6, 4.2);
+    SLIV.forEach((m, i) => { place(m, i, 5.75); m.userData.hi.value = 1; const e = win(t, at("l9") + 0.4 + i * 0.3, 99, 0.3, 0.1); m.visible = e > 0.01; m.scale.set(1, 1, Math.max(0.001, e)); });
+    QLAB.forEach((q, i) => { q.visible = t > at("l9") + 0.6 + i * 0.3; q.material.map = QTEX; q.scale.set(0.014, 0.007, 1); q.position.copy(BC(i + 0.5, 6.55, zz)); });
+    move(t, at("l9"), at("l10"), [BC(1.9, 4.2).add(V(0, 0.33, 0.08)), BC(1.9, 4.2), 42], [BC(1.9, 4.3).add(V(0, 0.31, 0.08)), BC(1.9, 4.3), 42], 0.25);
+    bigShow("big", t, at("l9") + 0.5, at("l10"), "−¼", "EVERY COLUMN", "#ff6a4a"); }
+  // ---- 10: four quarters → one block = the free block
+  else if (t < at("l11")) { showAfter(0); GHOST.visible = true; setLine(ORIGLINE, 6, -1.6, 4.2);
+    SLIV.forEach((m, i) => { const e = ease(prog(t, at("l10") + 0.3 + i * 0.35, at("l10") + 1.5 + i * 0.35)); const to = [4.9, 6.2 + i * 0.25]; place(m, lerp(i, to[0], e), lerp(5.75, to[1], e), 0.03 * Math.sin(e * Math.PI)); m.scale.set(1, 1, 1); });
+    const fb = PILE[0]; place(fb, 4.9, 4.85); fb.userData.hi.value = win(t, fr("l10", 0.65), at("l11"), 0.2, 0.2) * 0.5;
+    move(t, at("l10"), at("l11"), [BC(2.9, 4.4).add(V(0, 0.36, 0.1)), BC(2.9, 4.4), 44], [BC(3.1, 4.6).add(V(0, 0.33, 0.1)), BC(3.2, 4.7), 44], 0.25);
+    bigShow("big", t, fr("l10", 0.4), at("l11"), "4 × ¼ = 1", "THE \"FREE\" BLOCK", "#ffe08a"); }
+  // ---- 11: nothing was free — keep going, the bar keeps shrinking
+  else { const ta = at("l11") + 1.4, tb = at("end") - 0.2, n = 5, d = (tb - ta) / n;
+    if (t < ta) { showAfter(0); showPile(1); GHOST.visible = true; setLine(ORIGLINE, 6, -1.6, 4.2); setLine(TOPLINE, 5.75, -1.6, 4.2); bigShow("big", t, at("l11"), ta + 0.2, "24 = 23 + 1", "NOTHING WAS FREE", "#ffe08a"); }
+    else { const i = Math.min(n - 1, Math.floor((t - ta) / d)); showPile(1 + i); const P = Kt(ta + i * d, ta + (i + 1) * d - 0.02);
+      if (t < tb) trick(1 + i, t, P); else { showAfter(5); showPile(6); }
+      GHOST.visible = true; setLine(ORIGLINE, 6, -1.6, 4.2); setLine(TOPLINE, 6 - 0.25 * (t < tb ? 1 + i + (t > P.m1 ? 1 : 0) : 6), -1.6, 4.2);
+      const cm = (15 - 0.625 * (t < tb ? 1 + i + (t > P.m1 ? 1 : 0) : 6)).toFixed(1); bigShow("big", t, ta, at("end"), `${cm} cm`, "AND STILL SHRINKING", "#ff6a4a"); }
+    move(t, at("l11"), at("end") + 2, top(0.38, BC(2.6, 3.4), 44), top(0.41, BC(2.6, 3.2), 46), 0.25); }
 });
 await H.ready();
