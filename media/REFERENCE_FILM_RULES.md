@@ -2,8 +2,8 @@
 
 The owner sends a reference Short (Zack D. Films style or similar) and says "make this". That means: **the same film —
 same story, same lines, same order, same gags — but clearly better in 3D, detail, textures, camera and sound.** It does
-NOT mean "a new film inspired by it". Approved example: `media/gotthard-film/OrbiTransfer-gotthard-v4-9x16.mp4`
-(source `media/gotthard-film/v2/`). The first attempt at that film was rejected; v2→v4 fixed it. Every mistake below
+NOT mean "a new film inspired by it". Approved examples: `media/gotthard-film/OrbiTransfer-gotthard-v4-9x16.mp4`
+(source `media/gotthard-film/v2/`) and Infinite chocolate v3 (`media/chocolate-film/`, owner: "NICE"). The first attempt at that film was rejected; v2→v4 fixed it. Every mistake below
 really happened. Read all of it before you start.
 
 ## 0. Getting the reference
@@ -75,3 +75,28 @@ really happened. Read all of it before you start.
    player artifact with a 720p ≤20 MB copy so it plays with sound).
 4. Commit + push the source and the MP4; log the film, mistakes found and fixes in `FLEET_SYNC.md` → Defect log.
 5. Answer the owner SHORT: what changed, what is still weak, the video.
+
+## 7. Explainer / math-trick films (Infinite chocolate v1→v3, owner approved v3)
+- **The trick must be the REAL one, exact.** Research the science first (chocolate = dissection paradox: diagonal cut
+  dropping 1 block over 4, strip cut, swap → +1 block, bar ¼ block shorter). Compute every piece in code and check the
+  numbers (area stays 24.000). Random or approximate cuts were rejected ("doesn't make sense").
+- **Tools follow the action they do**: a knife lies along its cut line (diagonal cut → diagonal blade), comes down, rocks
+  through, lifts away. Check it in a still from the viewer's camera, not just in the math. (Bug: a mirrored `makeBasis`
+  matrix gave the blade the wrong angle.)
+- **One step per line.** Spread the first demo over several lines (cut 1 / cut 2 / swap / result), then repeat fast.
+- **Narration: simple words, explain why.** Translate the reference, then simplify so anyone gets it, and extend a little
+  where the "why" needs it (slope → ¼ per column → 4 × ¼ = 1). Show every number on screen as it is said.
+- **Contrast**: the hero object never sits on a similar colour (dark chocolate on dark wood was rejected) — use a coloured
+  mat (green cutting mat with grid and wear), white table.
+- **Realism layer**: motion blur on fast moves (`H.trail`, damp ≈ 0.55), DOF on close-ups (`H.bokeh`), crumbs, glossy
+  materials, wear on surfaces. Keep cameras steady: on a near top-down camera even 2 cm of drift rolls the frame ±20°.
+- No cartoon people. If a realistic person isn't available, show hands/objects only rather than a cartoon character.
+
+## 8. Quality control — run this EVERY time, in order
+1. Stills first (`kit/preview.py`): every line at 2–3 moments, checked by eye for the list in §6 + tool direction,
+   colour contrast, label overlap, frame roll.
+2. Voice: every take Whisper-checked (wer 0); then Whisper on the mixed `score.wav` → all lines, in order.
+3. Sound times copied from the picture's formulas (same phase variables), never hand-typed.
+4. Farm render: after pushing, CHECK the run renders YOUR request (a merge commit once made it render another film).
+5. Final MP4: ffprobe (1080×1920, audio present, right length) + 1-fps contact sheet read frame by frame.
+6. Deliver: 720p preview in chat + pushed; full file on the Release; FLEET_SYNC Defect log updated; answer SHORT.
