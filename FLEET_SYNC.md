@@ -48,6 +48,13 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   particles under TUN placed in world coords → offset twice (invisible water/debris), section hole touching its outline,
   camera targets interpolating through the train. Verified: Whisper on score.wav = 18 lines + end, in order; contact sheets
   9:16 + 16:9. Open: TBM cutaway pull-back (l6) is still dim; water streaks read as sticks up close.
+- 2026-12-01 Splinter v2 (owner: "splinter direction and finger slide don't make sense"; "add a slight conclusion, soft ending").
+  Defect: the shard was glued to the hand at a fixed angle, its outer end trailing the drag — physically backwards. Root cause: no
+  sliver on the plank, no catch mechanics. Fix: a raised sliver on the plank points its free tip at the oncoming finger; the finger is
+  dragged back onto it, the tip spears in pointing backwards, it snaps at the root (stub stays on the plank) and the broken end sticks
+  out toward the drag; camera pushes in. Ending: new own line "cl" (living shield), healed cross-section (HEALED card), finger resting
+  on the plank with a slow rise, warm pad; kit: window.ENDIN / window.FADEOUT (hd.js) and TAIL_FADE (synth.py), defaults unchanged.
+  Verified: preview stills of the catch; Whisper WER 0.0 on the MP4; 2-fps sheet clean. Farm render-splinter-v2-9x16, 40 MB copy.
 - 2026-12-01 Splinter film (media/splinter-film; owner reference "How Splinters Get Unstuck", 30.5 s → 72.7 s): same 5 lines + 5 own
   gap lines (true: LiveScience/KidsHealth). Real BodyParts3D hand, Printables tweezers (CC BY), Poly Haven planks; one mm-scale
   fingertip skin set (top = skin with fingerprint whorl + pores, section = corneum/epidermis/papillae/spiral sweat ducts/dermis/
