@@ -81,24 +81,43 @@ VES.layer("arteries", (p) => p.system === "arterial", VES.mat.artery); VES.layer
 const RELAX = { shL: [0, 0, -12], shR: [0, 0, 12], elL: [0, 0, 0], elR: [0, 0, 0] };
 VES.setPose(RELAX);
 const VS = MAN.height / 1.72;                                              // his vessels at his size
-// CAPILLARY BEDS — the anatomy model stops at vessels ~1 mm wide; the real body keeps branching into ~10+ billion
-// capillaries, which are most of the length. Grow fine trees from points on the real arteries and veins: each split
-// ~0.8 × shorter (Murray-like), 7 generations → hair-thin lines, ordered by generation so they can be revealed level by level.
-const CAPS = (() => { H.reseed(91); const NG = 6, gens = Array.from({ length: NG }, () => []), cols = Array.from({ length: NG }, () => []);
-  const src = [[VES.layers.arteries.geometry.attributes.position, [0.85, 0.06, 0.07], 11000], [VES.layers.veins.geometry.attributes.position, [0.42, 0.06, 0.16], 5000]];
-  const v = V(0, 0, 0);
-  function grow(p, d, len, g, c) { if (g >= NG) return; const q = p.clone().addScaledVector(d, len); gens[g].push(p.x, p.y, p.z, q.x, q.y, q.z);
-    const f = 1 - g / 9; cols[g].push(c[0] * f, c[1] * f, c[2] * f, c[0] * f, c[1] * f, c[2] * f);
-    for (let k = 0; k < 2; k++) { const nd = d.clone().add(V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5).multiplyScalar(1.1)).normalize(); grow(q, nd, len * 0.78, g + 1, c); } }
-  for (const [pos, c, n] of src) for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, Math.floor(H.rnd() * pos.count)); if (v.y > 1.45 && H.rnd() < 0.8) continue;   // the brain's dense vessel meshes would over-seed the head
-    const p = VES.at(v.clone());
-    grow(p, V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5).normalize(), 0.0018 + H.rnd() * 0.0022, 0, c); }
-  const P = new Float32Array(gens.flat()), C = new Float32Array(cols.flat()), g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("color", new THREE.BufferAttribute(C, 3));
-  const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.32, depthWrite: false })); m.frustumCulled = false;
-  m.userData.count = P.length / 3; m.reveal = (k) => { m.visible = k > 0.001; g.setDrawRange(0, Math.floor(clamp(k) * m.userData.count / 2) * 2); }; VES.root.add(m); return m; })();
+// CAPILLARY BEDS — modelled on real vascular corrosion casts (plastinated body exhibits; owner's reference photos):
+// the whole body volume is filled with a dense, CURLY mesh, densest just under the skin, so fingertips, toes, lips and nose
+// read as solid red velvet; mid-size vessels thread through it. The anatomy model stops at ~1 mm vessels, so:
+//  · seeds on the real skin surface (area-weighted + vertex-weighted, so detailed hands and face get denser, like the casts),
+//    pushed 1–9 mm inside; plus seeds on the real arteries and veins (deep tissue);
+//  · each seed grows a tortuous tree (4 generations, each link bent once, 0.75 × shorter per split) mostly along the surface.
+// Ordered by generation, so it can be revealed coarse → fine.
+const CAPS = (() => { H.reseed(91); const NG = 4, gens = [[], [], [], []], vgens = [[], [], [], []];
+  const sk = VES.layer("skinsrc", (p) => p.name === "Skin", VES.mat.artery); const sp = sk.geometry.attributes.position, sn = sk.geometry.attributes.normal, si = sk.geometry.index.array;
+  const tri = []; let tot = 0; const A = V(0, 0, 0), B = V(0, 0, 0), C = V(0, 0, 0);
+  for (let k = 0; k < si.length; k += 3) { A.fromBufferAttribute(sp, si[k]); B.fromBufferAttribute(sp, si[k + 1]); C.fromBufferAttribute(sp, si[k + 2]); tot += B.clone().sub(A).cross(C.clone().sub(A)).length() / 2; tri.push(tot); }
+  const pickTri = () => { const r = H.rnd() * tot; let lo = 0, hi = tri.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (tri[mid] < r) lo = mid + 1; else hi = mid; } return lo * 3; };
+  function grow(out, p, d, nrm, len, g) { if (g >= NG) return;
+    const mid = p.clone().addScaledVector(d, len * 0.5).add(V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5).multiplyScalar(len * 0.7)), q = p.clone().addScaledVector(d, len);
+    out[g].push(p.x, p.y, p.z, mid.x, mid.y, mid.z, mid.x, mid.y, mid.z, q.x, q.y, q.z);
+    for (let k = 0; k < 2; k++) { let nd = d.clone().add(V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5).multiplyScalar(1.6)); if (nrm) nd.addScaledVector(nrm, -nd.dot(nrm) * 0.8); nd.normalize(); grow(out, q, nd, nrm, len * 0.75, g + 1); } }
+  const tmp = V(0, 0, 0), nrm = V(0, 0, 0);
+  for (let i = 0; i < 26000; i++) {                                            // under the skin
+    let idx; if (H.rnd() < 0.65) { const t0 = pickTri(), a = H.rnd(), b = H.rnd() * (1 - a); idx = [si[t0], si[t0 + 1], si[t0 + 2]]; A.fromBufferAttribute(sp, idx[0]); B.fromBufferAttribute(sp, idx[1]); C.fromBufferAttribute(sp, idx[2]); tmp.copy(A).multiplyScalar(1 - a - b).addScaledVector(B, a).addScaledVector(C, b); nrm.fromBufferAttribute(sn, idx[0]); }
+    else { const k = Math.floor(H.rnd() * sp.count); tmp.fromBufferAttribute(sp, k); nrm.fromBufferAttribute(sn, k); }
+    const rest = tmp.clone().addScaledVector(nrm, -(0.001 + H.rnd() * 0.008)); const p = VES.at(rest), n2 = VES.at(rest.clone().add(nrm.clone().multiplyScalar(0.01))).sub(p).normalize();
+    const t = V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5); t.addScaledVector(n2, -t.dot(n2)).normalize();
+    grow(H.rnd() < 0.72 ? gens : vgens, p, t, n2, 0.004 + H.rnd() * 0.004, 0); }
+  for (let i = 0, c = 0; i < 400000 && c < 12000; i++) { const k = Math.floor(H.rnd() * sp.count); tmp.fromBufferAttribute(sp, k);
+    const ax = Math.abs(tmp.x); if (!(tmp.y > 1.47 && tmp.z > -0.02) && !(ax > 0.2 && tmp.y < 0.92) && !(tmp.y < 0.11)) continue; if (tmp.y > 1.57 && tmp.y < 1.63 && ax > 0.015 && ax < 0.055 && tmp.z > 0.04) continue; c++;     // face (not the eyelids), hands, feet
+    nrm.fromBufferAttribute(sn, k); const rest = tmp.clone().addScaledVector(nrm, -(0.0008 + H.rnd() * 0.004)); const p = VES.at(rest), n2 = VES.at(rest.clone().add(nrm.clone().multiplyScalar(0.01))).sub(p).normalize();
+    const t = V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5); t.addScaledVector(n2, -t.dot(n2)).normalize(); grow(gens, p, t, n2, 0.0025 + H.rnd() * 0.0025, 0); }
+  for (const [pos, out, n] of [[VES.layers.arteries.geometry.attributes.position, gens, 7000], [VES.layers.veins.geometry.attributes.position, vgens, 3500]])   // deep tissue
+    for (let i = 0; i < n; i++) { tmp.fromBufferAttribute(pos, Math.floor(H.rnd() * pos.count)); if (tmp.y > 1.45 && H.rnd() < 0.8) continue; grow(out, VES.at(tmp.clone()), V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5).normalize(), null, 0.004 + H.rnd() * 0.003, 0); }
+  VES.root.remove(sk); sk.geometry.dispose(); delete VES.layers.skinsrc;
+  const mk = (gg, col, op) => { const P = new Float32Array(gg.flat()), g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3));
+    const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false })); m.frustumCulled = false; m.userData.count = P.length / 3; VES.root.add(m); return m; };
+  const art = mk(gens, 0xe0301e, 0.5), ven = mk(vgens, 0x3a7f88, 0.35);
+  const grp = { opacity(o) { art.material.opacity = o; ven.material.opacity = o * 0.7; }, reveal(k) { for (const m of [art, ven]) { m.visible = k > 0.001; m.geometry.setDrawRange(0, Math.floor(clamp(k) * m.userData.count / 2) * 2); } } };
+  return grp; })();
 // vessel material: wet, a little translucent, arteries brighter red than veins (real colour: oxygenated vs not)
-VES.mat.artery.color.set(0xc8131d); VES.mat.vein.color.set(0x7a1628);
+VES.mat.artery.color.set(0xd2231a); VES.mat.vein.color.set(0x2c6470);   // cast colours: arteries red, veins blue-green (owner ref photo)
 
 
 // =====================================================================================================================
@@ -162,6 +181,33 @@ const hair = new THREE.Mesh(new THREE.CylinderGeometry(35 * UM, 35 * UM, CAPLEN 
 const tissue = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 10, 1), new THREE.MeshStandardMaterial({ color: 0xd9a49a, roughness: 0.5, transparent: true, opacity: 0.35, depthWrite: false }), 90);
 { const m4 = new THREE.Matrix4(); H.reseed(4); for (let i = 0; i < 90; i++) { const a = H.rnd() * 6.283, r = (16 + H.rnd() * 80) * UM; const p = V((H.rnd() - 0.5) * 200 * UM, Math.sin(a) * r, Math.cos(a) * r - 40 * UM); p.z = -90 * UM - H.rnd() * 160 * UM; const sc = (1.2 + H.rnd() * 2.5) * UM; m4.compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(H.rnd() * 3, H.rnd() * 3, H.rnd() * 3)), V(sc, (150 + H.rnd() * 200) * UM, sc)); tissue.setMatrixAt(i, m4); } } MICRO.add(tissue);
 const microLight = new THREE.PointLight(0xffe6dc, 0.0, 0, 2); MICRO.add(microLight); tissue.visible = false;
+// THE ZOOM: a small artery (Ø 120 µm) that splits again and again (each child ~0.79 × the radius, Murray's law) down to a
+// capillary (Ø 8 µm) that becomes the hero capillary. The camera rides down the main path; side branches split too.
+const ZPATH = []; const ZOOM = new THREE.Group(); MICRO.add(ZOOM);
+{ H.reseed(57); const zMat = new THREE.MeshPhysicalMaterial({ color: 0xc8202a, roughness: 0.35, clearcoat: 0.6, sheen: 0.4, sheenColor: new THREE.Color(0xff8070), emissive: new THREE.Color(0x220003) });
+  const CAMDIR = V(0.25, 0.35, 1).normalize();                              // the zoom camera's side: branches never grow toward it
+  const JOINT = new THREE.SphereGeometry(1, 12, 8);   // rounded joints where a vessel splits
+  const tubeTo = (a, b, r0, r1) => { const mid = a.clone().lerp(b, 0.5).add(V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5).multiplyScalar(a.distanceTo(b) * 0.16)); const c = new THREE.CatmullRomCurve3([a, mid, b]);
+    const g = new THREE.TubeGeometry(c, 10, 1, 8); const pos = g.attributes.position, nor = g.attributes.normal; const pts = c.getSpacedPoints(10);
+    for (let i = 0; i < pos.count; i++) { const seg = Math.floor(i / 9), q = pts[Math.min(10, seg)], r = lerp(r0, r1, seg / 10); pos.setXYZ(i, q.x + nor.getX(i) * r, q.y + nor.getY(i) * r, q.z + nor.getZ(i) * r); }
+    g.computeVertexNormals(); const m = new THREE.Mesh(g, zMat); ZOOM.add(m); for (const [pp, rr] of [[a, r0], [b, r1]]) { const sp = new THREE.Mesh(JOINT, zMat); sp.position.copy(pp); sp.scale.setScalar(rr * 1.02); ZOOM.add(sp); } return c; };
+  const away = (d) => { const k = d.dot(CAMDIR); if (k > 0) d.addScaledVector(CAMDIR, -k * 1.3); return d.normalize(); };
+  // a vessel of radius r is ~20 r long, then splits in two (Murray's law: children ≈ 0.79 r); stop at capillary size
+  const side = (p, d, r, lvl) => { if (lvl <= 0 || r < 3 * UM) return; const q = p.clone().addScaledVector(d, r * (18 + H.rnd() * 8)); tubeTo(p, q, r, r * 0.9);
+    for (let k = 0; k < 2; k++) side(q, away(d.clone().add(V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5).multiplyScalar(1.5))), r * 0.79, lvl - 1); };
+  // the main path: from a Ø 120 µm artery, each split the camera follows the branch that leads to the hero capillary
+  // radii 60 → 4.6 µm (11 splits); each segment's length ∝ its radius, scaled so the path ends exactly at the hero capillary
+  const start = V(-2200, 1300, -700).multiplyScalar(UM), end = V(-60, 0, 0).multiplyScalar(UM), RS = []; for (let r = 60 * UM; r > 4.4 * UM; r *= 0.79) RS.push(Math.max(4.6 * UM, r));
+  const tot = RS.reduce((a, b) => a + b, 0), D = end.clone().sub(start); let p = start.clone(); ZPATH.push([p.clone(), RS[0]]); let acc = 0;
+  RS.forEach((r, n) => { acc += r; const last = n === RS.length - 1; const q = last ? end.clone() : start.clone().addScaledVector(D, acc / tot).add(V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5).multiplyScalar(r * 6));
+    const r1 = RS[Math.min(RS.length - 1, n + 1)]; tubeTo(p, q, r, r1);
+    if (!last) for (let k = 0; k < (n < 6 ? 2 : 1); k++) side(q, away(D.clone().normalize().add(V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5).multiplyScalar(2.4))), r1 * 0.95, 7);
+    p = q; ZPATH.push([p.clone(), r1]); }); }
+const ZCURVE = new THREE.CatmullRomCurve3(ZPATH.map((z) => z[0])); const zRad = (u) => { const f = u * (ZPATH.length - 1), i = Math.min(ZPATH.length - 2, Math.floor(f)); return lerp(ZPATH[i][1], ZPATH[i + 1][1], f - i); };
+const SCALEBAR = hudEl("scalebar", `<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div id="sbBar" style="height:8px;background:#fff;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.6)"></div><div id="sbTxt" style="font:800 40px M;color:#fff;letter-spacing:.08em;text-shadow:0 3px 12px rgba(0,0,0,.8)"></div></div>`, { left: "0px", width: H.W + "px", top: "1560px" });
+function scaleBar(t, a, b, worldPerPx) {            // a "nice" length (1 mm, 500 µm, 100 µm …) drawn ~250 px wide
+  const k = win(t, a, b, 0.25, 0.25); if (k <= 0) return; const um = worldPerPx * 250 / UM; const nice = [2000, 1000, 500, 200, 100, 50, 20, 10, 5].find((v) => v <= um) || 5;
+  hudShow("scalebar", k); H.$("sbBar").style.width = `${Math.round(nice / um * 250)}px`; H.$("sbTxt").textContent = nice >= 1000 ? `${nice / 1000} mm` : `${nice} µm`; }
 // the capillary bed behind (from corrosion-cast / intravital studies: capillaries Ø 5–8 µm form a tight MESH, ~15–50 µm
 // apart, fed by an arteriole and drained by a venule): a jittered lattice, mostly parallel (like along muscle fibres) with
 // cross-links, between an arteriole (Ø 22 µm, bright red) and a venule (Ø 30 µm, dark red). Out of focus behind the hero.
@@ -288,12 +334,12 @@ const tEnd = () => at("end");
 H.frame("", async (t) => {
   camRange(0.05, 900); setUp(V(0, 1, 0)); skyMat.uniforms.k.value = 1; H.grade.uniforms.uVig.value = 0.32;
   VES.extra.uBeat.value = Math.pow(Math.max(0, Math.sin(t * 7.3)), 6); VES.pulse(0, 0, 0); MAN.xray(0);
-  CAPS.reveal(1); VES.root.scale.setScalar(VS); VES.root.rotation.set(0, 0, 0); MAN.root.rotation.set(0, 0, 0); MAN.setPose({}); VES.setPose(RELAX);   // pose reset EVERY frame (shards render out of order)
+  CAPS.reveal(1); CAPS.opacity(0.5); VES.root.scale.setScalar(VS); VES.root.rotation.set(0, 0, 0); MAN.root.rotation.set(0, 0, 0); MAN.setPose({}); VES.setPose(RELAX);   // pose reset EVERY frame (shards render out of order)
   COIL.grow(0); LEAD.grow(0); FSTR.grow(0); SKYSTR.grow(0); LOOPS.forEach((m) => m.grow(0)); EARTH.rotation.set(0, 0, 0); KNOTS.visible = false; HEAD.visible = false;
   const c = V(0, 1.0, FZ(50)), M0 = V(-0.45, 0, FZ(50));
 
   // ---- l1: his blood vessels step out of him, fall into a heap and are tied into one strand
-  if (t < at("l2")) { show("field"); fieldLight(); MAN.root.position.copy(M0);
+  if (t < at("l2")) { show("field"); fieldLight(); MAN.root.position.copy(M0); CAPS.opacity(0.13);
     const out1 = smooth(prog(t, fr("l1", 0.15), fr("l1", 0.5)));
     MAN.xray(0.62 * win(t, 0.2, fr("l1", 0.55), 0.5, 0.4));
     VES.root.position.set(lerp(M0.x, COILC.x, out1), 0, FZ(50) + 0.03 * Math.sin(out1 * Math.PI));
@@ -316,7 +362,8 @@ H.frame("", async (t) => {
     VES.root.rotation.y = lerp(-0.5, 0.35, prog(t, at("l3"), at("l4")));
     VES.pulse(lerp(-0.2, 1.9, (t * 0.45) % 1), 0.1, 0.12);
     const k = ease(prog(t, at("l3"), at("l4") - 0.2));
-    const A = [V(0, 1.0, 3.6), V(0, 0.95, 0), 36], B = [V(0.75, 0.95, 0.75), V(0.27, 0.82, 0.05), 32];
+    VES.root.updateMatrixWorld(true); const face = VES.at(V(0, 1.585, 0.06));   // ends on the face, like the cast-face photo (the capillary layer is baked in this pose: never re-pose)
+    const A = [V(0, 1.0, 3.6), V(0, 0.95, 0), 36], B = [face.clone().add(V(0.12, 0.0, 0.62)), face.clone().add(V(0, -0.01, 0)), 30];   // ends on the hand and fingers, like the cast photos
     move(t, at("l3"), at("l4"), A, B, 0.3);
     CAPS.reveal(ease(prog(t, at("l3") + 0.2, fr("l3", 0.85))));
     bigShow("big", t, fr("l3", 0.3), at("l4"), "BILLIONS", "≈ 10 BILLION CAPILLARIES", "#ff6a5a"); }
@@ -326,13 +373,19 @@ H.frame("", async (t) => {
     const MC = MICRO.position;
     RBC.forEach((m, i) => { const x = ((i * 9.5 + (t - at("l4")) * 14) % (NRBC * 9.5)) - NRBC * 9.5 / 2; m.position.set(x * UM, 0, 0); m.rotation.x = i * 0.7 + t * 0.4; });
     H.key.position.set(-0.2, -499.6, 0.5); H.hemi.intensity = 0.9; H.hemi.color.set(0xffd6cc); H.hemi.groundColor.set(0x401014);
-    // first close on the cells squeezing through (the second half of the line), then the hair reveal (the first half)
-    const k = ease(prog(t, at("l4"), fr("l4", 0.5) + 0.3)), d = lerp(190, 34, k);
-    look(MC.clone().add(V(lerp(-10, -14, k) * UM, lerp(-35, 8, k) * UM, d * UM)), MC.clone().add(V(lerp(0, 4, k) * UM, lerp(-38, 0, k) * UM, 0)), 40);
-    H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = d * UM; H.bokeh.uniforms.aperture.value = 4.0; H.bokeh.uniforms.maxblur.value = 0.01;
+    // A: the microscope zoom down the splitting vessel (to fr .32); B: pull back, the hair (to .58); C: close on the cells
+    const tz = fr("l4", 0.32), th = fr("l4", 0.58); let d = 40; const zoomNow = t < tz;
+    if (t < tz) { // "powers of ten": the camera's distance shrinks exponentially (3 mm → 40 µm) while its target slides down the
+      // main path to the capillary, so at every moment a vessel is seen splitting into smaller ones
+      const k = ease(prog(t, at("l4") - 0.2, tz)), u = Math.pow(k, 0.55), pos = ZCURVE.getPointAt(Math.min(1, u)), dist = Math.exp(lerp(Math.log(3200), Math.log(40), k)) * UM;
+      const off = V(0.25, 0.35, 1).normalize().multiplyScalar(dist); look(MC.clone().add(pos).add(off), MC.clone().add(pos), 42); d = dist / UM;
+      scaleBar(t, at("l4") - 0.2, tz, 2 * Math.tan(21 * D2R) * off.length() / H.HH); }
+    else if (t < th) { const k = ease(prog(t, tz, th)); d = lerp(40, 190, k); look(MC.clone().add(V(-10 * UM, lerp(3, -35, k) * UM, d * UM)), MC.clone().add(V(0, lerp(0, -38, k) * UM, 0)), 40); }
+    else { const k = ease(prog(t, th, at("l5"))); d = lerp(190, 34, k); look(MC.clone().add(V(lerp(-10, -14, k) * UM, lerp(-35, 8, k) * UM, d * UM)), MC.clone().add(V(lerp(0, 4, k) * UM, lerp(-38, 0, k) * UM, 0)), 40); }
+    H.bokeh.enabled = !zoomNow; H.bokeh.uniforms.focus.value = d * UM; H.bokeh.uniforms.aperture.value = 4.0; H.bokeh.uniforms.maxblur.value = 0.01;
     microLight.intensity = 0.0; const bu = studioBack.uniforms; bu.top.value.set(0x3a0c10); bu.bot.value.set(0x0a0204); bu.hl.value.set(0x6a1a1c);
-    H.callout("hair", t, at("l4") + 0.2, fr("l4", 0.5), MC.clone().add(V(10 * UM, -60 * UM + 30 * UM, 0)), 760, 1560);
-    H.callout("cap", t, at("l4") + 0.4, at("l5"), MC.clone().add(V(-10 * UM, 4.6 * UM, 0)), 300, 520);
+    H.callout("hair", t, tz + 0.4, th, MC.clone().add(V(10 * UM, -60 * UM + 30 * UM, 0)), 760, 1560);
+    H.callout("cap", t, tz - 0.2, at("l5"), MC.clone().add(V(-10 * UM, 4.6 * UM, 0)), 300, 520);
     H.callout("rbc", t, fr("l4", 0.6), at("l5"), RBC[5].position.clone().add(MC), 760, 560); }
   // ---- l5: all of them combined … New York: the vessels wind into a ball; then New York from the air, the strand rises
   else if (t < at("l6")) { const tb = fr("l5", 0.4);
@@ -381,7 +434,7 @@ H.frame("", async (t) => {
     bigShow("big", t, at("l10") + 0.2, at("l11"), "≈ 100,000 km", "EARTH IS 40,075 km AROUND", "#ffffff"); }
   // ---- l11 (soft ending): back on the field, late light; his heart beats, a pulse runs through the vessels inside him; slow rise
   else { show("field"); fieldLight(); H.key.color.set(0xffd7a8); H.key.intensity = 2.6; H.key.position.set(-20, 12, 14); skyMat.uniforms.k.value = 0.92;
-    COIL.visible = KNOTS.visible = LEAD.visible = FSTR.visible = false; VES.root.visible = true; MAN.root.position.copy(M0); VES.root.position.copy(M0);
+    COIL.visible = KNOTS.visible = LEAD.visible = FSTR.visible = false; VES.root.visible = true; MAN.root.position.copy(M0); VES.root.position.copy(M0); CAPS.opacity(lerp(0.2, 0.08, prog(t, at("l11"), at("end"))));
     const xk = 0.6 * win(t, at("l11") + 0.6, 999, 1.2, 0.1); MAN.xray(xk); VES.root.visible = xk > 0.02;
     const beat = Math.pow(Math.max(0, Math.sin((t - at("l11")) * 6.6)), 8); VES.extra.uBeat.value = beat; VES.pulse(lerp(1.35, -0.1, ((t - at("l11")) * 0.55) % 1), 0.1, 0.18 * xk); VES.pulse(lerp(1.35, 1.9, ((t - at("l11")) * 0.55) % 1), 0.08, 0.12 * xk, 1, 2);
     const k = ease(prog(t, at("l11"), at("end") + 1.6));
