@@ -19,6 +19,13 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-01 Blood vessels v2b (owner sent vascular-cast photos: "this is how it should look"; "microscopic zoom so people see
+  even tiny vessels branch"). Capillary layer rebuilt like the casts: 26k seeds under the REAL skin (+12k on face/hands/feet,
+  eyelids excluded) + 10k on vessels, curly 4-generation trees, arteries red / veins blue-green (cast colours); baked in the
+  RELAX pose (never re-pose VES: the baked lines do not follow bones). New "powers of ten" zoom in l4: a Ø 120 µm artery
+  splitting (Murray's law, 0.79 r) 11 times down to the hero capillary, scale bar 200 µm → 5 µm; DOF off during the zoom
+  (it blurred the thin branches away). Capillaries faded to 13 % on the bright field (else a solid red silhouette).
+  4K still tool: scratchpad snap4k.cjs reads the WebGL canvas at rs=2 (2160×3840, no HTML text).
 - 2026-12-01 Blood vessels v2 (owner: wraps at the EQUATOR, thread-thin, whole Earth in frame; coil looked like an
   intestine; "billions" not shown — research how capillaries really look). Research: capillaries Ø 5–8 µm form a tight
   MESH 15–50 µm apart between an arteriole and a venule (corrosion casts); ~10 billion in a body. Done: capillary beds
