@@ -55,6 +55,12 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   particles under TUN placed in world coords → offset twice (invisible water/debris), section hole touching its outline,
   camera targets interpolating through the train. Verified: Whisper on score.wav = 18 lines + end, in order; contact sheets
   9:16 + 16:9. Open: TBM cutaway pull-back (l6) is still dim; water streaks read as sticks up close.
+- 2026-12-01 Splinter v3 (owner sent 3 stills of the ACCEPTED look: brown layered epidermis, pink dermis with a magenta cell network,
+  red/blue vessels, yellow fat, starry blue backdrop, a dark grooved spike splinter near-vertical, crackled skin with a dark entry hole,
+  glowing yellow cells). Rebuilt the skin set to match: spikeGeo + spikeMat (story_a), section shader layers, VESS tubes + fat globules
+  that bend with the dome, crackle micro-relief + dimple + hole on the surface, WBC as glowing points, BG uSpace nebula for inside shots.
+  Defect found in preview: section palette washed out — the ShaderMaterial treats colours as linear; fixed with pow(c, 2.2).
+  Verified: stills of every phase; Whisper WER 0.0 on the MP4; 2-fps sheet clean. Farm render-splinter-v3-9x16, 37 MB copy.
 - 2026-12-01 Splinter v2 (owner: "splinter direction and finger slide don't make sense"; "add a slight conclusion, soft ending").
   Defect: the shard was glued to the hand at a fixed angle, its outer end trailing the drag — physically backwards. Root cause: no
   sliver on the plank, no catch mechanics. Fix: a raised sliver on the plank points its free tip at the oncoming finger; the finger is
