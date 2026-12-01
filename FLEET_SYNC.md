@@ -19,6 +19,12 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-01 Blood vessels v2 (owner: wraps at the EQUATOR, thread-thin, whole Earth in frame; coil looked like an
+  intestine; "billions" not shown — research how capillaries really look). Research: capillaries Ø 5–8 µm form a tight
+  MESH 15–50 µm apart between an arteriole and a venule (corrosion casts); ~10 billion in a body. Done: capillary beds
+  (190k hair-thin branches grown from the real vessels, revealed in l3), micro shot with a real-looking capillary mesh +
+  arteriole/venule, thread ball (2 mm) instead of a fat coil, equator wraps 1.6–2.6 mm thread, full-globe camera,
+  l4 line now verified facts ("about ten billion of them, end to end they add up fast").
 - 2026-12-01 Blood vessels film (reference "How long are your blood vessels", 39.5 s → 74 s). Owner flagged the anatomy-scan
   man (shell clothes, stretched skin): replaced by a Rocketbox avatar (MIT, kit/rocketbox.js, FBXLoader added to kit). Real
   data: BodyParts3D vessels, Sentinel-2 2016 imagery + AWS terrain (New York, Grand Canyon, globe). Bugs found in preview:
