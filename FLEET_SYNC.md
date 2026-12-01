@@ -19,6 +19,13 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-01 Infinite chocolate v3 (owner: knife straight while the cut is diagonal; mat green; simpler, slightly longer
+  narration; more realism). ROOT CAUSE of the knife bug: `knife()` built its rotation with `makeBasis(dir, up, -(dir×up))`, a
+  mirror matrix → `setFromRotationMatrix` gave the wrong yaw on any angled cut; plus camera drift (2 cm sway on a near
+  top-down camera) rolled the frame ±20°. Fixed: right-handed basis, top views offset 11 cm, drift 0.25. Also: green
+  self-healing mat with wear, rocking blade, motion blur on strokes/moves (afterimage damp 0.55), DOF on close-ups, glossier
+  chocolate. Script rewritten into 11 short lines (count → diagonal cut "drops one block" → strip → swap → +1 … why: slope
+  ¼ per column → 4 × ¼ = 1). Sound re-timed from the same phase formulas (choc_sfx.py `T1`/`Kt`).
 - 2026-12-01 Gotthard v4 APPROVED by owner ("good as per my reference"): media/gotthard-film/OrbiTransfer-gotthard-v4-9x16.mp4.
   v3→v4: coach roofs were cut away by the mid-coach builder (vs.some → vs.every); expressive human characters (pixiv VRM
   sample, kit/models/vrm-sample, commercial use OK) via v2/person.js. Render farm: .github/workflows/render-film.yml —

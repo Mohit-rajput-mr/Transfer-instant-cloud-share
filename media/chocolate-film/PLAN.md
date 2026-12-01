@@ -14,3 +14,8 @@ Geometry is exact: diagonal from (0, T−1) to (4, T−2), cut at x = 3, top-lef
 (−3, +¾) and pokes one full square above the new top T − ¼ (story.js `trick()`).
 Assets: knife = Printables #299172 (CC0, aviola7x7) → kit/models/chef-knife; character = kit/models/vrm-sample (pixiv, VRM
 licence, commercial OK); marble, wood, wall = Poly Haven CC0.
+
+## v3 (2026-12-01) — owner feedback on v2
+- Knife must follow the cut direction (fixed: mirrored basis matrix in `knife()`), green mat, more realism (motion blur,
+  DOF, gloss, rocking blade, mat wear), simpler narration a little longer (`source/script.json`, v2 kept as `script_v2.json`).
+- One step per line for the first trick: l2 diagonal cut (+ "drops 1 block" arrow), l3 strip cut, l4 swap → +1.

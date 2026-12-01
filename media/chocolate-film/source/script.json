@@ -1,12 +1,14 @@
 [
- {"key": "l1", "text": "If you cut this chocolate bar into three pieces, like this, you get one extra block of chocolate.", "emo": 1.1, "gap": 3.2},
- {"key": "l2", "text": "And if you cut it one more time, you get another extra block.", "emo": 1.1, "gap": 2.6},
- {"key": "l3", "text": "It feels like you've made a chocolate bar that never runs out.", "emo": 1.15, "gap": 2.4},
- {"key": "l4", "text": "But in reality, you keep making the chocolate blocks smaller.", "emo": 0.95, "gap": 2.0},
- {"key": "l5", "text": "Watch the cut. Each piece slides down the slope by exactly a quarter of a block.", "emo": 0.95, "gap": 2.0},
- {"key": "l6", "text": "So every column ends up a quarter of a block shorter.", "emo": 0.95, "gap": 1.6},
- {"key": "l7", "text": "Four columns, four quarters. Stack them up, and you get exactly one block.", "emo": 1.0, "gap": 2.0},
- {"key": "l8", "text": "That free block was shaved off the whole bar.", "emo": 1.0, "gap": 1.4},
- {"key": "l9", "text": "Keep going, and the bar just keeps getting shorter.", "emo": 1.0, "gap": 2.6},
+ {"key": "l1", "text": "Here's a chocolate bar: four blocks wide and six blocks tall. Twenty-four blocks.", "emo": 1.05, "gap": 1.0},
+ {"key": "l2", "text": "Cut it diagonally, like this, so the cut drops exactly one block from left to right.", "emo": 1.05, "gap": 1.2},
+ {"key": "l3", "text": "Now cut the right-hand strip off the top part.", "emo": 1.05, "gap": 1.0},
+ {"key": "l4", "text": "Swap the pieces around, and look! One block is left over. A free block of chocolate!", "emo": 1.15, "gap": 1.6},
+ {"key": "l5", "text": "Do it again, and you get another free block.", "emo": 1.1, "gap": 2.6},
+ {"key": "l6", "text": "It feels like a chocolate bar that never runs out.", "emo": 1.15, "gap": 2.2},
+ {"key": "l7", "text": "But look at the ruler. The bar is getting shorter.", "emo": 0.95, "gap": 1.8},
+ {"key": "l8", "text": "Here's why. The cut slopes down. When a piece slides one block to the right, it also drops a quarter of a block.", "emo": 0.95, "gap": 1.6},
+ {"key": "l9", "text": "So every column of the bar loses a quarter of a block.", "emo": 0.95, "gap": 1.4},
+ {"key": "l10", "text": "Four columns, four quarters. Put them together, and that's exactly one block: your free block.", "emo": 1.0, "gap": 1.6},
+ {"key": "l11", "text": "Nothing was free. Keep going, and the bar just keeps getting smaller.", "emo": 1.0, "gap": 2.4},
  {"key": "end", "text": "Now you know.", "emo": 0.9, "gap": 0}
 ]
