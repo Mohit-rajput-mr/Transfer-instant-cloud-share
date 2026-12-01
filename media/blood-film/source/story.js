@@ -6,7 +6,7 @@
 // Facts: an adult's vessels add up to roughly 100,000 km (estimates 100,000–160,000 km) = 2½–4 × Earth's 40,075 km;
 // capillaries are 5–10 µm wide (a hair ≈ 70 µm) and are most of that length; red cells (7.5 µm) pass one at a time.
 import { THREE, H } from "./kit/hd.js";
-import { loadAnatomy, standardLayers } from "./kit/anatomy.js";
+import { loadAnatomy } from "./kit/anatomy.js";
 import { loadRocketbox } from "./kit/rocketbox.js";
 const { V, clamp, ease, smooth, out, back, lerp, win, prog, at, end, fr, move, look, hudEl, hudShow, flash } = H;
 const scene = H.scene, D2R = Math.PI / 180;
@@ -74,11 +74,29 @@ function fieldLight() {
 const MAN = await loadRocketbox("rocketbox-male16", "m019"); scene.add(MAN.root);
 const ARMS = { "Bip01 L UpperArm": [0, 58, -20], "Bip01 R UpperArm": [0, -58, 20] };   // relaxed, from the pose lab (lab.js)
 MAN.setPose = (p) => MAN.pose({ ...ARMS, ...(p.head ? { "Bip01 Head": p.head } : {}) });
-const VES = standardLayers(await loadAnatomy()); scene.add(VES.root);
-for (const [n, m] of Object.entries(VES.layers)) m.visible = n === "arteries" || n === "veins" || n === "heart";
-const RELAX = { shL: [0, 0, 13], shR: [0, 0, -13], elL: [0, 0, 0], elR: [0, 0, 0] };
+// only the layers this film shows (arteries, veins, heart) — building every layer twice ran the farm machines out of memory
+const VES = await loadAnatomy(); scene.add(VES.root);
+VES.layer("heart", (p) => p.system === "cardiac" && /wall|valve|leaflet|cusp/i.test(p.name), VES.mat.heart);
+VES.layer("arteries", (p) => p.system === "arterial", VES.mat.artery); VES.layer("veins", (p) => p.system === "venous", VES.mat.vein);
+const RELAX = { shL: [0, 0, -12], shR: [0, 0, 12], elL: [0, 0, 0], elR: [0, 0, 0] };
 VES.setPose(RELAX);
 const VS = MAN.height / 1.72;                                              // his vessels at his size
+// CAPILLARY BEDS — the anatomy model stops at vessels ~1 mm wide; the real body keeps branching into ~10+ billion
+// capillaries, which are most of the length. Grow fine trees from points on the real arteries and veins: each split
+// ~0.8 × shorter (Murray-like), 7 generations → hair-thin lines, ordered by generation so they can be revealed level by level.
+const CAPS = (() => { H.reseed(91); const NG = 6, gens = Array.from({ length: NG }, () => []), cols = Array.from({ length: NG }, () => []);
+  const src = [[VES.layers.arteries.geometry.attributes.position, [0.85, 0.06, 0.07], 11000], [VES.layers.veins.geometry.attributes.position, [0.42, 0.06, 0.16], 5000]];
+  const v = V(0, 0, 0);
+  function grow(p, d, len, g, c) { if (g >= NG) return; const q = p.clone().addScaledVector(d, len); gens[g].push(p.x, p.y, p.z, q.x, q.y, q.z);
+    const f = 1 - g / 9; cols[g].push(c[0] * f, c[1] * f, c[2] * f, c[0] * f, c[1] * f, c[2] * f);
+    for (let k = 0; k < 2; k++) { const nd = d.clone().add(V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5).multiplyScalar(1.1)).normalize(); grow(q, nd, len * 0.78, g + 1, c); } }
+  for (const [pos, c, n] of src) for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, Math.floor(H.rnd() * pos.count)); if (v.y > 1.45 && H.rnd() < 0.8) continue;   // the brain's dense vessel meshes would over-seed the head
+    const p = VES.at(v.clone());
+    grow(p, V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5).normalize(), 0.0018 + H.rnd() * 0.0022, 0, c); }
+  const P = new Float32Array(gens.flat()), C = new Float32Array(cols.flat()), g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("color", new THREE.BufferAttribute(C, 3));
+  const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.32, depthWrite: false })); m.frustumCulled = false;
+  m.userData.count = P.length / 3; m.reveal = (k) => { m.visible = k > 0.001; g.setDrawRange(0, Math.floor(clamp(k) * m.userData.count / 2) * 2); }; VES.root.add(m); return m; })();
 // vessel material: wet, a little translucent, arteries brighter red than veins (real colour: oxygenated vs not)
 VES.mat.artery.color.set(0xc8131d); VES.mat.vein.color.set(0x7a1628);
 
@@ -95,20 +113,19 @@ function strand(pts, radius, segs, radial = 10, closed = false, mat = vesselMat(
   const g = new THREE.TubeGeometry(curve, segs, radius, radial, closed); const m = new THREE.Mesh(g, mat); m.castShadow = true; m.frustumCulled = false;
   m.userData = { segs, radial, curve }; m.grow = (k) => { m.visible = k > 0.001; g.setDrawRange(0, Math.floor(clamp(k) * segs) * radial * 6); }; return m; }
 
-// the coil: all the vessels tied end to end, piled in loose loops at his feet, the lead running off along the field
+// the tied vessels: one hair-thin vessel wound into a loose ball, like a ball of red thread (radius 2 mm)
 const COILC = V(0.55, 0, FZ(50));
 const coilPts = []; H.reseed(11);
-for (let i = 0; i <= 260; i++) { const a = i * 0.21, lay = i / 260; const r = 0.16 + 0.12 * Math.sin(i * 0.37) * 0.5 + 0.1 * (H.rnd() - 0.5) * 0.4;
-  coilPts.push(V(COILC.x + Math.cos(a) * r, 0.012 + lay * 0.16 + 0.01 * Math.sin(i * 1.7), COILC.z + Math.sin(a) * r)); }
-const COIL = strand(coilPts, 0.0075, 1800, 8); scene.add(COIL);
-// knots where the vessels were tied: small bulges along the coil
-const KNOTS = new THREE.InstancedMesh(new THREE.SphereGeometry(0.012, 12, 8), vesselMat(1.4), 40); { const m4 = new THREE.Matrix4(); for (let i = 0; i < 40; i++) { const p = COIL.userData.curve.getPointAt((i + 0.5) / 40); m4.compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(i, i * 2, 0)), V(1.3, 0.7, 0.9)); KNOTS.setMatrixAt(i, m4); } } scene.add(KNOTS);
+for (let w = 0; w < 46; w++) { const ax = V(H.rnd() - 0.5, H.rnd() - 0.5, H.rnd() - 0.5).normalize(), u = V(0, 1, 0).cross(ax).normalize(), v2 = ax.clone().cross(u); const R = 0.085 + H.rnd() * 0.03, ph = H.rnd() * 6.28;
+  for (let k = 0; k < 22; k++) { const a = ph + k / 22 * 6.283; const p = u.clone().multiplyScalar(Math.cos(a) * R).addScaledVector(v2, Math.sin(a) * R); coilPts.push(V(COILC.x + p.x, 0.075 + p.y * 0.75, COILC.z + p.z)); } }
+const COIL = strand(coilPts, 0.0018, 9000, 5); scene.add(COIL);
+const KNOTS = new THREE.Group();
 // the lead: from the coil to the goal line, then the whole field (yard 0 → yard 100); thick enough to read from the sky
-const leadPts = [COILC.clone().setY(0.03), V(0.6, 0.03, FZ(48)), V(0.5, 0.03, FZ(0))]; const LEAD = strand(leadPts, 0.0075, 200, 8); scene.add(LEAD);
+const leadPts = [COILC.clone().setY(0.012), V(0.6, 0.004, FZ(48)), V(0.5, 0.004, FZ(0))]; const LEAD = strand(leadPts, 0.0018, 300, 5); scene.add(LEAD);
 const fieldPts = []; for (let i = 0; i <= 50; i++) fieldPts.push(V(0.5 + 0.25 * Math.sin(i * 0.9), 0.06, FZ(i * 2)));
-const FSTR = strand(fieldPts, 0.11, 900, 10, false, vesselMat(2.2)); scene.add(FSTR);
+const FSTR = strand(fieldPts, 0.05, 900, 6, false, vesselMat(5)); scene.add(FSTR);
 const skyPts = []; for (let i = 0; i <= 120; i++) { const k = i / 120, a = 1.2 + k * 11; const r = lerp(2.4, 0.62, Math.pow(k, 0.7)); skyPts.push(V(-0.45 + Math.cos(a) * r, lerp(8, 0.9, Math.pow(k, 0.85)), FZ(50) + Math.sin(a) * r)); }
-const SKYSTR = strand(skyPts, 0.05, 1200, 10, false, vesselMat(2)); scene.add(SKYSTR);
+const SKYSTR = strand(skyPts, 0.012, 1200, 6, false, vesselMat(3)); scene.add(SKYSTR);
 
 // =====================================================================================================================
 // SET 2 — the capillary (scale: 1 µm = 1 mm), far from the field
@@ -145,6 +162,26 @@ const hair = new THREE.Mesh(new THREE.CylinderGeometry(35 * UM, 35 * UM, CAPLEN 
 const tissue = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 10, 1), new THREE.MeshStandardMaterial({ color: 0xd9a49a, roughness: 0.5, transparent: true, opacity: 0.35, depthWrite: false }), 90);
 { const m4 = new THREE.Matrix4(); H.reseed(4); for (let i = 0; i < 90; i++) { const a = H.rnd() * 6.283, r = (16 + H.rnd() * 80) * UM; const p = V((H.rnd() - 0.5) * 200 * UM, Math.sin(a) * r, Math.cos(a) * r - 40 * UM); p.z = -90 * UM - H.rnd() * 160 * UM; const sc = (1.2 + H.rnd() * 2.5) * UM; m4.compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(H.rnd() * 3, H.rnd() * 3, H.rnd() * 3)), V(sc, (150 + H.rnd() * 200) * UM, sc)); tissue.setMatrixAt(i, m4); } } MICRO.add(tissue);
 const microLight = new THREE.PointLight(0xffe6dc, 0.0, 0, 2); MICRO.add(microLight); tissue.visible = false;
+// the capillary bed behind (from corrosion-cast / intravital studies: capillaries Ø 5–8 µm form a tight MESH, ~15–50 µm
+// apart, fed by an arteriole and drained by a venule): a jittered lattice, mostly parallel (like along muscle fibres) with
+// cross-links, between an arteriole (Ø 22 µm, bright red) and a venule (Ø 30 µm, dark red). Out of focus behind the hero.
+{ H.reseed(33); const Z = -150 * UM, NX = 26, NY = 15, SX = 28 * UM, SY = 24 * UM, X0 = -NX / 2 * SX, Y0 = -NY / 2 * SY;
+  const node = []; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) node.push(V(X0 + (i + (H.rnd() - 0.5) * 0.6) * SX, Y0 + (j + (H.rnd() - 0.5) * 0.5) * SY, Z + (H.rnd() - 0.5) * 30 * UM));
+  const N = (i, j) => node[j * NX + i], edges = [];
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { if (i < NX - 1) edges.push([N(i, j), N(i + 1, j), 3.2]); if (j < NY - 1 && H.rnd() < 0.45) edges.push([N(i, j), N(i + (H.rnd() < 0.5 ? 0 : 1) * (i < NX - 1 ? 1 : 0), j + 1), 2.8]); }
+  const art = [], ven = []; for (let i = 0; i <= NX; i++) { art.push(V(X0 + (i - 0.5) * SX, Y0 + NY * SY + 8 * UM * Math.sin(i * 0.7), Z)); ven.push(V(X0 + (i - 0.5) * SX, Y0 - SY + 10 * UM * Math.sin(i * 0.5 + 1), Z)); }
+  for (let i = 0; i < NX; i += 3) { edges.push([art[i], N(i, NY - 1), 4.5]); edges.push([ven[i + 1], N(Math.min(NX - 1, i + 1), 0), 5]); }
+  // organic: each link bends (2 jittered midpoints), joints rounded with spheres
+  const segs = [], joints = []; for (const [a, b, r] of edges) { const m1 = a.clone().lerp(b, 0.33).add(V((H.rnd() - 0.5) * 6, (H.rnd() - 0.5) * 6, (H.rnd() - 0.5) * 6).multiplyScalar(UM)), m2 = a.clone().lerp(b, 0.66).add(V((H.rnd() - 0.5) * 6, (H.rnd() - 0.5) * 6, (H.rnd() - 0.5) * 6).multiplyScalar(UM));
+    for (const [p0, p1] of [[a, m1], [m1, m2], [m2, b]]) segs.push([p0, p1, r]); joints.push([m1, r], [m2, r], [a, r], [b, r]); }
+  edges.length = 0; edges.push(...segs);
+  const cyl = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true); cyl.translate(0, 0.5, 0);
+  const capM = new THREE.MeshPhysicalMaterial({ color: 0xb02a30, roughness: 0.4, clearcoat: 0.5, emissive: new THREE.Color(0x200003) });
+  const inst = new THREE.InstancedMesh(cyl, capM, edges.length); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  edges.forEach(([a, b, r], k) => { const d = b.clone().sub(a); q.setFromUnitVectors(V(0, 1, 0), d.clone().normalize()); m4.compose(a, q, V(r * UM, d.length(), r * UM)); inst.setMatrixAt(k, m4); }); MICRO.add(inst);
+  const js = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), capM, joints.length); joints.forEach(([p, r], k) => { m4.compose(p, q.identity(), V(r * UM, r * UM, r * UM)); js.setMatrixAt(k, m4); }); MICRO.add(js);
+  const tube = (pts, r, col) => MICRO.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, r * UM, 16), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.35, clearcoat: 0.6, emissive: new THREE.Color(col).multiplyScalar(0.12) })));
+  tube(art, 11, 0xc0141c); tube(ven, 15, 0x5a1020); }
 
 // =====================================================================================================================
 // SET 3 — the real places: New York and the Grand Canyon (satellite imagery on real elevation). Units: km.
@@ -188,7 +225,7 @@ const GCSTR = strand(gcPts, 0.045, 600, 10, false, vesselMat(3)); GC.grp.add(GCS
 const EARTH = new THREE.Group(); EARTH.position.set(0, 3000, 0); scene.add(EARTH);
 const ER = 1;                                                             // Earth radius = 1 unit (6,371 km)
 const earthMat = new THREE.MeshStandardMaterial({ map: tex("geo/earth_s2_8k.jpg", true), normalMap: tex("kit/models/planets/earth_normal_2048.jpg"), normalScale: new THREE.Vector2(0.9, 0.9), roughnessMap: tex("kit/models/planets/earth_specular_2048.jpg"), roughness: 1, metalness: 0 });
-earthMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness; { vec4 tr = texture2D(roughnessMap, vRoughnessMapUv); roughnessFactor = mix(0.95, 0.35, tr.r); }`).replace("#include <map_fragment>", `#include <map_fragment>
+earthMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness; { vec4 tr = texture2D(roughnessMap, vRoughnessMapUv); roughnessFactor = mix(0.95, 0.55, tr.r); }`).replace("#include <map_fragment>", `#include <map_fragment>
  { float w = texture2D(roughnessMap, vRoughnessMapUv).r; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.55, 2.1) + vec3(0.0, 0.015, 0.04), w); }`); };
 { const mp = earthMat.map; mp.wrapS = THREE.RepeatWrapping; mp.wrapT = THREE.ClampToEdgeWrapping; }
 const earth = new THREE.Mesh(new THREE.SphereGeometry(ER, 160, 100), earthMat); EARTH.add(earth);
@@ -212,7 +249,10 @@ function routePts(alt, latOff = 0, n = 12) { const pts = [], marks = {};
     const ang = a.angleTo(b), m = Math.max(2, Math.ceil(ang / 0.035));
     for (let k = 0; k < m; k++) { const q = new THREE.Quaternion().setFromUnitVectors(a, b); const qq = new THREE.Quaternion().slerp(q, k / m); pts.push(a.clone().applyQuaternion(qq).multiplyScalar(ER * (1 + alt))); } }
   pts.push(LL(WP[0][1] + latOff, WP[0][2], alt)); return { pts, marks }; }
-const LOOPS = [0, 1, 2, 3].map((i) => { const r = routePts(0.006 + i * 0.006, (i - 1.5) * 1.6); const m = strand(r.pts, 0.0045, 2400, 8, false, vesselMat(4)); EARTH.add(m); m.userData.marks = Object.fromEntries(Object.entries(r.marks).map(([k, v]) => [k, v / (r.pts.length - 1)])); m.userData.n = r.pts.length; return m; });
+const LOOPS = [];
+{ const r = routePts(0.005, 0); const m = strand(r.pts, 0.0016, 2400, 6, false, vesselMat(6)); EARTH.add(m); m.userData.marks = Object.fromEntries(Object.entries(r.marks).map(([k, v]) => [k, v / (r.pts.length - 1)])); LOOPS.push(m); }
+for (let i = 0; i < 3; i++) { const pts = []; for (let k = 0; k <= 360; k += 2) { const lon = -30 + k; pts.push(LL(1.4 * (i - 1) * Math.sin((k + i * 40) * D2R * 2) + 0.6 * (i - 1), lon, 0.004 + 0.0025 * i)); }
+  const m = strand(pts, 0.0026, 2400, 6, false, vesselMat(9)); EARTH.add(m); LOOPS.push(m); }
 const loopHead = (i, k) => LOOPS[i].userData.curve.getPointAt(clamp(k, 0, 1));
 const HEAD = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3a2a).multiplyScalar(2.2), toneMapped: false })); EARTH.add(HEAD);
 const NYMARK = new THREE.Mesh(new THREE.SphereGeometry(0.005, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe0d0).multiplyScalar(2), toneMapped: false })); NYMARK.position.copy(LL(40.71, -74.0, 0.002)); EARTH.add(NYMARK);
@@ -248,7 +288,7 @@ const tEnd = () => at("end");
 H.frame("", async (t) => {
   camRange(0.05, 900); setUp(V(0, 1, 0)); skyMat.uniforms.k.value = 1; H.grade.uniforms.uVig.value = 0.32;
   VES.extra.uBeat.value = Math.pow(Math.max(0, Math.sin(t * 7.3)), 6); VES.pulse(0, 0, 0); MAN.xray(0);
-  VES.root.scale.setScalar(VS); VES.root.rotation.set(0, 0, 0); MAN.root.rotation.set(0, 0, 0); MAN.setPose({}); VES.setPose(RELAX);   // pose reset EVERY frame (shards render out of order)
+  CAPS.reveal(1); VES.root.scale.setScalar(VS); VES.root.rotation.set(0, 0, 0); MAN.root.rotation.set(0, 0, 0); MAN.setPose({}); VES.setPose(RELAX);   // pose reset EVERY frame (shards render out of order)
   COIL.grow(0); LEAD.grow(0); FSTR.grow(0); SKYSTR.grow(0); LOOPS.forEach((m) => m.grow(0)); EARTH.rotation.set(0, 0, 0); KNOTS.visible = false; HEAD.visible = false;
   const c = V(0, 1.0, FZ(50)), M0 = V(-0.45, 0, FZ(50));
 
@@ -257,10 +297,11 @@ H.frame("", async (t) => {
     const out1 = smooth(prog(t, fr("l1", 0.15), fr("l1", 0.5)));
     MAN.xray(0.62 * win(t, 0.2, fr("l1", 0.55), 0.5, 0.4));
     VES.root.position.set(lerp(M0.x, COILC.x, out1), 0, FZ(50) + 0.03 * Math.sin(out1 * Math.PI));
-    const fall = smooth(prog(t, fr("l1", 0.7), at("l2") - 0.1)); VES.root.scale.set(VS * (1 + fall * 0.4), VS * Math.max(0.02, 1 - fall), VS * (1 + fall * 0.4)); VES.root.visible = fall < 0.97;
+    const fall = smooth(prog(t, fr("l1", 0.7), at("l2") - 0.1)); VES.root.scale.setScalar(VS * Math.max(0.02, 1 - fall)); VES.root.position.y = 0.07 * fall; VES.root.rotation.y = fall * 5; VES.root.visible = fall < 0.97;   // the vessels wind down into the ball of thread
     COIL.grow(smooth(prog(t, fr("l1", 0.72), at("l2") + 0.2))); KNOTS.visible = t > fr("l1", 0.9);
     MAN.setPose({ ...RELAX, head: [0, -18 * out1 * (1 - fall * 0.3), 0] });
-    move(t, 0, at("l2"), [c.clone().add(V(-0.3, 0.1, 3.6)), c.clone().add(V(-0.3, 0, 0)), 38], [c.clone().add(V(0.05, 0.0, 4.8)), c.clone().add(V(0.05, -0.15, 0)), 40], 0.6);
+    move(t, 0, fr("l1", 0.45), [c.clone().add(V(-0.3, 0.1, 3.6)), c.clone().add(V(-0.3, 0, 0)), 38], [c.clone().add(V(0.05, 0.0, 4.9)), c.clone().add(V(0.05, -0.15, 0)), 40], 0.6);
+    if (t > fr("l1", 0.45)) move(t, fr("l1", 0.45), at("l2"), [c.clone().add(V(0.05, 0.0, 4.9)), c.clone().add(V(0.05, -0.15, 0)), 40], [c.clone().add(V(0.25, -0.1, 4.3)), c.clone().add(V(0.15, -0.3, 0)), 40], 0.6);
     H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = 3.6; H.bokeh.uniforms.aperture.value = 0.004; H.bokeh.uniforms.maxblur.value = 0.012; }
   // ---- l2: "about this long" — the strand runs goal line to goal line; the camera climbs to see the whole field
   else if (t < at("l3")) { show("field"); fieldLight(); MAN.root.position.copy(M0); VES.root.visible = false; COIL.grow(1); KNOTS.visible = true;
@@ -277,7 +318,8 @@ H.frame("", async (t) => {
     const k = ease(prog(t, at("l3"), at("l4") - 0.2));
     const A = [V(0, 1.0, 3.6), V(0, 0.95, 0), 36], B = [V(0.75, 0.95, 0.75), V(0.27, 0.82, 0.05), 32];
     move(t, at("l3"), at("l4"), A, B, 0.3);
-    bigShow("big", t, fr("l3", 0.3), at("l4"), "BILLIONS", "OF TINY VESSELS", "#ff6a5a"); }
+    CAPS.reveal(ease(prog(t, at("l3") + 0.2, fr("l3", 0.85))));
+    bigShow("big", t, fr("l3", 0.3), at("l4"), "BILLIONS", "≈ 10 BILLION CAPILLARIES", "#ff6a5a"); }
   // ---- l4: the smallest ones: a capillary next to a hair; red cells pass one at a time
   else if (t < at("l5")) { show("micro"); studioDark(); H.backdrop.material = studioBack; scene.fog = null; camRange(0.0005, 50);
     H.key.position.set(0.3, -499.4, 0.4); H.key.target.position.set(0, -500, 0); H.key.intensity = 2.2; H.envK.value = 0.4; H.hemi.intensity = 0.5;
@@ -287,7 +329,7 @@ H.frame("", async (t) => {
     // first close on the cells squeezing through (the second half of the line), then the hair reveal (the first half)
     const k = ease(prog(t, at("l4"), fr("l4", 0.5) + 0.3)), d = lerp(190, 34, k);
     look(MC.clone().add(V(lerp(-10, -14, k) * UM, lerp(-35, 8, k) * UM, d * UM)), MC.clone().add(V(lerp(0, 4, k) * UM, lerp(-38, 0, k) * UM, 0)), 40);
-    H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = d * UM; H.bokeh.uniforms.aperture.value = 0.6; H.bokeh.uniforms.maxblur.value = 0.006;
+    H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = d * UM; H.bokeh.uniforms.aperture.value = 4.0; H.bokeh.uniforms.maxblur.value = 0.01;
     microLight.intensity = 0.0; const bu = studioBack.uniforms; bu.top.value.set(0x3a0c10); bu.bot.value.set(0x0a0204); bu.hl.value.set(0x6a1a1c);
     H.callout("hair", t, at("l4") + 0.2, fr("l4", 0.5), MC.clone().add(V(10 * UM, -60 * UM + 30 * UM, 0)), 760, 1560);
     H.callout("cap", t, at("l4") + 0.4, at("l5"), MC.clone().add(V(-10 * UM, 4.6 * UM, 0)), 300, 520);
@@ -328,13 +370,13 @@ H.frame("", async (t) => {
   // ---- l9: two to four times over: more loops, the camera pulls back into space
   else if (t < at("l10")) { show("earth"); spaceLight(); LOOPS[0].grow(1);
     const kk = prog(t, at("l9") + 0.2, end("l9") + 0.6) * 3; for (let i = 1; i < 4; i++) LOOPS[i].grow(ease(clamp(kk - (i - 1))));
-    const n = 1 + Math.min(3, Math.floor(kk + 0.05)); const cA = globeCam(38, -62, 1.3, 0.45, 42); const cB = globeCam(20, 20, 3.2, 0.25, 40);
+    const n = 1 + Math.min(3, Math.floor(kk + 0.05)); const cA = globeCam(38, -62, 1.3, 0.45, 42); const cB = globeCam(2, -35, 5.6, 0, 34);
     EARTH.rotation.y = 0; move(t, at("l9"), at("l10") + 0.5, [cA[0], toWorld(V(0, 0, 0)).lerp(cA[1], 0.6), 42], [cB[0], toWorld(V(0, 0, 0)), 34], 0);
     H.key.position.copy(H.cam.position).add(V(3, 2, 0)); H.key.target.position.copy(EARTH.position);
     bigShow("big", t, at("l9") + 0.2, at("l10"), n === 4 ? "2–4 ×" : `${n} ×`, "AROUND THE WORLD", "#ff6a5a"); }
   // ---- l10: ≈ 100,000 km — the globe with its loops turns slowly
-  else if (t < at("l11")) { show("earth"); spaceLight(); LOOPS.forEach((m) => m.grow(1)); const cB = globeCam(20, 20, 3.2, 0.25, 40); EARTH.rotation.y = (t - at("l10")) * 0.06;
-    move(t, at("l10"), at("l11") + 1, [cB[0], toWorld(V(0, 0, 0)), 34], [cB[0].clone().lerp(toWorld(V(0, 0, 0)), 0.15), toWorld(V(0, 0, 0)), 34], 0);
+  else if (t < at("l11")) { show("earth"); spaceLight(); LOOPS.forEach((m) => m.grow(1)); const cB = globeCam(2, -35, 5.6, 0, 34); EARTH.rotation.y = (t - at("l10")) * 0.08;
+    look(cB[0], toWorld(V(0, 0, 0)), 34);   // the whole Earth in frame, the wraps round the equator
     H.key.position.copy(H.cam.position).add(V(3, 2, 0)); H.key.target.position.copy(EARTH.position);
     bigShow("big", t, at("l10") + 0.2, at("l11"), "≈ 100,000 km", "EARTH IS 40,075 km AROUND", "#ffffff"); }
   // ---- l11 (soft ending): back on the field, late light; his heart beats, a pulse runs through the vessels inside him; slow rise

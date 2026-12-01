@@ -48,7 +48,10 @@ jobs:
       - name: Chromium
         run: |
           mkdir -p ~/pw && cd ~/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null
-          npx playwright install --with-deps chromium
+          # the Ubuntu mirrors time out now and then ("Could not wait for server fd"), which failed whole shards
+          # (2026-12-01): retry, then fall back to the browser alone (the runner image already has its libraries)
+          ok=; for i in 1 2 3; do timeout 600 npx playwright install --with-deps chromium && ok=1 && break; sudo apt-get update -o Acquire::Retries=3 || true; sleep 20; done
+          [ -n "$ok" ] || npx playwright install chromium
       - name: Render slice
         run: |
           FILM=$(echo "$REQ" | jq -r .film); RS=$(echo "$REQ" | jq -r '.rs // 0.75'); AR=$(echo "$REQ" | jq -r '.ar // "port"')
