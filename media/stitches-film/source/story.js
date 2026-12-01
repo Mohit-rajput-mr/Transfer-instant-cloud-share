@@ -165,11 +165,31 @@ const WL = 0.058;                                                             //
 const WS = { gap: 0.0032, sw: 0, fill: 0, yel: 0, ves: 0, blood: 1, scar: 0, heal: 0, red: 0 };   // state, set by the timeline
 const vc = (u) => 0.0032 * Math.sin(u * 38 + 0.4) + 0.0013 * Math.sin(u * 95 + 1.3);
 const tau = (u) => Math.sqrt(Math.max(0, 1 - (u / WL) ** 2));
-const gapAt = (u) => WS.gap * Math.pow(tau(u), 0.8);
-function hAt(u, v) { const dv = v - vc(u), g = gapAt(u), a = Math.abs(dv), t = tau(u);
-  let h = WS.sw * (0.0034 * Math.pow(t, 0.7) * Math.exp(-(((a - g - 0.0032) / 0.0048) ** 2)) + 0.0012 * t * Math.exp(-((dv / 0.015) ** 2)));
-  if (g > 1e-5) { const depth = -0.0036 * Math.pow(t, 0.6) * (1 - WS.fill); const k = sstep(g - 0.0005, g + 0.0007, a); const inside = depth * Math.sqrt(Math.max(0, 1 - (a / Math.max(g, 1e-5)) ** 2));
-    h = lerp(inside + WS.fill * WS.sw * 0.0012 * t, h, k); }
+// stitch geometry in MATERIAL coordinates (where the skin was before it was pulled)
+const NST = 10, U0 = -0.052, DU = 0.0115, BITE = 0.0034;
+const ST = { done: 0, pass: 0, loose: 1, removed: new Array(NST + 1).fill(0), tail: 1, tailCut: 0, tailFall: 0, needle: 0 };
+// current half-gap: each bite already sewn snugs its part of the cut (half closed); the final pull closes it all
+const sewnAt = (u) => sstep(U0 + ST.done * DU + 0.006, U0 + ST.done * DU - 0.006, u);
+const gapAt = (u) => WS.gap * Math.pow(tau(u), 0.8) * (1 - 0.656 * Math.max(0.5 * sewnAt(u), 1 - ST.loose));
+const G0at = (u) => 0.0032 * Math.pow(tau(u), 0.8);                          // the cut's half-width as made (material)
+const B0 = (u) => G0at(u) + BITE;
+// tension of each bite: pulled tight → 1 (until that stitch is cut out)
+const bTen = (k) => clamp((ST.done - k + 0.6) * 1.6) * (0.55 + 0.45 * (1 - ST.loose)) * (1 - clamp(ST.removed[Math.max(0, k - 1)] * 1.5)) * (1 - 0.4 * WS.heal);
+// THE STRETCH MAP: a skin point at material offset dv from the cut line now sits at dv' (edges pulled together; skin up to
+// ~1.5 cm away is dragged along, less the further it is; extra pull right at each bite)
+function mapDv(u, dv) { const G = G0at(u), g = gapAt(u), a = Math.abs(dv), sg = Math.sign(dv) || 1; let out;
+  if (G < 1e-6) return dv; if (a < G) out = dv * (g / G); else { const c = G - g; out = sg * (a - c * Math.exp(-(a - G) / 0.011)); }
+  // bites: tissue pulled toward the thread line
+  const uu = (u - U0) / DU, k = Math.round(uu); if (k >= 0 && k <= NST) { const du = (uu - k) * DU, d = Math.hypot(du, a - B0(u)); out -= sg * bTen(k) * 0.0011 * Math.exp(-((d / 0.0034) ** 2)); }
+  return out; }
+function hAt(u, v) { const dv = v - vc(u), a = Math.abs(dv), t = tau(u), G = G0at(u), g = gapAt(u), close = G > 1e-6 ? g / G : 0;
+  let h = WS.sw * (0.0034 * Math.pow(t, 0.7) * Math.exp(-(((a - G - 0.0032) / 0.0048) ** 2)) + 0.0012 * t * Math.exp(-((dv / 0.015) ** 2)));
+  const tight = 1 - ST.loose; h += tight * (1 - WS.heal) * 0.0007 * t * Math.exp(-(((a - G) / 0.0016) ** 2));          // the edges roll up (everted) when pulled together
+  if (G > 1e-5) { const depth = -0.0038 * Math.pow(t, 0.6) * (1 - WS.fill) * Math.pow(close, 0.55); const k = sstep(G - 0.00045, G + 0.0006, a);
+    const inside = depth * Math.sqrt(Math.max(0, 1 - (a / G) ** 2)) + (1 - close) * 0.0004 * t; h = lerp(inside + WS.fill * WS.sw * 0.0012 * t, h, k); }
+  // dimples where the thread bites in, with fine tension wrinkles around them
+  const uu = (u - U0) / DU; for (let k = Math.max(0, Math.floor(uu) - 1); k <= Math.min(NST, Math.ceil(uu) + 1); k++) { const tk = bTen(k); if (tk <= 0) continue; const du = (uu - k) * DU;
+    for (const sg of [-1, 1]) { if (sg * dv < 0) continue; const d = Math.hypot(du, a - B0(U0 + k * DU)); h -= tk * 0.0011 * Math.exp(-((d / 0.0014) ** 2)); h += tk * 0.0002 * Math.sin(d * TAU / 0.0017) * Math.exp(-d / 0.0035) * sstep(0.0008, 0.002, d); } }
   return h; }
 const PAT = (() => { const NU = 340, NV = 230, pos = new Float32Array(NU * NV * 3), rest = new Float32Array(NU * NV * 3), wuv = new Float32Array(NU * NV * 2), idx = [];
   const U2 = [], V2 = []; for (let i = 0; i < NU; i++) { const s = i / (NU - 1) * 2 - 1; U2.push(s * EL.u * 1.02); } for (let j = 0; j < NV; j++) { const s = j / (NV - 1) * 2 - 1; V2.push(Math.sign(s) * Math.pow(Math.abs(s), 1.9) * EL.v * 1.02); }
@@ -177,43 +197,48 @@ const PAT = (() => { const NU = 340, NV = 230, pos = new Float32Array(NU * NV * 
     if (i < NU - 1 && j < NV - 1) idx.push(k, k + NU, k + 1, k + 1, k + NU, k + NU + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("rest", new THREE.BufferAttribute(rest, 3)); g.setAttribute("wuv", new THREE.BufferAttribute(wuv, 2)); g.setIndex(idx); g.computeVertexNormals();
   const m = skinMat(); const prev = m.onBeforeCompile; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2;
-  const WU = { uGap: { value: 0 }, uSw: { value: 0 }, uFill: { value: 0 }, uYel: { value: 0 }, uVes: { value: 0 }, uBlood: { value: 0 }, uScar: { value: 0 }, uHeal: { value: 0 }, uRed: { value: 0 }, uWL: { value: WL } };
+  const WU = { uGap: { value: 0 }, uSw: { value: 0 }, uFill: { value: 0 }, uYel: { value: 0 }, uVes: { value: 0 }, uBlood: { value: 0 }, uScar: { value: 0 }, uHeal: { value: 0 }, uRed: { value: 0 }, uWL: { value: WL }, uTen: { value: 0 } };
   m.onBeforeCompile = (s, r) => { prev(s, r); Object.assign(s.uniforms, WU); s.uniforms.uPatch = { value: 0 };
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 wuv; varying vec2 vW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvW = wuv;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-        varying vec2 vW; uniform float uGap, uSw, uFill, uYel, uVes, uBlood, uScar, uHeal, uRed, uWL;
+        varying vec2 vW; uniform float uGap, uSw, uFill, uYel, uVes, uBlood, uScar, uHeal, uRed, uWL, uTen;
         float vcf(float u){ return 0.0032 * sin(u * 38.0 + 0.4) + 0.0013 * sin(u * 95.0 + 1.3); }`)
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
         if ((vW.x * vW.x) / (${(EL.u * EL.u).toFixed(6)}) + (vW.y * vW.y) / (${(EL.v * EL.v).toFixed(6)}) >= 1.0) discard;`)
       .replace("diffuseColor.rgb = c; }", `
-          float u = vW.x, dv = vW.y - vcf(u), a = abs(dv), t = sqrt(max(0.0, 1.0 - (u / uWL) * (u / uWL))); float g = uGap * pow(t, 0.8);
+          float u = vW.x, dv = vW.y - vcf(u), a = abs(dv), t = sqrt(max(0.0, 1.0 - (u / uWL) * (u / uWL))); float g = 0.0032 * pow(t, 0.8);
+          // skin pales where the stitches pull it (blanching), strongest near each bite
+          { float uu = (u + 0.052) / 0.0115; float du = (uu - floor(uu + 0.5)) * 0.0115; float d = length(vec2(du, a - g - 0.0034)); c = mix(c, c * 1.15 + vec3(0.04, 0.03, 0.03), uTen * exp(-d * d / 0.0000081) * 0.7 * step(0.0, 10.4 - uu)); }
           // redness around the cut: inflammation spreading out, then fading
           float red = (uSw * 0.85 + uRed) * t * exp(-pow(dv / (0.006 + 0.008 * uSw), 2.0)); c = mix(c, vec3(0.78, 0.22, 0.24) * (0.8 + 0.3 * fbm(vec3(vW * 300.0, 2.0))), clamp(red, 0.0, 0.85));
           // fresh blood at the edges
           c = mix(c, vec3(0.42, 0.02, 0.03), uBlood * t * smoothstep(0.004, 0.0, a - g) * smoothstep(0.35, 0.6, fbm(vec3(vW * 420.0, 5.0))) * 0.9);
           // inside the gap: wet flesh → yellow connective tissue/collagen → red vessels → pink new tissue
-          float inG = smoothstep(g + 0.0003, g - 0.0002, a) * step(0.00003, g);
-          vec3 flesh = vec3(0.36, 0.03, 0.04) * (0.7 + 0.5 * fbm(vec3(vW * 900.0, 1.0)));
+          float inG = smoothstep(g + 0.0002, g - 0.00015, a) * step(0.00003, g) * step(0.00002, uGap);
+          float rim = smoothstep(g + 0.0005, g + 0.0001, a) * (1.0 - inG) * step(0.00002, uGap) * (1.0 - uHeal);   // the cut edge: pale epidermis layer
+          float fl = fbm(vec3(vW * 900.0, 1.0)); vec3 flesh = mix(vec3(0.30, 0.02, 0.03), vec3(0.62, 0.08, 0.08), fl); flesh = mix(flesh, vec3(0.85, 0.72, 0.35), smoothstep(0.62, 0.72, fbm(vec3(vW * 1400.0, 3.0))) * smoothstep(0.6, 0.0, a / max(g, 1e-5)) * 0.7);   // fat globules deep in the cut
           vec3 yel = mix(vec3(0.86, 0.72, 0.28), vec3(0.98, 0.9, 0.55), smoothstep(0.3, 0.7, fbm(vec3(vW.x * 2500.0, vW.y * 300.0, 3.0)))) * (0.75 + 0.35 * sin(vW.x * 3000.0 + fbm(vec3(vW * 800.0, 4.0)) * 6.0));
           float vn = fbm(vec3(vW * vec2(420.0, 900.0), 9.0)); float vn2 = fbm(vec3(vW * vec2(900.0, 1900.0), 13.0)); float vein = max(smoothstep(0.05, 0.0, abs(vn - 0.5)), smoothstep(0.035, 0.0, abs(vn2 - 0.5)) * 0.8) * smoothstep(1.0 - uVes, 1.08 - uVes, fbm(vec3(vW * 120.0, 7.0)) + 0.25);
           vec3 inner = mix(flesh, yel, uYel); inner *= mix(0.45 + 0.55 * smoothstep(0.0, 1.0, a / max(g, 1e-5)), 1.0, uFill); inner = mix(inner, vec3(0.85, 0.06, 0.05), vein * uVes); inner = mix(inner, c * vec3(1.04, 0.74, 0.72), uHeal);
-          c = mix(c, inner, inG);
+          c = mix(c, inner, inG); c = mix(c, vec3(0.93, 0.8, 0.72), rim * 0.55);
           // the scar line once closed
           c = mix(c, c * vec3(1.05, 0.72, 0.72), uScar * t * exp(-pow(dv / 0.0013, 2.0)) * 0.9);
           diffuseColor.rgb = c; }`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-          { float u = vW.x, dv = vW.y - vcf(u), t = sqrt(max(0.0, 1.0 - (u / uWL) * (u / uWL))); float g = uGap * pow(t, 0.8); float wet = smoothstep(g + 0.0012, g - 0.0003, abs(dv)) * step(0.00003, g) * (1.0 - uHeal);
+          { float u = vW.x, dv = vW.y - vcf(u), t = sqrt(max(0.0, 1.0 - (u / uWL) * (u / uWL))); float wet0 = 0.0; float wet = smoothstep(0.0032 * pow(t, 0.8) + 0.0012, 0.0032 * pow(t, 0.8) - 0.0003, abs(dv)) * step(0.00003, uGap) * (1.0 - uHeal);
             roughnessFactor = mix(roughnessFactor, 0.12, wet); }`); };
-  m.customProgramCacheKey = () => "patch3"; m.userData.WU = WU;
+  m.customProgramCacheKey = () => "patch4"; m.userData.WU = WU;
   const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData = { NU, NV, U2, V2, key: "" }; return mesh; })();
 const WOUND = new THREE.Group(); BODY.add(WOUND); WOUND.add(PAT); WOUND.matrixAutoUpdate = false;
-function updatePatch() { const key = JSON.stringify(WS); const U = PAT.userData; const WU = PAT.material.userData.WU;
-  WU.uGap.value = WS.gap; WU.uSw.value = WS.sw; WU.uFill.value = WS.fill; WU.uYel.value = WS.yel; WU.uVes.value = WS.ves; WU.uBlood.value = WS.blood; WU.uScar.value = WS.scar; WU.uHeal.value = WS.heal; WU.uRed.value = WS.red;
+function updatePatch() { const key = JSON.stringify([WS, ST.loose, ST.done, ST.removed]); const U = PAT.userData; const WU = PAT.material.userData.WU;
+  WU.uGap.value = WS.gap; WU.uSw.value = WS.sw; WU.uFill.value = WS.fill; WU.uYel.value = WS.yel; WU.uVes.value = WS.ves; WU.uBlood.value = WS.blood; WU.uScar.value = WS.scar; WU.uHeal.value = WS.heal; WU.uRed.value = WS.red; WU.uTen.value = Math.max(0.55 * clamp(ST.done / NST * 3), 1 - ST.loose) * (1 - WS.heal) * (ST.done > 0.3 ? 1 : 0);
   if (U.key === key) return; U.key = key; const p = PAT.geometry.attributes.position.array, r = PAT.geometry.attributes.rest.array;
-  for (let j = 0; j < U.NV; j++) for (let i = 0; i < U.NU; i++) { const k = j * U.NU + i, h = hAt(U.U2[i], U.V2[j]); p[k * 3] = r[k * 3] + PDIR.x * h; p[k * 3 + 1] = r[k * 3 + 1] + PDIR.y * h; p[k * 3 + 2] = r[k * 3 + 2] + PDIR.z * h; }
+  for (let j = 0; j < U.NV; j++) for (let i = 0; i < U.NU; i++) { const k = j * U.NU + i, u = U.U2[i], v = U.V2[j], q = SPm(u, v); p[k * 3] = q.x; p[k * 3 + 1] = q.y; p[k * 3 + 2] = q.z; }
   PAT.geometry.attributes.position.needsUpdate = true; PAT.geometry.computeVertexNormals(); }
 // a point on the (displaced) skin, lifted along the outward direction
-const SP = (u, v, lift = 0) => baseP(u, v).addScaledVector(PDIR, hAt(u, v) + lift);
+// a skin point given in MATERIAL coordinates → where it is now (stretched), lifted along the outward direction
+const SPm = (u, v, lift = 0) => baseP(u, vc(u) + mapDv(u, v - vc(u))).addScaledVector(PDIR, hAt(u, v) + lift);
+const SP = SPm;
 // the shin carries the wound rigidly while walking
 const _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _t = new THREE.Matrix4();
 function shinMatrix() { const P = POSE.R, J0 = JOINT.R; const rot = (piv, ang) => new THREE.Matrix4().makeTranslation(piv.x, piv.y, piv.z).multiply(new THREE.Matrix4().makeRotationX(ang)).multiply(new THREE.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
@@ -223,13 +248,10 @@ function shinMatrix() { const P = POSE.R, J0 = JOINT.R; const rot = (piv, ang) =
 // THE STITCHES: one continuous running suture (blue nylon), over the top diagonally, under the skin straight across.
 // The curved needle passes through each bite; then the thread is pulled tight and the gap closes.
 // =====================================================================================================================
-const NST = 10, U0 = -0.052, DU = 0.0115;
-const ST = { done: 0, pass: 0, loose: 1, removed: new Array(NST + 1).fill(0), tail: 1, tailCut: 0, tailFall: 0, needle: 0 };
-const bite = (u) => gapAt(u) + 0.0034;
-const Lp = (k, lift = 0) => { const u = U0 + k * DU; return SP(u, vc(u) - bite(u), lift); };
-const Rp = (k, lift = 0) => { const u = U0 + k * DU; return SP(u, vc(u) + bite(u), lift); };
-function overArc(k, loose, pts, n = 14) { const a = Lp(k), b = Rp(k + 1); for (let i = 0; i <= n; i++) { const s = i / n, u = lerp(U0 + k * DU, U0 + (k + 1) * DU, s), v = lerp(vc(U0 + k * DU) - bite(U0 + k * DU), vc(U0 + (k + 1) * DU) + bite(U0 + (k + 1) * DU), s);
-    const lift = -0.0004 + Math.sin(Math.PI * s) * (0.0009 + 0.0042 * loose) + (s < 0.1 || s > 0.9 ? -0.0004 : 0); pts.push(SP(u, v, lift)); } }
+const Lp = (k, lift = 0) => { const u = U0 + k * DU; return SPm(u, vc(u) - B0(u), lift); };
+const Rp = (k, lift = 0) => { const u = U0 + k * DU; return SPm(u, vc(u) + B0(u), lift); };
+function overArc(k, loose, pts, n = 14) { const a = Lp(k), b = Rp(k + 1); for (let i = 0; i <= n; i++) { const s = i / n, u = lerp(U0 + k * DU, U0 + (k + 1) * DU, s), v = lerp(vc(U0 + k * DU) - B0(U0 + k * DU), vc(U0 + (k + 1) * DU) + B0(U0 + (k + 1) * DU), s);
+    const lk = loose * (1 - 0.6 * clamp((ST.done - k - 1.2) * 1.2)); const lift = -0.0004 + Math.sin(Math.PI * s) * (0.0009 + 0.0042 * lk) + (s < 0.1 || s > 0.9 ? -0.0004 : 0); pts.push(SP(u, v, lift)); } }
 function underArc(k, pts, n = 8) { const a = Rp(k), b = Lp(k); for (let i = 1; i < n; i++) { const s = i / n, p = a.clone().lerp(b, s).addScaledVector(PDIR, -0.0028 * Math.sin(Math.PI * s) - 0.0006); pts.push(p); } }
 // the curved needle (3/8 circle, Ø ≈ 19 mm, tapered, swaged end) — generic surgical needle
 const NEEDLE = (() => { const g = new THREE.Group(); const r = 0.0095, pts = []; for (let i = 0; i <= 40; i++) { const a = -Math.PI * 0.375 * 2 * (i / 40); pts.push(V(Math.cos(a) * r, Math.sin(a) * r, 0)); }
@@ -248,6 +270,23 @@ function needlePose(k, s) { const u = U0 + k * DU, R0 = Rp(k), L0 = Lp(k), mid =
   NEEDLE.rotateZ(tipA + Math.PI * 0.75); NEEDLE.updateMatrix(); return NEEDLE.userData.eye.clone().applyMatrix4(NEEDLE.matrix); }
 const THREAD = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhysicalMaterial({ color: 0x1b3f9e, roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.2, sheen: 0.4, sheenColor: new THREE.Color(0x6b8cff) }));
 THREAD.castShadow = true; THREAD.frustumCulled = false; WOUND.add(THREAD);
+// a light glint that runs along the thread as it is pulled tight (uv.x = along the thread)
+const GL = { uG: { value: -1 }, uGA: { value: 0 } };
+THREAD.material.onBeforeCompile = (sh0) => { Object.assign(sh0.uniforms, GL); sh0.vertexShader = sh0.vertexShader.replace("#include <common>", "#include <common>\nvarying float vAlong;").replace("#include <uv_vertex>", "#include <uv_vertex>\nvAlong = uv.x;");
+  sh0.fragmentShader = sh0.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vAlong; uniform float uG, uGA;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.55, 0.75, 1.0) * uGA * exp(-pow((vAlong - uG) / 0.035, 2.0));"); };
+THREAD.material.customProgramCacheKey = () => "thread-glint";
+// blood beads at each puncture (appear as the needle comes through, wiped away later)
+const BEADS = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshPhysicalMaterial({ color: 0x7a0508, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, sheen: 0.3, sheenColor: new THREE.Color(0xff3030) }), 2 * (NST + 1));
+BEADS.castShadow = true; BEADS.frustumCulled = false; WOUND.add(BEADS);
+function updateBeads(clean) { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = V(1, 1, 1);
+  for (let k = 0; k <= NST; k++) for (const [j, sg] of [[0, -1], [1, 1]]) { const u = U0 + k * DU, born = sg > 0 ? k - 0.45 : k + 0.0; const grow = clamp((ST.done - born) * 2.5) * (1 - clean);
+      const r = (0.00035 + 0.00025 * hash(k * 7 + j)) * grow; const p = SPm(u + (hash(k * 3 + j) - 0.5) * 0.0012, vc(u) + sg * (B0(u) + 0.0007), r * 0.55); q.identity(); sc.set(r, r * 0.6, r); m4.compose(p, q, sc); BEADS.setMatrixAt(k * 2 + j, m4); }
+  BEADS.instanceMatrix.needsUpdate = true; }
+// knots: a few tight throws at the first bite and at the last
+const KNOTS = (() => { const g = new THREE.Group(); WOUND.add(g); for (let n = 0; n < 2; n++) { const k = new THREE.Group(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.TorusGeometry(0.00062, 0.00031, 10, 24), THREAD.material);
+      m.rotation.set(hash(n * 9 + i) * 3, hash(n * 5 + i) * 3, i * 1.1); m.position.set((i - 1) * 0.0005, 0, 0); m.castShadow = true; k.add(m); } g.add(k); } return g; })();
+function updateKnots() { const [a, b] = KNOTS.children; a.position.copy(Lp(0, 0.0006)); a.visible = THREAD.visible && ST.removed[0] < 0.5;
+  b.position.copy(Lp(NST, 0.0006)); b.visible = ST.done >= NST && ST.loose < 0.5 && ST.removed[NST - 1] < 0.5; for (const k of [a, b]) k.quaternion.setFromUnitVectors(V(0, 0, 1), PDIR); }
 const PIECES = new THREE.Group(); WOUND.add(PIECES);           // cut stitches flying off at removal
 const TAILG = new THREE.Mesh(new THREE.BufferGeometry(), THREAD.material); TAILG.castShadow = true; TAILG.frustumCulled = false; WOUND.add(TAILG);
 function threadPath() { const pts = [Lp(0, 0.0004).addScaledVector(PU, -0.0015)]; pts.push(Lp(0, -0.0003));   // knot end at the top
@@ -413,25 +452,27 @@ const A = at, E = end;   // shorthands
 H.frame("", async (t) => {
   H.cam.up.set(0, 1, 0); H.zoom = 1; H.bloom.strength = 0.18; H.grade.uniforms.uVig.value = 0.28; LAYU.uT.value = t;
   // ---------- wound state over the whole film (one place; the sound script copies these times) ----------
-  const T = { sewA: 1.9, sewB: 4.45, tightA: 4.5, tightB: 5.4, sciIn: 5.8, snip: 6.85, cutA: 7.7, inflA: A("l2"), cellsA: A("l2") + 5.2, collA: A("l3"), yelA: A("l3") + 6.0, vesA: A("l4"), capA: A("l4") + 5.3, healA: A("l5"), remA: A("l5") + 3.4, outA: A("l5") + 6.2 };
+  const T = { sewA: 1.6, sewB: 5.2, tightA: 5.25, tightB: 6.35, sciIn: 6.4, snip: 7.15, cutA: A("a1") - 0.1, inflA: A("l2"), cellsA: A("a2") - 0.3, collA: A("l3"), yelA: A("l3"), coll2A: A("a3") - 0.3, vesA: A("l4"), capA: A("a4") - 0.3, healA: A("l5"), remA: A("l5") + 2.4, outA: A("a5") - 0.2 };
   ST.needle = t > T.sewA && t < T.sewB + 0.2 ? 1 : 0; ST.done = NST * clamp((t - T.sewA) / (T.sewB - T.sewA)); ST.loose = 1 - smooth(prog(t, T.tightA, T.tightB));
   ST.tail = t > T.sewB ? 1 : 0; ST.tailCut = t > T.snip ? 1 : 0; ST.tailFall = prog(t, T.snip, T.snip + 0.9);
   const heal = prog(t, T.healA, T.outA);
-  WS.gap = lerp(0.0032, 0.0011, smooth(prog(t, T.tightA, T.tightB))) * (1 - smooth(prog(t, T.healA, T.healA + 3.5)));
+  WS.gap = 0.0032 * (1 - smooth(prog(t, T.healA, T.healA + 3.5)));
   WS.blood = lerp(1, 0.35, smooth(prog(t, T.tightA, T.inflA))) * (1 - prog(t, T.collA, T.yelA + 2));
   WS.sw = smooth(prog(t, T.inflA, T.inflA + 3.6)) * (1 - 0.85 * smooth(heal)); WS.red = 0.15 * smooth(prog(t, T.tightA, T.inflA));
   WS.fill = Math.max(smooth(prog(t, T.yelA, T.yelA + 4)) * 0.6, smooth(prog(t, T.vesA, T.capA + 4)) * 0.95); WS.yel = smooth(prog(t, T.yelA, T.yelA + 2.2)) * (1 - smooth(prog(t, T.vesA + 2.5, T.capA + 2)) * 0.6);
-  WS.ves = smooth(prog(t, T.vesA, T.vesA + 3.2)) * (1 - smooth(heal * 1.6)); WS.heal = smooth(prog(t, T.healA, T.healA + 3)); WS.scar = smooth(prog(t, T.healA + 1, T.healA + 3)) * (1 - 0.7 * smooth(prog(t, T.outA, E("end"))));
+  WS.ves = smooth(prog(t, T.vesA, T.vesA + 3.2)) * (1 - smooth(heal * 1.6)); WS.heal = smooth(prog(t, T.healA, T.healA + 3)); WS.scar = smooth(prog(t, T.healA + 1, T.healA + 3)) * (1 - 0.7 * smooth(prog(t, T.outA + 2.5, E("end"))));
   for (let k = 0; k < NST; k++) ST.removed[k] = prog(t, T.remA + k * 0.2, T.remA + k * 0.2 + 0.9);
   CS.w = lerp(3.0, 1.45, smooth(prog(t, T.tightA, T.tightB))); CS.clot = smooth(prog(t, T.cutA + 1, T.cutA + 3.5)) * (1 - smooth(prog(t, T.cellsA + 3, T.collA + 2)));
-  CS.dil = smooth(prog(t, T.inflA, T.inflA + 3)) * (1 - smooth(prog(t, T.capA, T.healA))); CS.wbc = prog(t, T.cellsA, T.cellsA + 5) * (1 - smooth(prog(t, T.collA + 3, T.yelA)));
-  CS.fib = prog(t, T.cellsA + 3, T.collA + 2); CS.coll = prog(t, T.collA, T.yelA); CS.fill = Math.max(smooth(prog(t, T.collA + 2, T.yelA)) * 0.45, smooth(prog(t, T.capA, T.healA)) * 0.92); CS.cap = prog(t, T.capA, T.healA - 0.5);
+  CS.dil = smooth(prog(t, T.inflA, T.inflA + 3)) * (1 - smooth(prog(t, T.capA, T.healA))); CS.wbc = prog(t, T.cellsA, T.cellsA + 5) * (1 - smooth(prog(t, T.coll2A, T.coll2A + 3)));
+  CS.fib = prog(t, T.cellsA + 3, T.collA); CS.coll = prog(t, T.coll2A - 1, T.vesA - 0.3); CS.fill = Math.max(smooth(prog(t, T.coll2A + 2, T.vesA)) * 0.45, smooth(prog(t, T.capA, T.healA)) * 0.92); CS.cap = prog(t, T.capA, T.healA - 0.5);
 
-  const cutShot = (t > T.cutA && t < T.inflA) || (t > T.cellsA && t < T.yelA) || (t > T.capA && t < T.healA);
+  const cutShot = (t > T.cutA && t < T.inflA) || (t > T.cellsA && t < T.collA) || (t > T.coll2A && t < T.vesA) || (t > T.capA && t < T.healA);
   if (!cutShot) { // ---------- ON THE LEG ----------
     sets("legs"); lightLegs();
     stand();   // owner 2026-12-01: no skin-stretching walk — the legs keep their real scanned pose; the camera moves instead
-    updateBody(); WOUND.matrix.copy(shinMatrix()); WOUND.matrixWorldNeedsUpdate = true; updatePatch(); updateThread(); updateRemoval();
+    updateBody(); WOUND.matrix.copy(shinMatrix()); WOUND.matrixWorldNeedsUpdate = true; updatePatch(); updateThread(); updateRemoval(); updateBeads(smooth(prog(t, T.inflA - 0.5, T.inflA + 1.5))); updateKnots();
+    GL.uG.value = lerp(-0.1, 1.1, prog(t, T.tightA - 0.1, T.tightB + 0.4)); GL.uGA.value = 2.2 * win(t, T.tightA - 0.1, T.tightB + 0.4, 0.2, 0.3) + 0.6 * win(t, T.snip - 0.3, T.snip + 0.4, 0.1, 0.2);
+    if (t > T.sewA - 0.5 && t < T.cutA) H.bloom.strength = 0.26;
     if (t < T.sewA) { const k = ease(prog(t, 0, T.sewA)); const a = [V(-1.05, 0.1, -1.35), V(-0.04, 0.3, 0), 29], b = wv(0.01, 0.0, 0.24, 0, 0, 30); look(a[0].clone().lerp(b[0], k), a[1].clone().lerp(b[1], k), lerp(a[2], b[2], k)); }
     else if (t < T.sciIn) move(t, T.sewA, T.sciIn, wv(0.012, -0.004, 0.2, 0, 0, 30), wv(0.0, -0.006, 0.165, 0, -0.002, 30), 0);
     else if (t < T.cutA) { move(t, T.sciIn, T.cutA, wv(0.0, 0.006, 0.19, -0.008, 0.012, 30), wv(-0.004, 0.012, 0.15, -0.01, 0.014, 30), 0);
@@ -447,11 +488,12 @@ H.frame("", async (t) => {
     if (t > T.sewA + 0.2 && t < T.sewB) { callout("sNeedle", t, T.sewA + 0.3, T.sewB, NEEDLE.position.clone().applyMatrix4(WOUND.matrix).add(BODY.position), 760, 1000); }
   } else { // ---------- INSIDE THE SKIN ----------
     sets("cut"); lightCut(); updateLayers(); updateFill(); updateStitchCut(); updateCells(t); hudShow("inside", 1);
-    const a0 = t < T.inflA ? T.cutA : t < T.yelA ? T.cellsA : T.capA, b0 = t < T.inflA ? T.inflA : t < T.yelA ? T.yelA : T.healA, k = prog(t, a0, b0), ang = lerp(0.55, 0.85, k);
+    const a0 = t < T.inflA ? T.cutA : t < T.collA ? T.cellsA : t < T.vesA ? T.coll2A : T.capA, b0 = t < T.inflA ? T.inflA : t < T.collA ? T.collA : t < T.vesA ? T.vesA : T.healA, k = prog(t, a0, b0), ang = lerp(0.55, 0.85, k);
     const ang2 = lerp(0.18, 0.42, k); move(t, a0, b0, [CW(CX + Math.cos(ang2) * 34, 7, Math.sin(ang2) * 34), CW(CX * 0.6, -4.2, 0), 34], [CW(CX + Math.cos(ang2) * 25, 4.5, Math.sin(ang2) * 25), CW(CX * 0.6, -3.4, 0), 34], 0);
     flash(t, a0, 0.5, 3, "#ffffff");
     if (t < T.inflA) { callout("cSt", t, T.cutA + 0.5, T.inflA, CW(CX, -2.6, -2.4), 760, 1000); callout("cClot", t, T.cutA + 2, T.inflA, CW(CX, -1.6, 0), 300, 1390); callout("cEp", t, T.cutA + 0.8, T.cutA + 3.4, CW(CX, -0.2, -8), 300, 760); callout("cFa", t, T.cutA + 1.4, T.cutA + 3.8, CW(CX, -6, 8), 760, 760); }
-    else if (t < T.yelA) { callout("cWbc", t, T.cellsA + 1.5, T.collA + 1, CW(CX - 0.4, -1.5, 0), 760, 1000); callout("cFib", t, T.cellsA + 4, T.yelA, CW(CX - 0.4, -2.5, 0.3), 300, 1390); callout("cCol", t, T.collA + 1.5, T.yelA, CW(CX - 0.3, -1.9, 0), 760, 760); hudShow("ph1", win(t, T.cellsA, T.collA)); hudShow("ph2", win(t, T.collA, T.yelA)); }
+    else if (t < T.collA) { callout("cWbc", t, T.cellsA + 1.2, T.collA, CW(CX - 0.4, -1.5, 0), 760, 1000); callout("cFib", t, T.cellsA + 4.5, T.collA, CW(CX - 0.4, -2.5, 0.3), 300, 1390); hudShow("ph1", win(t, T.cellsA, T.collA)); }
+    else if (t < T.vesA) { callout("cFib", t, T.coll2A + 0.4, T.vesA, CW(CX - 0.4, -2.5, 0.3), 300, 1390); callout("cCol", t, T.coll2A + 1.2, T.vesA, CW(CX - 0.3, -1.9, 0), 760, 760); hudShow("ph2", win(t, T.coll2A, T.vesA)); }
     else { callout("cCap", t, T.capA + 0.8, T.healA, CW(CX - 0.4, -3.2, 0), 760, 1000); hudShow("ph3", win(t, T.capA, T.healA)); }
   }
   if (window.DBG && window.DBG[0]) { const d = window.DBG[0].split(",").map(Number); look(V(d[0], d[1], d[2]), V(d[3], d[4], d[5]), d[6]); }

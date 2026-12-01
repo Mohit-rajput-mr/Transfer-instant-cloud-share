@@ -7,8 +7,9 @@ SR = 48000
 D = json.load(open("vo/lines.json")); L = {l["key"]: l for l in D["lines"]}; DUR = D["duration"]
 N = int(DUR * SR); T_ = np.arange(N) / SR; rng = np.random.default_rng(5)
 A = lambda k: L[k]["at"]
-T = dict(sewA=1.9, sewB=4.45, tightA=4.5, tightB=5.4, sciIn=5.8, snip=6.85, cutA=7.7, inflA=A("l2"), cellsA=A("l2") + 5.2, collA=A("l3"), yelA=A("l3") + 6.0,
-         vesA=A("l4"), capA=A("l4") + 5.3, healA=A("l5"), remA=A("l5") + 3.4, outA=A("l5") + 6.2)
+E = lambda k: L[k]["at"] + L[k]["dur"]
+T = dict(sewA=1.6, sewB=5.2, tightA=5.25, tightB=6.35, sciIn=6.4, snip=7.15, cutA=A("a1") - 0.1, inflA=A("l2"), cellsA=A("a2") - 0.3, collA=A("l3"), yelA=A("l3"), coll2A=A("a3") - 0.3,
+         vesA=A("l4"), capA=A("a4") - 0.3, healA=A("l5"), remA=A("l5") + 2.4, outA=A("a5") - 0.2)
 out = np.zeros((2, N))
 def filt(x, lo=None, hi=None, order=4):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
@@ -23,7 +24,7 @@ def env(n, a, d): x = np.arange(n) / SR; return np.minimum(1, x / max(a, 1e-4)) 
 def noise(n): return rng.standard_normal(n)
 def seg(a, b, fi=0.3, fo=0.3): return np.clip((T_ - a) / fi, 0, 1) * np.clip((b - T_) / fo, 0, 1)
 # outdoor air (on the leg) and the inside drone (cutaway shots) — same shot logic as the picture
-cut = ((T_ > T["cutA"]) & (T_ < T["inflA"])) | ((T_ > T["cellsA"]) & (T_ < T["yelA"])) | ((T_ > T["capA"]) & (T_ < T["healA"]))
+cut = ((T_ > T["cutA"]) & (T_ < T["inflA"])) | ((T_ > T["cellsA"]) & (T_ < T["collA"])) | ((T_ > T["coll2A"]) & (T_ < T["vesA"])) | ((T_ > T["capA"]) & (T_ < T["healA"]))
 cs = np.convolve(cut.astype(float), np.ones(int(0.25 * SR)) / int(0.25 * SR), "same")
 air = filt(noise(N), 200, 2500) * 0.012; out += air * (1 - cs)
 inside = (filt(noise(N), 30, 220) * 0.05 + np.sin(2 * np.pi * 55 * T_) * 0.01) * cs; out += inside
@@ -45,9 +46,9 @@ def whoosh(dur, lo=300, hi=3000): n = int(dur * SR); x = np.linspace(0, 1, n); r
 def click(f0=3200, d=0.02): n = int(0.06 * SR); return (np.sin(2 * np.pi * f0 * np.arange(n) / SR) + 0.5 * np.sin(2 * np.pi * f0 * 1.7 * np.arange(n) / SR)) * env(n, 0.0005, d)
 put(whoosh(0.6), T["sciIn"], 0.2, 0.4); put(click(2600), T["snip"] - 0.2, 0.25); put(click(3400, 0.03), T["snip"], 0.5); put(click(4100, 0.02), T["snip"] + 0.03, 0.35); put(whoosh(0.7, 500, 2500), T["snip"] + 0.1, 0.1, 0.5)
 # into the skin: dive whoosh + low boom at each cut-in
-for t0 in (T["cutA"], T["cellsA"], T["capA"]):
+for t0 in (T["cutA"], T["cellsA"], T["coll2A"], T["capA"]):
     put(whoosh(0.9, 150, 2200), t0 - 0.5, 0.35); n = int(1.2 * SR); put(np.sin(2 * np.pi * 45 * np.arange(n) / SR) * env(n, 0.01, 0.35), t0, 0.5)
-for t0 in (T["inflA"], T["yelA"], T["healA"]): put(whoosh(0.7, 200, 3000), t0 - 0.35, 0.25)
+for t0 in (T["inflA"], T["collA"], T["vesA"], T["healA"]): put(whoosh(0.7, 200, 3000), t0 - 0.35, 0.25)
 # the clot forming: small wet pops
 for k in range(16): t0 = T["cutA"] + 1 + rng.random() * 2.5; n = int(0.05 * SR); put(filt(noise(n), 300, 2000) * env(n, 0.002, 0.015), t0, 0.15, rng.uniform(-0.5, 0.5))
 # inflammation: three swelling pulses (squelch) as it reddens
@@ -56,10 +57,10 @@ for k in range(3): t0 = T["inflA"] + 0.4 + k * 1.1; n = int(0.6 * SR); put(filt(
 for k in range(30): t0 = T["cellsA"] + rng.random() * 6; n = int(0.07 * SR); f0 = rng.uniform(500, 1100); put(np.sin(2 * np.pi * np.cumsum(np.linspace(f0, f0 * 1.6, n)) / SR) * env(n, 0.004, 0.03), t0, 0.07, rng.uniform(-0.6, 0.6))
 # collagen spun: soft stringy twangs as fibres appear
 for k in range(22):
-    t0 = T["collA"] + rng.random() * (T["yelA"] - T["collA"]); n = int(0.35 * SR); f0 = rng.uniform(180, 420); x = np.arange(n) / SR
+    t0 = T["coll2A"] + rng.random() * (T["vesA"] - T["coll2A"]); n = int(0.35 * SR); f0 = rng.uniform(180, 420); x = np.arange(n) / SR
     put((np.sin(2 * np.pi * f0 * x) + 0.4 * np.sin(2 * np.pi * f0 * 2.01 * x)) * env(n, 0.003, 0.12), t0, 0.05, rng.uniform(-0.5, 0.5))
 # yellow fill on the surface: a soft wet swell
-put(filt(noise(int(2 * SR)), 80, 900) * np.sin(np.pi * np.linspace(0, 1, int(2 * SR))) ** 2, T["yelA"] + 0.2, 0.12)
+put(filt(noise(int(2 * SR)), 80, 900) * np.sin(np.pi * np.linspace(0, 1, int(2 * SR))) ** 2, T["collA"] + 0.2, 0.12)
 # vessels branching: wet crackle bursts; then a heartbeat under the new blood flow
 for k in range(18): t0 = T["vesA"] + rng.random() * 4; n = int(0.12 * SR); put(filt(noise(n), 400, 3000) * env(n, 0.002, 0.03) * (rng.random(n) > 0.6), t0, 0.25, rng.uniform(-0.5, 0.5))
 beat = lambda: np.sin(2 * np.pi * 52 * np.arange(int(0.25 * SR)) / SR) * env(int(0.25 * SR), 0.005, 0.07)

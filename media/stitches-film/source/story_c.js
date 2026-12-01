@@ -133,25 +133,27 @@ const A = at, E = end;   // shorthands
 H.frame("", async (t) => {
   H.cam.up.set(0, 1, 0); H.zoom = 1; H.bloom.strength = 0.18; H.grade.uniforms.uVig.value = 0.28; LAYU.uT.value = t;
   // ---------- wound state over the whole film (one place; the sound script copies these times) ----------
-  const T = { sewA: 1.9, sewB: 4.45, tightA: 4.5, tightB: 5.4, sciIn: 5.8, snip: 6.85, cutA: 7.7, inflA: A("l2"), cellsA: A("l2") + 5.2, collA: A("l3"), yelA: A("l3") + 6.0, vesA: A("l4"), capA: A("l4") + 5.3, healA: A("l5"), remA: A("l5") + 3.4, outA: A("l5") + 6.2 };
+  const T = { sewA: 1.6, sewB: 5.2, tightA: 5.25, tightB: 6.35, sciIn: 6.4, snip: 7.15, cutA: A("a1") - 0.1, inflA: A("l2"), cellsA: A("a2") - 0.3, collA: A("l3"), yelA: A("l3"), coll2A: A("a3") - 0.3, vesA: A("l4"), capA: A("a4") - 0.3, healA: A("l5"), remA: A("l5") + 2.4, outA: A("a5") - 0.2 };
   ST.needle = t > T.sewA && t < T.sewB + 0.2 ? 1 : 0; ST.done = NST * clamp((t - T.sewA) / (T.sewB - T.sewA)); ST.loose = 1 - smooth(prog(t, T.tightA, T.tightB));
   ST.tail = t > T.sewB ? 1 : 0; ST.tailCut = t > T.snip ? 1 : 0; ST.tailFall = prog(t, T.snip, T.snip + 0.9);
   const heal = prog(t, T.healA, T.outA);
-  WS.gap = lerp(0.0032, 0.0011, smooth(prog(t, T.tightA, T.tightB))) * (1 - smooth(prog(t, T.healA, T.healA + 3.5)));
+  WS.gap = 0.0032 * (1 - smooth(prog(t, T.healA, T.healA + 3.5)));
   WS.blood = lerp(1, 0.35, smooth(prog(t, T.tightA, T.inflA))) * (1 - prog(t, T.collA, T.yelA + 2));
   WS.sw = smooth(prog(t, T.inflA, T.inflA + 3.6)) * (1 - 0.85 * smooth(heal)); WS.red = 0.15 * smooth(prog(t, T.tightA, T.inflA));
   WS.fill = Math.max(smooth(prog(t, T.yelA, T.yelA + 4)) * 0.6, smooth(prog(t, T.vesA, T.capA + 4)) * 0.95); WS.yel = smooth(prog(t, T.yelA, T.yelA + 2.2)) * (1 - smooth(prog(t, T.vesA + 2.5, T.capA + 2)) * 0.6);
-  WS.ves = smooth(prog(t, T.vesA, T.vesA + 3.2)) * (1 - smooth(heal * 1.6)); WS.heal = smooth(prog(t, T.healA, T.healA + 3)); WS.scar = smooth(prog(t, T.healA + 1, T.healA + 3)) * (1 - 0.7 * smooth(prog(t, T.outA, E("end"))));
+  WS.ves = smooth(prog(t, T.vesA, T.vesA + 3.2)) * (1 - smooth(heal * 1.6)); WS.heal = smooth(prog(t, T.healA, T.healA + 3)); WS.scar = smooth(prog(t, T.healA + 1, T.healA + 3)) * (1 - 0.7 * smooth(prog(t, T.outA + 2.5, E("end"))));
   for (let k = 0; k < NST; k++) ST.removed[k] = prog(t, T.remA + k * 0.2, T.remA + k * 0.2 + 0.9);
   CS.w = lerp(3.0, 1.45, smooth(prog(t, T.tightA, T.tightB))); CS.clot = smooth(prog(t, T.cutA + 1, T.cutA + 3.5)) * (1 - smooth(prog(t, T.cellsA + 3, T.collA + 2)));
-  CS.dil = smooth(prog(t, T.inflA, T.inflA + 3)) * (1 - smooth(prog(t, T.capA, T.healA))); CS.wbc = prog(t, T.cellsA, T.cellsA + 5) * (1 - smooth(prog(t, T.collA + 3, T.yelA)));
-  CS.fib = prog(t, T.cellsA + 3, T.collA + 2); CS.coll = prog(t, T.collA, T.yelA); CS.fill = Math.max(smooth(prog(t, T.collA + 2, T.yelA)) * 0.45, smooth(prog(t, T.capA, T.healA)) * 0.92); CS.cap = prog(t, T.capA, T.healA - 0.5);
+  CS.dil = smooth(prog(t, T.inflA, T.inflA + 3)) * (1 - smooth(prog(t, T.capA, T.healA))); CS.wbc = prog(t, T.cellsA, T.cellsA + 5) * (1 - smooth(prog(t, T.coll2A, T.coll2A + 3)));
+  CS.fib = prog(t, T.cellsA + 3, T.collA); CS.coll = prog(t, T.coll2A - 1, T.vesA - 0.3); CS.fill = Math.max(smooth(prog(t, T.coll2A + 2, T.vesA)) * 0.45, smooth(prog(t, T.capA, T.healA)) * 0.92); CS.cap = prog(t, T.capA, T.healA - 0.5);
 
-  const cutShot = (t > T.cutA && t < T.inflA) || (t > T.cellsA && t < T.yelA) || (t > T.capA && t < T.healA);
+  const cutShot = (t > T.cutA && t < T.inflA) || (t > T.cellsA && t < T.collA) || (t > T.coll2A && t < T.vesA) || (t > T.capA && t < T.healA);
   if (!cutShot) { // ---------- ON THE LEG ----------
     sets("legs"); lightLegs();
     stand();   // owner 2026-12-01: no skin-stretching walk — the legs keep their real scanned pose; the camera moves instead
-    updateBody(); WOUND.matrix.copy(shinMatrix()); WOUND.matrixWorldNeedsUpdate = true; updatePatch(); updateThread(); updateRemoval();
+    updateBody(); WOUND.matrix.copy(shinMatrix()); WOUND.matrixWorldNeedsUpdate = true; updatePatch(); updateThread(); updateRemoval(); updateBeads(smooth(prog(t, T.inflA - 0.5, T.inflA + 1.5))); updateKnots();
+    GL.uG.value = lerp(-0.1, 1.1, prog(t, T.tightA - 0.1, T.tightB + 0.4)); GL.uGA.value = 2.2 * win(t, T.tightA - 0.1, T.tightB + 0.4, 0.2, 0.3) + 0.6 * win(t, T.snip - 0.3, T.snip + 0.4, 0.1, 0.2);
+    if (t > T.sewA - 0.5 && t < T.cutA) H.bloom.strength = 0.26;
     if (t < T.sewA) { const k = ease(prog(t, 0, T.sewA)); const a = [V(-1.05, 0.1, -1.35), V(-0.04, 0.3, 0), 29], b = wv(0.01, 0.0, 0.24, 0, 0, 30); look(a[0].clone().lerp(b[0], k), a[1].clone().lerp(b[1], k), lerp(a[2], b[2], k)); }
     else if (t < T.sciIn) move(t, T.sewA, T.sciIn, wv(0.012, -0.004, 0.2, 0, 0, 30), wv(0.0, -0.006, 0.165, 0, -0.002, 30), 0);
     else if (t < T.cutA) { move(t, T.sciIn, T.cutA, wv(0.0, 0.006, 0.19, -0.008, 0.012, 30), wv(-0.004, 0.012, 0.15, -0.01, 0.014, 30), 0);
@@ -167,11 +169,12 @@ H.frame("", async (t) => {
     if (t > T.sewA + 0.2 && t < T.sewB) { callout("sNeedle", t, T.sewA + 0.3, T.sewB, NEEDLE.position.clone().applyMatrix4(WOUND.matrix).add(BODY.position), 760, 1000); }
   } else { // ---------- INSIDE THE SKIN ----------
     sets("cut"); lightCut(); updateLayers(); updateFill(); updateStitchCut(); updateCells(t); hudShow("inside", 1);
-    const a0 = t < T.inflA ? T.cutA : t < T.yelA ? T.cellsA : T.capA, b0 = t < T.inflA ? T.inflA : t < T.yelA ? T.yelA : T.healA, k = prog(t, a0, b0), ang = lerp(0.55, 0.85, k);
+    const a0 = t < T.inflA ? T.cutA : t < T.collA ? T.cellsA : t < T.vesA ? T.coll2A : T.capA, b0 = t < T.inflA ? T.inflA : t < T.collA ? T.collA : t < T.vesA ? T.vesA : T.healA, k = prog(t, a0, b0), ang = lerp(0.55, 0.85, k);
     const ang2 = lerp(0.18, 0.42, k); move(t, a0, b0, [CW(CX + Math.cos(ang2) * 34, 7, Math.sin(ang2) * 34), CW(CX * 0.6, -4.2, 0), 34], [CW(CX + Math.cos(ang2) * 25, 4.5, Math.sin(ang2) * 25), CW(CX * 0.6, -3.4, 0), 34], 0);
     flash(t, a0, 0.5, 3, "#ffffff");
     if (t < T.inflA) { callout("cSt", t, T.cutA + 0.5, T.inflA, CW(CX, -2.6, -2.4), 760, 1000); callout("cClot", t, T.cutA + 2, T.inflA, CW(CX, -1.6, 0), 300, 1390); callout("cEp", t, T.cutA + 0.8, T.cutA + 3.4, CW(CX, -0.2, -8), 300, 760); callout("cFa", t, T.cutA + 1.4, T.cutA + 3.8, CW(CX, -6, 8), 760, 760); }
-    else if (t < T.yelA) { callout("cWbc", t, T.cellsA + 1.5, T.collA + 1, CW(CX - 0.4, -1.5, 0), 760, 1000); callout("cFib", t, T.cellsA + 4, T.yelA, CW(CX - 0.4, -2.5, 0.3), 300, 1390); callout("cCol", t, T.collA + 1.5, T.yelA, CW(CX - 0.3, -1.9, 0), 760, 760); hudShow("ph1", win(t, T.cellsA, T.collA)); hudShow("ph2", win(t, T.collA, T.yelA)); }
+    else if (t < T.collA) { callout("cWbc", t, T.cellsA + 1.2, T.collA, CW(CX - 0.4, -1.5, 0), 760, 1000); callout("cFib", t, T.cellsA + 4.5, T.collA, CW(CX - 0.4, -2.5, 0.3), 300, 1390); hudShow("ph1", win(t, T.cellsA, T.collA)); }
+    else if (t < T.vesA) { callout("cFib", t, T.coll2A + 0.4, T.vesA, CW(CX - 0.4, -2.5, 0.3), 300, 1390); callout("cCol", t, T.coll2A + 1.2, T.vesA, CW(CX - 0.3, -1.9, 0), 760, 760); hudShow("ph2", win(t, T.coll2A, T.vesA)); }
     else { callout("cCap", t, T.capA + 0.8, T.healA, CW(CX - 0.4, -3.2, 0), 760, 1000); hudShow("ph3", win(t, T.capA, T.healA)); }
   }
   if (window.DBG && window.DBG[0]) { const d = window.DBG[0].split(",").map(Number); look(V(d[0], d[1], d[2]), V(d[3], d[4], d[5]), d[6]); }
