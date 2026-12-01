@@ -6,7 +6,7 @@
 // Facts: an adult's vessels add up to roughly 100,000 km (estimates 100,000–160,000 km) = 2½–4 × Earth's 40,075 km;
 // capillaries are 5–10 µm wide (a hair ≈ 70 µm) and are most of that length; red cells (7.5 µm) pass one at a time.
 import { THREE, H } from "./kit/hd.js";
-import { loadAnatomy, standardLayers } from "./kit/anatomy.js";
+import { loadAnatomy } from "./kit/anatomy.js";
 import { loadRocketbox } from "./kit/rocketbox.js";
 const { V, clamp, ease, smooth, out, back, lerp, win, prog, at, end, fr, move, look, hudEl, hudShow, flash } = H;
 const scene = H.scene, D2R = Math.PI / 180;
@@ -74,9 +74,11 @@ function fieldLight() {
 const MAN = await loadRocketbox("rocketbox-male16", "m019"); scene.add(MAN.root);
 const ARMS = { "Bip01 L UpperArm": [0, 58, -20], "Bip01 R UpperArm": [0, -58, 20] };   // relaxed, from the pose lab (lab.js)
 MAN.setPose = (p) => MAN.pose({ ...ARMS, ...(p.head ? { "Bip01 Head": p.head } : {}) });
-const VES = standardLayers(await loadAnatomy()); scene.add(VES.root);
-for (const [n, m] of Object.entries(VES.layers)) m.visible = n === "arteries" || n === "veins" || n === "heart";
-const RELAX = { shL: [0, 0, 13], shR: [0, 0, -13], elL: [0, 0, 0], elR: [0, 0, 0] };
+// only the layers this film shows (arteries, veins, heart) — building every layer twice ran the farm machines out of memory
+const VES = await loadAnatomy(); scene.add(VES.root);
+VES.layer("heart", (p) => p.system === "cardiac" && /wall|valve|leaflet|cusp/i.test(p.name), VES.mat.heart);
+VES.layer("arteries", (p) => p.system === "arterial", VES.mat.artery); VES.layer("veins", (p) => p.system === "venous", VES.mat.vein);
+const RELAX = { shL: [0, 0, -12], shR: [0, 0, 12], elL: [0, 0, 0], elR: [0, 0, 0] };
 VES.setPose(RELAX);
 const VS = MAN.height / 1.72;                                              // his vessels at his size
 // vessel material: wet, a little translucent, arteries brighter red than veins (real colour: oxygenated vs not)
