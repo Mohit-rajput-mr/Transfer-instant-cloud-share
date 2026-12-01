@@ -242,7 +242,7 @@ H.frame("", async (t) => {
   else if (t < at("l7")) { const tm = (at("l6") + at("l7")) / 2; showPile(2);
     const P = t < tm ? Kt(at("l6"), tm - 0.05) : Kt(tm, at("l7") - 0.05); if (t >= tm) showPile(3); trick(t < tm ? 2 : 3, t, P);
     move(t, at("l6"), at("l7"), top(0.36, BC(2.8, 3.4)), top(0.38, BC(2.8, 3.4)), 0.25);
-    bigShow("big", t, at("l6") + 0.2, at("l7"), t < tm || t < P.s1 ? (t < tm ? "+3" : "+3") : "+4", "NEVER RUNS OUT?", "#ffe08a"); }
+    bigShow("big", t, at("l6") + 0.2, at("l7"), "+" + ((t < tm ? 2 : 3) + (t > P.s1 ? 1 : 0)), "NEVER RUNS OUT?", "#ffe08a"); }
   // ---- 7: the ruler: 15.0 → 12.5 cm
   else if (t < at("l8")) { showAfter(3); showPile(4); GHOST.visible = t > at("l7") + 0.3;
     setLine(ORIGLINE, 6, -1.6, 4.2); setLine(TOPLINE, lerp(6, 5, ease(prog(t, at("l7") + 0.6, at("l7") + 2.0))), -1.6, 4.2);
