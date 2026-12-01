@@ -1,0 +1,38 @@
+[
+ {
+  "key": "l1",
+  "text": "If you cut this chocolate bar into three pieces, like this, you get one extra block of chocolate.",
+  "emo": 1.1,
+  "gap": 2.2
+ },
+ {
+  "key": "l2",
+  "text": "And if you cut it one more time, you get another extra block.",
+  "emo": 1.1,
+  "gap": 1.8
+ },
+ {
+  "key": "l3",
+  "text": "It feels like you've made chocolate that never runs out.",
+  "emo": 1.15,
+  "gap": 2.0
+ },
+ {
+  "key": "l4",
+  "text": "But really, you keep making the chocolate blocks smaller.",
+  "emo": 0.95,
+  "gap": 2.0
+ },
+ {
+  "key": "l5",
+  "text": "Everything you shave off them comes back together on top, as the extra block.",
+  "emo": 0.95,
+  "gap": 1.6
+ },
+ {
+  "key": "end",
+  "text": "Now you know.",
+  "emo": 0.9,
+  "gap": 0
+ }
+]
