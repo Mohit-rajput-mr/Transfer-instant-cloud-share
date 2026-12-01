@@ -31,6 +31,15 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   particles under TUN placed in world coords → offset twice (invisible water/debris), section hole touching its outline,
   camera targets interpolating through the train. Verified: Whisper on score.wav = 18 lines + end, in order; contact sheets
   9:16 + 16:9. Open: TBM cutaway pull-back (l6) is still dim; water streaks read as sticks up close.
+- 2026-12-01 Stitches film (media/stitches-film; owner reference "How Stitches Work", 31 s → ours 65.7 s, same 5 lines + "Now you know").
+  Real BodyParts3D leg skin (CC BY 4.0), Printables sneakers/scissors (CC BY), Poly Haven fabrics. Wound modelled on a fine patch
+  laid exactly on the calf; 10-bite running suture with a curved needle, tightening, snip; healing on the skin AND in a skin
+  cutaway (clot, white cells, fibroblasts, collagen, capillaries); stitch removal; scar. Defects found + fixed in preview:
+  patch discarded itself (shared uniform) → own uPatch; patch normals inverted (winding) → flipped; sky shader #include on one
+  line → compile error; anatomy cut pulled in a hand → kept only components touching the floor; the walking rig stretched the
+  knee/thigh skin (owner: "leg glitches") → walk removed, legs keep the scanned pose, the camera moves instead; foot poked through
+  the shoe → foot below 6 cm hidden inside the shoe. Verified: Whisper on score.wav WER 0.0, all lines in order. Rendered on the
+  GitHub farm (request media/render-requests/stitches-9x16.json, 30 shards, rs 1.0).
 - 2026-11-30 Gotthard film (media/gotthard-film): the owner's reference video ("Nothing To The GREAT Alps Tunnel") retold in our
   style; plan + scene breakdown in PLAN.md. Real terrain (AWS Terrain Tiles z11, true scale), real Commons photos (cutterhead,
   cross passage, Sedrun), labelled diagrams (no free 3D model of the TBMs/trains exists, none built). New Orbi ending: throw a task
