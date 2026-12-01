@@ -24,8 +24,9 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   data: BodyParts3D vessels, Sentinel-2 2016 imagery + AWS terrain (New York, Grand Canyon, globe). Bugs found in preview:
   FBX bone names use underscores (pose silently did nothing); pose only set in some shots → leaked between frames (now reset
   every frame); globe loops not reset per frame; fog whiting out the top-down field. Added a soft ending line (owner ask).
-  Farm: shards 5 + 16 failed twice (runner out of memory: standardLayers built every anatomy layer). Fixed: only the
-  arteries/veins/heart layers are built. Vessel arms re-posed to sit inside the man's relaxed arms.
+  Farm: shards failed in 3 runs. REAL root cause (job logs, now readable via `gh api .../actions/jobs/<id>/logs`): the
+  "Chromium" step — Ubuntu mirror timeouts in `playwright install --with-deps`. Fixed: retry ×3 + fall back to the browser
+  alone. (Also trimmed the vessel figure to arteries/veins/heart layers — less memory, not the cause.) Vessel arms re-posed to sit inside the man's relaxed arms.
 - 2026-12-01 Render farm picked the WRONG request on a merge commit (plan used `git diff HEAD~1 HEAD`; HEAD~1 of a merge = our
   side, so the diff showed the other session's stitches request → 25 min of 20 runners re-rendered stitches). Fixed: diff
   `github.event.before..HEAD` (fetch-depth 0). Lesson: after a merge push, check the plan job picked YOUR request.
