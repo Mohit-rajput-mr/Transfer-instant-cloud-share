@@ -8,35 +8,65 @@
    "at": 0.35
   },
   {
+   "key": "a1",
+   "text": "Inside the skin, each stitch loops under the cut and pulls both edges together, while blood forms a clot to seal the gap.",
+   "dur": 8.141,
+   "at": 7.98
+  },
+  {
    "key": "l2",
    "text": "As the stitches hold the edges together, the wound becomes inflamed, as new cells begin to repair the tissue.",
    "dur": 6.072,
-   "at": 13.78
+   "at": 17.02
+  },
+  {
+   "key": "a2",
+   "text": "White blood cells rush in to fight germs and clear away the debris. Then repair cells called fibroblasts move in.",
+   "dur": 8.525,
+   "at": 23.59
   },
   {
    "key": "l3",
    "text": "Afterwards, connective tissues and collagen start to create skin.",
    "dur": 4.536,
-   "at": 27.05
+   "at": 32.91
+  },
+  {
+   "key": "a3",
+   "text": "Fibroblasts spin out long strands of collagen, a tough protein that knits the two sides together like a net.",
+   "dur": 6.989,
+   "at": 37.95
   },
   {
    "key": "l4",
    "text": "Then, blood vessels form to nourish these developing tissues, filling in the area.",
    "dur": 4.792,
-   "at": 38.19
+   "at": 45.74
+  },
+  {
+   "key": "a4",
+   "text": "Tiny new capillaries sprout and branch into the wound, carrying oxygen and nutrients so the new tissue can grow.",
+   "dur": 7.249,
+   "at": 51.03
   },
   {
    "key": "l5",
    "text": "And over a few weeks, the wound will have healed together, and the stitches are removed.",
    "dur": 4.899,
-   "at": 49.98
+   "at": 59.08
+  },
+  {
+   "key": "a5",
+   "text": "The scar stays pink at first, then slowly fades as the collagen is rebuilt over the next months.",
+   "dur": 5.667,
+   "at": 64.48
   },
   {
    "key": "end",
    "text": "Now you know.",
    "dur": 1.4,
-   "at": 61.28
+   "at": 71.15
   }
  ],
- "duration": 65.68
+ "duration": 75.55
 }
