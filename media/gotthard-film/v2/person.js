@@ -1,64 +1,77 @@
-// People for Gotthard v3: the kit's rigged mannequin (three.js "Xbot", Mixamo rig: 65 bones, fingers, proper skin
-// weights) dressed by region — hi-vis shirt or a passenger's top, trousers, shoes, skin — with a hard hat on the head
-// bone and a tool in the right hand. Poses are degree offsets on top of the T-pose bind (or a sampled clip), so arms
-// bend without tearing (the anatomy scan used in v2 was never built to animate).
-//   const P = makePerson({ shirt: 0xff6a10 }); scene.add(P.root); P.pose({ RightArm: [0, 0, 60] }); P.holdPick(pick)
+// People for Gotthard v3+: a stylized human WITH A FACE — pixiv's VRM sample (kit/models/vrm-sample, commercial use
+// allowed) — dressed by recolouring its own clothes (hi-vis top, work trousers), a hard hat that follows the head, a
+// tool in the right hand, and facial expressions (happy, angry, sad, surprised, blink, mouth shapes).
+// Posing is rig-independent: pose() turns joints about BODY axes (the character faces +z, its left is +x, up is +y:
+// x = bend forward / thigh forward (negative) / knee bend (positive), y = twist/turn, z = tilt); aim() points limbs.
+//   const P = makePerson({ shirt: 0xff6a10 }); scene.add(P.root); P.base().pose({ Spine: [20, 0, 0] }).aim({...}).face({ happy: 1 })
 import { THREE, H } from "./kit/hd.js";
 import { GLTFLoader } from "./kit/lib/jsm/loaders/GLTFLoader.js";
 import { clone as skClone } from "./kit/lib/jsm/utils/SkeletonUtils.js";
-const GL = await new Promise((ok) => new GLTFLoader().load("kit/models/Xbot.glb", ok));
-const D = Math.PI / 180;
+const GL = await new Promise((ok) => new GLTFLoader().load("kit/models/vrm-sample/person.vrm", ok));
+const VRMX = GL.parser.json.extensions.VRMC_vrm;
+const NODE = (i) => GL.parser.json.nodes[i].name;
+// our joint names → VRM humanoid bones
+const MAP = { Hips: "hips", Spine: "spine", Spine1: "chest", Spine2: "upperChest", Neck: "neck", Head: "head",
+  LeftShoulder: "leftShoulder", LeftArm: "leftUpperArm", LeftForeArm: "leftLowerArm", LeftHand: "leftHand", LeftHandMiddle1: "leftMiddleProximal",
+  RightShoulder: "rightShoulder", RightArm: "rightUpperArm", RightForeArm: "rightLowerArm", RightHand: "rightHand", RightHandMiddle1: "rightMiddleProximal",
+  LeftUpLeg: "leftUpperLeg", LeftLeg: "leftLowerLeg", LeftFoot: "leftFoot", RightUpLeg: "rightUpperLeg", RightLeg: "rightLowerLeg", RightFoot: "rightFoot" };
+const EXPR = Object.fromEntries(Object.entries(VRMX.expressions.preset).map(([k, v]) => [k, (v.morphTargetBinds || []).map((b) => ({ node: NODE(b.node), index: b.index, weight: b.weight }))]));
+const D = Math.PI / 180, ORDER = ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"];
 
-function dressMat({ shirt, pants, skin, shoes, stripes }) {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.7, metalness: 0, sheen: 0.4, sheenColor: new THREE.Color(0xffffff) });
-  const U = { uShirt: { value: new THREE.Color(shirt) }, uPants: { value: new THREE.Color(pants) }, uSkin: { value: new THREE.Color(skin) }, uShoes: { value: new THREE.Color(shoes) }, uStripes: { value: stripes ? 1 : 0 }, uWet: { value: 0 } };
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vBind;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvBind = position;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vBind; uniform vec3 uShirt, uPants, uSkin, uShoes; uniform float uStripes, uWet;")
-      .replace("#include <color_fragment>", `#include <color_fragment>
-        { vec3 p = vBind; float ax = abs(p.x); vec3 c;
-          // T-pose bind: head above 1.52 m, hands beyond |x| 0.66 m, sleeves to the elbows (|x| < 0.48), shoes below 0.1 m
-          if (p.y > 1.50 || ax > 0.66) c = uSkin;
-          else if (p.y < 0.095) c = uShoes;
-          else if (p.y < 1.06 && ax < 0.3) c = uPants;
-          else if (ax < 0.48) c = uShirt;
-          else c = uSkin;
-          // reflective tape on the hi-vis shirt: a band round the chest and over the shoulders
-          if (uStripes > 0.5 && ax < 0.48 && p.y > 0.98 && p.y < 1.5) { float band = step(abs(p.y - 1.17), 0.025) + step(abs(p.y - 1.07), 0.025) * 0.0 + step(abs(ax - 0.1), 0.022) * step(1.2, p.y); if (band > 0.0) c = vec3(0.82, 0.84, 0.86); }
-          diffuseColor.rgb = c * mix(1.0, 0.6, uWet); }`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.15, uWet);"); };
-  m.customProgramCacheKey = () => "dress";
-  m.userData.U = U; return m;
-}
-
-export function makePerson({ shirt = 0xff6a10, pants = 0x2b3446, skin = 0xc68e6a, shoes = 0x2a2420, helmet = true, stripes = true } = {}) {
-  const fig = skClone(GL.scene); const root = new THREE.Group(); root.add(fig);
-  const mat = dressMat({ shirt, pants, skin, shoes, stripes });
-  fig.traverse((o) => { if (o.isSkinnedMesh) { o.material = mat; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
-  const bones = {}; fig.traverse((o) => { if (o.isBone) bones[o.name.replace("mixamorig:", "").replace("mixamorig", "")] = o; });
+export function makePerson({ shirt = 0xff6a10, pants = 0x2b3446, helmet = true, stripes = true, scale = 1.12, hair = null } = {}) {
+  const fig = skClone(GL.scene); const root = new THREE.Group(); root.add(fig); fig.scale.setScalar(scale);
+  const byName = {}; fig.traverse((o) => { byName[o.name] = byName[o.name] || o; });
+  const bones = {}; for (const k in MAP) { const hb = VRMX.humanoid.humanBones[MAP[k]]; if (hb) bones[k] = byName[NODE(hb.node)]; }
   const bind = {}; for (const k in bones) bind[k] = bones[k].quaternion.clone();
-  const mixer = new THREE.AnimationMixer(fig); const clips = Object.fromEntries(GL.animations.map((a) => [a.name, a])); let action = null;
-  // the hard hat rides the head bone (bone space is centimetres under the 0.01 armature scale)
+  // clothes: recolour this person's own copies of the cloth materials (the textures are mostly white → the tint shows)
+  const mats = {};
+  fig.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
+    const fix = (m) => { const c = m.clone(); mats[m.name] = c;
+      if (/Tops/.test(m.name)) c.color = new THREE.Color(shirt);
+      if (/Bottoms/.test(m.name)) c.color = new THREE.Color(pants);
+      if (/Shoes/.test(m.name)) c.color = new THREE.Color(0x3a2e24);
+      if (hair && /HAIR/.test(m.name)) c.color = new THREE.Color(hair);
+      return c; };
+    o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material); });
+  // reflective tape on a hi-vis top: two bands, painted as thin rings around the chest
+  if (stripes) { const tape = new THREE.MeshStandardMaterial({ color: 0xd8dbe0, roughness: 0.3, metalness: 0.4, emissive: new THREE.Color(0x222222) });
+    for (const y of [0.0, 0.07]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.012, 6, 40), tape); ring.rotation.x = Math.PI / 2; ring.scale.set(1, 0.72, 1); ring.position.y = y; ring.userData.tape = true; bones.Spine1.add(ring); } }
+  if (helmet) { const tm = new THREE.MeshStandardMaterial({ color: pants, roughness: 0.85 });
+    for (const [up, lo, ft] of [["LeftUpLeg", "LeftLeg", "LeftFoot"], ["RightUpLeg", "RightLeg", "RightFoot"]]) {
+      const a = bones[up].getWorldPosition(new THREE.Vector3()), b = bones[lo].getWorldPosition(new THREE.Vector3()), c = bones[ft].getWorldPosition(new THREE.Vector3());
+      const seg = (p, q, r0, r1, bone) => { const len = p.distanceTo(q); const g = new THREE.CylinderGeometry(r1, r0, len, 16, 1, true); g.translate(0, len / 2, 0);
+        const m = new THREE.Mesh(g, tm); m.castShadow = true; bone.add(m); m.position.copy(bone.worldToLocal(p.clone())); const dirW = q.clone().sub(p).normalize();
+        const bq = bone.getWorldQuaternion(new THREE.Quaternion()); m.quaternion.copy(bq.invert().multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirW))); m.scale.setScalar(1 / scale); };
+      seg(a, b, 0.088 * scale, 0.066 * scale, bones[up]); seg(b, c.clone().add(new THREE.Vector3(0, 0.03, 0)), 0.066 * scale, 0.058 * scale, bones[lo]); } }
+  // morph meshes (for expressions) by node name
+  const morphs = {}; fig.traverse((o) => { if (o.morphTargetInfluences) { const n = o.name in morphs ? o.name : o.parent?.name; (morphs[o.name] = morphs[o.name] || []).push(o); if (o.parent) (morphs[o.parent.name] = morphs[o.parent.name] || []).push(o); } });
+  fig.updateMatrixWorld(true);
+  // the hard hat: placed upright on the head in the bind pose, then carried by the head bone
   let hat = null;
   if (helmet) { hat = new THREE.Group(); const hm = H.paint(0xf2c413, 0.3);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(10.5, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), hm); dome.scale.set(1, 0.95, 1.18); hat.add(dome);
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(12.6, 12.8, 1.0, 32), hm); brim.scale.set(1, 1, 1.22); brim.position.z = 2; hat.add(brim);
-    const ridge = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, 22), hm); ridge.position.y = 9.6; hat.add(ridge);
-    const lampH = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.1, 2.6, 16), H.metal(0x2e2e2e, 0.4)); lampH.rotation.x = Math.PI / 2; lampH.position.set(0, 5.5, 12.4); hat.add(lampH);
-    const lamp = new THREE.Mesh(new THREE.CircleGeometry(1.5, 16), H.glow(0xfff4dc, 2.2)); lamp.position.set(0, 5.5, 13.8); hat.add(lamp);
-    hat.position.set(0, 13.5, 1.0); hat.traverse((o) => { if (o.isMesh) o.castShadow = true; }); bones.Head.add(hat); }
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.118, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), hm); dome.scale.set(1, 0.92, 1.16); hat.add(dome);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.145, 0.01, 32), hm); brim.scale.set(1, 1, 1.22); brim.position.z = 0.022; hat.add(brim);
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.016, 0.25), hm); ridge.position.y = 0.105; hat.add(ridge);
+    const lampH = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.03, 16), H.metal(0x2e2e2e, 0.4)); lampH.rotation.x = Math.PI / 2; lampH.position.set(0, 0.062, 0.142); hat.add(lampH);
+    const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.017, 16), H.glow(0xfff4dc, 2)); lamp.position.set(0, 0.062, 0.158); hat.add(lamp);
+    hat.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    const head = bones.Head, top = head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.1 * scale, 0.0));
+    head.add(hat); hat.position.copy(head.worldToLocal(top)); hat.quaternion.copy(head.getWorldQuaternion(new THREE.Quaternion()).invert()); hat.scale.setScalar(1.3 / scale); hat.translateY(0.035 / scale); }
   let tool = null;
+  const toolFrame = (() => { const h = bones.RightHand, f = bones.RightHandMiddle1; const hp = h.getWorldPosition(new THREE.Vector3()), fp = f.getWorldPosition(new THREE.Vector3());
+    const along = fp.sub(hp).normalize(); return h.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), along)); })();
   const P = {
-    root, bones, mat, hat,
-    /** start from the bind T-pose, or from a clip sampled at time `at` */
-    base(clip = null, at = 0) { if (clip && clips[clip]) { if (!action || action.getClip().name !== clip) { mixer.stopAllAction(); action = mixer.clipAction(clips[clip]); action.play(); } action.time = at; mixer.update(0); } else { mixer.stopAllAction(); action = null; for (const k in bones) bones[k].quaternion.copy(bind[k]); } return P; },
-    /** degree offsets per bone, applied in the bone's own frame on top of the current base */
-    pose(p = {}) { const q = new THREE.Quaternion(), e = new THREE.Euler(); for (const k in p) { const b = bones[k]; if (!b) continue; const r = p[k]; b.quaternion.multiply(q.setFromEuler(e.set(r[0] * D, r[1] * D, r[2] * D))); } root.updateMatrixWorld(true); return P; },
-    /** a tool (Object3D, metres, handle along +y, grip near y 0) held in the right hand */
-    hold(obj, { grip = 0.12, rot = [0, 0, 0] } = {}) { if (!obj) { if (tool) tool.parent?.remove(tool); tool = null; return P; } if (tool !== obj) { if (tool) tool.parent?.remove(tool); tool = obj; bones.RightHand.add(obj); obj.scale.setScalar(100); }
-      obj.position.set(0, 9, 2); obj.rotation.set(rot[0] * D, rot[1] * D, rot[2] * D); obj.translateY(-grip * 100); return P; },
-    /** point limb segments in body-space directions (character faces +z, its left is +x, up is +y), parents first:
-     *  P.aim({ RightArm: [-0.2, -1, 0.5], RightForeArm: [0, 0.3, 1] }) */
+    root, bones, hat,
+    /** back to the rest pose, neutral face */
+    base() { for (const k in bones) bones[k].quaternion.copy(bind[k]); P.face({}); return P; },
+    /** turn joints about body axes, degrees: { Spine: [bendForward, twist, tilt], LeftUpLeg: [-80, 0, 0], ... } */
+    pose(p = {}) { root.updateMatrixWorld(true); const rq = root.getWorldQuaternion(new THREE.Quaternion());
+      for (const k of ORDER) { const r = p[k], b = bones[k]; if (!r || !b) continue;
+        const w = new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0] * D, r[1] * D, r[2] * D, "YXZ")); const wq = rq.clone().multiply(w).multiply(rq.clone().invert());
+        const bw = b.getWorldQuaternion(new THREE.Quaternion()), pw = b.parent.getWorldQuaternion(new THREE.Quaternion());
+        b.quaternion.copy(pw.invert().multiply(wq.multiply(bw))); b.updateMatrixWorld(true); }
+      root.updateMatrixWorld(true); return P; },
+    /** point limb segments in body-space directions, parents first */
     aim(dirs) { const CH = { LeftArm: "LeftForeArm", LeftForeArm: "LeftHand", RightArm: "RightForeArm", RightForeArm: "RightHand", LeftUpLeg: "LeftLeg", LeftLeg: "LeftFoot", RightUpLeg: "RightLeg", RightLeg: "RightFoot", LeftHand: "LeftHandMiddle1", RightHand: "RightHandMiddle1" };
       const order = ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftHand", "RightHand", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg"];
       root.updateMatrixWorld(true); const rq = root.getWorldQuaternion(new THREE.Quaternion());
@@ -68,8 +81,17 @@ export function makePerson({ shirt = 0xff6a10, pants = 0x2b3446, skin = 0xc68e6a
         const delta = new THREE.Quaternion().setFromUnitVectors(cur, want); const bw = b.getWorldQuaternion(new THREE.Quaternion()), pw = b.parent.getWorldQuaternion(new THREE.Quaternion());
         b.quaternion.copy(pw.invert().multiply(delta.multiply(bw))); }
       root.updateMatrixWorld(true); return P; },
-    wet(k) { mat.userData.U.uWet.value = k; },
-    at(name, off = [0, 0, 0]) { return bones[name].localToWorld(new THREE.Vector3(...off)); },
+    /** facial expression weights, e.g. { angry: 1, aa: 0.5 } (others go to 0) */
+    face(w = {}) { for (const list of Object.values(morphs)) for (const m of list) m.morphTargetInfluences.fill(0);
+      for (const [name, k] of Object.entries(w)) for (const b of EXPR[name] || []) for (const m of morphs[b.node] || []) if (b.index < m.morphTargetInfluences.length) m.morphTargetInfluences[b.index] = Math.min(1, m.morphTargetInfluences[b.index] + b.weight * k);
+      return P; },
+    /** a tool (Object3D, metres, handle along +y, grip near y 0) held in the right hand, its handle along the fingers */
+    hold(obj, { grip = 0.1, roll = 0 } = {}) { if (!obj) { if (tool) tool.parent?.remove(tool); tool = null; return P; }
+      if (tool !== obj) { if (tool) tool.parent?.remove(tool); tool = obj; bones.RightHand.add(obj); obj.scale.setScalar(1 / scale); }
+      obj.quaternion.copy(toolFrame).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), roll)); obj.position.set(0, 0, 0); obj.translateY(-grip); return P; },
+    wet(k) { for (const m of Object.values(mats)) { if (m.roughness !== undefined) m.roughness = 1 - 0.85 * k; } },
+    /** a point near a joint: offset in centimetres along the BODY axes */
+    at(name, off = [0, 0, 0]) { root.updateMatrixWorld(true); return bones[name].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(...off.map((v) => v / 100)).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))); },
   };
   P.base();
   return P;

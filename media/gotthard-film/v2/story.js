@@ -311,7 +311,7 @@ const ICNMID = (() => { const P = ICN.attributes.position, N = ICN.attributes.no
   const cut = (a, b) => { const t = a.p.z / (a.p.z - b.p.z); return { p: a.p.clone().lerp(b.p, t), n: a.n.clone().lerp(b.n, t).normalize() }; };
   const emit = (tri) => { for (const sg of [1, -1]) { const order = sg > 0 ? [0, 1, 2] : [0, 2, 1]; for (const o of order) { const v = tri[o]; pos.push(v.p.x, v.p.y, v.p.z * sg); nor.push(v.n.x, v.n.y, v.n.z * sg); } } };
   for (let t = 0; t < I.length; t += 3) { const vs = [vtx(I[t]), vtx(I[t + 1]), vtx(I[t + 2])];
-    if (vs.some((v) => v.p.y > 3.85 && v.p.z > 11)) continue;
+    if (vs.every((v) => v.p.y > 3.85 && v.p.z > 11)) continue;   // only the small roof bump at the end, not the long roof faces
     const poly = []; for (let k = 0; k < 3; k++) { const a = vs[k], b = vs[(k + 1) % 3]; const ai = a.p.z >= 0, bi = b.p.z >= 0; if (ai) poly.push(a); if (ai !== bi) poly.push(cut(a, b)); }
     for (let k = 1; k + 1 < poly.length; k++) emit([poly[0], poly[k], poly[k + 1]]); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); return g; })();
@@ -538,7 +538,7 @@ const CREW = [0, 1, 2].map(() => { const c = A.root.clone(); scene.add(c); c.vis
 function crewCopy(offs) { CREW.forEach(({ c, pk }, i) => { const o = offs[i]; if (!o) { c.visible = pk.visible = false; return; } c.visible = pk.visible = true; c.position.copy(A.root.position).add(o); c.quaternion.copy(A.root.quaternion);
   const h = c.getObjectByName("helmet"); h.position.copy(HELMET.position); h.quaternion.copy(HELMET.quaternion); pk.position.copy(PICK.position).add(o); pk.quaternion.copy(PICK.quaternion); pk.scale.copy(PICK.scale); }); }
 const PWK = makePerson({ shirt: 0xff6a10 }); scene.add(PWK.root); PWK.root.visible = false;
-const PP = makePerson({ shirt: 0x3d6e8f, pants: 0x2c2f38, helmet: false, stripes: false }); scene.add(PP.root); PP.root.visible = false;
+const PP = makePerson({ shirt: 0x3d6e8f, pants: 0x2c2f38, helmet: false, stripes: false, hair: 0x3a2618 }); scene.add(PP.root); PP.root.visible = false;
 const PICKW = PICK.clone(); PICKW.visible = true;
 const SWEAT = new THREE.InstancedMesh(new THREE.SphereGeometry(0.006, 8, 6), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transmission: 0, transparent: true, opacity: 0.85, clearcoat: 1 }), 40); SWEAT.frustumCulled = false; scene.add(SWEAT); SWEAT.visible = false;
 // rigged people (person.js): a worker, three more for the wall gag, a passenger
@@ -549,7 +549,7 @@ const lv = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
 function swing(P, u) { const up = u < 0.6 ? smooth(u / 0.6) : 1 - smooth(clamp((u - 0.6) / 0.15));
   P.base().pose({ Spine: [lerp(36, -10, up), 0, 0], Head: [lerp(-8, -14, up), 0, 0], LeftUpLeg: [-22, 0, 0], LeftLeg: [24, 0, 0], RightLeg: [lerp(14, 4, up), 0, 0] })
     .aim({ LeftArm: lv([0.15, -0.6, 1], [0.25, 0.9, 0.35], up), LeftForeArm: lv([-0.15, -0.9, 0.6], [-0.1, 0.6, -0.8], up), RightArm: lv([-0.15, -0.6, 1], [-0.25, 0.9, 0.35], up), RightForeArm: lv([0.15, -0.9, 0.6], [0.1, 0.6, -0.8], up) });
-  P.hold(P.pick, { grip: 0.1 }); }
+  P.hold(P.pick, { grip: 0.1 }); P.face({ angry: lerp(0.9, 0.35, up), aa: u > 0.62 && u < 0.85 ? 0.7 : 0 }); }
 function place(P, p, ry) { P.root.visible = true; P.root.position.copy(p); P.root.rotation.set(0, ry, 0); P.root.updateMatrixWorld(true); }
 /** a passenger in seat (side, z) of car 0 of train T; returns the head position */
 function seat(P, T, side, z, eul, aim) { const car = T.children[0]; T.updateMatrixWorld(true); P.root.visible = true;
@@ -558,6 +558,7 @@ function seat(P, T, side, z, eul, aim) { const car = T.children[0]; T.updateMatr
   P.base().pose({ LeftUpLeg: [-86, 0, -4], RightUpLeg: [-86, 0, 4], LeftLeg: [86, 0, 0], RightLeg: [86, 0, 0], ...eul }).aim(aim);
   const hips = P.bones.Hips.getWorldPosition(V()), want = car.localToWorld(V(side * 0.72, 1.62 + 0.62, z + 0.12)); P.root.position.add(want.sub(hips)); P.root.updateMatrixWorld(true);
   return P.at("Head", [0, 8, 0]); }
+const blinkAt = (t, s = 0) => (((t + s) % 3.1) < 0.12 ? 1 : 0);
 
 // =====================================================================================================================
 // X-RAY (mountain scale): both tubes, cross passages, headings, shafts, trains as light capsules
@@ -686,8 +687,9 @@ H.frame("", async (t) => {
       // inside: a passenger slumps against the window, sighs, checks his watch; the slope crawls past outside
       const car = TRAIN.children[0]; interiorOf(TRAIN).userData.light.intensity = 6; LINEG.visible = false; const k = prog(t, at("l3"), t1);
       const watch = win(t, lerp(at("l3"), t1, 0.55), t1 + 0.5, 0.25, 0.2), sigh = Math.sin(t * 1.6) * 0.5 + 0.5;
-      const head = seat(PP, TRAIN, 1, -2.7, { Spine: [lerp(16 + sigh * 4, -12, watch), 0, 0], Head: [lerp(24, -28, watch), 0, lerp(14, 0, watch)] },
+      PP.face({}); const head = seat(PP, TRAIN, 1, -2.7, { Spine: [lerp(16 + sigh * 4, -12, watch), 0, 0], Head: [lerp(24, -28, watch), 0, lerp(14, 0, watch)] },
         { LeftArm: lv([0.15, -0.85, 0.45], [0.35, 1, 0.05], watch), LeftForeArm: lv([-1, 0.2, 0.35], [-0.25, 1, -0.15], watch), RightArm: lv([-0.15, -0.85, 0.45], [-0.35, 1, 0.05], watch), RightForeArm: lv([1, 0.28, 0.3], [0.25, 1, -0.15], watch) });
+      PP.face({ relaxed: 1 - watch, sad: 0.5 * (1 - watch), aa: watch, blink: Math.max(watch * 0.9, blinkAt(t)) });
       move(t, at("l3"), t1, [car.localToWorld(V(-0.95, 2.75, -4.0)), head.clone().add(V(0, -0.2, 0)), 50], [car.localToWorld(V(-0.85, 2.7, -3.7)), head.clone().add(V(0, -0.15, 0)), 46]);
       const mins = Math.floor(lerp(35, 290, ease(k))); bigShow("big", t, at("l3") + 0.1, t1, `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}`, "AND STILL CLIMBING", "#fff");
     } else { xraySet(0); LANDU.uCut.value = 1; CUT.visible = true; XB.visible = false; const dk = ease(prog(t, t1 + 0.5, end("l3") + 0.4)); xsetTube(XA, 0, dk); XA.scale.setScalar(1); XHEAD[0].visible = dk > 0 && dk < 1; XHEAD[0].scale.setScalar(1.3); XHEAD[0].position.copy(TUBEA.getPointAt(Math.max(0.001, dk)));
@@ -755,10 +757,10 @@ H.frame("", async (t) => {
     setTunLights(0.9, [1, lerp(0.9, 0.62, heat), lerp(0.78, 0.42, heat)]); rockFaceM.emissiveIntensity = 0.9 * heat * heat; H.bloom.strength = 0.22 + 0.4 * heat;
     const br = Math.sin(t * 5.5); place(PWK, TW(-2.2, FLOOR_Y + 0.7, 30), 0.35); PWK.hold(null);
     PWK.base().pose({ Spine: [28 + br * 4, 0, 0], Spine1: [16, 0, 0], Neck: [-18, 0, 0], Head: [-26 + br * 5, 0, 0], LeftUpLeg: [-34, 0, 0], RightUpLeg: [-34, 0, 0], LeftLeg: [42, 0, 0], RightLeg: [42, 0, 0] })
-      .aim({ LeftArm: [0.25, -1, 0.75], LeftForeArm: [0.05, -1, 0.3], RightArm: [-0.25, -1, 0.75], RightForeArm: [-0.05, -1, 0.3] });
+      .aim({ LeftArm: [0.25, -1, 0.75], LeftForeArm: [0.05, -1, 0.3], RightArm: [-0.25, -1, 0.75], RightForeArm: [-0.05, -1, 0.3] }).face({ sad: 0.8, aa: 0.45 + 0.35 * br, blink: blinkAt(t) });
     SWEAT.visible = true; { const m4 = new THREE.Matrix4(); for (let i = 0; i < 40; i++) { const u = ((i * 0.137 + t * 0.6) % 1); const src = PWK.at("Head", [(i % 5 - 2) * 2.2, 4 - (i % 3) * 3, 9]); const s = i < 12 && u < 0.5 ? 1 : 0; m4.makeScale(s, s * 1.6, s).setPosition(src.add(V(0, -u * u * 0.6, 0.02 * u))); SWEAT.setMatrixAt(i, m4); } SWEAT.instanceMatrix.needsUpdate = true; }
     const F = PWK.at("Head", [0, 0, 6]);
-    move(t, at("l7"), at("l8"), [F.clone().add(V(2.4, 0.2, 1.4)), F.clone().add(V(0, -0.45, 0)), 44], [F.clone().add(V(1.8, 0.0, 1.0)), F.clone().add(V(0, -0.4, 0)), 40]);
+    move(t, at("l7"), at("l8"), [F.clone().add(V(2.0, -0.1, 1.6)), F.clone().add(V(0, -0.15, 0)), 36], [F.clone().add(V(1.4, -0.15, 1.1)), F.clone().add(V(0, -0.1, 0)), 32]);
     H.grade.uniforms.uLift.value = 0.03 * heat;
     const deg = Math.round(lerp(28, 45, heat)); bigShow("big", t, at("l7") + 0.2, at("l8") + 0.3, `${deg}°C`, "IN THE ROCK", deg > 38 ? "#ff6a3d" : "#ffd166");
   }
@@ -781,7 +783,7 @@ H.frame("", async (t) => {
     WFLOOR.visible = true; WFLOOR.position.y = FLOOR_Y + 0.05 + 0.45 * ease(k); WFLOOR.material.normalMap.offset.set(0, t * 0.05);
     const soak = clamp((t - at("l9") - 0.3) * 2); place(PWK, TW(-1.9, FLOOR_Y, -14.6), lerp(-0.6, 1.9, soak)); PWK.hold(null); PWK.wet(soak * 0.8);
     PWK.base().pose({ Spine: [lerp(0, 12, soak), lerp(0, 25, soak), 0], Head: [lerp(0, 22, soak), 0, 0], RightUpLeg: [lerp(0, 18, soak), 0, 0], RightLeg: [lerp(0, 20, soak), 0, 0] })
-      .aim({ LeftArm: lv([0.2, -1, 0.05], [0.45, 0.25, 1], soak), LeftForeArm: lv([0.1, -1, 0.1], [-0.8, 0.5, 0.3], soak), RightArm: lv([-0.2, -1, 0.05], [-0.45, 0.25, 1], soak), RightForeArm: lv([-0.1, -1, 0.1], [0.8, 0.5, 0.3], soak) });
+      .aim({ LeftArm: lv([0.2, -1, 0.05], [0.45, 0.25, 1], soak), LeftForeArm: lv([0.1, -1, 0.1], [-0.8, 0.5, 0.3], soak), RightArm: lv([-0.2, -1, 0.05], [-0.45, 0.25, 1], soak), RightForeArm: lv([-0.1, -1, 0.1], [0.8, 0.5, 0.3], soak) }).face({ surprised: soak, oh: soak * 0.8 });
     move(t, at("l9"), at("l10"), [TW(0.6, -1.0, -9.6), TW(-2.4, -1.2, -15.2), 50], [TW(0.2, -1.3, -11.2), TW(-2.3, -1.3, -15.4), 46]);
   }
   // ---- 10: waterproof lining + drains: the membrane wraps the rock, the lining closes, cutaway to the pipes under the track
@@ -831,7 +833,7 @@ H.frame("", async (t) => {
       const t0 = lerp(at("l13"), t1, 0.4);
       if (t < t0) move(t, at("l13"), t0, [TW(2.7, -1.6, -48), TW(0, 0.6, -66), 46], [TW(2.4, -1.8, -54), TW(0, 0.8, -68), 42]);
       else { const il = interiorOf(TTRAIN).userData.light; il.intensity = 5 * fl; il.color.setRGB(1, 0.15, 0.1); const car = TTRAIN.children[0]; const w = Math.sin(t * 3) * 0.5 + 0.5;
-        const head = seat(PP, TTRAIN, 1, -2.7, { Spine: [18, lerp(-12, 12, w), 0], Head: [-6, lerp(-38, 38, w), 0] }, { LeftArm: [0.25, -0.75, 0.75], LeftForeArm: [0.05, -0.35, 1], RightArm: [-0.25, -0.75, 0.75], RightForeArm: [-0.05, -0.35, 1] });
+        const head = seat(PP, TTRAIN, 1, -2.7, { Spine: [18, lerp(-12, 12, w), 0], Head: [-6, lerp(-38, 38, w), 0] }, { LeftArm: [0.25, -0.75, 0.75], LeftForeArm: [0.05, -0.35, 1], RightArm: [-0.25, -0.75, 0.75], RightForeArm: [-0.05, -0.35, 1] }); PP.face({ surprised: 0.7, sad: 0.6, oh: 0.3 });
         move(t, t0, t1, [car.localToWorld(V(-0.95, 2.75, -4.0)), head.clone().add(V(0, -0.2, 0)), 50], [car.localToWorld(V(-0.85, 2.7, -3.6)), head.clone().add(V(0, -0.15, 0)), 46]); }
     } else { xraySet(0.8); xsetTube(XA, 0, 1); xsetTube(XB, 0, 1); XCAPA.visible = true; XCAPA.material.color.setRGB(2.4, 0.3, 0.25); const s0 = DEEP; const p = TUBEA.getPointAt(s0); XCAPA.position.copy(p); XCAPA.quaternion.setFromUnitVectors(V(0, 1, 0), TDIR);
       DEPTH.visible = true; const top = hW(p.x, p.z), gk = ease(prog(t, t1 + 0.3, t1 + 1.6)); depthLine.scale.y = Math.max(0.01, (top - p.y) * gk); depthLine.position.set(p.x, p.y + (top - p.y) * gk / 2, p.z);
