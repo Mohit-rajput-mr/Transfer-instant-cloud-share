@@ -19,6 +19,9 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-01 Render farm picked the WRONG request on a merge commit (plan used `git diff HEAD~1 HEAD`; HEAD~1 of a merge = our
+  side, so the diff showed the other session's stitches request → 25 min of 20 runners re-rendered stitches). Fixed: diff
+  `github.event.before..HEAD` (fetch-depth 0). Lesson: after a merge push, check the plan job picked YOUR request.
 - 2026-12-01 Infinite chocolate v3 (owner: knife straight while the cut is diagonal; mat green; simpler, slightly longer
   narration; more realism). ROOT CAUSE of the knife bug: `knife()` built its rotation with `makeBasis(dir, up, -(dir×up))`, a
   mirror matrix → `setFromRotationMatrix` gave the wrong yaw on any angled cut; plus camera drift (2 cm sway on a near

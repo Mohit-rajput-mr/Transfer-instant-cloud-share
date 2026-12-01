@@ -17,10 +17,14 @@ jobs:
     outputs: { req: "${{ steps.r.outputs.req }}", shards: "${{ steps.r.outputs.shards }}", name: "${{ steps.r.outputs.name }}" }
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: media/render-requests, fetch-depth: 2 }
+        with: { sparse-checkout: media/render-requests, fetch-depth: 0 }
       - id: r
+        env: { BEFORE: "${{ github.event.before }}" }
         run: |
-          f=$(git diff --name-only HEAD~1 HEAD -- 'media/render-requests/*.json' | head -1)
+          # diff the whole push (before..after), not HEAD~1: on a merge commit HEAD~1 is our own side, so the diff showed the
+          # OTHER branch's request and the farm re-rendered the wrong film (2026-12-01, stitches instead of chocolate v3)
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE; else base=HEAD~1; fi
+          f=$(git diff --name-only "$base" HEAD -- 'media/render-requests/*.json' | head -1)
           [ -n "$f" ] || f=$(ls -t media/render-requests/*.json | head -1)
           echo "request: $f"; cat "$f"
           echo "req=$(jq -c . "$f")" >> $GITHUB_OUTPUT

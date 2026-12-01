@@ -1,1 +1,1 @@
-{"film": "media/chocolate-film/source", "out": "media/chocolate-film/OrbiTransfer-chocolate-v3-9x16.mp4", "shards": 30, "rs": 1.4, "ar": "port", "from": 0, "to": 0}
+{"film": "media/chocolate-film/source", "out": "media/chocolate-film/OrbiTransfer-chocolate-v3-9x16.mp4", "shards": 30, "rs": 1.4, "ar": "port", "from": 0, "to": 0, "retry": 1}
