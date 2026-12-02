@@ -6,7 +6,7 @@
 import json, math, re, wave
 import numpy as np
 SR = 48000
-T0, SEG, FIN = 2.6, 7.0, 7.0
+T0, SEG, FIN = 2.6, 8.6, 7.0
 eng_src = open("engines.js").read()
 ORDER = json.loads(re.search(r"export const ORDER = (\[.*?\]);", eng_src).group(1).replace("'", '"'))
 N = len(ORDER); TF = T0 + N * SEG; DUR = json.load(open("vo/lines.json"))["duration"]; NS = int(DUR * SR)
@@ -36,12 +36,12 @@ def rpm_at(e, u):   # == story.js rpmAt
   I, R = e["idle"], e["red"]
   if u < 2.2: return I * (1 + 0.03 * math.sin(u * 7))
   if u < 2.75: k = (u - 2.2) / 0.55; return I + (R * 0.55 - I) * math.sin(math.pi * min(1, k)) ** 0.7
-  if u < 5.4: k = (u - 2.75) / 2.65; return I + (R - I) * (1 - (1 - k) ** 1.8) * (0.9 + 0.1 * k)
-  if u < 5.95: return R * (0.985 + 0.015 * math.sin(u * 60))
-  k = (u - 5.95) / 1.05; return I + (R - I) * math.exp(-k * 3.2)
+  if u < 6.75: k = (u - 2.75) / 4.0; return I + (R - I) * (1 - (1 - k) ** 1.8) * (0.9 + 0.1 * k)
+  if u < 7.3: return R * (0.985 + 0.015 * math.sin(u * 60))
+  k = (u - 7.3) / 1.3; return I + (R - I) * math.exp(-k * 3.2)
 FILM_IDLE, FILM_RED = 150, 1200          # == story.js: the slow-motion clock shared with the picture
 def film_rpm(e, u): return rpm_at(e, u)       # real speed: the same clock as story.js
-def load_at(u): return 1.0 if 2.75 < u < 5.95 else 0.7 if 2.2 < u < 2.75 else 0.22
+def load_at(u): return 1.0 if 2.75 < u < 7.3 else 0.7 if 2.2 < u < 2.75 else 0.22
 
 def filt(x, lo=None, hi=None, order=4):
   X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
@@ -76,7 +76,7 @@ def engine_track(key, seg_len):
       p = (thump * 1.2 + click) * amp * (1 + 0.06 * rng.standard_normal())
       seg = bankSig[banks[ci]]; m = min(L, n - t0); seg[t0:t0 + m] += p[:m]
       # overrun: on lift-off, unburnt fuel pops in the hot pipe
-      if 5.95 < u[idx] < 6.9 and rng.random() < 0.10 * e["bright"]:
+      if 7.3 < u[idx] < 8.2 and rng.random() < 0.10 * e["bright"]:
         bl = int(0.04 * SR); b2 = rng.standard_normal(bl) * np.exp(-np.arange(bl) / SR / 0.008) * 1.8; mm = min(bl, n - t0); crackle[t0:t0 + mm] += b2[:mm]
       k0 += 1
   for b in range(2): bankSig[b] = comb(filt(bankSig[b], 30, 10000), e["pipe"] / 343 * (1 + 0.07 * b), 0.3)
@@ -86,9 +86,9 @@ def engine_track(key, seg_len):
   if e.get("intake"): ex += filt(comb(ex * 0.25, 0.0021, 0.7), 600, 4000) * np.clip((rpm / e["red"]) ** 2, 0, 1) * 0.6
   # turbos: a whine that follows boost (lags the throttle), a blow-off flutter on lift-off
   if e.get("turbo"):
-    boost = np.clip(np.convolve(np.clip((rpm / e["red"] - 0.3) / 0.7, 0, 1) * (u > 2.75) * (u < 5.95), np.ones(9600) / 9600, "same"), 0, 1)
+    boost = np.clip(np.convolve(np.clip((rpm / e["red"] - 0.3) / 0.7, 0, 1) * (u > 2.75) * (u < 7.3), np.ones(9600) / 9600, "same"), 0, 1)
     f = 3000 + 5000 * boost; ph = np.cumsum(f) / SR; ex += np.sin(2 * np.pi * ph) * boost * 0.05 * e["turbo"] ** 0.5
-    i0 = int(5.95 * SR); bl = int(0.6 * SR); fl = filt(rng.standard_normal(bl), 800, 6000) * np.exp(-np.arange(bl) / SR / 0.25) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 28 * np.arange(bl) / SR))) * 0.4
+    i0 = int(7.3 * SR); bl = int(0.6 * SR); fl = filt(rng.standard_normal(bl), 800, 6000) * np.exp(-np.arange(bl) / SR / 0.25) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 28 * np.arange(bl) / SR))) * 0.4
     if i0 + bl < n: ex[i0:i0 + bl] += fl
   # propeller: blade-pass hum (2 blades) + wash
   if e.get("prop"):
@@ -161,7 +161,7 @@ fin = comb(filt(fin, 30, 10000), 0.006, 0.3); fin /= np.abs(fin).max() + 1e-9
 fin *= np.clip(np.minimum(tt / 0.5, (FIN - tt) / 1.2), 0, 1); i0 = int(TF * SR); m = min(nf, NS - i0); out[:, i0:i0 + m] += np.vstack([fin, fin])[:, :m] * 0.6
 # music under the engines: ducks while an engine is at the hard pull
 duck = np.ones(NS); tt = np.arange(NS) / SR
-for i in range(N): a = T0 + i * SEG; duck -= 0.6 * np.clip(np.minimum((tt - a - 2.6) / 0.3, (a + 6.1 - tt) / 0.4), 0, 1)
+for i in range(N): a = T0 + i * SEG; duck -= 0.6 * np.clip(np.minimum((tt - a - 2.6) / 0.3, (a + 7.45 - tt) / 0.4), 0, 1)
 mix = out * 1.6 + np.vstack([filt(mus, 70, None, 2), filt(mus, 70, None, 2)]) * 0.13 * duck
 mix[:, int((TF + FIN) * SR):] *= 0.6
 mix /= np.abs(mix).max() * 1.08

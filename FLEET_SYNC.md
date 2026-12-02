@@ -39,6 +39,8 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   driving a blackbody glow (red → orange → yellow-white) on headers, collectors, turbos; heads/fins/liners warm tint.
   v7 (owner screenshot: engine low, over the photo): the exit transition SANK the engine 0.6 m through the frame onto the
   photo card. Now every engine stays at one centred height; it pops in / shrinks away by scale only.
+  v8 (owner: ~2:30): SEG 7.0 → 8.6 s; the full-throttle pull 2.65 → 4.0 s (limiter 6.75–7.3, lift-off to 8.6), same
+  phase constants changed in story.js AND engine_sfx.py; film 150.4 s.
 - 2026-12-02 300 hens film (reference: pasture egg farm, 143 s → 191 s). No API keys (owner): realistic hen = Microsoft
   Remix 3D hen via Ethereal Engine Open Asset Kit (AUTHOR.MD: CC0) — its materials are KHR spec-gloss (white in r160):
   kit/eeload.js maps them. No rig: kit/hen.js animates in the vertex shader (gait 2 steps/s, head-bob = head held then
