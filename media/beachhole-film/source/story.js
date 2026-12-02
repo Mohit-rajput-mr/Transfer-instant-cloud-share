@@ -5,8 +5,9 @@
 //   real ground (pit, hill, slopes, ramp) · run cycles played at the speed their feet really travel (no sliding).
 import { THREE, H } from "./kit/hd.js";
 import { HTEXP } from "./kit/humans.js";
-import { U, PIT, HILL, TOWER, sandH, waterH, sunFocus, parts, puff, hash, SAND, WATER, TEXP } from "./world.js";
-import { TG, G0, LV, HALF, SOLID, OPEN, RAMP, HOUSE, LADDER, solidState, openState, rampReveal, onRamp, RAMP_SLOPE, CONCU, columnWorld } from "./tower.js";
+import { U, PIT, HILL, TOWER, sandH, sandA, waterH, sunFocus, parts, puff, hash, SAND, WATER, TEXP, bindSim } from "./world.js";
+import { Sim } from "./sim.js";
+import { TG, G0, LV, HALF, COLX, SOLID, OPEN, RAMP, HOUSE, LADDER, solidState, openState, rampReveal, onRamp, RAMP_SLOPE, CONCU, columnWorld } from "./tower.js";
 import { WORKER, DAD, MOM, KID, PEOPLE, C, pose, face, yawTo, along, SPADE, BUCKET, RADIO, BOATS, CARS, JUNK, CRAB, crabPose, FISH, fishAt, BLANKET, holdSpade, holdBucket } from "./cast.js";
 import { SG, SEC, sectionState, SEC_LABELS } from "./section.js";
 const { V, clamp, lerp, smooth, out, win, prog, at, end, fr, move, look, callout, callouts, title, hudEl, hudShow, flash } = H;
@@ -25,6 +26,7 @@ const T = {
   drain: A("r16"), runNow: fr("r16", 0.58), coming: A("a7"), through: A("r17"), roof: A("r18"), congr: A("r19"), end: A("end"),
 };
 window.T = T;
+window.SIMC = () => SC;   // debugging: the solver run of the last rendered frame
 
 // =====================================================================================================================
 // MOTION DATA measured from the mocap itself
@@ -41,9 +43,28 @@ window.THROWS = THROWS;
 const PK = { W: WORKER, D: DAD, M: MOM, K: KID };
 for (const k in PK) for (const c of ["run", "runN", "walk"]) if (C[k][c]) PK[k].cycleSpeed(C[k][c]);
 window.SPEEDS = Object.fromEntries(Object.keys(PK).map((k) => [k, ["run", "runN", "walk"].map((c) => +C[k][c].speed.toFixed(2))]));
+// toe-offs of each locomotion take (the end of every stance, where the foot pushes off and kicks sand back), measured from the take
+const TOEOFF = new Map();
+for (const k in PK) for (const c of ["run", "runN", "walk"]) { const P = PK[k], cl = C[k][c]; if (!cl || TOEOFF.has(cl)) continue; const n = 72, out = [];
+  P.root.position.set(0, 0, 0); P.root.rotation.set(0, 0, 0); P.root.updateMatrixWorld(true);
+  for (const foot of ["Bip01 L Foot", "Bip01 R Foot"]) { const pts = []; for (let i = 0; i < n; i++) { P.play([[cl, (i / n) * cl.dur, 1]]); pts.push(P.root.worldToLocal(P.wpos(foot))); }
+    const low = Math.min(...pts.map((q) => q.y)); for (let i = 0; i < n; i++) { const a = pts[i].y < low + 0.03, b = pts[(i + 1) % n].y < low + 0.03; if (a && !b) out.push({ tc: (i / n) * cl.dur, x: pts[i].x, z: pts[i].z }); } }
+  TOEOFF.set(cl, out); }
+window.TOEOFF = TOEOFF;
+/** sand (or, in water, spray) kicked back at each toe-off of a run, deterministic from the stride timing */
+function kicks(t, clip, path, t0, v, phase, sp) { const offs = TOEOFF.get(clip); if (!offs || !offs.length || v < 0.5) return;
+  const ct = phase + Math.max(0, (t - t0) * v) / clip.speed;
+  for (const o of offs) for (let r = Math.floor((ct - 1.0 * v / clip.speed - o.tc) / clip.dur); r <= Math.floor((ct - o.tc) / clip.dur); r++) {
+    const tcc = o.tc + r * clip.dur, tk = t0 + (tcc - phase) * clip.speed / v; if (tk > t || tk < t0 || t - tk > 0.9) continue;
+    const a = along(path, tk, t0, v), fwd = V(Math.sin(a.yaw), 0, Math.cos(a.yaw)), side = V(fwd.z, 0, -fwd.x);
+    const p = a.p.clone().addScaledVector(side, o.x).addScaledVector(fwd, o.z); const g = sandH(p.x, p.z), wet = waterH(p.x, p.z, tk) - g; p.y = Math.max(g, wet > 0 ? g + wet : g) + 0.02;
+    const seed = Math.round(tk * 97) + sp;
+    if (wet > 0.03) puff(t, tk, p, fwd.clone().multiplyScalar(0.5).add(V(0, 1, 0)), 24, { speed: 1.6 + v * 0.35, spread: 1.1, size: 0.045, col: [0.92, 0.95, 0.97], seed, life: 0.6, g: 9.8 });
+    else puff(t, tk, p, fwd.clone().multiplyScalar(-0.8).add(V(0, 0.55, 0)), 10, { speed: 0.6 + v * 0.22, spread: 0.45, size: 0.018, col: [0.78, 0.68, 0.52], seed, life: 0.55, g: 9.8 }); } }
 /** move a person along a path at speed v (m/s), stride matched: clip time = distance ÷ the clip's own foot speed */
 function runAlong(P, clip, path, t, t0, v, opt = {}) { const a = along(path, t, t0, v); const s = Math.max(0, (t - t0) * v);
-  pose(P, V(a.p.x, sandH(a.p.x, a.p.z), a.p.z), opt.yaw ?? a.yaw, [[clip, (opt.phase || 0) + s / clip.speed, 1]], { ground: opt.ground || sandH }); return a; }
+  pose(P, V(a.p.x, sandH(a.p.x, a.p.z), a.p.z), opt.yaw ?? a.yaw, [[clip, (opt.phase || 0) + s / clip.speed, 1]], { ground: opt.ground || sandH });
+  if (!opt.ground) kicks(t, clip, path, t0, v, opt.phase || 0, PEOPLE.indexOf(P) * 1000); return a; }
 /** the wall-clock times at which a looped dig (clip time = digLoop(t·rate + off)) throws sand */
 function throwTimes(rate, off, t0, t1) { const out = []; for (const th of THROWS) for (let r = -2; r < 12; r++) { const x = th + DL * r; const tt = (x - off) / rate; if (tt >= t0 && tt < t1) out.push(tt); } return out; }
 
@@ -67,6 +88,8 @@ hudEl("cut", center(pill("CUTAWAY")), { left: "0px", top: "1500px" });
 hudEl("warn", card("TSUNAMI WARNING · TIME LEFT", "15:00", "#ff8a6a", "warnN"), { left: "0px", top: "170px" });
 hudEl("plus", card("ROOF ABOVE THE BIGGEST PREDICTED WAVE", "+30%", "#ffd36a"), { left: "0px", top: "170px" });
 hudEl("drain", card("THE SEA PULLED BACK", "RUN UP!", "#ff8a6a"), { left: "0px", top: "170px" });
+hudEl("tl", center(pill("TIME-LAPSE ×20")), { left: "0px", top: "1500px" });
+hudEl("push", card("PUSH ON THE WALL · COMPUTED", "≈ 0 t", "#ff8a6a", "pushN"), { left: "0px", top: "170px" });
 
 // dashed height lines for r15 (3D, beside the tower)
 function dashLine(color) { const m = new THREE.ShaderMaterial({ transparent: true, depthTest: false, uniforms: { uC: { value: new THREE.Color(color) }, uK: { value: 1 } },
@@ -95,16 +118,58 @@ function reset() {
   TG.visible = false; SOLID.visible = false; OPEN.visible = false; RAMP.visible = false; SG.visible = false; SAND.visible = true; WATER.visible = true;
   CONCU.uBuild.value = 99; CONCU.uWetLine.value = -9; CONCU.uFresh.value = 0; rampReveal(1); openState({ round: 0, piles: 0 }); solidState(0, {});
 }
-const floodAt = (d) => G0 + d;                                          // absolute water level for a flood d metres deep at the tower
+// ---------------------------------------------------------------------------------------------------------------------
+// THE PHYSICS PER SHOT (sim.js): each wet shot is one solver run from its own start time (fixed steps, so every render shard
+// computes the same water). sim(id, t, make) rebuilds the run when the shot changes or time goes backwards, then steps to t.
+// ---------------------------------------------------------------------------------------------------------------------
+let SC = null;
+function sim(id, t, make) {
+  if (!SC || SC.id !== id || SC.s.t > t + 1e-6) { const o = make(); const s = new Sim(o); SC = { id, s, st: o.st || {} }; s.st = SC.st; if (o.init) o.init(s, SC.st); }
+  SC.s.advance(t); bindSim(SC.s, SC.s.bc ? SC.s.bc(t).eta : 0); return SC;
+}
+const box = (x0, x1, z0, z1, dx) => ({ x0, z0, dx, nx: Math.round((x1 - x0) / dx), nz: Math.round((z1 - z0) / dx) });
+const seaStill = (x, z) => (z < 1.5 ? 0 : null);                      // the calm sea at t0 (inland hollows start dry)
+/** spray drops from the solver, drawn as soft points */
+function drawSpray(s) { for (const p of s.spray) { const k = p.age / p.life; parts.add(V(p.x, p.y, p.z), (0.09 + p.r * 1.4) * (1 - 0.35 * k), [0.93, 0.95, 0.97]); } }
+const colSolid = (round) => (x, z) => { for (const cx of COLX) for (const cz of COLX) { const dx = x - TOWER.x - cx, dz = z - TOWER.z - cz;
+  if (round ? Math.hypot(dx, dz) < 0.62 : Math.max(Math.abs(dx), Math.abs(dz)) < 0.275) return round ? 2 : 1; } return 0; };
+/** a person caught by the flood: a floating body (75 kg, about 1.2 m of it under water) dragged by the solver's current */
+const personBody = (p, vz) => ({ id: "person", x: p.x, z: p.z, yaw: 0, r: 0.3, len: 0, mass: 0.075, area: 0.9, draft: 1.15, cd: 1.1, vx: 0, vz: vz });
+// floating debris for the flood shots: real sizes/masses (a 6.2 m fibreglass panga ≈ 0.6 t, a car ≈ 1.3 t and floats ~0.6 m deep at first)
+const DEBRIS = () => [...BOATS.map((o, i) => ({ o, kind: "boat", lane: [-3.8, 4.45, 6.8][i], d: 1.6 + i * 3.5, r: 0.85, len: 6.2, mass: 0.6, area: 2.2, draft: 0.3, off: -0.3 })),
+  ...CARS.map((o, i) => ({ o, kind: "car", lane: [0.35, -6.6][i], d: 0.2 + i * 4.5, r: 0.9, len: 4.3, mass: 1.3, area: 3.0, draft: 0.6, off: -0.6 })),
+  ...JUNK.slice(0, 16).map((j, i) => ({ o: j.o, kind: j.k, lane: (hash(i * 3.1) - 0.5) * 15, d: hash(i * 5.7) * 14, r: 0.32, len: 0, mass: 0.04, area: 0.3, draft: 0.12, off: -0.12 }))];
+function drawBodies(s) { for (const B of s.bodies) { if (!B.o) continue; B.o.visible = true; B.o.position.set(B.x, B.y + B.draft + B.off, B.z); B.o.rotation.set(B.pitch, B.yaw, B.roll, "YXZ"); } }
+const floodAt = (d) => G0 + d;
+const R2_ETA = 0.85, MELT_X = 20;
+// a steady flood current through an absorbing sea edge: the incoming simple wave from level FLOOD_BASE to G0+1.7 runs at
+// u = 2(√(g h) − √(g h0)) ≈ 4 m/s at the edge (z = 2), and whatever is reflected leaves again
+const FLOOD_BASE = 0.95;
+const R4_ETA = 3.9, A2_ETA = 2.2, R6_ETA = G0 + 3.4, R14_ETA = 11.5;      // sea level at each sim's sea edge (m above still water)
+const R6_T0 = T.hit - 1.8, R14_T0 = T.house - 1.1;                         // when each sim's sea starts rising
+const frontZ = (s, x, z0, z1, d = 0.05) => { let f = z0; for (let z = z0; z < z1; z += s.dx * 0.5) if (s.depth(x, z) > d) f = z; return f; };   // sea level the first surge brings at the domain's sea edge (12 m out), tuned so it reaches the hole as the line says                                          // absolute water level for a flood d metres deep at the tower
 function wakes(on, r = 0.35) { COLW.forEach((c, i) => U.uCols.value[i].set(c.x, c.z, r, on ? 1 : 0)); }
 function tower(round = 1) { U.uTowerOn.value = 1; TG.visible = true; OPEN.visible = true; openState({ round }); }
 // debris carried by the flood (r10, r11, r17): boats, cars and junk on lanes; square columns stop what hits them, round ones shed it
 const ITEMS = [...BOATS.map((o, i) => ({ o, w: 1.0, lane: [-4.1, 3.9, 6.8][i], d: 1.6 + i * 3.5, kind: "boat" })), ...CARS.map((o, i) => ({ o, w: 0.9, lane: [0.25, -6.6][i], d: 0.2 + i * 4.5, kind: "car" })),
   ...JUNK.slice(0, 16).map((j, i) => ({ o: j.o, w: 0.3, lane: (hash(i * 3.1) - 0.5) * 15, d: hash(i * 5.7) * 14, kind: j.k }))];
 // cues for the sound design (beach_sfx.py): shot times, the dig take's throws, the moments boats/cars hit square columns
-window.CUES = () => { const hits = new Set(); for (const it of ITEMS) it.hitT = 0;
-  for (let t = T.junk; t < T.round; t += 1 / 30) for (const [it] of debris(t, T.junk + 0.3, { v: 4.6, round: 0 })) if (it.w > 0.5) hits.add(+it.hitT.toFixed(2));
-  return { T, dig1: throwTimes(1.0, 1.4, 0, T.tub), dig2: throwTimes(2.4, 1.0 - T.heap * 2.4, T.heap, T.climb), hits: [...hits].sort((a, b) => a - b) }; };
+/** the steady flood through the open floor (r10 square columns, r11 round): 1.7 m deep, ≈ 4.5 m/s; debris released upstream */
+const mkFlood = (round) => () => { const tR = round ? T.round - 1.2 : T.junk + 0.3;
+  return { ...box(TOWER.x - 14, TOWER.x + 14, TOWER.z - 22, TOWER.z + 14, 0.15), dt: 1 / 150, t0: tR - 4.0, bed: sandA, wet0: () => G0 + 1.7, vel0: () => [0, 4.0],
+    solidFn: colSolid(round), bc: () => ({ eta: G0 + 1.7, base: FLOOD_BASE }),
+    onStep: (s) => { if (!s.st.rel && s.t >= tR) { s.st.rel = true; DEBRIS().forEach((it, i) => s.addBody({ ...it, id: i, x: TOWER.x + it.lane, z: TOWER.z - 7 - it.d, yaw: 0, vz: 3.8 })); } } }; };
+/** r17–r19: the big wave goes through the empty floor (round columns) and floods the plain; loose things get picked up */
+const mkThrough = () => ({ ...box(TOWER.x - 18, TOWER.x + 18, TOWER.z - 28, TOWER.z + 22, 0.2), dt: 1 / 150, t0: T.through - 0.6, bed: sandA, wet0: seaStill,
+  solidFn: colSolid(true), bc: (tt) => ({ eta: (G0 + 3.3) * smooth(prog(tt, T.through - 0.6, T.through + 0.4)), base: 0 }),
+  init: (s) => DEBRIS().forEach((it, i) => { if (it.mass < 0.3 && i % 2) return; s.addBody({ ...it, id: i, x: TOWER.x + it.lane * 1.2, z: 1 + it.d * 0.7, yaw: hash(i) * 6 }); }) });
+window.CUES = () => { const hits = new Set(); sim("r10", T.round - 0.05, mkFlood(false)); for (const e of SC.s.events) if (e.kind === "hit" && e.mass > 0.3) hits.add(+e.t.toFixed(2));
+  // impact moments from the physics (the sound follows the water, not a guess): first water over the rim, the bore at the hill, the wall hit
+  const firstT = async (id, t0, t1, fn) => { for (let t = t0; t < t1; t += 1 / 30) { await window.render(t); if (fn(SC.s, SC.st)) return +t.toFixed(2); } return null; };
+  return (async () => ({ T, dig1: throwTimes(1.0, 1.4, 0, T.tub), dig2: throwTimes(2.4, 1.0 - T.heap * 2.4, T.heap, T.climb), hits: [...hits].sort((a, b) => a - b),
+    rim: await firstT("r2", T.pour, T.sea, (s) => s.depth(PIT.x, PIT.z - 1.75) > 0.05),
+    hill: await firstT("r4", T.see, T.race, (s) => s.depth(HILL.x, HILL.z - 3) > 0.3),
+    wall: await firstT("r6", T.hit, T.cube, (s, st) => st.hitT) }))(); };
 window.ITEMS = ITEMS; window.CAST = { WORKER, DAD, MOM, KID, C };
 function debris(t, t0, { v = 4.5, round = 0, z0 = -7, n = 1 } = {}) {
   const hits = [];
@@ -148,13 +213,16 @@ H.frame("", async (t) => {
     focus = V(PIT.x, 0, PIT.z); fsize = 6;
   } else if (t < T.sea) { // ---------------- r2: the first wave pours in, fills it to the top, he barely scrambles out ----------------
     const fz = lerp(-14, 30, prog(t, T.pour, T.pour + 4.4)); const fill = smooth(prog(t, T.pour + 0.9, T.out - 0.2));
-    setU({ uPit: 1.25, uPitRim: 1, uFront: fz, uSurge: 0.95, uFrontW: 2.5, uFlow: 1.2, uPitW: lerp(-1.1, 0.55, fill), uWet: 1, uDark: 0.1 });
+    setU({ uPit: 1.25, uPitRim: 1, uDark: 0.1 });
+    // physics: the first surge runs up the beach as a bore, pours over the rim, fills the hole; the soaked walls slump in
+    // the surge is a pulse: the sea rises ~1.3 m for a few seconds, then falls back — the water drains off the sand, the hole stays full
+    const S = sim("r2", t, () => ({ ...box(PIT.x - 9, PIT.x + 9, -12, 20, 0.15), dt: 1 / 120, t0: T.pour - 3.8, bed: sandA, wet0: seaStill,
+      bc: (tt) => ({ eta: R2_ETA * smooth(prog(tt, T.pour - 3.8, T.pour - 1.6)) * (1 - 0.9 * smooth(prog(tt, T.pour - 0.2, T.pour + 1.8))), base: 0 }) })).s; drawSpray(S);
     const floor = sandH(PIT.x, PIT.z + 0.1), rim = V(PIT.x, 0, PIT.z + 1.9); rim.y = sandH(rim.x, rim.z);
     if (t < T.scramble) { pose(WORKER, V(PIT.x, floor, PIT.z + 0.1), Math.PI * 0.9, [[C.W.scared, 1.0 + (t - T.pour) * 1.2, 1]], { ground: sandH, plant: true }); face(WORKER, { jaw: 0.7 }); }
     else if (t < T.out) { const k = smooth(prog(t, T.scramble, T.out)); const p = V(PIT.x, lerp(floor - 0.2, rim.y - 0.1, k), lerp(PIT.z + 0.4, rim.z - 0.2, k));
       pose(WORKER, p, 0, [[C.W.ladder, 1.2 + (t - T.scramble) * 1.8, 1]]); face(WORKER, { jaw: 0.5 }); }
     else { const p = V(rim.x, rim.y, rim.z + 0.6 + (t - T.out) * 0.3); pose(WORKER, p, 0.3, [[C.W.nerv, t - T.out + 0.5, 1]], { ground: sandH, plant: true }); }
-    puff(t, T.pour + 1.0, V(PIT.x, 0.5, PIT.z - 1.2), V(0, 1, 0.8), 70, { speed: 3.5, spread: 1.4, size: 0.09, col: [0.92, 0.95, 0.96], seed: 3, g: 6, life: 1.2 });
     if (t < T.out) move(t, T.pour, T.out, [V(PIT.x + 3.4, 3.2, PIT.z + 3.4), V(PIT.x, -0.4, PIT.z - 0.4), 44], [V(PIT.x + 3.6, 2.8, PIT.z + 4.0), V(PIT.x, -0.1, PIT.z + 0.8), 44], 1.4);
     else move(t, T.out, T.sea, [V(PIT.x + 1.8, 1.7, PIT.z + 8.6), V(PIT.x, 0.5, PIT.z + 1.2), 42], [V(PIT.x + 2.4, 1.8, PIT.z + 9.0), V(PIT.x, 0.6, PIT.z + 1.6), 42], 0.5);
     focus = V(PIT.x, 0, PIT.z + 1); fsize = 7;
@@ -189,30 +257,41 @@ H.frame("", async (t) => {
       focus = V(HILL.x, 2, HILL.z); fsize = 8;
     }
   } else if (t < T.race) { // ---------------- r4: the wave comes faster than you can run, and washes the hill away ----------------
-    const fzV = 11, fz0 = -20, fz = fz0 + (t - T.see) * fzV; const wash = smooth(prog(fz, HILL.z - 3, HILL.z + 7));
-    setU({ uHill: 3.3, uWash: wash, uFront: fz, uSurge: 3.6, uFrontW: 4, uFlow: 1.6, uWet: 1, uDark: 0.25 });
-    const top = V(HILL.x, 0, HILL.z); top.y = sandH(top.x, top.z); const runV = C.W.run.speed * 1.3, path = [top, V(HILL.x + 0.6, 0, HILL.z + 40)];
-    const tCatch = (top.z - runV * T.flee - fz0 + fzV * T.see) / (fzV - runV);   // the front (11 m/s) reaches the runner (~5 m/s)
-    let pz = top.z;
-    if (t < T.flee) { pose(WORKER, top, Math.PI, [[C.W.scared, 0.6 + (t - T.see), 1]], { ground: sandH, plant: true }); face(WORKER, { jaw: 0.9 }); }
-    else if (t < tCatch) { const a = runAlong(WORKER, C.W.run, path, t, T.flee, runV); pz = a.p.z; face(WORKER, { jaw: 0.5 }); }
-    else { const a = along(path, tCatch, T.flee, runV), k = t - tCatch; pz = a.p.z + k * 5.5 - k * k * 0.4; swept(WORKER, V(a.p.x, 0, pz), t, k); }
-    puff(t, T.see + (HILL.z - 3 - fz0) / fzV, V(HILL.x, 2.5, HILL.z - 1.5), V(0, 1.2, 1), 90, { speed: 5, spread: 1.6, size: 0.12, col: [0.93, 0.95, 0.97], seed: 9, g: 7, life: 1.4 });
+    setU({ uHill: 3.3, uDark: 0.25 });
+    const top = V(HILL.x, 0, HILL.z); top.y = sandA(top.x, top.z); const runV = C.W.run.speed * 1.3, path = [top, V(HILL.x + 0.6, 0, HILL.z + 40)];
+    // physics: a ~3.5 m flood bore runs up the beach (≈ 10 m/s — on land in 2011 flows of 2.4–11 m/s were measured), slams into the
+    // sand hill and tears it down; the runner is caught when the water at his feet is knee deep, then the current carries him
+    const { s: S, st } = sim("r4", t, () => ({ ...box(HILL.x - 12, HILL.x + 12, -22, 50, 0.2), dt: 1 / 200, t0: T.see - 1.2, bed: sandA, wet0: seaStill,
+      bc: (tt) => ({ eta: R4_ETA * smooth(prog(tt, T.see - 1.2, T.see + 0.3)), base: 0 }),
+      onStep: (s) => { const q = s.st; if (!q.catchT && s.t > T.flee) { const a = along(path, s.t, T.flee, runV); if (s.depth(a.p.x, a.p.z) > 0.45) { q.catchT = s.t; q.body = s.addBody(personBody(a.p, runV)); } } } }));
+    drawSpray(S); let pz = top.z;
+    if (t < T.flee) { pose(WORKER, V(top.x, sandH(top.x, top.z), top.z), Math.PI, [[C.W.scared, 0.6 + (t - T.see), 1]], { ground: sandH, plant: true }); face(WORKER, { jaw: 0.9 }); }
+    else if (!st.catchT) { const a = runAlong(WORKER, C.W.run, path, t, T.flee, runV); pz = a.p.z; face(WORKER, { jaw: 0.5 }); }
+    else { const B = st.body; pz = B.z; swept(WORKER, V(B.x, 0, B.z), t, t - st.catchT); }
     if (t < T.flee) move(t, T.see, T.flee, [V(HILL.x + 1.4, 4.6, HILL.z + 3.8), V(HILL.x - 1, 3.6, HILL.z - 10), 46], [V(HILL.x + 1.0, 4.7, HILL.z + 3.4), V(HILL.x - 0.5, 3.6, HILL.z - 14), 44], 1.5);
     else look(V(HILL.x + 7, 4.5, pz - 3), V(HILL.x + 0.3, 1.0, pz + 0.3), 48);
     focus = V(HILL.x, 1, pz); fsize = 12;
   } else if (t < T.build) { // ---------------- a2: on land the water outruns most people; loose sand melts into it ----------------
-    if (t < T.melt) { const v = C.W.run.speed * 1.4, fV = v + 2.6, tr = t - T.race, fz = -4.5 + tr * fV, tC = T.race + 6.5 / 2.6;
-      setU({ uFront: fz, uSurge: 1.7, uFrontW: 3, uFlow: 1.6, uWet: 1, uDark: 0.15 }); const path = [V(-12, 0, 2), V(-12, 0, 90)]; let wz;
-      if (t < tC) { const a = runAlong(WORKER, C.W.run, path, t, T.race, v); wz = a.p.z; face(WORKER, { jaw: 0.5 }); }
-      else { const a = along(path, tC, T.race, v), k = t - tC; wz = a.p.z + k * (v + 0.5); swept(WORKER, V(-12, 0, wz), t, k); }
+    if (t < T.melt) { const v = C.W.run.speed * 1.4, path = [V(-12, 0, 2), V(-12, 0, 90)]; let wz;
+      setU({ uDark: 0.15 });
+      const { s: S, st } = sim("a2", t, () => ({ ...box(-19, -5, -10, 46, 0.25), dt: 1 / 150, t0: T.race - 1.6, bed: sandA, wet0: seaStill,
+        bc: (tt) => ({ eta: A2_ETA * smooth(prog(tt, T.race - 1.6, T.race - 0.4)), base: 0 }),
+        onStep: (s) => { const q = s.st; if (!q.catchT && s.t > T.race) { const a = along(path, s.t, T.race, v); if (s.depth(a.p.x, a.p.z) > 0.4) { q.catchT = s.t; q.body = s.addBody(personBody(a.p, v)); } } } }));
+      drawSpray(S); const fz = frontZ(S, -12.5, -10, 46), tC = st.catchT || 1e9;
+      if (!st.catchT) { const a = runAlong(WORKER, C.W.run, path, t, T.race, v); wz = a.p.z; face(WORKER, { jaw: 0.5 }); }
+      else { const B = st.body; wz = B.z; swept(WORKER, V(B.x, 0, B.z), t, t - st.catchT); }
       const cz = (wz + Math.min(fz, wz + 3)) / 2 - 0.5; look(V(-0.5, 2.6, cz - 1.5), V(-12, 0.9, cz), 50);
       callout("cYou", t, T.race + 0.3, T.melt, V(-12, sandH(-12, wz) + 2.0, wz), 300, 420); callout("cWater", t, T.race + 0.6, tC + 0.3, V(-12.5, 1.6, fz - 1.5), 760, 600);
       focus = V(-12, 0, wz); fsize = 10;
-    } else { const k = prog(t, T.melt, T.build); setU({ uHill: 3.3, uWash: lerp(0.1, 0.85, smooth(k)), uFront: 60, uSurge: 1.15, uFrontW: 4, uFlow: 1.3, uWet: 1, uDark: 0.1 });
-      for (let i = 0; i < 10; i++) { const a = i * 2.1; puff(t, T.melt + i * 0.25, V(HILL.x + Math.sin(a) * 2.2, 1.7, HILL.z + Math.cos(a) * 2.2), V(Math.sin(a), 0.3, Math.cos(a)), 30, { speed: 0.8, spread: 0.8, size: 0.1, col: [0.66, 0.6, 0.48], seed: 70 + i, g: 0.3, life: 1.6 }); }
+    } else { setU({ uHill: 3.3, uDark: 0.1 });
+      // physics: a 1.3 m flood wraps the fresh sand hill; soaked sand loses its grip, slumps and is carried off (Shields/Exner) —
+      // the brown in the water is the sand it carries
+      // a real sand hill takes a minute or more to go: shown as a time-lapse ×20 (labelled), the physics runs at its real pace
+      const tl = T.melt + (t - T.melt) * MELT_X; hudShow("tl", win(t, T.melt + 0.1, T.build, 0.2, 0.3));
+      const { s: S } = sim("melt", tl, () => ({ ...box(HILL.x - 9, HILL.x + 9, HILL.z - 10, HILL.z + 10, 0.15), dt: 1 / 150, t0: T.melt - 2.0, bed: sandA, wet0: () => null,
+        bc: () => ({ eta: 1.4, base: 0.5 }), reposeWet: 22 })); drawSpray(S);
       move(t, T.melt, T.build, [V(HILL.x + 6, 3.2, HILL.z + 5), V(HILL.x, 1.4, HILL.z), 40], [V(HILL.x + 5, 2.6, HILL.z + 4), V(HILL.x, 1.0, HILL.z), 40], 0.5);
-      callout("cMelt", t, T.melt + 0.3, T.build, V(HILL.x, Math.max(1.9, sandH(HILL.x, HILL.z)), HILL.z), 760, 560); focus = V(HILL.x, 1, HILL.z); fsize = 8; }
+      callout("cMelt", t, T.melt + 0.3, T.build, V(HILL.x, Math.max(1.9, sandH(HILL.x, HILL.z) + 0.3), HILL.z), 760, 560); focus = V(HILL.x, 1, HILL.z); fsize = 8; }
   } else if (t < T.cube) { // ---------------- r5 + r6: pour a solid tower; the wall catches the full push and cracks open ----------------
     U.uTowerOn.value = 1; TG.visible = true; SOLID.visible = true;
     if (t < T.hit) { const k = prog(t, T.build + 0.2, T.hit - 0.6), h = lerp(0.4, LV.roof, smooth(k)); CONCU.uBuild.value = G0 + h; CONCU.uFresh.value = 1;
@@ -221,11 +300,15 @@ H.frame("", async (t) => {
       move(t, T.build, T.hit, [V(-17, 2.0, TOWER.z - 15), V(0, G0 + 3, TOWER.z), 44], [V(-21, 9, TOWER.z - 18), V(0, G0 + 8, TOWER.z), 44], 0.6);
       focus = tw(0, 4, 0); fsize = 14;
     } else { // the hit
-      const fzV = (TOWER.z + 42) / 3.6, fz = -12 + (t - T.hit) * fzV; const hitT = T.hit + (TOWER.z - HALF + 12) / fzV, depth = lerp(4.6, 1.0, smooth(prog(t, hitT + 0.8, T.crack)));
-      setU({ uFront: Math.min(fz, TOWER.z - HALF - 0.3), uSurge: floodAt(depth), uFrontW: 5, uFlow: 1.5, uWet: 1, uDark: 0.25 });
+      setU({ uDark: 0.25 });
+      // physics: a ~4.5 m flood bore hits the closed wall; the solver adds up the push on the sea-facing wall (pressure + momentum)
+      const { s: S, st } = sim("r6", t, () => ({ ...box(TOWER.x - 16, TOWER.x + 16, TOWER.z - 34, TOWER.z + 12, 0.25), dt: 1 / 200, t0: R6_T0, bed: sandA, wet0: seaStill,
+        solidFn: (x, z) => Math.abs(x - TOWER.x) < HALF && Math.abs(z - TOWER.z) < HALF, bc: (tt) => ({ eta: R6_ETA * smooth(prog(tt, R6_T0, R6_T0 + 1.2)) * (1 - 0.7 * smooth(prog(tt, R6_T0 + 1.9, R6_T0 + 3.2))), base: 0 }),
+        onStep: (s) => { const q = s.st; const tf = s.forceZ * 1.025 / 9.81; q.F = Math.max(q.F || 0, tf); q.Fnow = tf; if (!q.hitT && tf > 5) q.hitT = s.t; } }));
+      drawSpray(S); const hitT = st.hitT || 1e9;
+      if (st.hitT) { hudShow("push", win(t, hitT + 0.2, T.burst + 0.8, 0.3, 0.3)); H.$("pushN").textContent = `≈ ${Math.round(st.F / 10) * 10} t`; }
       const crack = smooth(prog(t, T.crack - 0.4, T.burst - 0.1)), burst = prog(t, T.burst, T.burst + 1.6); solidState(t, { crack, burst });
       CONCU.uWetLine.value = floodAt(4.6);
-      for (let i = 0; i < 4; i++) puff(t, hitT + i * 0.35, tw(lerp(-4, 4, hash(i)), 3, -HALF - 0.6), V(0, 1, -0.3), 110, { speed: 9, spread: 0.9, size: 0.2, col: [0.95, 0.97, 0.98], seed: 120 + i, g: 6, life: 1.8 });
       if (burst > 0) puff(t, T.burst, tw(0.6, 2.4, -HALF), V(0, 0.3, 1), 80, { speed: 6, spread: 1.4, size: 0.1, col: [0.72, 0.7, 0.66], seed: 140, life: 1.3 });
       pose(WORKER, tw(-1.5, LV.roof, 1), Math.PI, [[C.W.scared, 0.5 + (t - T.hit) * 1.1, 1]]); face(WORKER, { jaw: 0.8 });
       if (t < T.crack) move(t, T.hit, T.crack, [V(-32, 9, TOWER.z - 30), V(0, G0 + 4, TOWER.z - 3), 44], [V(-30, 8, TOWER.z - 27), V(0, G0 + 4, TOWER.z - 3), 44], 1.5);
@@ -242,7 +325,9 @@ H.frame("", async (t) => {
     hudShow("tonne", win(t, T.cube + 0.3, T.open, 0.3, 0.3)); focus = tw(-3.2, 1, -HALF - 3.4); fsize = 6;
   } else if (t < T.scour) { // ---------------- r7 + r8a: leave the ground floor open — the water flows right through ----------------
     tower(0);
-    if (t < T.tower) { const k = prog(t, T.open, T.tower); setU({ uFront: lerp(TOWER.z - 12, TOWER.z + 40, k), uSurge: floodAt(2.7), uFrontW: 4, uFlow: 1.8, uWet: 1, uDark: 0.15 }); wakes(true, 0.35);
+    if (t < T.tower) { setU({ uDark: 0.15 });
+      const { s: S } = sim("r7", t, () => ({ ...box(TOWER.x - 13, TOWER.x + 13, TOWER.z - 20, TOWER.z + 22, 0.15), dt: 1 / 180, t0: T.open - 1.0, bed: sandA, wet0: () => null,
+        solidFn: colSolid(false), bc: () => ({ eta: G0 + 2.9, base: 0 }) })); drawSpray(S);
       CONCU.uWetLine.value = floodAt(2.7);
       pose(WORKER, tw(-2.0, LV.l1, 1.0), Math.PI * 0.95, [[C.W.cheer, t - T.open, 1]]);
       move(t, T.open, T.tower, [V(TOWER.x + 19, G0 + 8.5, TOWER.z - 17), tw(0, 2.4, 0), 44], [V(TOWER.x + 16, G0 + 7.0, TOWER.z - 12), tw(-0.5, 2.6, 0), 44], 1.2);
@@ -267,12 +352,12 @@ H.frame("", async (t) => {
     focus = SP(0, -2, 0); fsize = 16;
   } else if (t < T.warn) { // ---------------- r10 + r11: boats and cars smash in; thick round columns let them slide past ----------------
     const round = t < T.round ? 0 : smooth(prog(t, T.round, T.round + 0.9)); tower(round);
-    setU({ uFront: TOWER.z + 60, uSurge: floodAt(1.7), uFlow: 1.6, uWet: 1, uDark: 0.15 }); wakes(true, round > 0.5 ? 0.7 : 0.35); CONCU.uWetLine.value = floodAt(1.7);
-    const t0 = t < T.round ? T.junk + 0.3 : T.round - 1.2; for (const it of ITEMS) it.hitT = 0;
-    const hits = debris(t, t0, { v: 4.6, round });
-    for (const [it, c] of hits) if (it.w > 0.5) chips(t, it.hitT, V(c.x, G0 + 1.6, c.z - 0.45), 500 + Math.round(it.d * 10));
-    if (t < T.round) move(t, T.junk, T.round, [V(TOWER.x + 11, G0 + 2.7, TOWER.z - 13), tw(-0.5, 2.3, -4.4), 40], [V(TOWER.x + 10, G0 + 2.7, TOWER.z - 12), tw(-0.5, 2.3, -4.4), 40], 1.5);
-    else move(t, T.round, T.warn, [V(TOWER.x - 11, G0 + 2.7, TOWER.z - 13), tw(0.5, 2.3, -4.4), 40], [V(TOWER.x - 12, G0 + 2.7, TOWER.z - 11.5), tw(0.5, 2.3, -3.5), 40], 1);
+    setU({ uDark: 0.15 }); CONCU.uWetLine.value = floodAt(1.7);
+    // physics: the steady flood carries boats, cars and junk; square columns catch whatever hits their flat face, round ones let it slide past
+    const { s: S } = sim(t < T.round ? "r10" : "r11", t, mkFlood(t >= T.round)); drawSpray(S); drawBodies(S);
+    if (t < T.round) for (const e of S.events) if (e.kind === "hit" && e.mass > 0.3) chips(t, e.t, V(e.x, G0 + 1.6, e.z), 500 + e.id * 7);
+    if (t < T.round) move(t, T.junk, T.round, [V(TOWER.x + 11, G0 + 3.6, TOWER.z - 13), tw(-0.5, 1.8, -4.4), 40], [V(TOWER.x + 10, G0 + 3.6, TOWER.z - 12), tw(-0.5, 1.8, -4.4), 40], 1.5);
+    else move(t, T.round, T.warn, [V(TOWER.x - 11, G0 + 3.6, TOWER.z - 13), tw(0.5, 1.8, -4.4), 40], [V(TOWER.x - 12, G0 + 3.6, TOWER.z - 11.5), tw(0.5, 1.8, -3.5), 40], 1);
     focus = tw(0, 2, -2); fsize = 16;
   } else if (t < T.house) { // ---------------- r12 + r13: only minutes of warning — a slow ladder; a wide ramp and everyone runs up ----------------
     tower(1); setU({ uDark: 0.05 });
@@ -302,8 +387,9 @@ H.frame("", async (t) => {
       focus = tw(0, 5, 0); fsize = 16;
     }
   } else if (t < T.drain) { // ---------------- r14 + r15: taller than a 3-story house; roof 30 % above the biggest predicted wave ----------------
-    if (t < T.plus) { HOUSE.visible = true; HOUSE.position.set(-16, sandH(-16, 4), 4); const fz = lerp(-40, -1, prog(t, T.house, T.plus + 0.3));
-      setU({ uFront: fz, uSurge: 11.5, uFrontW: 9, uDark: 0.3, uFlow: 1 });
+    if (t < T.plus) { HOUSE.visible = true; HOUSE.position.set(-16, sandA(-16, 4), 4); setU({ uDark: 0.3 });
+      const { s: S } = sim("r14", t, () => ({ ...box(-36, 4, -50, 16, 0.4), dt: 1 / 180, t0: R14_T0, bed: sandA, wet0: seaStill,
+        solidFn: (x, z) => Math.abs(x + 16) < 3.5 && Math.abs(z - 4) < 3.0, bc: (tt) => ({ eta: R14_ETA * smooth(prog(tt, R14_T0, R14_T0 + 1.6)), base: 0 }) })); drawSpray(S);
       move(t, T.house, T.plus, [V(14, 2.0, 22), V(-14, 6.5, -2), 46], [V(13, 1.8, 20), V(-14, 7.5, -4), 46], 1);
       callout("cHouse", t, T.house + 0.4, T.plus, V(-14, 6.5, 4), 300, 1100); focus = V(-16, 4, 8); fsize = 22;
     } else { tower(1); RAMP.visible = true;
@@ -317,8 +403,12 @@ H.frame("", async (t) => {
   } else if (t < T.through) { // ---------------- r16 + a7: the sea pulls back — don't look, run up! the wave is already coming ----------------
     tower(1); RAMP.visible = true;
     if (t < T.coming) { const dk = smooth(prog(t, T.drain - 0.5, T.drain + 2.5)); setU({ uDraw: -3.2 * dk, uSeaAmp: 1 - dk * 0.7 });
-      if (dk > 0.6) fishAt(t, Array.from({ length: 14 }, (_, i) => V(-6 + hash(i) * 12, 0, -3 - hash(i + 3) * 14)));
-      BOATS[0].visible = true; BOATS[0].position.set(4, sandH(4, -9) + 0.15, -9); BOATS[0].rotation.set(0.05, 0.6, 0.22 * dk);
+      // physics: the sea level offshore drops 3.2 m; the water runs off the beach seaward, leaving puddles in the hollows and fish behind
+      const { s: S } = sim("r16", t, () => ({ ...box(-22, 22, -26, 12, 0.25), dt: 1 / 120, t0: T.drain - 10, bed: sandA, wet0: seaStill,
+        bc: (tt) => ({ eta: -3.2 * smooth(prog(tt, T.drain - 9.5, T.drain - 1)), base: 0 }) }));   // the pull-back has been going for ~10 s
+      const fish = Array.from({ length: 14 }, (_, i) => V(-6 + hash(i) * 12, 0, -3 - hash(i + 3) * 14)).filter((p) => S.depth(p.x, p.z) < 0.03 && S.sample("wet", p.x, p.z) > 0.5);
+      if (fish.length) fishAt(t, fish);
+      BOATS[0].visible = true; const bh = S.depth(4, -9), by = S.sample("b", 4, -9); BOATS[0].position.set(4, by + Math.max(0.1, bh - 0.2), -9); BOATS[0].rotation.set(0.05, 0.6, 0.22 * clamp(1 - bh / 0.4));
       const fam = [[DAD, C.D, -1, 4, 0, 0.25], [MOM, C.M, 0.5, 4.6, 0.4, 0.15], [KID, C.K, -0.3, 3.2, 0.8, 0]];
       if (t < T.runNow) { // the family walks out onto the empty sea floor to look
         for (const [P, c, x, z, ph] of fam) runAlong(P, c.walk, [V(x, 0, z), V(x, 0, z - 12)], t, T.drain, c.walk.speed * 0.85, { phase: ph });
@@ -339,11 +429,9 @@ H.frame("", async (t) => {
     }
   } else if (t < T.end) { // ---------------- r17, r18, r19: the wave goes through the empty floor; blanket, radio, crab; congratulations ----------------
     tower(1); RAMP.visible = true;
-    const surge = floodAt(t < T.roof ? lerp(3.0, 3.4, prog(t, T.through, T.roof)) : 3.2);
-    setU({ uFront: t < T.roof ? lerp(TOWER.z - 30, TOWER.z + 60, prog(t, T.through, T.roof)) : TOWER.z + 80, uSurge: surge, uFrontW: 5, uFlow: 1.8, uWet: 1, uDark: t < T.roof ? 0.2 : 0.05 }); wakes(true, 0.7);
-    CONCU.uWetLine.value = surge;
+    setU({ uDark: t < T.roof ? 0.2 : 0.05 });
+    const { s: S } = sim("r17", t, mkThrough); drawSpray(S); drawBodies(S); CONCU.uWetLine.value = S.eta(TOWER.x, TOWER.z - HALF - 1) ?? G0;
     if (t < T.roof) { for (const [P, c, x, z] of [[DAD, C.D, -1.6, 1.5], [MOM, C.M, 0.2, 1.9], [KID, C.K, -0.6, 2.8], [WORKER, C.W, 1.6, 1.2]]) pose(P, tw(x, LV.roof, z), Math.PI, [[c.nerv, t + x, 1]]);
-      debris(t, T.through - 2, { v: 4.8, round: 1, n: 0.5 });
       move(t, T.through, T.roof, [V(TOWER.x + 26, G0 + 6.5, TOWER.z - 8), tw(0, 4.5, 0), 44], [V(TOWER.x + 25, G0 + 9.5, TOWER.z - 2), tw(0, 6.5, 0), 44], 1.2);
       callout("cEmpty", t, T.through + 0.8, T.roof, tw(0, 2.0, 0), 300, 1450); focus = tw(0, 5, 0); fsize = 18;
     } else if (t < T.congr) { // the roof: a blanket, a radio, a crab
@@ -369,6 +457,9 @@ H.frame("", async (t) => {
   }
   if (window.DBG) { if (window.DBG[0]) { const d = window.DBG[0].split(",").map(Number); look(V(d[0], d[1], d[2]), V(d[3], d[4], d[5]), d[6]); }
     if (window.DBG[1]) for (const kv of window.DBG[1].split(",")) { const [k, v] = kv.split("="); if (k in U) U[k].value = +v; } }
+  // the lens never goes under the solved water: when a flood reaches the camera it rises with it, like a drone holding 0.8 m above the surface
+  if (U.uSimOn.value > 0.5 && !window.DBG) { const c = H.cam, w = waterH(c.position.x, c.position.z, t) + 0.8;
+    if (c.position.y < w) { const tg = c.position.clone().add(c.getWorldDirection(V()).multiplyScalar(12)); c.position.y = w; c.lookAt(tg); } }
   sunFocus(focus, fsize); parts.end();
 });
 await H.ready();

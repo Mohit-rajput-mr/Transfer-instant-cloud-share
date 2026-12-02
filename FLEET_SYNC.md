@@ -19,6 +19,21 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-02 Tsunami tower film v2 (owner: "physics … close to real life … GTA 7"). Every wet shot is now SOLVED, not drawn:
+  new source/sim.js = 2-D shallow-water finite volume (HLL, hydrostatic reconstruction + Chen–Noelle wet/dry bed, Manning n
+  0.025, characteristic absorbing sea edge) coupled to a moving sand bed (Shields → Meyer-Peter–Müller bed load, van Rijn
+  suspension, Exner with porosity, wet/dry angle-of-repose slumping), foam from breaking/hydraulic jumps, spray from wall
+  impacts, floating bodies with drag/buoyancy/Coulomb contact on square vs round columns; the wall push (≈380 t) is computed,
+  not typed. Shader reads the solver's textures (depth, bed, velocity, foam, sediment, wet memory); runners kick sand / splash
+  at each mocap toe-off. simtest.mjs: 9 checks (lake at rest, mass, erosion, finite, columns). Defects found + fixed: foam
+  saturating white (→ target-based growth/decay); spray fog (→ area-scaled rate, size cap); water piling at the sea edge
+  (→ characteristic BC); slump → negative depth NaN (→ clamp); round columns pinning boats (→ solid type + low μ + swing);
+  spikes at the domain edge (→ dry outside = bed − 0.12); TDZ on R6_T0/MELT_X; SFX cues now from solver events.
+  QC round 2: wet front stair-stepped on the grid (→ B-spline depth + sub-cell jitter, surface continuous through the
+  shoreline); wet sand looked like hammered metal (→ damp = matte, only a fresh film glossy with a flat normal); cow-print
+  foam on the 8 m run-up sheet (→ down-pouring tear lines on steep faces); camera drowned in the r14 flood (→ camera rides
+  0.8 m above the solved surface); drops 4× too big in low-res previews (→ point size scaled to the drawing buffer).
+  Open: r7 run-up cones at the columns are physical (v²/2g ≈ 1.3 m) but read a bit spiky; left as is.
 - 2026-12-02 Tsunami tower film (media/beachhole-film; owner reference "How a Hole on a Beach Becomes a Tsunami Tower", 63.6 s →
   131 s; owner: "even better body physics and motion"). Same 19 lines + 6 own lines (FEMA P-646 / NOAA facts). New kit/humans.js:
   Rocketbox avatars (MIT) moved ONLY by mocap: Rocketbox clips (MIT) + CMU BVH retargeted by world-rotation deltas from a per-clip
