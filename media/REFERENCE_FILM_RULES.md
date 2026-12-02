@@ -53,6 +53,15 @@ really happened. Read all of it before you start.
   white-out that hides the action.
 - **Lighting**: a visible sun outdoors; raking light so objects read as 3D (a flat-lit white train looked 2D).
 
+### 2b. Physics and realism — "GTA 7" (owner 2026-12-02, hard rule)
+The film must be to the reference what GTA 6 is to GTA 3: better in EVERYTHING — models, materials, light, and above all
+**physics**. Every substance moves the way it really does, driven by a simulation or real measured numbers, never a keyframed
+guess: sand/dust/dirt as particles with gravity, drag and settling (they pile at their angle of repose, ~30–35°); water with
+splash, spread and soak; grass and feathers bending with wind/springs; cloth draping; rigid bodies with real mass, bounce and
+friction; animals with their real gait timing (a hen walks ~2 steps/s, head-bobs each step). Light from the real sun/sky
+for the scene's time of day; shadows, contact shadows, wet/dry surfaces. Before shipping, ask of each shot: "would this look
+real in a high-end game?" If not, fix it or change the shot. Low reference quality is never an excuse — we make the improved version.
+
 ## 3. Camera
 - The subject fills the frame and is fully visible. Mistakes we made: train only a sliver at the edge, tiny figures on a
   huge rock face, a machine reduced to a line on the grass, a callout pointing at empty grass, too much sky.
