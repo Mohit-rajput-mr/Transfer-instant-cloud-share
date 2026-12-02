@@ -43,6 +43,10 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   phase constants changed in story.js AND engine_sfx.py; film 150.4 s.
   v9 (owner: 50 fps so each beat maps to its piston): frame rate is now a render-request field ("fps"), threaded through
   render.cjs → ?fps= → H.fps → film per-frame maths; workflow encodes and joins at that rate. Engine Lab at 50 fps.
+  v10 (owner: "first 2 s restart"): the intro showed engine 1 popping in, then at T0 its own section popped it in AGAIN
+  and restarted its crank angle and its idle sound. Now the intro is u < 0 of engine 1's section on the same clock
+  (θ = idle·6·u for u < 0, sound track starts at u0 = −T0): one pop-in, continuous motion and sound.
+  Lesson: comments appended to a long one-line statement commented out the next statement twice — put comments on their own line.
 - 2026-12-02 300 hens film (reference: pasture egg farm, 143 s → 191 s). No API keys (owner): realistic hen = Microsoft
   Remix 3D hen via Ethereal Engine Open Asset Kit (AUTHOR.MD: CC0) — its materials are KHR spec-gloss (white in r160):
   kit/eeload.js maps them. No rig: kit/hen.js animates in the vertex shader (gait 2 steps/s, head-bob = head held then

@@ -53,12 +53,12 @@ def comb(x, delay_s, fb=0.55):          # a pipe: feedback delay (resonances at 
   for i in range(d, len(y)): y[i] += fb * y[i - d]
   return y
 
-def engine_track(key, seg_len):
-  e = E[key]; n = int(seg_len * SR); out = np.zeros((2, n)); body = np.zeros(n); crackle = np.zeros(n)
+def engine_track(key, seg_len, u0=0.0):   # u0 < 0: the track starts before the section (the intro), on the same clock
+  e = E[key]; n = int((seg_len - u0) * SR); out = np.zeros((2, n)); body = np.zeros(n); crackle = np.zeros(n)
   # true crank angle: integrate rpm at audio rate (deg)
-  u = np.arange(n) / SR; um = np.arange(int(seg_len * 1000) + 2) * 0.001; frm = np.array([film_rpm(e, x) for x in um])
+  u = u0 + np.arange(n) / SR; um = np.arange(int(seg_len * 1000) + 2) * 0.001; frm = np.array([film_rpm(e, x) for x in um])
   thm = np.concatenate([[0], np.cumsum(frm[:-1] * 6 * 0.001)])                       # θ at each ms (== thetaVis)
-  th = np.interp(u, um, thm); rpm = np.interp(u, um, np.array([rpm_at(e, x) for x in um])); cyc = e["cyc"]
+  th = np.where(u < 0, film_rpm(e, 0) * 6 * u, np.interp(np.maximum(u, 0), um, thm)); rpm = np.interp(np.maximum(u, 0), um, np.array([rpm_at(e, x) for x in um])); cyc = e["cyc"]
   banks = e.get("banks", [0] * len(e["fire"]))
   bankSig = [np.zeros(n), np.zeros(n)]
   # one pulse per power stroke: a sharp pressure step + the pipe's damped ring (frequency rises a little with gas temperature)
@@ -88,7 +88,7 @@ def engine_track(key, seg_len):
   if e.get("turbo"):
     boost = np.clip(np.convolve(np.clip((rpm / e["red"] - 0.3) / 0.7, 0, 1) * (u > 2.75) * (u < 7.3), np.ones(9600) / 9600, "same"), 0, 1)
     f = 3000 + 5000 * boost; ph = np.cumsum(f) / SR; ex += np.sin(2 * np.pi * ph) * boost * 0.05 * e["turbo"] ** 0.5
-    i0 = int(7.3 * SR); bl = int(0.6 * SR); fl = filt(rng.standard_normal(bl), 800, 6000) * np.exp(-np.arange(bl) / SR / 0.25) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 28 * np.arange(bl) / SR))) * 0.4
+    i0 = int((7.3 - u0) * SR); bl = int(0.6 * SR); fl = filt(rng.standard_normal(bl), 800, 6000) * np.exp(-np.arange(bl) / SR / 0.25) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 28 * np.arange(bl) / SR))) * 0.4
     if i0 + bl < n: ex[i0:i0 + bl] += fl
   # propeller: blade-pass hum (2 blades) + wash
   if e.get("prop"):
@@ -97,7 +97,7 @@ def engine_track(key, seg_len):
   mech = filt(rng.standard_normal(n), 3000, 9000) * 0.012 * (rpm / e["red"])      # valvetrain / chain
   mono = ex + crackle + mech
   mono /= (np.percentile(np.abs(mono), 99.7) + 1e-6)
-  env = np.clip(np.minimum(u / 0.35, (seg_len - u) / 0.35), 0, 1)
+  env = np.clip(np.minimum((u - u0) / 0.35, (seg_len - u) / 0.35), 0, 1)
   pan = 0.15 * np.sin(u * 0.6)
   out[0] = mono * env * (1 - pan); out[1] = mono * env * (1 + pan)
   return out * 0.55
@@ -140,10 +140,10 @@ def music(dur):
 mus = music(DUR); mus /= np.abs(mus).max() + 1e-9
 out = np.zeros((2, NS))
 for i, key in enumerate(ORDER):
-  tr = engine_track(key, SEG + 0.3); i0 = int((T0 + i * SEG) * SR); m = min(tr.shape[1], NS - i0); out[:, i0:i0 + m] += tr[:, :m]
+  tr = engine_track(key, SEG + 0.3, -T0 if i == 0 else 0.0); i0 = 0 if i == 0 else int((T0 + i * SEG) * SR);   # engine 1 starts at t = 0 (idling under the title) m = min(tr.shape[1], NS - i0); out[:, i0:i0 + m] += tr[:, :m]
   print(key, "ok", flush=True)
 # intro: the first engine idling under the title
-intro = engine_track(ORDER[0], 3.0); out[:, :int(2.6 * SR)] += intro[:, :int(2.6 * SR)] * 0.4
+pass   # (the intro is now the start of engine 1's own track: see the loop above)
 # finale: all 16 at constant FILM_RED, θ = (t − TF)·rpm·6 + j·50 — exactly the picture's formula, one bang per spark
 nf = int(FIN * SR); fin = np.zeros(nf); tt = np.arange(nf) / SR
 for j, key in enumerate(ORDER):

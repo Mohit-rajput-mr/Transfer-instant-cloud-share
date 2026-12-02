@@ -24,7 +24,8 @@ export function rpmAt(e, u) { const I = e.idle, Rl = e.redline;
 export function filmRpm(e, u) { return rpmAt(e, u); }
 // visual crank angle: integrate rpm (deg) from the segment start (deterministic: any frame on its own)
 // θ(u) in degrees: rectangle rule at 1 ms — engine_sfx.py integrates exactly the same way
-function thetaVis(e, u) { let th = 0; const dt = 0.001, n = Math.floor(u / dt); for (let i = 0; i < n; i++) th += filmRpm(e, i * dt) * 6 * dt; return th + filmRpm(e, n * dt) * 6 * (u - n * dt); }
+function thetaVis(e, u) { if (u < 0) return filmRpm(e, 0) * 6 * u;   // the intro is the first engine idling BEFORE its section: same clock, no restart
+  let th = 0; const dt = 0.001, n = Math.floor(u / dt); for (let i = 0; i < n; i++) th += filmRpm(e, i * dt) * 6 * dt; return th + filmRpm(e, n * dt) * 6 * (u - n * dt); }
 
 // ---------------------------------------------------------------- set: a dark blue lab, glossy floor with a fine grid
 H.floor.visible = false; H.backdrop.material.uniforms.top.value.set(0x060f18); H.backdrop.material.uniforms.bot.value.set(0x010305); H.backdrop.material.uniforms.hl.value.set(0x0a1c2b);   // darker: the engine is the only bright thing
@@ -94,12 +95,12 @@ H.frame("", async (t) => {
   glow.scale.setScalar(1);
   const h = ENG[i], e = h.userData, d = e.def; h.visible = true; h.position.set(0, 0, 0); h.scale.setScalar(1);
   // in/out: the engine rises out of the floor on a short spring, and sinks at the end
-  const inK = t < T0 ? prog(t, 0.4, T0) : out(clamp(u / 0.7)); const outK = clamp((u - (SEG - 0.45)) / 0.45);
+  const inK = i === 0 ? out(prog(t, 0.2, 1.0)) : out(clamp(u / 0.7)); /* engine 1 pops in once, under the title, and stays */ const outK = clamp((u - (SEG - 0.45)) / 0.45);
   h.position.y = 0.42;   // every engine at the same centred height for its whole segment (it never drops into the photo card)
   h.scale.setScalar(Math.max(0.001, back(Math.min(1, inK)) * (1 - ease(outK))));   // pop in / shrink away in place
   // turntable: turns left → right, faster as it revs (∫ (0.10 + 0.55·rpm/redline) dt)
-  { let rot = 0; for (let s2 = 0; s2 < Math.max(0, u); s2 += 0.05) rot += (0.10 + 0.55 * clamp((rpmAt(d, s2) - d.idle) / (d.redline - d.idle))) * Math.min(0.05, u - s2); h.rotation.y = -0.9 + rot; }
-  const rpm = t < T0 ? d.idle : rpmAt(d, u); const uu = Math.max(0, t < T0 ? t - T0 + 3 : u); const th = thetaVis(d, uu), thPrev = thetaVis(d, Math.max(0, uu - 1 / H.fps)); const load = u > 2.75 && u < 7.3 ? 1 : u > 2.2 && u < 2.75 ? 0.7 : 0.25;
+  { let rot = 0; for (let s2 = 0; s2 < Math.max(0, u); s2 += 0.05) rot += (0.10 + 0.55 * clamp((rpmAt(d, s2) - d.idle) / (d.redline - d.idle))) * Math.min(0.05, u - s2); h.rotation.y = -0.9 + (u < 0 ? 0.10 * u : rot); }
+  const rpm = rpmAt(d, Math.max(0, u)); const uu = u; const th = thetaVis(d, uu), thPrev = thetaVis(d, uu - 1 / H.fps); const load = u > 2.75 && u < 7.3 ? 1 : u > 2.2 && u < 2.75 ? 0.7 : 0.25;
   // heat: builds while the throttle is open and the revs are high, cools slowly after lift-off (dH/dt = 0.55·load·rev² − 0.28·H)
   let heat = 0; { const tu = Math.max(0, uu); for (let s2 = 0; s2 < tu; s2 += 0.05) { const rn = clamp((rpmAt(d, s2) - d.idle) / (d.redline - d.idle)); const ld = s2 > 2.75 && s2 < 7.3 ? 1 : 0.15; heat += (0.55 * ld * rn * rn - 0.28 * heat) * 0.05; } heat = clamp(heat * 1.25); }
   const since = e.e.update(th, load, heat, thPrev);
