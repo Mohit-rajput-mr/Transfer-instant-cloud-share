@@ -27,17 +27,18 @@ export function filmRpm(e, u) { return rpmAt(e, u); }
 function thetaVis(e, u) { let th = 0; const dt = 0.001, n = Math.floor(u / dt); for (let i = 0; i < n; i++) th += filmRpm(e, i * dt) * 6 * dt; return th + filmRpm(e, n * dt) * 6 * (u - n * dt); }
 
 // ---------------------------------------------------------------- set: a dark blue lab, glossy floor with a fine grid
-H.floor.visible = false; H.backdrop.material.uniforms.top.value.set(0x10263a); H.backdrop.material.uniforms.bot.value.set(0x050b12); H.backdrop.material.uniforms.hl.value.set(0x1d4a6a);
+H.floor.visible = false; H.backdrop.material.uniforms.top.value.set(0x060f18); H.backdrop.material.uniforms.bot.value.set(0x010305); H.backdrop.material.uniforms.hl.value.set(0x0a1c2b);   // darker: the engine is the only bright thing
 const floorTex = H.canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = "#0b1824"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(120,180,220,0.16)"; g.lineWidth = 2; for (let i = 0; i <= 16; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } });
 floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(12, 12);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.MeshPhysicalMaterial({ map: floorTex, roughness: 0.22, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-scene.fog = new THREE.FogExp2(0x07111b, 0.12);
+floor.material.userData.studio = true;   // keep the studio soft-box reflections OFF the floor: from the front angles they lit the whole lower frame white
+scene.fog = new THREE.FogExp2(0x03080e, 0.16);
 H.key.color.set(0xf2f6ff); H.key.intensity = 3.0; H.key.position.set(1.5, 3.5, 2.2); H.key.target.position.set(0, 0.5, 0);
 Object.assign(H.key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 0.5, far: 8 }); H.key.shadow.camera.updateProjectionMatrix(); H.key.shadow.bias = -0.0005; H.key.shadow.normalBias = 0.01;
-H.rimA.color.set(0x4fb0ff); H.rimA.intensity = 2.4; H.rimA.position.set(-3, 2, -2); H.rimB.color.set(0xffa050); H.rimB.intensity = 1.6; H.rimB.position.set(3, 1.2, -2.5);
+H.rimA.color.set(0x4fb0ff); H.rimA.intensity = 1.1; H.rimA.position.set(-3, 2, -2); H.rimB.color.set(0xffa050); H.rimB.intensity = 0.9; H.rimB.position.set(3, 1.2, -2.5);
 H.hemi.intensity = 0.35; H.envK.value = 0.4; H.bloom.strength = 0.18; H.bloom.threshold = 0.95;
 // a soft blue "hot zone" under the engine
-const glow = new THREE.Mesh(new THREE.CircleGeometry(0.9, 48), new THREE.MeshBasicMaterial({ map: H.canvasTex(256, 256, (g, w, h) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, "rgba(80,170,255,0.35)"); r.addColorStop(1, "rgba(80,170,255,0)"); g.fillStyle = r; g.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.002; scene.add(glow);
+const glow = new THREE.Mesh(new THREE.CircleGeometry(0.9, 48), new THREE.MeshBasicMaterial({ map: H.canvasTex(256, 256, (g, w, h) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, "rgba(80,170,255,0.16)"); r.addColorStop(1, "rgba(80,170,255,0)"); g.fillStyle = r; g.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.002; scene.add(glow);
 
 // ---------------------------------------------------------------- engines, centred and scaled to a common size
 const ENG = ORDER.map((k) => { const d = ENGINES[k]; const e = buildEngine(d); const holder = new THREE.Group(); holder.add(e); scene.add(holder); holder.visible = false;
@@ -106,7 +107,7 @@ H.frame("", async (t) => {
   const front = /radial|x24/.test(e.key); const a0 = front ? 1.2 : 0.35, a = a0, R = 1.62 - heat * 0.08;
   const shake = heat > 0.85 ? (Math.sin(t * 91) + Math.sin(t * 57)) * 0.0025 : 0;
   look(V(Math.sin(a) * R + shake, 0.78 + shake, Math.cos(a) * R), V(0, 0.47, 0), 42);   // the engine sits in the open middle of the frame
-  H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = R; H.bokeh.uniforms.aperture.value = 0.0035; H.bokeh.uniforms.maxblur.value = 0.006;
+  H.bokeh.enabled = false;   // no lens blur: it smeared the bright parts into a white haze
   // motion blur is geometric (ghost pistons in engines.js), so no frame trail
   if (t >= T0) { hud(t, i, e, rpm, u); hudShow("fire", win(t, T0 + i * SEG + 0.4, T0 + (i + 1) * SEG - 0.2, 0.3, 0.3)); dots(e, th); }
   else { hudShow("top", prog(t, 0.2, 1.2)); H.$("cnt").textContent = ""; hudShow("name", win(t, 0.3, T0 - 0.1, 0.4, 0.3)); H.$("nm").textContent = "ENGINE LAB"; H.$("sp").textContent = "16 LAYOUTS · EACH ONE TO THE REDLINE"; H.$("ln").textContent = "Turn the sound up."; }

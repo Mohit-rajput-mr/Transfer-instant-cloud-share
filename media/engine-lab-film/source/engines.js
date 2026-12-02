@@ -163,11 +163,31 @@ export function buildEngine(def) {
   });
   // camshafts per bank row (a rod with lobes above the valves), drawn simply as a chrome bar per cylinder group
   const spinners = addDetail(g, def, cyls, crankObjs, { R, r, l, S, deck, xmin, xmax });
+  // aircraft engines: a see-through "blueprint" propeller on the crank nose (spins with the crank; ghost blades = motion blur)
+  let prop = null;
+  if (def.prop) { const bp = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      vertexShader: m.glass.vertexShader, fragmentShader: m.glass.fragmentShader.replace("vec4(tint * (0.25 + 1.2 * f), 0.05 + 0.45 * f)", "vec4(tint * (0.35 + 1.3 * f), 0.10 + 0.5 * f)"), uniforms: { tint: { value: new THREE.Color(0x58c8ff) } } });
+    const edgeM = new THREE.LineBasicMaterial({ color: 0x9fe4ff, transparent: true, opacity: 0.85, depthWrite: false });
+    const L = deck * 1.45, nb = def.blades ?? 3;
+    const bladeGeo = (() => { const sh = new THREE.Shape(); sh.moveTo(0, -L * 0.03); sh.bezierCurveTo(L * 0.3, -L * 0.075, L * 0.75, -L * 0.065, L, -L * 0.025); sh.quadraticCurveTo(L * 1.02, 0, L, L * 0.02); sh.bezierCurveTo(L * 0.7, L * 0.05, L * 0.3, L * 0.055, 0, L * 0.03); sh.closePath();
+      const g2 = new THREE.ExtrudeGeometry(sh, { depth: L * 0.008, bevelEnabled: false, curveSegments: 24 }); const pos = g2.attributes.position;
+      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), tw = (1 - x / L) * 0.55 + 0.12; const y = pos.getY(i), z = pos.getZ(i); pos.setXYZ(i, x, y * Math.cos(tw) - z * Math.sin(tw), y * Math.sin(tw) + z * Math.cos(tw)); } g2.computeVertexNormals(); return g2; })();
+    const makeProp = (op) => { const pg = new THREE.Group(); for (let k = 0; k < nb; k++) { const b = new THREE.Mesh(bladeGeo, bp); b.rotation.x = k * Math.PI * 2 / nb; b.rotation.order = "XYZ"; const holder = new THREE.Group(); holder.rotation.x = k * Math.PI * 2 / nb; const bb = new THREE.Mesh(bladeGeo, bp); bb.rotation.y = Math.PI / 2; holder.add(bb);
+        const ed = new THREE.LineSegments(new THREE.EdgesGeometry(bladeGeo, 25), edgeM); ed.rotation.y = Math.PI / 2; holder.add(ed); pg.add(holder); } pg.userData.op = op; return pg; };
+    prop = new THREE.Group(); prop.position.set(xmin - R * 2.6, 0, 0); crankObjs[0].spin.add(prop);
+    const main = makeProp(1); prop.add(main);
+    const spinner = new THREE.Mesh(new THREE.ConeGeometry(R * 0.9, R * 2.2, 32), bp); spinner.rotation.z = Math.PI / 2; spinner.position.x = -R * 1.0; prop.add(spinner);
+    prop.add(new THREE.LineSegments(new THREE.EdgesGeometry(spinner.geometry, 20), edgeM).translateX(-R * 1.0).rotateZ(Math.PI / 2));
+    const ghosts = []; for (let k = 0; k < 6; k++) { const gp = makeProp(0.4); gp.traverse((o) => { if (o.isLineSegments) o.visible = false; }); prop.add(gp); ghosts.push(gp); }
+    const disc = new THREE.Mesh(new THREE.RingGeometry(R * 0.8, L, 64), new THREE.MeshBasicMaterial({ color: 0x58c8ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); disc.rotation.y = Math.PI / 2; prop.add(disc);
+    prop.userData = { ghosts, disc }; }
   g.userData = { cyls, crankObjs, R, r, l, S, deck, cyc, spinners };
   /** θ: crank angle (deg, can grow without bound); load 0..1 (throttle); heat 0..1 (exhaust glow) */
   g.update = (theta, load = 0.5, heat = 0, thetaPrev = theta - 1) => { const dTh = Math.max(1e-3, theta - thetaPrev); let minPp = 1e9;
     for (const co of crankObjs) co.spin.rotation.x = -(co.ck.dir ?? 1) * theta * D2R;
     for (const sp of spinners) sp.o.rotation[sp.axis] = sp.sign * theta * sp.ratio * D2R + (sp.extra ? sp.extra(heat) : 0);
+    if (prop) { const sweep = Math.min(360, (theta - thetaPrev) * 0.5); prop.userData.ghosts.forEach((gp, k) => { gp.visible = sweep > 10; gp.rotation.x = (k + 1) / 7 * sweep * D2R; });   // trailing copies over the shutter
+      prop.userData.disc.material.opacity = Math.min(0.12, sweep / 360 * 0.12); }
     for (const cy of cyls) { const dir = cy.ck.ck.dir ?? 1; const a = ((dir * theta + (cy.p - cy.b) / D2R) % 360) * D2R;   // α = θ + p − bank
       const s = r * Math.cos(a) + Math.sqrt(l * l - (r * Math.sin(a)) ** 2);
       // blur: spread GH samples over half the angle turned in this frame (capped at one turn); the solid piston fades as the smear grows
@@ -206,11 +226,11 @@ export const ENGINES = {
   v10: { name: "V10", spec: "10 CYLINDERS · 72° V", line: "The sound of old Formula 1.", cyl: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9].map((n, k) => ({ x: (((n - 1) % 5) - 2) * 0.1 + (n > 5 ? 0.022 : -0.022), bank: n > 5 ? 36 : -36, fire: k * 72, exSide: n > 5 ? 1 : -1 })), redline: 8700, idle: 900, sound: "v10" },
   v12: { name: "V12", spec: "12 CYLINDERS · 60° V", line: "Twelve pistons, a fire every 60°.", cyl: [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10].map((n, k) => ({ x: (((n - 1) % 6) - 2.5) * 0.095 + (n > 6 ? 0.02 : -0.02), bank: n > 6 ? 30 : -30, fire: k * 60, exSide: n > 6 ? 1 : -1 })), redline: 9000, idle: 950, sound: "v12" },
   w16: { name: "W16", spec: "16 CYLINDERS · 4 BANKS · QUAD-TURBO", line: "Two narrow V8s joined on one crank.", cyl: Array.from({ length: 16 }, (_, i) => ({ x: ((i % 4) - 1.5) * 0.11 + (Math.floor(i / 4) % 2 ? 0.02 : -0.02), bank: [-52, -38, 38, 52][Math.floor(i / 4)], fire: (i * 45 * 7) % 720, exSide: i < 8 ? -1 : 1 })), redline: 6700, idle: 800, sound: "w16" },
-  radial9: { name: "RADIAL 9", spec: "9 CYLINDERS · 1 CRANKPIN", line: "Cylinders round the crank like a star.", cyl: Array.from({ length: 9 }, (_, i) => ({ x: 0, bank: i * 40, fire: [0, 400, 80, 480, 160, 560, 240, 640, 320][i] })), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2600, idle: 600, flywheel: false, sound: "radial" },
+  radial9: { prop: true, blades: 2, name: "RADIAL 9", spec: "9 CYLINDERS · 1 CRANKPIN", line: "Cylinders round the crank like a star.", cyl: Array.from({ length: 9 }, (_, i) => ({ x: 0, bank: i * 40, fire: [0, 400, 80, 480, 160, 560, 240, 640, 320][i] })), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2600, idle: 600, flywheel: false, sound: "radial" },
   opposed: { name: "OPPOSED PISTON", spec: "2 PISTONS PER CYLINDER · 2 CRANKS", line: "Two pistons share each cylinder.", twoStroke: true, cycle: 360, diesel: true,
     cranks: [{ y: -0.2, z: 0 }, { y: 0.2, z: 0, dir: 1 }], cyl: [0, 1, 2].flatMap((k) => [{ x: (k - 1) * 0.12, crank: 0, bank: 0, fire: k * 120 }, { x: (k - 1) * 0.12, crank: 1, bank: 180, fire: k * 120 + 180, shared: true }]), linerLen: 0.26, redline: 2400, idle: 600, sound: "opposed" },
   h16: { name: "H16", spec: "16 CYLINDERS · 2 CRANKSHAFTS", line: "Two flat-eights stacked, geared together.", cranks: [{ y: 0.12, z: 0 }, { y: -0.12, z: 0, dir: -1 }],
     cyl: Array.from({ length: 16 }, (_, i) => ({ x: ((i % 4) - 1.5) * 0.1 + (i % 8 < 4 ? -0.025 : 0.025), crank: i < 8 ? 0 : 1, bank: i % 8 < 4 ? 90 : -90, fire: (i * 45 + (i < 8 ? 0 : 22)) % 720, exSide: i % 8 < 4 ? -1 : 1 })), redline: 10500, idle: 1100, sound: "h16" },
-  x24: { name: "X24", spec: "24 CYLINDERS · 4 BANKS · 1 CRANK", line: "Four banks around one crankshaft.", cyl: Array.from({ length: 24 }, (_, i) => ({ x: ((i % 6) - 2.5) * 0.09 + (Math.floor(i / 6) - 1.5) * 0.012, bank: [45, 135, 225, 315][Math.floor(i / 6)], fire: (i * 30 * 7) % 720 })), redline: 3200, idle: 600, sound: "x24" },
+  x24: { prop: true, blades: 3, name: "X24", spec: "24 CYLINDERS · 4 BANKS · 1 CRANK", line: "Four banks around one crankshaft.", cyl: Array.from({ length: 24 }, (_, i) => ({ x: ((i % 6) - 2.5) * 0.09 + (Math.floor(i / 6) - 1.5) * 0.012, bank: [45, 135, 225, 315][Math.floor(i / 6)], fire: (i * 30 * 7) % 720 })), redline: 3200, idle: 600, sound: "x24" },
 };
 export const ORDER = ["single", "vtwin", "i3", "i4", "boxer4", "i6", "vr6", "flat6", "v8", "v10", "v12", "w16", "radial9", "opposed", "h16", "x24"];

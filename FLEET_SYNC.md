@@ -31,6 +31,9 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   on their bbox in the open middle; addDetail() builds heads, twin cams (½ crank speed) + gears + timing belt, glass valve
   covers, coils, intake plenum/runners/injectors/throttle body, collectors, turbos, alternator + belt, glass crankcase;
   turntable speed ∝ rpm; each bang kicks the engine on its mounts (same clock as the sound).
+  v5: blueprint propellers (additive fresnel glass + glowing edges, on the crank, ghost blades = blur) on radial/X24;
+  darker set. ROOT CAUSE of the white haze: the clearcoat floor reflected the studio soft-box strips (front camera angles) →
+  floor excluded from the studio env (material.userData.studio = true); lens blur off.
 - 2026-12-02 300 hens film (reference: pasture egg farm, 143 s → 191 s). No API keys (owner): realistic hen = Microsoft
   Remix 3D hen via Ethereal Engine Open Asset Kit (AUTHOR.MD: CC0) — its materials are KHR spec-gloss (white in r160):
   kit/eeload.js maps them. No rig: kit/hen.js animates in the vertex shader (gait 2 steps/s, head-bob = head held then
