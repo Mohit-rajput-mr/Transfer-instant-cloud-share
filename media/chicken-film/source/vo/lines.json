@@ -1,0 +1,204 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "l1",
+   "text": "If you put a few chickens in your garden, you've got breakfast.",
+   "dur": 4.92,
+   "at": 0.4
+  },
+  {
+   "key": "l2",
+   "text": "Put three hundred, and you've got a business.",
+   "dur": 3.38,
+   "at": 6.32
+  },
+  {
+   "key": "l3",
+   "text": "Except three hundred hens don't live like three.",
+   "dur": 3.38,
+   "at": 10.49
+  },
+  {
+   "key": "l4",
+   "text": "So you start with the grass.",
+   "dur": 2.61,
+   "at": 14.87
+  },
+  {
+   "key": "l5",
+   "text": "To call eggs pasture-raised under the Certified Humane label, every hen needs a hundred and eight square feet of it.",
+   "dur": 7.99,
+   "at": 18.08
+  },
+  {
+   "key": "l6",
+   "text": "For three hundred hens, that's almost three quarters of an acre.",
+   "dur": 4.53,
+   "at": 26.87
+  },
+  {
+   "key": "l7",
+   "text": "But hens scratch, and eat everything down to bare dirt.",
+   "dur": 4.15,
+   "at": 32.4
+  },
+  {
+   "key": "l8",
+   "text": "So you split the field into sections, and rotate them. One section works, another rests and grows back.",
+   "dur": 7.22,
+   "at": 37.35
+  },
+  {
+   "key": "l9",
+   "text": "That's the pasture.",
+   "dur": 1.45,
+   "at": 45.17
+  },
+  {
+   "key": "l10",
+   "text": "But a field has no walls. Hawks watch from above, and raccoons and foxes come at night.",
+   "dur": 6.84,
+   "at": 47.82
+  },
+  {
+   "key": "l11",
+   "text": "So they sleep in a shed. With hardware cloth on every vent and window, a double latch on the door, and the mesh buried a foot down, so nothing digs in.",
+   "dur": 12.22,
+   "at": 55.66
+  },
+  {
+   "key": "l12",
+   "text": "That's the shed.",
+   "dur": 1.45,
+   "at": 68.48
+  },
+  {
+   "key": "l13",
+   "text": "Inside, they only sleep and lay, since they're outside all day. About two square feet per hen: roughly sixteen by thirty feet.",
+   "dur": 8.76,
+   "at": 71.14
+  },
+  {
+   "key": "l14",
+   "text": "And hens sleep up high. So you build roosts, about eight inches of bar per hen, higher than the nests, or they'll sleep in the nests and make a mess.",
+   "dur": 11.84,
+   "at": 80.9
+  },
+  {
+   "key": "l15",
+   "text": "That's the roost.",
+   "dur": 1.45,
+   "at": 93.34
+  },
+  {
+   "key": "l16",
+   "text": "Then the nests. Fifty boxes, dark and quiet. Because a hen that doesn't like her nest hides her eggs in the grass.",
+   "dur": 8.76,
+   "at": 95.99
+  },
+  {
+   "key": "l17",
+   "text": "You'd be hunting for eggs like it's Easter. A fake egg inside tells them where to lay.",
+   "dur": 6.84,
+   "at": 105.35
+  },
+  {
+   "key": "l18",
+   "text": "That's the nest.",
+   "dur": 1.45,
+   "at": 112.79
+  },
+  {
+   "key": "l19",
+   "text": "Now the light. In winter, hens stop laying. And it's not the cold, it's the short days.",
+   "dur": 6.84,
+   "at": 115.45
+  },
+  {
+   "key": "l20",
+   "text": "A hen needs about fourteen hours of light, and she doesn't see it with her eyes. It passes through her skull, to light sensors deep in her brain.",
+   "dur": 11.07,
+   "at": 123.08
+  },
+  {
+   "key": "l21",
+   "text": "So you add a dim bulb on a timer in the morning. That's the light.",
+   "dur": 6.07,
+   "at": 134.95
+  },
+  {
+   "key": "l22",
+   "text": "Then the food. Twelve feeders and five waterers, spread around the shed. Because hens have a pecking order, and the bossy ones guard the food.",
+   "dur": 9.92,
+   "at": 142.22
+  },
+  {
+   "key": "l23",
+   "text": "After eighteen weeks, you switch to layer feed, and you leave crushed oyster shell in its own dish.",
+   "dur": 7.22,
+   "at": 152.94
+  },
+  {
+   "key": "l24",
+   "text": "Because every shell takes calcium, and if she doesn't get enough from her food, part of it comes from her own bones.",
+   "dur": 8.76,
+   "at": 160.76
+  },
+  {
+   "key": "l25",
+   "text": "That's the feed.",
+   "dur": 1.45,
+   "at": 170.12
+  },
+  {
+   "key": "l26",
+   "text": "Last, a corner of dry dirt. Chickens take dust baths, and the dust dries out the waxy coat of mites, and kills them.",
+   "dur": 9.15,
+   "at": 172.78
+  },
+  {
+   "key": "l27",
+   "text": "That's their shampoo.",
+   "dur": 1.45,
+   "at": 182.52
+  },
+  {
+   "key": "l28",
+   "text": "And every evening, the same ritual. Hens have terrible night vision, so at dusk, they walk in on their own.",
+   "dur": 7.99,
+   "at": 185.18
+  },
+  {
+   "key": "l29",
+   "text": "Almost all, once it's dark. You shut the door, and count heads. That's the routine.",
+   "dur": 6.07,
+   "at": 193.77
+  },
+  {
+   "key": "l30",
+   "text": "So: a hundred and eight square feet of grass. A shed, roosts, nests, light, food, and a dust bath.",
+   "dur": 7.61,
+   "at": 201.04
+  },
+  {
+   "key": "l31",
+   "text": "Not a gold mine. A very good side hustle, with feathers.",
+   "dur": 4.53,
+   "at": 209.45
+  },
+  {
+   "key": "l32",
+   "text": "And the real business isn't the chickens. It's who you sell the eggs to.",
+   "dur": 5.68,
+   "at": 214.78
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "dur": 2.99,
+   "at": 221.86
+  }
+ ],
+ "duration": 227.95
+}
