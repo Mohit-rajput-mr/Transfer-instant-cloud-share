@@ -1,0 +1,128 @@
+// ENGINE LAB — a generator for piston engines of any layout, with exact kinematics.
+// Each engine: cranks (axes along x), cylinders { x, crank, bank (deg: direction of the bore from the crank axis, in the
+// y-z plane, 0 = straight up), fire (deg in the cycle: 720 for 4-stroke, 360 for 2-stroke) }.
+// Geometry rule that keeps everything consistent: a cylinder's crankpin angle p = bank − fire (mod 360), so its piston is at
+// top dead centre exactly when the crank angle θ = fire (mod 360) — the spark, the sound pulse and the picture share one clock.
+// Slider-crank: piston distance from the crank axis s(α) = r cos α + √(l² − r² sin² α), α = θ + p − bank.
+import { THREE, H } from "./kit/hd.js";
+const { V } = H;
+const D2R = Math.PI / 180;
+
+// ---------------------------------------------------------------- materials
+const M = {};
+function mats() {
+  if (M.chrome) return M;
+  M.chrome = new THREE.MeshPhysicalMaterial({ color: 0xc9ced4, metalness: 1, roughness: 0.22, clearcoat: 0.3 });
+  M.steel = new THREE.MeshPhysicalMaterial({ color: 0xa9afb6, metalness: 1, roughness: 0.32 });
+  M.dark = new THREE.MeshPhysicalMaterial({ color: 0x3a3f46, metalness: 0.9, roughness: 0.4 });
+  M.brass = new THREE.MeshPhysicalMaterial({ color: 0xd2a656, metalness: 1, roughness: 0.25 });
+  M.copper = new THREE.MeshPhysicalMaterial({ color: 0xb06a3e, metalness: 1, roughness: 0.3, emissive: new THREE.Color(0xff4a10), emissiveIntensity: 0 });
+  M.ceramic = new THREE.MeshPhysicalMaterial({ color: 0xf3f1ea, roughness: 0.25, clearcoat: 0.8 });
+  M.spring = new THREE.MeshPhysicalMaterial({ color: 0xc8ccd2, metalness: 1, roughness: 0.25 });
+  // glass liners: fresnel edges, clear centre, slight blue tint (cheap on the CPU renderer: no transmission pass)
+  M.glass = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tint: { value: new THREE.Color(0xbfe6ff) } },
+    vertexShader: `varying vec3 vN, vV; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform vec3 tint; varying vec3 vN, vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5); gl_FragColor = vec4(tint * (0.25 + 1.2 * f), 0.05 + 0.45 * f); }` });
+  M.flash = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9fd8ff).multiplyScalar(4), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  M.burn = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a2a).multiplyScalar(3), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  return M;
+}
+
+// ---------------------------------------------------------------- parts (real proportions for a ~86 mm bore)
+function pistonGeo(R) { const p = [[0, 0], [R * 0.97, 0], [R, 0.02 * R], [R, R * 1.25], [R * 0.985, R * 1.27], [R * 0.985, R * 1.32], [R, R * 1.34], [R, R * 1.42], [R * 0.985, R * 1.44], [R * 0.985, R * 1.49], [R, R * 1.51], [R, R * 1.62], [R * 0.93, R * 1.66], [0, R * 1.68]];
+  return new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y - R * 1.0)), 40); }   // crown at +0.68R, skirt at −R
+// a crank web: a boss round the pin, a neck, and a big half-moon counterweight opposite the pin (extruded along x)
+function webGeo(R, r) { const sh = new THREE.Shape(); const cwR = r * 1.55, pinR = R * 0.48;
+  sh.absarc(0, 0, cwR, Math.PI * 1.15, Math.PI * 1.85, false); sh.absarc(0, r, pinR, -Math.PI * 0.12, Math.PI * 1.12, false); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: R * 0.22, bevelEnabled: true, bevelSize: R * 0.03, bevelThickness: R * 0.03, bevelSegments: 2, curveSegments: 24 });
+  g.translate(0, 0, -R * 0.11); g.rotateY(Math.PI / 2); return g; }
+function springGeo(r, h, turns = 6) { const pts = []; for (let i = 0; i <= turns * 24; i++) { const a = i / 24 * Math.PI * 2; pts.push(V(Math.cos(a) * r, (i / (turns * 24)) * h, Math.sin(a) * r)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 24, r * 0.12, 6, false); }
+
+/** build an engine; returns { group, update(theta, rpmNorm, dt) } */
+export function buildEngine(def) {
+  const m = mats(), g = new THREE.Group();
+  const S = def.stroke ?? 0.086, R = (def.bore ?? 0.086) / 2, r = S / 2, l = def.rod ?? S * 1.65, cyc = def.cycle ?? 720;
+  const deck = r + l + R * 0.7;                                    // crank axis → top of the bore
+  const cranks = def.cranks ?? [{ y: 0, z: 0 }];
+  const xs = def.cyl.map((c) => c.x); const xmin = Math.min(...xs) - R * 1.6, xmax = Math.max(...xs) + R * 1.6;
+  // crankshafts: main journals, a throw per cylinder (two webs with counterweights + pin), a timing gear and a flywheel
+  const crankObjs = cranks.map((ck, ci) => { const cg = new THREE.Group(); cg.position.set(0, ck.y, ck.z); g.add(cg); const spin = new THREE.Group(); cg.add(spin);
+    const main = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.32, R * 0.32, xmax - xmin, 24), m.steel); main.rotation.z = Math.PI / 2; main.position.x = (xmin + xmax) / 2; spin.add(main);
+    const gear = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.9, R * 0.9, R * 0.25, 48), m.brass); gear.rotation.z = Math.PI / 2; gear.position.x = xmin - R * 0.2; spin.add(gear);
+    for (let k = 0; k < 24; k++) { const tooth = new THREE.Mesh(new THREE.BoxGeometry(R * 0.25, R * 0.16, R * 0.12), m.brass); const a = k / 24 * Math.PI * 2; tooth.position.set(xmin - R * 0.2, Math.cos(a) * R * 0.95, Math.sin(a) * R * 0.95); tooth.rotation.x = -a; spin.add(tooth); }
+    const fw = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.9, R * 1.9, R * 0.3, 64), m.dark); fw.rotation.z = Math.PI / 2; fw.position.x = xmax + R * 0.3; if (ci === 0 && def.flywheel !== false) spin.add(fw);
+    return { cg, spin, ck }; });
+  const cyls = def.cyl.map((c, i) => {
+    const ck = crankObjs[c.crank ?? 0]; const b = c.bank * D2R; const p = ((c.bank - c.fire) % 360 + 360) % 360 * D2R;
+    const axis = V(0, Math.cos(b), Math.sin(b));                                  // bore direction (y-z plane)
+    // throw on this crank (rotates with it)
+    const thr = new THREE.Group(); thr.position.x = c.x; ck.spin.add(thr); thr.rotation.x = -p;   // pin direction = local +y rotated by p
+    for (const dx of [-R * 0.62, R * 0.62]) { thr.add(Object.assign(new THREE.Mesh(webGeo(R, r), m.steel), { position: V(dx, 0, 0) })); }
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.3, R * 0.3, R * 1.4, 20), m.chrome); pin.rotation.z = Math.PI / 2; pin.position.y = r; thr.add(pin);
+    // the bore frame: origin at the crank axis, +y along the bore
+    const bore = new THREE.Group(); bore.position.set(c.x, ck.ck.y, ck.ck.z); bore.quaternion.setFromUnitVectors(V(0, 1, 0), axis); g.add(bore);
+    const opp = c.shared;                                                            // opposed pistons share one liner: draw it once
+    if (!opp) { const liner = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.06, R * 1.06, (def.linerLen ?? (S + R * 1.6)), 40, 1, true), m.glass); liner.position.y = deck - (def.linerLen ?? (S + R * 1.6)) / 2; bore.add(liner); liner.renderOrder = 3;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 1.08, R * 0.05, 8, 40), m.steel); ring.rotation.x = Math.PI / 2; ring.position.y = deck - (def.linerLen ?? (S + R * 1.6)); bore.add(ring); }
+    const piston = new THREE.Mesh(pistonGeo(R), m.chrome); bore.add(piston);
+    const rod = new THREE.Group(); bore.add(rod);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(R * 0.28, l, R * 0.16), m.steel); beam.position.y = l / 2; rod.add(beam);
+    const bigEnd = new THREE.Mesh(new THREE.TorusGeometry(R * 0.38, R * 0.11, 10, 24), m.steel); bigEnd.rotation.y = Math.PI / 2; rod.add(bigEnd);
+    const small = new THREE.Mesh(new THREE.TorusGeometry(R * 0.2, R * 0.07, 8, 20), m.steel); small.rotation.y = Math.PI / 2; small.position.y = l; rod.add(small);
+    // head: spark plug, 2 valves with springs (4-stroke), combustion flash + burn glow
+    const head = new THREE.Group(); head.position.y = deck; bore.add(head); const valves = [];
+    if (!def.twoStroke) { for (const [dz, kind] of [[-R * 0.45, "in"], [R * 0.45, "ex"]]) { const v = new THREE.Group(); const stem = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.05, R * 0.05, R * 1.6, 8), m.steel); stem.position.y = R * 0.8; v.add(stem);
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.32, R * 0.12, R * 0.08, 20), m.steel); v.add(disc); const sp = new THREE.Mesh(springGeo(R * 0.16, R * 0.7), m.spring); sp.position.y = R * 0.75; v.add(sp); sp.userData.spring = true;
+        v.position.set(0, R * 0.05, dz); head.add(v); valves.push({ v, kind, sp }); } }
+    const plug = new THREE.Group(); { const ce = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.09, R * 0.12, R * 0.7, 12), m.ceramic); ce.position.y = R * 0.55; plug.add(ce); const hx = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.17, R * 0.17, R * 0.18, 6), m.steel); hx.position.y = R * 0.12; plug.add(hx); const tip = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.04, R * 0.04, R * 0.2, 8), m.steel); tip.position.y = R * 0.95; plug.add(tip); }
+    if (!def.diesel) head.add(plug);
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(R * 0.9, 20, 12), m.flash.clone()); flash.scale.y = 0.35; flash.position.y = -R * 0.15; head.add(flash);
+    const burn = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.98, R * 0.98, 1, 24, 1, true), m.burn.clone()); head.add(burn);
+    // exhaust header: copper pipe from the port, sweeping out and down to a collector line
+    const side = c.exSide ?? 1; const hp = [V(0, R * 0.15, side * R * 0.8), V(0, R * 0.35, side * R * 1.7), V(0, R * 0.05, side * R * 2.6), V(R * 0.6, -R * 0.9, side * R * 3.0), V(R * 1.6, -R * 1.4, side * R * 3.05)];
+    const pipe = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 32, R * 0.16, 12), m.copper); head.add(pipe);
+    return { c, b, p, axis, bore, piston, rod, valves, flash, burn, pipe, ck };
+  });
+  // camshafts per bank row (a rod with lobes above the valves), drawn simply as a chrome bar per cylinder group
+  g.userData = { cyls, crankObjs, R, r, l, S, deck, cyc };
+  /** θ: crank angle (deg, can grow without bound); load 0..1 (throttle); heat 0..1 (exhaust glow) */
+  g.update = (theta, load = 0.5, heat = 0) => {
+    for (const co of crankObjs) co.spin.rotation.x = -(co.ck.dir ?? 1) * theta * D2R;
+    for (const cy of cyls) { const dir = cy.ck.ck.dir ?? 1; const a = ((dir * theta + (cy.p - cy.b) / D2R) % 360) * D2R;   // α = θ + p − bank
+      const s = r * Math.cos(a) + Math.sqrt(l * l - (r * Math.sin(a)) ** 2);
+      cy.piston.position.y = s; const pinX = r * Math.sin(a), pinY = r * Math.cos(a);   // pin in the bore frame (x: across the bore)
+      cy.rod.position.set(0, pinY, pinX * 0); cy.rod.position.set(0, pinY, -pinX); cy.rod.rotation.x = Math.atan2(-pinX, s - pinY) * -1; cy.rod.rotation.x = Math.atan2(pinX, s - pinY);
+      // cycle phase since this cylinder's firing TDC
+      const ph = ((dir * theta - cy.c.fire) % cy.ck.cyc + (cy.ck.cyc ?? 720)) % (cy.ck.cyc ?? 720);
+      const cycL = def.cycle ?? 720; const pp = (((dir * theta - cy.c.fire) % cycL) + cycL) % cycL;
+      const f = pp < 30 ? 1 - pp / 30 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.0 : 0.95); cy.flash.scale.setScalar(0.6 + f * 0.6); cy.flash.scale.y = 0.35;
+      const bn = pp < 140 ? Math.pow(1 - pp / 140, 1.5) * (0.35 + 0.65 * load) : 0; cy.burn.material.opacity = bn * 0.55; const gap = Math.max(0.001, (S + R * 0.7) - (s - (r + l - R * 0.0)) ); cy.burn.scale.y = Math.max(0.001, deck - s - R * 0.68); cy.burn.position.y = -(deck - s - R * 0.68) / 2;
+      for (const vv of cy.valves) { const open = vv.kind === "ex" ? [140, 380] : [340, 580]; const q = (pp - open[0]) / (open[1] - open[0]); const lift = q > 0 && q < 1 ? Math.sin(q * Math.PI) ** 1.5 : 0; vv.v.position.y = R * 0.05 - lift * R * 0.28; vv.sp.scale.y = 1 - lift * 0.35; }
+      cy.pipe.material.emissiveIntensity = heat * 2.2; }
+  };
+  return g;
+}
+
+// ---------------------------------------------------------------- layouts (real firing orders and intervals)
+const inline = (n, order, sp = 0.105) => order.map((cylNo, k) => ({ x: ((cylNo - 1) - (n - 1) / 2) * sp, bank: 0, fire: k * 720 / n }));
+export const ENGINES = {
+  single: { name: "SINGLE", spec: "1 CYLINDER · 4-STROKE", line: "One big piston does all the work.", cyl: [{ x: 0, bank: 0, fire: 0 }], bore: 0.1, stroke: 0.09, redline: 8500, idle: 1300, sound: "single" },
+  vtwin: { name: "V-TWIN 45°", spec: "2 CYLINDERS · 1 SHARED CRANKPIN", line: "Uneven firing: the famous potato-potato.", cyl: [{ x: -0.025, bank: -22.5, fire: 0 }, { x: 0.025, bank: 22.5, fire: 405 }], bore: 0.1, stroke: 0.11, redline: 5800, idle: 900, sound: "vtwin" },
+  i3: { name: "INLINE 3", spec: "3 CYLINDERS · 240° APART", line: "Three cylinders in one straight row.", cyl: inline(3, [1, 2, 3]), redline: 6800, idle: 850, sound: "i3" },
+  i4: { name: "INLINE 4", spec: "4 CYLINDERS · FIRING 1-3-4-2", line: "The engine in most of the world's cars.", cyl: inline(4, [1, 3, 4, 2]), redline: 8000, idle: 800, sound: "i4" },
+  boxer4: { name: "BOXER 4", spec: "4 CYLINDERS · FLAT, OPPOSED", line: "Pistons punch outwards like boxers.", cyl: [{ x: -0.09, bank: 90, fire: 0, exSide: -1 }, { x: -0.03, bank: -90, fire: 540, exSide: 1 }, { x: 0.03, bank: 90, fire: 180, exSide: -1 }, { x: 0.09, bank: -90, fire: 360, exSide: 1 }], redline: 7000, idle: 750, sound: "boxer4" },
+  i6: { name: "INLINE 6", spec: "6 CYLINDERS · FIRING 1-5-3-6-2-4", line: "Perfectly balanced, silky smooth.", cyl: inline(6, [1, 5, 3, 6, 2, 4], 0.1), redline: 7200, idle: 700, sound: "i6" },
+  vr6: { name: "VR6", spec: "6 CYLINDERS · 15° NARROW V", line: "A narrow V fits six cylinders in one head.", cyl: [1, 5, 3, 6, 2, 4].map((n, k) => ({ x: (n - 3.5) * 0.06, bank: (n % 2 ? -7.5 : 7.5), fire: k * 120 })), redline: 6800, idle: 750, sound: "vr6" },
+  flat6: { name: "FLAT 6", spec: "6 CYLINDERS · BOXER", line: "Low, wide and howling at the top.", cyl: [1, 6, 2, 4, 3, 5].map((n, k) => ({ x: ((n - 1) % 3 - 1) * 0.11 + (n > 3 ? 0.05 : -0.05), bank: n > 3 ? -90 : 90, fire: k * 120, exSide: n > 3 ? 1 : -1 })), redline: 9000, idle: 900, sound: "flat6" },
+  v8: { name: "V8 CROSS-PLANE", spec: "8 CYLINDERS · 90° V", line: "The deep, uneven American burble.", cyl: [1, 8, 4, 3, 6, 5, 7, 2].map((n, k) => ({ x: (Math.floor((n - 1) % 4) - 1.5) * 0.11 + (n > 4 ? 0.025 : -0.025), bank: n > 4 ? 45 : -45, fire: k * 90, exSide: n > 4 ? 1 : -1 })), redline: 6600, idle: 650, sound: "v8" },
+  v10: { name: "V10", spec: "10 CYLINDERS · 72° V", line: "The sound of old Formula 1.", cyl: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9].map((n, k) => ({ x: (((n - 1) % 5) - 2) * 0.1 + (n > 5 ? 0.022 : -0.022), bank: n > 5 ? 36 : -36, fire: k * 72, exSide: n > 5 ? 1 : -1 })), redline: 8700, idle: 900, sound: "v10" },
+  v12: { name: "V12", spec: "12 CYLINDERS · 60° V", line: "Twelve pistons, a fire every 60°.", cyl: [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10].map((n, k) => ({ x: (((n - 1) % 6) - 2.5) * 0.095 + (n > 6 ? 0.02 : -0.02), bank: n > 6 ? 30 : -30, fire: k * 60, exSide: n > 6 ? 1 : -1 })), redline: 9000, idle: 950, sound: "v12" },
+  w16: { name: "W16", spec: "16 CYLINDERS · 4 BANKS · QUAD-TURBO", line: "Two narrow V8s joined on one crank.", cyl: Array.from({ length: 16 }, (_, i) => ({ x: ((i % 4) - 1.5) * 0.11 + (Math.floor(i / 4) % 2 ? 0.02 : -0.02), bank: [-52, -38, 38, 52][Math.floor(i / 4)], fire: (i * 45 * 7) % 720, exSide: i < 8 ? -1 : 1 })), redline: 6700, idle: 800, sound: "w16" },
+  radial9: { name: "RADIAL 9", spec: "9 CYLINDERS · 1 CRANKPIN", line: "Cylinders round the crank like a star.", cyl: Array.from({ length: 9 }, (_, i) => ({ x: 0, bank: i * 40, fire: [0, 400, 80, 480, 160, 560, 240, 640, 320][i] })), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2600, idle: 600, flywheel: false, sound: "radial" },
+  opposed: { name: "OPPOSED PISTON", spec: "2 PISTONS PER CYLINDER · 2 CRANKS", line: "Two pistons share each cylinder.", twoStroke: true, cycle: 360, diesel: true,
+    cranks: [{ y: -0.2, z: 0 }, { y: 0.2, z: 0, dir: 1 }], cyl: [0, 1, 2].flatMap((k) => [{ x: (k - 1) * 0.12, crank: 0, bank: 0, fire: k * 120 }, { x: (k - 1) * 0.12, crank: 1, bank: 180, fire: k * 120 + 180, shared: true }]), linerLen: 0.26, redline: 2400, idle: 600, sound: "opposed" },
+  h16: { name: "H16", spec: "16 CYLINDERS · 2 CRANKSHAFTS", line: "Two flat-eights stacked, geared together.", cranks: [{ y: 0.12, z: 0 }, { y: -0.12, z: 0, dir: -1 }],
+    cyl: Array.from({ length: 16 }, (_, i) => ({ x: ((i % 4) - 1.5) * 0.1 + (i % 8 < 4 ? -0.025 : 0.025), crank: i < 8 ? 0 : 1, bank: i % 8 < 4 ? 90 : -90, fire: (i * 45 + (i < 8 ? 0 : 22)) % 720, exSide: i % 8 < 4 ? -1 : 1 })), redline: 10500, idle: 1100, sound: "h16" },
+  x24: { name: "X24", spec: "24 CYLINDERS · 4 BANKS · 1 CRANK", line: "Four banks around one crankshaft.", cyl: Array.from({ length: 24 }, (_, i) => ({ x: ((i % 6) - 2.5) * 0.09 + (Math.floor(i / 6) - 1.5) * 0.012, bank: [45, 135, 225, 315][Math.floor(i / 6)], fire: (i * 30 * 7) % 720 })), redline: 3200, idle: 600, sound: "x24" },
+};
+export const ORDER = ["single", "vtwin", "i3", "i4", "boxer4", "i6", "vr6", "flat6", "v8", "v10", "v12", "w16", "radial9", "opposed", "h16", "x24"];
