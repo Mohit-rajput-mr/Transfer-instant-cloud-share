@@ -1,0 +1,114 @@
+{
+ "single": {
+  "car": "Royal Enfield Bullet 350",
+  "file": "cars/single.jpg",
+  "author": "Yann (talk)",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Enfield_Bullet_350,_Kathgodam,_India.jpg"
+ },
+ "vtwin": {
+  "car": "Harley-Davidson Sportster XR1200",
+  "file": "cars/vtwin.jpg",
+  "author": "Ronald Saunders from Warrington, UK",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Flickr_-_ronsaunders47_-_HARLEY-DAVIDSON_XR1200_SPORTSTER._2010..jpg"
+ },
+ "i3": {
+  "car": "Toyota GR Yaris",
+  "file": "cars/i3.jpg",
+  "author": "Alexander Migl",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Toyota_GR_Yaris_RZ_1X7A0252.jpg"
+ },
+ "i4": {
+  "car": "Honda Civic Type R",
+  "file": "cars/i4.jpg",
+  "author": "Tokumeigakarinoaoshima",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Honda_CIVIC_TYPE_R_(FK8).jpg"
+ },
+ "boxer4": {
+  "car": "Subaru WRX STI",
+  "file": "cars/boxer4.jpg",
+  "author": "Ank Kumar",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Subaru_WRX_STI,_Geneva_2014.jpg"
+ },
+ "i6": {
+  "car": "Toyota Supra (A80)",
+  "file": "cars/i6.jpg",
+  "author": "Dinkun Chen",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:TOYOTA_SUPRA_(A80)_HONG_KONG.jpg"
+ },
+ "vr6": {
+  "car": "Volkswagen Golf R32",
+  "file": "cars/vr6.jpg",
+  "author": "Alexander Migl",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Volkswagen_Golf_IV_R32_Classic-Days_2022_IMG_7038.jpg"
+ },
+ "flat6": {
+  "car": "Porsche 911 GT3",
+  "file": "cars/flat6.jpg",
+  "author": "Alexander-93",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_4.0_(992)_1X7A7256.jpg"
+ },
+ "v8": {
+  "car": "Chevrolet Corvette Z06",
+  "file": "cars/v8.jpg",
+  "author": "Matti Blume",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Corvette_Z06,_BAS_24,_Brussels_(P1170397-RR).jpg"
+ },
+ "v10": {
+  "car": "Lamborghini Hurac\u00e1n",
+  "file": "cars/v10.jpg",
+  "author": "Alexander-93",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lamborghini_Hurac%C3%A1n_Tecnica_1X7A7430.jpg"
+ },
+ "v12": {
+  "car": "Ferrari 812 Superfast",
+  "file": "cars/v12.jpg",
+  "author": "Alexander-93",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Ferrari_812_Superfast_IMG_8829.jpg"
+ },
+ "w16": {
+  "car": "Bugatti Chiron",
+  "file": "cars/w16.jpg",
+  "author": "Mr.choppers",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2020_Bugatti_Chiron_Sport_in_Nocturne_and_Atlantic_Blue,_front_left.jpg"
+ },
+ "radial9": {
+  "car": "de Havilland Canada Beaver",
+  "file": "cars/radial9.jpg",
+  "author": "Dllu",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:De_Havilland_Canada_DHC-2_Beaver_N72355_Kenmore_2.jpg"
+ },
+ "opposed": {
+  "car": "Commer TS3 lorry",
+  "file": "cars/opposed.jpg",
+  "author": "Calreyn88",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:1970_Commer_TS_3_Maxiload_Lorry.jpg"
+ },
+ "h16": {
+  "car": "BRM P83 (F1, 1966)",
+  "file": "cars/h16.jpg",
+  "author": "Ank Kumar",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:1966_British_Racing_Motors_P83_H16_at_Grand_Basel_2018_(Ank_Kumar,_Infosys)_01.jpg"
+ },
+ "x24": {
+  "car": "Avro Manchester",
+  "file": "cars/x24.jpg",
+  "author": "Daventry B J (Mr), Royal Air Force official photographer",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Avro_Manchester_Mk_I_of_No._207_Squadron_RAF_at_Waddington,_Lincolnshire,_12_September_1941._CH3879.jpg"
+ }
+}

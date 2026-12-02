@@ -23,8 +23,8 @@ function mats() {
   M.glass = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tint: { value: new THREE.Color(0xbfe6ff) } },
     vertexShader: `varying vec3 vN, vV; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform vec3 tint; varying vec3 vN, vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5); gl_FragColor = vec4(tint * (0.25 + 1.2 * f), 0.05 + 0.45 * f); }` });
-  M.flash = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9fd8ff).multiplyScalar(4), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-  M.burn = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a2a).multiplyScalar(3), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  M.flash = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9fd8ff).multiplyScalar(1.6), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  M.burn = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a2a).multiplyScalar(1.4), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   return M;
 }
 
@@ -50,14 +50,14 @@ export function buildEngine(def) {
     const main = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.32, R * 0.32, xmax - xmin, 24), m.steel); main.rotation.z = Math.PI / 2; main.position.x = (xmin + xmax) / 2; spin.add(main);
     const gear = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.9, R * 0.9, R * 0.25, 48), m.brass); gear.rotation.z = Math.PI / 2; gear.position.x = xmin - R * 0.2; spin.add(gear);
     for (let k = 0; k < 24; k++) { const tooth = new THREE.Mesh(new THREE.BoxGeometry(R * 0.25, R * 0.16, R * 0.12), m.brass); const a = k / 24 * Math.PI * 2; tooth.position.set(xmin - R * 0.2, Math.cos(a) * R * 0.95, Math.sin(a) * R * 0.95); tooth.rotation.x = -a; spin.add(tooth); }
-    const fw = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.9, R * 1.9, R * 0.3, 64), m.dark); fw.rotation.z = Math.PI / 2; fw.position.x = xmax + R * 0.3; if (ci === 0 && def.flywheel !== false) spin.add(fw);
+    const fw = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.25, R * 1.25, R * 0.25, 64), m.steel); fw.rotation.z = Math.PI / 2; fw.position.x = xmax + R * 0.3; if (ci === 0 && def.flywheel !== false) spin.add(fw);
     return { cg, spin, ck }; });
   const cyls = def.cyl.map((c, i) => {
     const ck = crankObjs[c.crank ?? 0]; const b = c.bank * D2R; const p = ((c.bank - c.fire) % 360 + 360) % 360 * D2R;
     const axis = V(0, Math.cos(b), Math.sin(b));                                  // bore direction (y-z plane)
     // throw on this crank (rotates with it)
     const thr = new THREE.Group(); thr.position.x = c.x; ck.spin.add(thr); thr.rotation.x = -p;   // pin direction = local +y rotated by p
-    for (const dx of [-R * 0.62, R * 0.62]) { thr.add(Object.assign(new THREE.Mesh(webGeo(R, r), m.steel), { position: V(dx, 0, 0) })); }
+    for (const dx of [-R * 0.62, R * 0.62]) { const wm = new THREE.Mesh(webGeo(R, r), m.steel); wm.position.set(dx, 0, 0); thr.add(wm); }
     const pin = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.3, R * 0.3, R * 1.4, 20), m.chrome); pin.rotation.z = Math.PI / 2; pin.position.y = r; thr.add(pin);
     // the bore frame: origin at the crank axis, +y along the bore
     const bore = new THREE.Group(); bore.position.set(c.x, ck.ck.y, ck.ck.z); bore.quaternion.setFromUnitVectors(V(0, 1, 0), axis); g.add(bore);
@@ -95,10 +95,10 @@ export function buildEngine(def) {
       // cycle phase since this cylinder's firing TDC
       const ph = ((dir * theta - cy.c.fire) % cy.ck.cyc + (cy.ck.cyc ?? 720)) % (cy.ck.cyc ?? 720);
       const cycL = def.cycle ?? 720; const pp = (((dir * theta - cy.c.fire) % cycL) + cycL) % cycL;
-      const f = pp < 30 ? 1 - pp / 30 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.0 : 0.95); cy.flash.scale.setScalar(0.6 + f * 0.6); cy.flash.scale.y = 0.35;
-      const bn = pp < 140 ? Math.pow(1 - pp / 140, 1.5) * (0.35 + 0.65 * load) : 0; cy.burn.material.opacity = bn * 0.55; const gap = Math.max(0.001, (S + R * 0.7) - (s - (r + l - R * 0.0)) ); cy.burn.scale.y = Math.max(0.001, deck - s - R * 0.68); cy.burn.position.y = -(deck - s - R * 0.68) / 2;
+      const f = pp < 30 ? 1 - pp / 30 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.0 : 0.45); cy.flash.scale.setScalar(0.6 + f * 0.6); cy.flash.scale.y = 0.35;
+      const bn = pp < 140 ? Math.pow(1 - pp / 140, 1.5) * (0.35 + 0.65 * load) : 0; cy.burn.material.opacity = bn * 0.22; const gap = Math.max(0.001, (S + R * 0.7) - (s - (r + l - R * 0.0)) ); cy.burn.scale.y = Math.max(0.001, deck - s - R * 0.68); cy.burn.position.y = -(deck - s - R * 0.68) / 2;
       for (const vv of cy.valves) { const open = vv.kind === "ex" ? [140, 380] : [340, 580]; const q = (pp - open[0]) / (open[1] - open[0]); const lift = q > 0 && q < 1 ? Math.sin(q * Math.PI) ** 1.5 : 0; vv.v.position.y = R * 0.05 - lift * R * 0.28; vv.sp.scale.y = 1 - lift * 0.35; }
-      cy.pipe.material.emissiveIntensity = heat * 2.2; }
+      cy.pipe.material.emissiveIntensity = heat * 0.9; }
   };
   return g;
 }

@@ -1,0 +1,106 @@
+// ENGINE LAB — 16 engine layouts, each from idle to redline, no voice. The picture and the sound share one clock:
+// rpm(t) per engine → the true crank angle drives the synthesised exhaust pulses (sfx), a slowed copy of it drives the
+// pistons (a 9,000 rpm crank turns 150×/s; at 30 fps it is shown at 1/22 speed with motion-blur sub-frames).
+// Vehicle photos: Wikimedia Commons (cars/CREDITS.md), shown small with a credit. Not affiliated with any maker.
+import { THREE, H } from "./kit/hd.js";
+import { buildEngine, ENGINES, ORDER } from "./engines.js";
+const { V, clamp, ease, smooth, out, back, lerp, win, prog, at, move, look, hudEl, hudShow } = H;
+const scene = H.scene;
+const CRED = await (await fetch("cars/credits.json")).json();
+
+// ---------------------------------------------------------------- timeline (shared with engine_sfx.py: keep in sync)
+export const T0 = 2.6, SEG = 7.0, N = ORDER.length, TF = T0 + N * SEG, FIN = 7.0;      // intro, per engine, finale
+// rpm over one segment (u = seconds into it): idle, a blip, the full pull to the limiter, lift-off back to idle
+export function rpmAt(e, u) { const I = e.idle, Rl = e.redline;
+  if (u < 2.2) return I * (1 + 0.03 * Math.sin(u * 7));
+  if (u < 2.75) { const k = (u - 2.2) / 0.55; return I + (Rl * 0.55 - I) * Math.sin(Math.PI * Math.min(1, k)) ** 0.7; }
+  if (u < 5.4) { const k = (u - 2.75) / 2.65; return I + (Rl - I) * (1 - Math.pow(1 - k, 1.8)) * (0.9 + 0.1 * k); }
+  if (u < 5.95) return Rl * (0.985 + 0.015 * Math.sin(u * 60));                       // on the limiter
+  const k = (u - 5.95) / 1.05; return I + (Rl - I) * Math.exp(-k * 3.2); }
+const KV = 1 / 22;                                                                       // visual crank speed scale
+// visual crank angle: integrate rpm (deg) from the segment start (deterministic: any frame on its own)
+function thetaVis(e, u) { let th = 0, dt = 1 / 240; for (let s = 0; s < u; s += dt) th += rpmAt(e, s) / 60 * 360 * KV * Math.min(dt, u - s); return th; }
+
+// ---------------------------------------------------------------- set: a dark blue lab, glossy floor with a fine grid
+H.floor.visible = false; H.backdrop.material.uniforms.top.value.set(0x10263a); H.backdrop.material.uniforms.bot.value.set(0x050b12); H.backdrop.material.uniforms.hl.value.set(0x1d4a6a);
+const floorTex = H.canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = "#0b1824"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(120,180,220,0.16)"; g.lineWidth = 2; for (let i = 0; i <= 16; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } });
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(12, 12);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.MeshPhysicalMaterial({ map: floorTex, roughness: 0.22, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+scene.fog = new THREE.FogExp2(0x07111b, 0.12);
+H.key.color.set(0xf2f6ff); H.key.intensity = 3.0; H.key.position.set(1.5, 3.5, 2.2); H.key.target.position.set(0, 0.5, 0);
+Object.assign(H.key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 0.5, far: 8 }); H.key.shadow.camera.updateProjectionMatrix(); H.key.shadow.bias = -0.0005; H.key.shadow.normalBias = 0.01;
+H.rimA.color.set(0x4fb0ff); H.rimA.intensity = 2.4; H.rimA.position.set(-3, 2, -2); H.rimB.color.set(0xffa050); H.rimB.intensity = 1.6; H.rimB.position.set(3, 1.2, -2.5);
+H.hemi.intensity = 0.35; H.envK.value = 0.4; H.bloom.strength = 0.18; H.bloom.threshold = 0.95;
+// a soft blue "hot zone" under the engine
+const glow = new THREE.Mesh(new THREE.CircleGeometry(0.9, 48), new THREE.MeshBasicMaterial({ map: H.canvasTex(256, 256, (g, w, h) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, "rgba(80,170,255,0.35)"); r.addColorStop(1, "rgba(80,170,255,0)"); g.fillStyle = r; g.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.002; scene.add(glow);
+
+// ---------------------------------------------------------------- engines, centred and scaled to a common size
+const ENG = ORDER.map((k) => { const d = ENGINES[k]; const e = buildEngine(d); const holder = new THREE.Group(); holder.add(e); scene.add(holder); holder.visible = false;
+  e.update(0, 0, 0); e.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(e), s = b.getSize(V(0, 0, 0)), c = b.getCenter(V(0, 0, 0));
+  const k2 = 0.5 / Math.max(s.x, s.y * 1.15, s.z); e.scale.setScalar(k2); e.position.set(-c.x * k2, -b.min.y * k2 + 0.05, -c.z * k2);
+  holder.userData = { key: k, def: d, e, size: s.clone().multiplyScalar(k2) }; return holder; });
+
+// ---------------------------------------------------------------- HUD
+const C = { ink: "#e8f1f8", dim: "#7f98ad", amber: "#ffb347", red: "#ff4a3a", blue: "#62c6ff" };
+hudEl("top", `<div style="width:${H.W - 120}px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(160,200,230,.2);padding-bottom:18px">
+  <div style="font:800 30px M;letter-spacing:.14em;color:${C.ink}"><span style="display:inline-block;width:6px;height:30px;background:${C.amber};vertical-align:-5px;margin-right:16px"></span>ENGINE LAB</div>
+  <div id="cnt" style="font:600 28px M;letter-spacing:.12em;color:${C.dim}"></div></div>`, { left: "60px", top: "70px" });
+hudEl("name", `<div style="width:${H.W}px;text-align:center"><div style="font:600 26px M;letter-spacing:.3em;color:${C.dim}">16 ENGINE LAYOUTS · IDLE → REDLINE</div>
+  <div id="nm" style="font:900 104px/1.05 D;letter-spacing:.02em;color:${C.ink};margin-top:16px;text-shadow:0 6px 30px rgba(0,0,0,.6)"></div>
+  <div id="sp" style="font:700 26px M;letter-spacing:.16em;color:${C.dim};margin-top:12px"></div>
+  <div id="ln" style="font:500 34px M;color:${C.ink};margin-top:12px"></div></div>`, { left: "0px", top: "150px" });
+hudEl("rev", `<div style="width:${H.W - 220}px"><div style="display:flex;justify-content:space-between;font:700 24px M;letter-spacing:.16em;color:${C.dim}"><span>REV RESPONSE</span><span id="rpm" style="color:${C.ink};font:800 34px M"></span></div>
+  <div id="bar" style="display:flex;gap:6px;margin-top:12px">${Array.from({ length: 36 }, () => '<i style="flex:1;height:16px;border-radius:3px;background:#1d3446"></i>').join("")}</div>
+  <div style="display:flex;justify-content:space-between;font:600 20px M;color:${C.dim};margin-top:8px"><span>IDLE</span><span id="red">REDLINE</span></div></div>`, { left: "110px", top: "520px" });
+hudEl("car", `<div style="display:flex;gap:22px;align-items:flex-end"><div style="width:380px;height:250px;border-radius:18px;overflow:hidden;border:2px solid rgba(160,200,230,.35);box-shadow:0 10px 40px rgba(0,0,0,.6);background:#000"><img id="carimg" style="width:100%;height:100%;object-fit:cover"/></div>
+  <div style="padding-bottom:6px"><div style="font:600 20px M;letter-spacing:.2em;color:${C.dim}">FOUND IN</div><div id="carname" style="font:800 34px M;color:${C.ink};margin-top:8px;max-width:520px"></div><div id="credit" style="font:500 15px M;color:${C.dim};margin-top:12px;max-width:520px;opacity:.8"></div></div></div>`, { left: "60px", top: "1430px" });
+hudEl("fire", `<div style="text-align:right"><div style="font:600 20px M;letter-spacing:.2em;color:${C.dim}">FIRING</div><div id="dots" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:300px;margin-top:10px"></div></div>`, { left: `${H.W - 360}px`, top: "1300px" });
+hudEl("prog", `<div style="width:${H.W - 120}px;display:flex;gap:8px">${Array.from({ length: N }, (_, i) => `<i id="pg${i}" style="flex:1;height:5px;border-radius:3px;background:#1d3446"></i>`).join("")}</div>
+  <div style="width:${H.W - 120}px;display:flex;justify-content:space-between;margin-top:22px;font:700 26px M;letter-spacing:.1em"><span style="color:${C.ink}">@orbitransfer</span><span style="color:${C.dim}">NOT AFFILIATED WITH ANY MAKER</span></div>`, { left: "60px", top: "1760px" });
+const imgs = {}; for (const k of ORDER) { const im = new Image(); im.src = CRED[k].file; imgs[k] = im; }
+await Promise.all(Object.values(imgs).map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
+H.$("sub").style.display = "none";
+function hud(t, i, e, rpm, u) { const d = e.def; const k = win(t, T0 + i * SEG + 0.15, T0 + (i + 1) * SEG - 0.1, 0.35, 0.3);
+  hudShow("top", 1); H.$("cnt").textContent = `${String(i + 1).padStart(2, "0")} / ${N}`;
+  hudShow("name", k, { transform: `translateY(${(1 - out(prog(u, 0.15, 0.6))) * 18}px)` }); H.$("nm").textContent = d.name; H.$("sp").textContent = d.spec; H.$("ln").textContent = d.line;
+  hudShow("rev", k); const f = clamp((rpm - d.idle * 0.9) / (d.redline - d.idle * 0.9)); const n = Math.round(f * 36);
+  [...H.$("bar").children].forEach((el, j) => { el.style.background = j < n ? (j > 31 ? C.red : j > 24 ? C.amber : C.blue) : "#1d3446"; el.style.boxShadow = j < n ? `0 0 12px ${j > 31 ? C.red : j > 24 ? C.amber : C.blue}` : "none"; });
+  H.$("rpm").textContent = `${Math.round(rpm / 10) * 10} RPM`; H.$("red").textContent = `${(d.redline / 1000).toFixed(1)}K`;
+  hudShow("car", k, { transform: `translateX(${(1 - out(prog(u, 0.3, 0.9))) * -40}px)` }); const cr = CRED[e.key]; const im = H.$("carimg"); if (im.getAttribute("src") !== cr.file) im.setAttribute("src", cr.file);
+  H.$("carname").textContent = cr.car; H.$("credit").textContent = `Photo: ${cr.author || "public domain"} · ${cr.license} · Wikimedia Commons`;
+  hudShow("prog", 1); for (let j = 0; j < N; j++) H.$("pg" + j).style.background = j < i ? "#5a7d96" : j === i ? C.amber : "#1d3446"; }
+function dots(e, th) { const d = e.def, cyc = d.cycle ?? 720, el = H.$("dots"); if (el.childElementCount !== d.cyl.length) el.innerHTML = d.cyl.map(() => '<i style="width:18px;height:18px;border-radius:50%;background:#1d3446;display:inline-block"></i>').join("");
+  d.cyl.forEach((c, j) => { const dir = (d.cranks?.[c.crank ?? 0]?.dir) ?? 1; const pp = (((dir * th - c.fire) % cyc) + cyc) % cyc; const on = pp < 70; el.children[j].style.background = on ? C.amber : "#1d3446"; el.children[j].style.boxShadow = on ? `0 0 14px ${C.amber}` : "none"; }); }
+
+// ---------------------------------------------------------------- shots
+H.frame("", async (t) => {
+  ENG.forEach((h) => (h.visible = false)); H.cam.near = 0.02; H.cam.far = 60; H.cam.updateProjectionMatrix(); H.bokeh.enabled = false;
+  for (const id of ["name", "rev", "car", "fire", "prog", "top"]) H.$("h_" + id).style.opacity = 0;
+  // intro: the first engine fades up while the title holds
+  let i = Math.min(N - 1, Math.max(0, Math.floor((t - T0) / SEG))), u = t - T0 - i * SEG;
+  if (t >= TF) { // finale: every engine at once on a ring, all at the limiter
+    const k = prog(t, TF, TF + FIN); ENG.forEach((h, j) => { h.visible = true; const a = j / N * Math.PI * 2 + t * 0.15; const row = Math.floor(j / 4), col = j % 4; h.position.set((col - 1.5) * 0.62, 0, (row - 1.5) * 0.62); h.rotation.y = -0.6; h.scale.setScalar(0.95);
+      const d = h.userData.def; const rpm = lerp(d.idle, d.redline, Math.min(1, k * 1.6)); const th = (t - TF) * rpm / 60 * 360 * KV + j * 50; h.userData.e.update(th, 1, k); });
+    look(V(Math.sin(0.6 + k * 0.4) * 3.4, lerp(2.4, 3.1, k), Math.cos(0.6 + k * 0.4) * 3.4), V(0, 0.15, 0), 44); glow.scale.setScalar(3);
+    hudShow("top", 1); H.$("cnt").textContent = `${N} / ${N}`; hudShow("name", win(t, TF + 0.3, TF + FIN, 0.4, 0.5)); H.$("nm").textContent = "ALL 16"; H.$("sp").textContent = "AT THE LIMITER"; H.$("ln").textContent = "Which one would you build?";
+    hudShow("prog", 1); for (let j = 0; j < N; j++) H.$("pg" + j).style.background = "#5a7d96";
+    H.trail.enabled = true; H.trailSteps = 2; H.trail.uniforms.damp.value = 0.55; return; }
+  glow.scale.setScalar(1);
+  const h = ENG[i], e = h.userData, d = e.def; h.visible = true; h.position.set(0, 0, 0); h.scale.setScalar(1);
+  // in/out: the engine rises out of the floor on a short spring, and sinks at the end
+  const inK = t < T0 ? prog(t, 0.4, T0) : out(clamp(u / 0.7)); const outK = clamp((u - (SEG - 0.45)) / 0.45);
+  h.position.y = (1 - back(Math.min(1, inK))) * -0.35 - outK * 0.6; h.rotation.y = -0.65 + u * 0.06;
+  const rpm = t < T0 ? d.idle : rpmAt(d, u); const th = thetaVis(d, Math.max(0, t < T0 ? t - T0 + 3 : u)); const load = u > 2.75 && u < 5.95 ? 1 : u > 2.2 && u < 2.75 ? 0.7 : 0.25;
+  const heat = clamp((rpm - d.idle) / (d.redline - d.idle)) ** 1.6;
+  e.e.update(th, load, heat);
+  // camera: a slow 3/4 orbit; radials and X-engines get a more frontal view (their layout is round)
+  const front = /radial|x24/.test(e.key); const a0 = front ? 1.35 : 0.55, a = a0 + u * 0.05, R = 1.5 + (front ? 0.1 : 0) - heat * 0.1;
+  const shake = heat > 0.85 ? (Math.sin(t * 91) + Math.sin(t * 57)) * 0.0025 : 0;
+  look(V(Math.sin(a) * R + shake, 0.9 + shake, Math.cos(a) * R), V(0, 0.42, 0), 42);
+  H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = R; H.bokeh.uniforms.aperture.value = 0.0035; H.bokeh.uniforms.maxblur.value = 0.006;
+  if (rpm > d.idle * 2) { H.trail.enabled = true; H.trailSteps = 2; H.trailDt = 1 / 240; H.trail.uniforms.damp.value = 0.55; }
+  if (t >= T0) { hud(t, i, e, rpm, u); hudShow("fire", win(t, T0 + i * SEG + 0.4, T0 + (i + 1) * SEG - 0.2, 0.3, 0.3)); dots(e, th); }
+  else { hudShow("top", prog(t, 0.2, 1.2)); H.$("cnt").textContent = ""; hudShow("name", win(t, 0.3, T0 - 0.1, 0.4, 0.3)); H.$("nm").textContent = "ENGINE LAB"; H.$("sp").textContent = "16 LAYOUTS · EACH ONE TO THE REDLINE"; H.$("ln").textContent = "Turn the sound up."; }
+  H.grade.uniforms.uVig.value = 0.38;
+});
+await H.ready();
