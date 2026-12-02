@@ -1,0 +1,156 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "r1",
+   "text": "If you dig a hole on a beach to hide from a tsunami, you have a bathtub.",
+   "dur": 4.695,
+   "at": 0.35
+  },
+  {
+   "key": "r2",
+   "text": "But the first wave pours in, fills it to the top, and you barely scramble out.",
+   "dur": 4.536,
+   "at": 5.44
+  },
+  {
+   "key": "a1",
+   "text": "A tsunami isn't one breaking wave. The whole sea rises, and keeps pouring in for minutes.",
+   "dur": 6.264,
+   "at": 10.48
+  },
+  {
+   "key": "r3",
+   "text": "You can't hide down from a tsunami. You have to go up. So you shovel the sand into a tall hill, and climb on top.",
+   "dur": 7.203,
+   "at": 17.34
+  },
+  {
+   "key": "r4",
+   "text": "But the wave comes faster than you can run, and washes the hill away.",
+   "dur": 4.984,
+   "at": 25.05
+  },
+  {
+   "key": "a2",
+   "text": "On land, the water can outrun most people, and loose sand just melts into it.",
+   "dur": 5.773,
+   "at": 30.53
+  },
+  {
+   "key": "r5",
+   "text": "So you pour concrete walls, and build a solid tower.",
+   "dur": 4.173,
+   "at": 36.9
+  },
+  {
+   "key": "r6",
+   "text": "But a solid wall catches the full push of the wave, and it cracks wide open.",
+   "dur": 5.027,
+   "at": 41.48
+  },
+  {
+   "key": "a3",
+   "text": "Every cubic metre of seawater weighs about a tonne.",
+   "dur": 3.725,
+   "at": 47.0
+  },
+  {
+   "key": "r7",
+   "text": "So you leave the ground floor open, and the water flows right through.",
+   "dur": 3.96,
+   "at": 51.33
+  },
+  {
+   "key": "r8",
+   "text": "This is a tsunami tower. But the rushing water digs the sand out from under your columns.",
+   "dur": 5.453,
+   "at": 55.89
+  },
+  {
+   "key": "a4",
+   "text": "This is called scour. Fast water whips up the sand and carries it away.",
+   "dur": 5.112,
+   "at": 61.84
+  },
+  {
+   "key": "r9",
+   "text": "So you drive long piles deep through the sand, into the hard clay below.",
+   "dur": 5.005,
+   "at": 67.56
+  },
+  {
+   "key": "r10",
+   "text": "And the wave brings boats and cars that smash into everything.",
+   "dur": 3.943,
+   "at": 72.96
+  },
+  {
+   "key": "r11",
+   "text": "So the columns get thick and round, and the junk slides right past.",
+   "dur": 4.301,
+   "at": 77.4
+  },
+  {
+   "key": "r12",
+   "text": "But you only get minutes of warning, and your whole family has to climb.",
+   "dur": 3.725,
+   "at": 82.3
+  },
+  {
+   "key": "r13",
+   "text": "So you wrap a wide ramp around the tower, and everyone runs up fast.",
+   "dur": 3.811,
+   "at": 86.43
+  },
+  {
+   "key": "r14",
+   "text": "But some waves get taller than a three-story house.",
+   "dur": 3.043,
+   "at": 90.74
+  },
+  {
+   "key": "r15",
+   "text": "So the roof goes thirty percent higher than the biggest wave they predict.",
+   "dur": 3.725,
+   "at": 94.18
+  },
+  {
+   "key": "r16",
+   "text": "And if the sea ever pulls back, and the beach goes empty, don't look! Run up!",
+   "dur": 5.415,
+   "at": 98.41
+  },
+  {
+   "key": "a7",
+   "text": "When the shore drains, the wave is already coming.",
+   "dur": 2.701,
+   "at": 104.32
+  },
+  {
+   "key": "r17",
+   "text": "The ground floor isn't unfinished. It's empty on purpose, so the wave goes right through.",
+   "dur": 6.127,
+   "at": 107.62
+  },
+  {
+   "key": "r18",
+   "text": "Add a blanket, a radio, and a crab who climbed up with you.",
+   "dur": 4.408,
+   "at": 114.35
+  },
+  {
+   "key": "r19",
+   "text": "Congratulations! You have built a tsunami tower!",
+   "dur": 3.729,
+   "at": 119.36
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "dur": 2.872,
+   "at": 123.69
+  }
+ ],
+ "duration": 131.36
+}

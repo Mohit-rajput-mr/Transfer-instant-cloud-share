@@ -19,6 +19,18 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-02 Tsunami tower film (media/beachhole-film; owner reference "How a Hole on a Beach Becomes a Tsunami Tower", 63.6 s →
+  131 s; owner: "even better body physics and motion"). Same 19 lines + 6 own lines (FEMA P-646 / NOAA facts). New kit/humans.js:
+  Rocketbox avatars (MIT) moved ONLY by mocap: Rocketbox clips (MIT) + CMU BVH retargeted by world-rotation deltas from a per-clip
+  matched T-pose; feet planted by two-bone IK on the terrain (soles tilted to the slope); run/walk cycles played at the speed
+  their planted foot travels (no sliding); sand leaves the spade on the dig take's own throw frames.
+  Defects found + fixed: AnimationMixer's value cache skipped writes after a rest reset (→ hand-sampled tracks); CMU feet toes-up
+  18° (→ foot elevation from the avatar's rest); child rig named Bip02 (→ normalised); mother's textures picked by mesh name
+  (→ by material name); shared BVH skeleton between clips (→ clone per clip); soil cut face hid the cut piles (same plane →
+  piles/footings painted into the face shader); ladder take already carries its rise (extra lift floated the father → removed;
+  body faces −z in 13_33; ladder lean matched to its hand-foot line); a sed comment swallowed a "}" in tower.js (page hung →
+  wshot now run under timeout); many cameras under slabs / inside the wave → reframed after stills.
+  Open risk: the generic crab and boats are simple geometry; the far wave on the horizon reads a little like dark hills.
 - 2026-12-01 Blood vessels v2b (owner sent vascular-cast photos: "this is how it should look"; "microscopic zoom so people see
   even tiny vessels branch"). Capillary layer rebuilt like the casts: 26k seeds under the REAL skin (+12k on face/hands/feet,
   eyelids excluded) + 10k on vessels, curly 4-generation trees, arteries red / veins blue-green (cast colours); baked in the
