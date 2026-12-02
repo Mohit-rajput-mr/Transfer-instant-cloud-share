@@ -23,7 +23,7 @@ function mats() {
   M.glass = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tint: { value: new THREE.Color(0xbfe6ff) } },
     vertexShader: `varying vec3 vN, vV; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform vec3 tint; varying vec3 vN, vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5); gl_FragColor = vec4(tint * (0.25 + 1.2 * f), 0.05 + 0.45 * f); }` });
-  M.flash = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9fd8ff).multiplyScalar(1.6), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  M.flash = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xd6eeff).multiplyScalar(4), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   M.burn = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a2a).multiplyScalar(1.4), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   return M;
 }
@@ -86,7 +86,7 @@ export function buildEngine(def) {
   // camshafts per bank row (a rod with lobes above the valves), drawn simply as a chrome bar per cylinder group
   g.userData = { cyls, crankObjs, R, r, l, S, deck, cyc };
   /** θ: crank angle (deg, can grow without bound); load 0..1 (throttle); heat 0..1 (exhaust glow) */
-  g.update = (theta, load = 0.5, heat = 0) => {
+  g.update = (theta, load = 0.5, heat = 0, thetaPrev = theta - 1) => { const dTh = Math.max(1e-3, theta - thetaPrev);
     for (const co of crankObjs) co.spin.rotation.x = -(co.ck.dir ?? 1) * theta * D2R;
     for (const cy of cyls) { const dir = cy.ck.ck.dir ?? 1; const a = ((dir * theta + (cy.p - cy.b) / D2R) % 360) * D2R;   // α = θ + p − bank
       const s = r * Math.cos(a) + Math.sqrt(l * l - (r * Math.sin(a)) ** 2);
@@ -95,8 +95,9 @@ export function buildEngine(def) {
       // cycle phase since this cylinder's firing TDC
       const ph = ((dir * theta - cy.c.fire) % cy.ck.cyc + (cy.ck.cyc ?? 720)) % (cy.ck.cyc ?? 720);
       const cycL = def.cycle ?? 720; const pp = (((dir * theta - cy.c.fire) % cycL) + cycL) % cycL;
-      const f = pp < 30 ? 1 - pp / 30 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.0 : 0.45); cy.flash.scale.setScalar(0.6 + f * 0.6); cy.flash.scale.y = 0.35;
-      const bn = pp < 140 ? Math.pow(1 - pp / 140, 1.5) * (0.35 + 0.65 * load) : 0; cy.burn.material.opacity = bn * 0.22; const gap = Math.max(0.001, (S + R * 0.7) - (s - (r + l - R * 0.0)) ); cy.burn.scale.y = Math.max(0.001, deck - s - R * 0.68); cy.burn.position.y = -(deck - s - R * 0.68) / 2;
+      // the spark: full on the frame in which this cylinder fired (θ crossed its firing angle since the last frame), a faint afterglow on the next
+      const f = pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.55 : 1); cy.flash.scale.setScalar(0.8 + f * 0.35); cy.flash.scale.y = 0.5;
+      const bw = Math.max(140, 2.5 * dTh); const bn = pp < bw ? Math.pow(1 - pp / bw, 1.5) * (0.35 + 0.65 * load) : 0; cy.burn.material.opacity = bn * 0.5; const gap = Math.max(0.001, (S + R * 0.7) - (s - (r + l - R * 0.0)) ); cy.burn.scale.y = Math.max(0.001, deck - s - R * 0.68); cy.burn.position.y = -(deck - s - R * 0.68) / 2;
       for (const vv of cy.valves) { const open = vv.kind === "ex" ? [140, 380] : [340, 580]; const q = (pp - open[0]) / (open[1] - open[0]); const lift = q > 0 && q < 1 ? Math.sin(q * Math.PI) ** 1.5 : 0; vv.v.position.y = R * 0.05 - lift * R * 0.28; vv.sp.scale.y = 1 - lift * 0.35; }
       cy.pipe.material.emissiveIntensity = heat * 0.9; }
   };

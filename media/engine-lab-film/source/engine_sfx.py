@@ -39,6 +39,10 @@ def rpm_at(e, u):   # == story.js rpmAt
   if u < 5.4: k = (u - 2.75) / 2.65; return I + (R - I) * (1 - (1 - k) ** 1.8) * (0.9 + 0.1 * k)
   if u < 5.95: return R * (0.985 + 0.015 * math.sin(u * 60))
   k = (u - 5.95) / 1.05; return I + (R - I) * math.exp(-k * 3.2)
+FILM_IDLE, FILM_RED = 150, 1200          # == story.js: the slow-motion clock shared with the picture
+def film_rpm(e, u):
+  sh = (rpm_at(e, u) - e["idle"]) / (e["red"] - e["idle"]); k = 0.5 if e["cyc"] == 360 else 1
+  return (FILM_IDLE + (FILM_RED - FILM_IDLE) * max(-0.05, sh)) * k
 def load_at(u): return 1.0 if 2.75 < u < 5.95 else 0.7 if 2.2 < u < 2.75 else 0.22
 
 def filt(x, lo=None, hi=None, order=4):
@@ -54,8 +58,9 @@ def comb(x, delay_s, fb=0.55):          # a pipe: feedback delay (resonances at 
 def engine_track(key, seg_len):
   e = E[key]; n = int(seg_len * SR); out = np.zeros((2, n)); body = np.zeros(n); crackle = np.zeros(n)
   # true crank angle: integrate rpm at audio rate (deg)
-  u = np.arange(n) / SR; rpm = np.array([rpm_at(e, x) for x in u[::48]]); rpm = np.interp(u, u[::48], rpm)
-  th = np.cumsum(rpm / 60 * 360 / SR); cyc = e["cyc"]
+  u = np.arange(n) / SR; um = np.arange(int(seg_len * 1000) + 2) * 0.001; frm = np.array([film_rpm(e, x) for x in um])
+  thm = np.concatenate([[0], np.cumsum(frm[:-1] * 6 * 0.001)])                       # θ at each ms (== thetaVis)
+  th = np.interp(u, um, thm); rpm = np.interp(u, um, np.array([rpm_at(e, x) for x in um])); cyc = e["cyc"]
   banks = e.get("banks", [0] * len(e["fire"]))
   bankSig = [np.zeros(n), np.zeros(n)]
   # one pulse per power stroke: a sharp pressure step + the pipe's damped ring (frequency rises a little with gas temperature)
@@ -67,16 +72,16 @@ def engine_track(key, seg_len):
       t0 = idx + (int(e.get("unequal", 0) * SR) if ci % 2 else 0)
       if t0 >= n: break
       ld = load_at(u[idx]); r = rpm[idx] / e["red"]; amp = (0.35 + 0.65 * ld) * (0.6 + 0.4 * r)
-      L = int(0.03 * SR); tt = np.arange(L) / SR
-      fb = e["body"] * (1 + 0.6 * r); ring = np.sin(2 * np.pi * fb * tt) * np.exp(-tt / (0.006 + 0.01 * (1 - r)))
-      click = rng.standard_normal(L) * np.exp(-tt / 0.0012) * (0.4 + e["bright"] * 0.5 * ld)
-      p = (ring + click) * amp * (1 + 0.06 * rng.standard_normal())
+      L = int(0.06 * SR); tt = np.arange(L) / SR
+      fb = e["body"] * (0.55 + 0.5 * r); thump = np.sin(2 * np.pi * (fb * (1 + 1.5 * np.exp(-tt * 60))) * tt) * np.exp(-tt / (0.022 - 0.01 * r))
+      click = filt(rng.standard_normal(L), 900, 9000) * np.exp(-tt / 0.0018) * (0.5 + e["bright"] * 0.4 * ld)
+      p = (thump * 1.2 + click) * amp * (1 + 0.06 * rng.standard_normal())
       seg = bankSig[banks[ci]]; m = min(L, n - t0); seg[t0:t0 + m] += p[:m]
       # overrun: on lift-off, unburnt fuel pops in the hot pipe
       if 5.95 < u[idx] < 6.9 and rng.random() < 0.10 * e["bright"]:
         bl = int(0.04 * SR); b2 = rng.standard_normal(bl) * np.exp(-np.arange(bl) / SR / 0.008) * 1.8; mm = min(bl, n - t0); crackle[t0:t0 + mm] += b2[:mm]
       k0 += 1
-  for b in range(2): bankSig[b] = comb(filt(bankSig[b], 25, 9000), e["pipe"] / 343 * (1 + 0.07 * b), 0.45)
+  for b in range(2): bankSig[b] = comb(filt(bankSig[b], 30, 10000), e["pipe"] / 343 * (1 + 0.07 * b), 0.3)
   ex = bankSig[0] + bankSig[1] * (1.0 if e.get("banks") else 0)
   if e.get("burble"): ex = bankSig[0] * 1.0 + bankSig[1] * 0.85
   # intake howl: a resonant tube excited by the pulse train, brighter at high rpm
@@ -89,7 +94,7 @@ def engine_track(key, seg_len):
     if i0 + bl < n: ex[i0:i0 + bl] += fl
   # propeller: blade-pass hum (2 blades) + wash
   if e.get("prop"):
-    bp = rpm / 60 * 2 * 0.55; ph = np.cumsum(bp) / SR; ex += (np.sin(2 * np.pi * ph) + 0.4 * np.sin(4 * np.pi * ph)) * 0.18 + filt(rng.standard_normal(n), 100, 1500) * 0.06 * rpm / e["red"]
+    bp = np.gradient(th) * SR / 360 * 2; ph = np.cumsum(bp) / SR; ex += (np.sin(2 * np.pi * ph) + 0.4 * np.sin(4 * np.pi * ph)) * 0.18 + filt(rng.standard_normal(n), 100, 1500) * 0.06 * rpm / e["red"]
   if e.get("diesel"): ex += filt(rng.standard_normal(n), 2000, 7000) * 0.02   # injector clatter bed
   mech = filt(rng.standard_normal(n), 3000, 9000) * 0.012 * (rpm / e["red"])      # valvetrain / chain
   mono = ex + crackle + mech
@@ -141,11 +146,21 @@ for i, key in enumerate(ORDER):
   print(key, "ok", flush=True)
 # intro: the first engine idling under the title
 intro = engine_track(ORDER[0], 3.0); out[:, :int(2.6 * SR)] += intro[:, :int(2.6 * SR)] * 0.4
-# finale: all engines together at the limiter (a few of them, offset), building
-fin = np.zeros((2, int(FIN * SR)))
-for j, key in enumerate(["v12", "v8", "h16", "flat6", "w16", "v10"]):
-  e = dict(E[key]); tr = engine_track(key, SEG); seg = tr[:, int(2.75 * SR):int(2.75 * SR) + fin.shape[1]]; fin[:, :seg.shape[1]] += seg * (0.45 if j else 0.6)
-i0 = int(TF * SR); m = min(fin.shape[1], NS - i0); fin *= np.clip(np.minimum(np.arange(fin.shape[1]) / SR / 0.5, (FIN - np.arange(fin.shape[1]) / SR) / 1.2), 0, 1); out[:, i0:i0 + m] += fin[:, :m]
+# finale: all 16 at constant FILM_RED, θ = (t − TF)·rpm·6 + j·50 — exactly the picture's formula, one bang per spark
+nf = int(FIN * SR); fin = np.zeros(nf); tt = np.arange(nf) / SR
+for j, key in enumerate(ORDER):
+  e = E[key]; fr2 = FILM_RED * (0.5 if e["cyc"] == 360 else 1); th = tt * fr2 * 6 + j * 50
+  for f0 in e["fire"]:
+    k0 = math.ceil((th[0] - f0) / e["cyc"])
+    while True:
+      idx = int(math.ceil(((f0 + k0 * e["cyc"]) - j * 50) / (fr2 * 6) * SR))
+      if idx >= nf: break
+      if idx >= 0:
+        L = int(0.05 * SR); q = np.arange(L) / SR; p = (np.sin(2 * np.pi * e["body"] * 1.05 * q) * np.exp(-q / 0.012) + rng.standard_normal(L) * np.exp(-q / 0.0015) * 0.4) * 0.25
+        m = min(L, nf - idx); fin[idx:idx + m] += p[:m]
+      k0 += 1
+fin = comb(filt(fin, 30, 10000), 0.006, 0.3); fin /= np.abs(fin).max() + 1e-9
+fin *= np.clip(np.minimum(tt / 0.5, (FIN - tt) / 1.2), 0, 1); i0 = int(TF * SR); m = min(nf, NS - i0); out[:, i0:i0 + m] += np.vstack([fin, fin])[:, :m] * 0.6
 # music under the engines: ducks while an engine is at the hard pull
 duck = np.ones(NS); tt = np.arange(NS) / SR
 for i in range(N): a = T0 + i * SEG; duck -= 0.6 * np.clip(np.minimum((tt - a - 2.6) / 0.3, (a + 6.1 - tt) / 0.4), 0, 1)

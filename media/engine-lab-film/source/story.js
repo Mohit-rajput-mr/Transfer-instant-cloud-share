@@ -17,9 +17,14 @@ export function rpmAt(e, u) { const I = e.idle, Rl = e.redline;
   if (u < 5.4) { const k = (u - 2.75) / 2.65; return I + (Rl - I) * (1 - Math.pow(1 - k, 1.8)) * (0.9 + 0.1 * k); }
   if (u < 5.95) return Rl * (0.985 + 0.015 * Math.sin(u * 60));                       // on the limiter
   const k = (u - 5.95) / 1.05; return I + (Rl - I) * Math.exp(-k * 3.2); }
-const KV = 1 / 22;                                                                       // visual crank speed scale
+// ONE CLOCK for picture and sound (owner: "every spark = one tap, synced"). The engines run in slow motion: film rpm goes from
+// FILM_IDLE to FILM_RED (2-strokes fire every turn: half the crank speed), the same shape as the real curve. At FILM_RED each
+// cylinder fires ~10×/s (one spark every 3 frames), so every spark is seen and heard. engine_sfx.py uses the SAME functions.
+export const FILM_IDLE = 150, FILM_RED = 1200;
+export function filmRpm(e, u) { const sh = (rpmAt(e, u) - e.idle) / (e.redline - e.idle); const k = (e.cycle ?? 720) === 360 ? 0.5 : 1; return (FILM_IDLE + (FILM_RED - FILM_IDLE) * Math.max(-0.05, sh)) * k; }
 // visual crank angle: integrate rpm (deg) from the segment start (deterministic: any frame on its own)
-function thetaVis(e, u) { let th = 0, dt = 1 / 240; for (let s = 0; s < u; s += dt) th += rpmAt(e, s) / 60 * 360 * KV * Math.min(dt, u - s); return th; }
+// θ(u) in degrees: rectangle rule at 1 ms — engine_sfx.py integrates exactly the same way
+function thetaVis(e, u) { let th = 0; const dt = 0.001, n = Math.floor(u / dt); for (let i = 0; i < n; i++) th += filmRpm(e, i * dt) * 6 * dt; return th + filmRpm(e, n * dt) * 6 * (u - n * dt); }
 
 // ---------------------------------------------------------------- set: a dark blue lab, glossy floor with a fine grid
 H.floor.visible = false; H.backdrop.material.uniforms.top.value.set(0x10263a); H.backdrop.material.uniforms.bot.value.set(0x050b12); H.backdrop.material.uniforms.hl.value.set(0x1d4a6a);
@@ -49,7 +54,7 @@ hudEl("name", `<div style="width:${H.W}px;text-align:center"><div style="font:60
   <div id="nm" style="font:900 104px/1.05 D;letter-spacing:.02em;color:${C.ink};margin-top:16px;text-shadow:0 6px 30px rgba(0,0,0,.6)"></div>
   <div id="sp" style="font:700 26px M;letter-spacing:.16em;color:${C.dim};margin-top:12px"></div>
   <div id="ln" style="font:500 34px M;color:${C.ink};margin-top:12px"></div></div>`, { left: "0px", top: "150px" });
-hudEl("rev", `<div style="width:${H.W - 220}px"><div style="display:flex;justify-content:space-between;font:700 24px M;letter-spacing:.16em;color:${C.dim}"><span>REV RESPONSE</span><span id="rpm" style="color:${C.ink};font:800 34px M"></span></div>
+hudEl("rev", `<div style="width:${H.W - 220}px"><div style="display:flex;justify-content:space-between;font:700 24px M;letter-spacing:.16em;color:${C.dim}"><span>SLOW-MO · 1 FLASH = 1 BANG</span><span id="rpm" style="color:${C.ink};font:800 34px M"></span></div>
   <div id="bar" style="display:flex;gap:6px;margin-top:12px">${Array.from({ length: 36 }, () => '<i style="flex:1;height:16px;border-radius:3px;background:#1d3446"></i>').join("")}</div>
   <div style="display:flex;justify-content:space-between;font:600 20px M;color:${C.dim};margin-top:8px"><span>IDLE</span><span id="red">REDLINE</span></div></div>`, { left: "110px", top: "520px" });
 hudEl("car", `<div style="display:flex;gap:22px;align-items:flex-end"><div style="width:380px;height:250px;border-radius:18px;overflow:hidden;border:2px solid rgba(160,200,230,.35);box-shadow:0 10px 40px rgba(0,0,0,.6);background:#000"><img id="carimg" style="width:100%;height:100%;object-fit:cover"/></div>
@@ -80,7 +85,7 @@ H.frame("", async (t) => {
   let i = Math.min(N - 1, Math.max(0, Math.floor((t - T0) / SEG))), u = t - T0 - i * SEG;
   if (t >= TF) { // finale: every engine at once on a ring, all at the limiter
     const k = prog(t, TF, TF + FIN); ENG.forEach((h, j) => { h.visible = true; const a = j / N * Math.PI * 2 + t * 0.15; const row = Math.floor(j / 4), col = j % 4; h.position.set((col - 1.5) * 0.62, 0, (row - 1.5) * 0.62); h.rotation.y = -0.6; h.scale.setScalar(0.95);
-      const d = h.userData.def; const rpm = lerp(d.idle, d.redline, Math.min(1, k * 1.6)); const th = (t - TF) * rpm / 60 * 360 * KV + j * 50; h.userData.e.update(th, 1, k); });
+      const d = h.userData.def; const fr2 = FILM_RED * ((d.cycle ?? 720) === 360 ? 0.5 : 1); const th = (t - TF) * fr2 * 6 + j * 50; h.userData.e.update(th, 1, k, th - fr2 * 6 / 30); });
     look(V(Math.sin(0.6 + k * 0.4) * 3.4, lerp(2.4, 3.1, k), Math.cos(0.6 + k * 0.4) * 3.4), V(0, 0.15, 0), 44); glow.scale.setScalar(3);
     hudShow("top", 1); H.$("cnt").textContent = `${N} / ${N}`; hudShow("name", win(t, TF + 0.3, TF + FIN, 0.4, 0.5)); H.$("nm").textContent = "ALL 16"; H.$("sp").textContent = "AT THE LIMITER"; H.$("ln").textContent = "Which one would you build?";
     hudShow("prog", 1); for (let j = 0; j < N; j++) H.$("pg" + j).style.background = "#5a7d96";
@@ -90,15 +95,15 @@ H.frame("", async (t) => {
   // in/out: the engine rises out of the floor on a short spring, and sinks at the end
   const inK = t < T0 ? prog(t, 0.4, T0) : out(clamp(u / 0.7)); const outK = clamp((u - (SEG - 0.45)) / 0.45);
   h.position.y = (1 - back(Math.min(1, inK))) * -0.35 - outK * 0.6; h.rotation.y = -0.65 + u * 0.06;
-  const rpm = t < T0 ? d.idle : rpmAt(d, u); const th = thetaVis(d, Math.max(0, t < T0 ? t - T0 + 3 : u)); const load = u > 2.75 && u < 5.95 ? 1 : u > 2.2 && u < 2.75 ? 0.7 : 0.25;
+  const rpm = t < T0 ? d.idle : rpmAt(d, u); const uu = Math.max(0, t < T0 ? t - T0 + 3 : u); const th = thetaVis(d, uu), thPrev = thetaVis(d, Math.max(0, uu - 1 / 30)); const load = u > 2.75 && u < 5.95 ? 1 : u > 2.2 && u < 2.75 ? 0.7 : 0.25;
   const heat = clamp((rpm - d.idle) / (d.redline - d.idle)) ** 1.6;
-  e.e.update(th, load, heat);
+  e.e.update(th, load, heat, thPrev);
   // camera: a slow 3/4 orbit; radials and X-engines get a more frontal view (their layout is round)
   const front = /radial|x24/.test(e.key); const a0 = front ? 1.35 : 0.55, a = a0 + u * 0.05, R = 1.5 + (front ? 0.1 : 0) - heat * 0.1;
   const shake = heat > 0.85 ? (Math.sin(t * 91) + Math.sin(t * 57)) * 0.0025 : 0;
   look(V(Math.sin(a) * R + shake, 0.9 + shake, Math.cos(a) * R), V(0, 0.42, 0), 42);
   H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = R; H.bokeh.uniforms.aperture.value = 0.0035; H.bokeh.uniforms.maxblur.value = 0.006;
-  if (rpm > d.idle * 2) { H.trail.enabled = true; H.trailSteps = 2; H.trailDt = 1 / 240; H.trail.uniforms.damp.value = 0.55; }
+  { const fr = filmRpm(d, uu); if (fr > 400) { H.trail.enabled = true; H.trailSteps = 3; H.trailDt = 1 / 120; H.trail.uniforms.damp.value = 0.6; } }   // motion blur over half the frame (180° shutter)
   if (t >= T0) { hud(t, i, e, rpm, u); hudShow("fire", win(t, T0 + i * SEG + 0.4, T0 + (i + 1) * SEG - 0.2, 0.3, 0.3)); dots(e, th); }
   else { hudShow("top", prog(t, 0.2, 1.2)); H.$("cnt").textContent = ""; hudShow("name", win(t, 0.3, T0 - 0.1, 0.4, 0.3)); H.$("nm").textContent = "ENGINE LAB"; H.$("sp").textContent = "16 LAYOUTS · EACH ONE TO THE REDLINE"; H.$("ln").textContent = "Turn the sound up."; }
   H.grade.uniforms.uVig.value = 0.38;
