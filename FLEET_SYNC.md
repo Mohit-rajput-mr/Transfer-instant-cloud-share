@@ -37,6 +37,8 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   v6: true-to-type engines (air-cooled single / V-twin / radial: finned barrels + heads, pushrods, rocker boxes, carb;
   water-cooled: OHC heads, belts, plenums; opposed-piston: no valves/plugs) + heat model (dH/dt = 0.55·load·rev² − 0.28·H)
   driving a blackbody glow (red → orange → yellow-white) on headers, collectors, turbos; heads/fins/liners warm tint.
+  v7 (owner screenshot: engine low, over the photo): the exit transition SANK the engine 0.6 m through the frame onto the
+  photo card. Now every engine stays at one centred height; it pops in / shrinks away by scale only.
 - 2026-12-02 300 hens film (reference: pasture egg farm, 143 s → 191 s). No API keys (owner): realistic hen = Microsoft
   Remix 3D hen via Ethereal Engine Open Asset Kit (AUTHOR.MD: CC0) — its materials are KHR spec-gloss (white in r160):
   kit/eeload.js maps them. No rig: kit/hen.js animates in the vertex shader (gait 2 steps/s, head-bob = head held then

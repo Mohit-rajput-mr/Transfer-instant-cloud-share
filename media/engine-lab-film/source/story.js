@@ -95,7 +95,8 @@ H.frame("", async (t) => {
   const h = ENG[i], e = h.userData, d = e.def; h.visible = true; h.position.set(0, 0, 0); h.scale.setScalar(1);
   // in/out: the engine rises out of the floor on a short spring, and sinks at the end
   const inK = t < T0 ? prog(t, 0.4, T0) : out(clamp(u / 0.7)); const outK = clamp((u - (SEG - 0.45)) / 0.45);
-  h.position.y = 0.42 + (1 - back(Math.min(1, inK))) * -0.35 - outK * 0.6;
+  h.position.y = 0.42;   // every engine at the same centred height for its whole segment (it never drops into the photo card)
+  h.scale.setScalar(Math.max(0.001, back(Math.min(1, inK)) * (1 - ease(outK))));   // pop in / shrink away in place
   // turntable: turns left → right, faster as it revs (∫ (0.10 + 0.55·rpm/redline) dt)
   { let rot = 0; for (let s2 = 0; s2 < Math.max(0, u); s2 += 0.05) rot += (0.10 + 0.55 * clamp((rpmAt(d, s2) - d.idle) / (d.redline - d.idle))) * Math.min(0.05, u - s2); h.rotation.y = -0.9 + rot; }
   const rpm = t < T0 ? d.idle : rpmAt(d, u); const uu = Math.max(0, t < T0 ? t - T0 + 3 : u); const th = thetaVis(d, uu), thPrev = thetaVis(d, Math.max(0, uu - 1 / 30)); const load = u > 2.75 && u < 5.95 ? 1 : u > 2.2 && u < 2.75 ? 0.7 : 0.25;
