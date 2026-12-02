@@ -37,8 +37,8 @@ export function makeGround() {
     sh.fragmentShader = "varying vec3 vWP; uniform sampler2D tGD, tGN, tDD, tDN, tLD;\n" + WEAR_GLSL + sh.fragmentShader
       .replace("#include <map_fragment>", `vec2 uvG = vWP.xz / 2.2, uvD = vWP.xz / 2.6; float wr = wearAt(vWP.xz);
         vec3 g = texture2D(tGD, uvG).rgb * mix(0.75, 1.2, wn(vWP.xz * 0.08)) * mix(0.85, 1.1, wn(vWP.xz * 0.013 + 7.0)); g = mix(g, texture2D(tLD, vWP.xz / 3.1).rgb, 0.25 * wn(vWP.xz * 0.05 + 3.0));
-        g *= mix(vec3(0.72, 1.05, 0.55), vec3(0.95, 1.0, 0.6), wn(vWP.xz * 0.02 + 1.0));
-        vec3 d = texture2D(tDD, uvD).rgb * vec3(0.95, 0.85, 0.72);
+        g *= mix(vec3(0.62, 0.98, 0.42), vec3(0.85, 0.95, 0.5), wn(vWP.xz * 0.02 + 1.0)) * 0.92;
+        vec3 d = texture2D(tDD, uvD).rgb * vec3(0.95, 0.85, 0.72) * mix(0.8, 1.15, wn(vWP.xz * 0.11 + 5.0)); d = mix(d, texture2D(tDD, vWP.xz / 9.7).rgb * vec3(0.9, 0.8, 0.68), 0.35);
         diffuseColor.rgb *= mix(g, d, wr);`)
       .replace("#include <normal_fragment_maps>", `{ vec3 nG = texture2D(tGN, uvG).xyz * 2.0 - 1.0, nD = texture2D(tDN, uvD).xyz * 2.0 - 1.0; vec3 mn = normalize(mix(nG, nD, wr)); mn.xy *= 0.9; normal = normalize(tbn * mn); }`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(0.95, 0.88, wr);");
@@ -109,16 +109,16 @@ export function makeSky() {
 export function setTime(sky, tod, c, shadow = 22) {
   const dusk = clamp(tod), night = clamp(tod - 1);
   sky.set(dusk, night); H.backdrop.material = sky.mat; H.backdrop.scale.setScalar(3);
-  const el = lerp(lerp(55, 6, dusk), -8, night) * Math.PI / 180, az = lerp(0.7, 1.9, dusk);
+  const el = lerp(lerp(55, 6, dusk), 38, night) * Math.PI / 180, az = lerp(0.7, 1.9, dusk);
   const dir = V(Math.cos(el) * Math.sin(az), Math.sin(Math.max(el, 0.05)), Math.cos(el) * Math.cos(az));
   H.key.position.copy(c).addScaledVector(dir, 60); H.key.target.position.copy(c);
-  H.key.color.setRGB(1, lerp(0.96, 0.62, dusk), lerp(0.9, 0.38, dusk)).lerp(new THREE.Color(0x6f86c8), night);
-  H.key.intensity = lerp(lerp(3.2, 2.0, dusk), 0.35, night);
+  H.key.color.setRGB(1, lerp(0.96, 0.62, dusk), lerp(0.9, 0.38, dusk)).lerp(new THREE.Color(0x9fb4ff), night);
+  H.key.intensity = lerp(lerp(3.2, 2.0, dusk), 1.1, night); H.r.toneMappingExposure = lerp(1.0, 1.55, night);
   H.hemi.color.setRGB(lerp(0.78, 0.9, dusk), lerp(0.86, 0.62, dusk), lerp(1, 0.6, dusk)).lerp(new THREE.Color(0x203860), night); H.hemi.groundColor.set(0x3a3a22);
-  H.hemi.intensity = lerp(lerp(0.85, 0.55, dusk), 0.18, night); H.envK.value = lerp(0.25, 0.05, night); H.rimA.intensity = 0; H.rimB.intensity = 0;
+  H.hemi.intensity = lerp(lerp(0.85, 0.55, dusk), 0.42, night); H.envK.value = lerp(0.25, 0.05, night); H.rimA.intensity = 0; H.rimB.intensity = 0;
   const sc = H.key.shadow.camera; if (sc.right !== shadow) { Object.assign(sc, { left: -shadow, right: shadow, top: shadow, bottom: -shadow, near: 1, far: 160 }); sc.updateProjectionMatrix(); }
   H.key.shadow.bias = -0.0004; H.key.shadow.normalBias = 0.03;
-  H.scene.fog = new THREE.FogExp2(new THREE.Color(0xb8c9d8).lerp(new THREE.Color(0xd89a70), dusk * 0.7).lerp(new THREE.Color(0x0a1020), night), lerp(0.0035, 0.006, night));
+  H.scene.fog = new THREE.FogExp2(new THREE.Color(0xb8c9d8).lerp(new THREE.Color(0xd89a70), dusk * 0.7).lerp(new THREE.Color(0x0a1020), night), lerp(0.0016, 0.004, night));
 }
 
 // ---------------------------------------------------------------- PHYSICS particles (analytic: any t on its own)
@@ -127,7 +127,7 @@ export function setTime(sky, tod, c, shadow = 22) {
 // Fine dust has high drag and a small settling speed (terminal velocity ~0.05–0.3 m/s for 10–50 µm grains) and drifts with
 // the wind, so it hangs in the air and spreads — clods fly on short arcs and land in 0.2–0.4 s.
 const G = 9.81;
-export const KIND = { clod: { k: 1.2, r: [0.004, 0.012], col: 0x6b5538 }, grit: { k: 3, r: [0.0015, 0.004], col: 0x8a7458 }, dust: { k: 14, r: [0.03, 0.09], col: 0xb79c7a }, pellet: { k: 0.4, r: [0.0025, 0.0035], col: 0x9b7a42 }, shell: { k: 0.6, r: [0.003, 0.007], col: 0xe9e3d4 } };
+export const KIND = { clod: { k: 1.2, r: [0.004, 0.012], col: 0x6b5538 }, grit: { k: 3, r: [0.0015, 0.004], col: 0x8a7458 }, dust: { k: 14, r: [0.08, 0.22], col: 0xc2a888 }, pellet: { k: 0.4, r: [0.0025, 0.0035], col: 0x9b7a42 }, shell: { k: 0.6, r: [0.003, 0.007], col: 0xe9e3d4 } };
 function pos(p0, v0, k, wind, t, out) {           // linear-drag ballistic, closed form
   const e = Math.exp(-k * t), a = (1 - e) / k;
   out.set(p0.x + v0.x * a + wind.x * (t - a), p0.y + v0.y * a - (G / k) * (t - a), p0.z + v0.z * a + wind.z * (t - a)); return out; }
@@ -135,7 +135,7 @@ export function makeParticles(max = 6000) {
   const clodGeo = new THREE.IcosahedronGeometry(1, 0); const cm = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: false });
   const clods = new THREE.InstancedMesh(clodGeo, cm, max); clods.castShadow = true; clods.receiveShadow = true; clods.frustumCulled = false; clods.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
   const dustTex = H.canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,255,255,0.55)"); r.addColorStop(0.5, "rgba(255,255,255,0.18)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, w, h); });
-  const dm = new THREE.MeshBasicMaterial({ map: dustTex, transparent: true, depthWrite: false, color: KIND.dust.col, opacity: 0.55 });
+  const dm = new THREE.MeshBasicMaterial({ map: dustTex, transparent: true, depthWrite: false, color: KIND.dust.col, opacity: 0.8 });
   const dust = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), dm, max); dust.frustumCulled = false;
   const emitters = [];
   const sys = { clods, dust, emitters,
@@ -167,7 +167,7 @@ export function makeNetting(pts, h = 1.06) {
     for (let j = 0; j < 13; j++) { const y = 0.03 + Math.pow(j / 12, 1.25) * (h - 0.03); for (let k = 0; k < np; k++) { const p0 = a.clone().lerp(b, k / np), p1 = a.clone().lerp(b, (k + 1) / np); const mid = p0.clone().lerp(p1, 0.5); const sag = 0.02 + 0.03 * (1 - j / 12); lineP.push(p0.x, y, p0.z, mid.x, y - sag, mid.z, mid.x, y - sag, mid.z, p1.x, y, p1.z); } }
     const nv = Math.round(L / 0.12); for (let k = 0; k <= nv; k++) { const p = a.clone().lerp(b, k / nv); lineP.push(p.x, 0.02, p.z, p.x, h - 0.02, p.z); } }
   const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(lineP, 3));
-  const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xe8e2d4, transparent: true, opacity: 0.7 })); grp.add(lines);
+  const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xcfcac0, transparent: true, opacity: 0.45 })); grp.add(lines);
   grp.rise = (k) => { grp.visible = k > 0.001; grp.scale.set(1, Math.max(0.001, k), 1); };
   return grp;
 }

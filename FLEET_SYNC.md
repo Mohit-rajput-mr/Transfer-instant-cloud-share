@@ -19,6 +19,15 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-02 300 hens film (reference: pasture egg farm, 143 s → 191 s). No API keys (owner): realistic hen = Microsoft
+  Remix 3D hen via Ethereal Engine Open Asset Kit (AUTHOR.MD: CC0) — its materials are KHR spec-gloss (white in r160):
+  kit/eeload.js maps them. No rig: kit/hen.js animates in the vertex shader (gait 2 steps/s, head-bob = head held then
+  thrust, peck, scratch rakes, crouch), 300 instanced, LODs by meshoptimizer index-only simplify (UVs kept). World: wear
+  shader (grass → dirt in noise patches, same function grazes the grass blades), tufted wind grass, analytic physics
+  particles (linear-drag ballistics, land & stay; dust high-drag slow-settling), snow uniform. Sounds all synthesised
+  (cluck = formant-filtered pulse train). Bugs fixed in preview: GLSL prepend without newline, night far too dark (moon
+  key), hawk culled (frustumCulled=false), interior hidden by walls (cutaway: roof + south wall), grass through the shed
+  floor (wear rect), timer behind the nests, snow hook replaced by an earlier patch.
 - 2026-12-02 Tsunami tower film v2 (owner: "physics … close to real life … GTA 7"). Every wet shot is now SOLVED, not drawn:
   new source/sim.js = 2-D shallow-water finite volume (HLL, hydrostatic reconstruction + Chen–Noelle wet/dry bed, Manning n
   0.025, characteristic absorbing sea edge) coupled to a moving sand bed (Shields → Meyer-Peter–Müller bed load, van Rijn
