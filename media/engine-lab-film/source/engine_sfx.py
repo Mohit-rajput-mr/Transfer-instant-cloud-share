@@ -140,7 +140,9 @@ def music(dur):
 mus = music(DUR); mus /= np.abs(mus).max() + 1e-9
 out = np.zeros((2, NS))
 for i, key in enumerate(ORDER):
-  tr = engine_track(key, SEG + 0.3, -T0 if i == 0 else 0.0); i0 = 0 if i == 0 else int((T0 + i * SEG) * SR);   # engine 1 starts at t = 0 (idling under the title) m = min(tr.shape[1], NS - i0); out[:, i0:i0 + m] += tr[:, :m]
+  # engine 1 starts at t = 0 (idling under the title)
+  tr = engine_track(key, SEG + 0.3, -T0 if i == 0 else 0.0); i0 = 0 if i == 0 else int((T0 + i * SEG) * SR)
+  m = min(tr.shape[1], NS - i0); out[:, i0:i0 + m] += tr[:, :m]
   print(key, "ok", flush=True)
 # intro: the first engine idling under the title
 pass   # (the intro is now the start of engine 1's own track: see the loop above)
@@ -164,6 +166,11 @@ duck = np.ones(NS); tt = np.arange(NS) / SR
 for i in range(N): a = T0 + i * SEG; duck -= 0.6 * np.clip(np.minimum((tt - a - 2.6) / 0.3, (a + 7.45 - tt) / 0.4), 0, 1)
 mix = out * 1.6 + np.vstack([filt(mus, 70, None, 2), filt(mus, 70, None, 2)]) * 0.13 * duck
 mix[:, int((TF + FIN) * SR):] *= 0.6
-mix /= np.abs(mix).max() * 1.08
+# loudness: a compressor (50 ms RMS envelope, ratio ~3:1 above −30 dB) + make-up gain, then a soft limiter (tanh) —
+# a few sharp pops used to set the peak and left the engines whisper-quiet
+mono = mix.mean(0); w = int(0.05 * SR); env = np.sqrt(np.convolve(mono ** 2, np.ones(w) / w, "same") + 1e-9)
+thr = 0.03; gain = np.where(env > thr, (env / thr) ** (-2 / 3), 1.0); gain = np.convolve(gain, np.ones(w) / w, "same")
+mix = mix * gain; mix *= 0.16 / (np.sqrt((mix ** 2).mean()) + 1e-9)
+mix = np.tanh(mix * 1.6) / np.tanh(1.6) * 0.95
 with wave.open("score.wav", "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(mix.T, -1, 1) * 32767).astype("<i2").tobytes())
 print("score.wav", DUR, "s")

@@ -47,6 +47,10 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   and restarted its crank angle and its idle sound. Now the intro is u < 0 of engine 1's section on the same clock
   (θ = idle·6·u for u < 0, sound track starts at u0 = −T0): one pop-in, continuous motion and sound.
   Lesson: comments appended to a long one-line statement commented out the next statement twice — put comments on their own line.
+  v11 (owner: "engine sound disabled"): the same mistake in engine_sfx.py — an appended comment disabled the line that
+  ADDS each engine to the mix, so v10 had only music. Fixed + compressor/limiter (engines were also too quiet: pops set
+  the peak). Checked: V8 432 Hz, V12 896 Hz at the redline; idle ≈ 0.15–0.24 RMS. Audio remuxed onto the v10 picture.
+  QC rule added: measure the engine level per segment in the FINAL file before sending (not just the picture).
 - 2026-12-02 300 hens film (reference: pasture egg farm, 143 s → 191 s). No API keys (owner): realistic hen = Microsoft
   Remix 3D hen via Ethereal Engine Open Asset Kit (AUTHOR.MD: CC0) — its materials are KHR spec-gloss (white in r160):
   kit/eeload.js maps them. No rig: kit/hen.js animates in the vertex shader (gait 2 steps/s, head-bob = head held then
