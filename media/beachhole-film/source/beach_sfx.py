@@ -57,7 +57,8 @@ for i, tt in enumerate(CU["dig1"] + CU["dig2"]):
     put(whoosh(0.35, 600, 5000) * np.linspace(1, 0.3, int(0.35 * SR)), tt - 0.05, 0.22 * g, 0.3)
     put(filt(noise(int(0.5 * SR)), 1200, 9000) * env(int(0.5 * SR), 0.02, 0.15) * (rng.random(int(0.5 * SR)) > 0.85), tt + 0.35, 0.25 * g, 0.4)   # sand pattering down
 # --- r2: the first wave pours into the hole ---
-put(whoosh(1.4, 80, 3000), T["pour"] + 0.3, 0.5); put(thud(45, 0.4, 1.2), T["pour"] + 1.0, 0.35)
+rimT = CU.get("rim") or T["pour"] + 1.0
+put(whoosh(1.4, 80, 3000), rimT - 0.7, 0.5); put(thud(45, 0.4, 1.2), rimT, 0.35)
 k = int((T["out"] - T["pour"] - 0.9) * SR); put(filt(noise(k), 200, 2000) * (0.4 + 0.6 * np.abs(np.sin(np.arange(k) / SR * 9))) * np.linspace(1, 0.4, k), T["pour"] + 0.9, 0.12)   # gurgling fill
 for i in range(6): put(step_sand(), T["scramble"] + 0.25 * i + 0.1, 0.35, 0.1)                        # scrambling up the wall
 # --- footsteps: real running take, cadence = v / stride (stride ≈ 1.6 m sprinting, 0.75 m walking) ---
@@ -73,13 +74,14 @@ for d in (0.0, 0.11, 0.23, 0.31): steps(T["runUp"] + d * 2, T["house"], 4.2, 1.5
 steps(T["drain"], T["runNow"], 1.3, 0.72, 0.2)
 for d in (0.0, 0.15, 0.25): steps(T["runNow"] + d, T["coming"], 5.0, 1.6, 0.22)
 # --- r4: the wave crashes over the hill; a2: the hill melts (hiss of sand into water) ---
-put(thud(40, 0.6, 1.8), T["see"] + (9 - 3 + 20) / 11, 0.4); put(whoosh(1.8, 100, 5000), T["see"] + (9 - 3 + 20) / 11 - 0.3, 0.5)
+hillT = CU.get("hill") or T["see"] + (9 - 3 + 20) / 11   # from the physics run (cues.json)
+put(thud(40, 0.6, 1.8), hillT, 0.4); put(whoosh(1.8, 100, 5000), hillT - 0.3, 0.5)
 k = int((T["build"] - T["melt"]) * SR); put(filt(noise(k), 2000, 9000) * np.sin(np.linspace(0, np.pi, k)) ** 0.5, T["melt"], 0.06)
 # --- r5: concrete pour (thick glugs) and the walls rising ---
 t = T["build"] + 0.3
 while t < T["hit"] - 0.4: put(filt(noise(int(0.25 * SR)), 60, 500) * env(int(0.25 * SR), 0.03, 0.08), t, 0.35); t += 0.22 + 0.15 * rng.random()
 # --- r6: the bore slams the solid wall, it cracks, it bursts ---
-hitT = T["hit"] + (24 - 5 + 12) / ((24 + 42) / 3.6)
+hitT = CU.get("wall") or T["hit"] + (24 - 5 + 12) / ((24 + 42) / 3.6)   # the moment the bore reaches the wall, from the physics run
 put(thud(32, 0.9, 2.5), hitT, 0.55); put(crunch(0.6, 100, 4000), hitT, 0.25); put(whoosh(2.0, 300, 8000), hitT - 0.1, 0.25)
 for i in range(14): put(click(1500 + 2000 * rng.random(), 0.01), T["crack"] - 0.3 + i * 0.09 + 0.05 * rng.random(), 0.25 + 0.25 * i / 14, 0.5 * rng.standard_normal())
 put(crunch(0.5, 200, 7000), T["crack"] + 0.5, 0.35)
