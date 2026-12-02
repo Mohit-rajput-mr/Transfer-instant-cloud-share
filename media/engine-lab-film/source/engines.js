@@ -38,6 +38,77 @@ function webGeo(R, r) { const sh = new THREE.Shape(); const cwR = r * 1.55, pinR
   sh.absarc(0, 0, cwR, Math.PI * 1.15, Math.PI * 1.85, false); sh.absarc(0, r, pinR, -Math.PI * 0.12, Math.PI * 1.12, false); sh.closePath();
   const g = new THREE.ExtrudeGeometry(sh, { depth: R * 0.22, bevelEnabled: true, bevelSize: R * 0.03, bevelThickness: R * 0.03, bevelSegments: 2, curveSegments: 24 });
   g.translate(0, 0, -R * 0.11); g.rotateY(Math.PI / 2); return g; }
+// ---------------------------------------------------------------- the rest of a real engine, built from the cylinder layout:
+// per bank (cylinders sharing a crank and a bank angle): a cylinder head, two overhead camshafts (half crank speed) with cam
+// gears and a timing belt to the crank, a glass valve cover, ignition coils, an intake plenum with runners, injectors and a
+// throttle body, an exhaust collector (+ a turbo on turbo engines); one glass crankcase, an alternator with its belt.
+function addDetail(g, def, cyls, crankObjs, { R, r, l, S, deck, xmin, xmax }) {
+  const m = mats(), spin = [];
+  if (!m.alu) { m.alu = new THREE.MeshPhysicalMaterial({ color: 0xb8bec6, metalness: 0.85, roughness: 0.38, transparent: true, opacity: 0.55, depthWrite: false });
+    m.cover = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tint: { value: new THREE.Color(0xff5a3a) } }, vertexShader: m.glass.vertexShader, fragmentShader: m.glass.fragmentShader });
+    m.black = new THREE.MeshPhysicalMaterial({ color: 0x15171a, roughness: 0.45, clearcoat: 0.5 }); m.red = new THREE.MeshPhysicalMaterial({ color: 0xc0281e, roughness: 0.35, clearcoat: 0.6 });
+    m.belt = new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.85 }); m.case = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tint: { value: new THREE.Color(0x9ccfff) } }, vertexShader: m.glass.vertexShader, fragmentShader: m.glass.fragmentShader }); }
+  const tube = (pts, rad, mat, segs = 24) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs, rad, 10), mat);
+  const rodX = (x0, x1, rad, mat, seg = 16) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, x1 - x0, seg), mat); c.rotation.z = Math.PI / 2; c.position.x = (x0 + x1) / 2; return c; };
+  // crankcase: a glass tube round each crank
+  for (const co of crankObjs) { const cc = rodX(xmin - R * 0.1, xmax + R * 0.1, r + R * 0.75, m.case, 40); cc.position.y = co.ck.y; cc.position.z = co.ck.z; cc.renderOrder = 2; g.add(cc); }
+  const groups = {}; for (const cy of cyls) { if (cy.c.shared) continue; const key = `${cy.c.crank ?? 0}|${cy.c.bank}`; (groups[key] ||= []).push(cy); }
+  const four = !def.twoStroke;
+  for (const [key, list] of Object.entries(groups)) {
+    const cy0 = list[0], ck = cy0.ck.ck, side = cy0.c.exSide ?? 1;
+    const bank = new THREE.Group(); bank.position.set(0, ck.y, ck.z); bank.quaternion.copy(cy0.bore.quaternion); g.add(bank);
+    const bx = list.map((c) => c.c.x), x0 = Math.min(...bx) - R * 1.15, x1 = Math.max(...bx) + R * 1.15, single = list.length === 1;
+    // cylinder head (aluminium, see-through) + head gasket line
+    const head = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, R * 0.42, R * 2.7), m.alu); head.position.set((x0 + x1) / 2, deck + R * 0.12, 0); head.renderOrder = 3; bank.add(head);
+    const gasket = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, R * 0.04, R * 2.75), m.dark); gasket.position.set((x0 + x1) / 2, deck - R * 0.1, 0); bank.add(gasket);
+    if (four) {
+      // two camshafts with a lobe per valve, turning at half crank speed (dir of this crank)
+      const dir = cy0.ck.ck.dir ?? 1;
+      for (const z of [-R * 0.45, R * 0.45]) { const cam = new THREE.Group(); cam.position.set(0, deck + R * 1.78, z); bank.add(cam);
+        cam.add(rodX(x0 - R * 0.6, x1, R * 0.1, m.chrome));
+        for (const c of list) { const isEx = z > 0; const lobe = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.2, R * 0.2, R * 0.16, 16), m.chrome); lobe.rotation.z = Math.PI / 2; lobe.scale.set(1, 1, 1);
+          const holder = new THREE.Group(); holder.position.x = c.c.x; holder.rotation.x = ((isEx ? 180 : 0) + (c.c.fire) / 2) * D2R; const lb = lobe; lb.position.y = R * 0.08; holder.add(lb); cam.add(holder); }
+        const gear = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.55, R * 0.55, R * 0.12, 32), m.brass); gear.rotation.z = Math.PI / 2; gear.position.x = x0 - R * 0.55; cam.add(gear);
+        for (let k = 0; k < 6; k++) { const sp2 = new THREE.Mesh(new THREE.BoxGeometry(R * 0.13, R * 0.9, R * 0.06), m.dark); sp2.position.x = x0 - R * 0.55; sp2.rotation.x = k * Math.PI / 6; cam.add(sp2); }
+        spin.push({ o: cam, axis: "x", sign: -dir, ratio: 0.5 }); }
+      // glass valve cover with a red tint + coil packs on top
+      const cover = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + R * 0.2, R * 1.75, R * 2.4), m.cover); cover.position.set((x0 + x1) / 2, deck + R * 1.2, 0); cover.renderOrder = 5; bank.add(cover);
+      if (!def.diesel) for (const c of list) { const coil = new THREE.Mesh(new THREE.BoxGeometry(R * 0.32, R * 0.42, R * 0.5), m.black); coil.position.set(c.c.x, deck + R * 2.3, 0); bank.add(coil); const cap = new THREE.Mesh(new THREE.BoxGeometry(R * 0.34, R * 0.06, R * 0.52), m.red); cap.position.set(c.c.x, deck + R * 2.54, 0); bank.add(cap); }
+      if (!def.diesel) bank.add(tube([V(x0, deck + R * 2.62, R * 0.32), V(x1, deck + R * 2.62, R * 0.32)], R * 0.05, m.black, 4));   // coil harness
+      // timing: crank pulley → cam gears (two straight belt runs at the front)
+      const crankFront = V(x0 - R * 0.55, 0, 0), camA = V(x0 - R * 0.55, deck + R * 1.78, -R * 0.45), camB = V(x0 - R * 0.55, deck + R * 1.78, R * 0.45);
+      bank.add(tube([crankFront.clone().add(V(0, 0, -R * 0.9)), camA.clone().add(V(0, 0, -R * 0.55))], R * 0.06, m.belt, 4));
+      bank.add(tube([crankFront.clone().add(V(0, 0, R * 0.9)), camB.clone().add(V(0, 0, R * 0.55))], R * 0.06, m.belt, 4));
+      bank.add(tube([camA.clone().add(V(0, R * 0.55, 0)), camB.clone().add(V(0, R * 0.55, 0))], R * 0.06, m.belt, 4));
+      // intake: plenum on the side away from the exhaust, a curved runner + injector to each port, throttle body at the end
+      const pz = -side * R * 2.9, py = deck + R * 1.0;
+      const plenum = rodX(x0 - R * 0.2, x1 + R * 0.6, R * 0.5, m.alu, 24); plenum.position.set(0, py, pz); bank.add(plenum);
+      for (const c of list) { bank.add(tube([V(c.c.x, deck + R * 0.2, -side * R * 0.95), V(c.c.x, deck + R * 0.55, -side * R * 1.7), V(c.c.x, py, pz + side * R * 0.35)], R * 0.17, m.chrome, 16));
+        const inj = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.05, R * 0.07, R * 0.4, 8), m.black); inj.position.set(c.c.x, deck + R * 0.62, -side * R * 1.45); inj.rotation.x = side * 0.6; bank.add(inj); }
+      if (!single) { const tb = rodX(x1 + R * 0.6, x1 + R * 1.1, R * 0.36, m.black, 24); tb.position.set(0, py, pz); bank.add(tb); const bf = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.3, R * 0.3, R * 0.02, 20), m.brass); bf.position.set(x1 + R * 0.85, py, pz); bf.rotation.x = 0.7; bank.add(bf); }
+    }
+    // exhaust collector: the headers end at (x + 1.6R, −1.4R, side·3.05R) in the head frame → a pipe along the bank and a down-pipe
+    const ey = deck - R * 1.4, ez = side * R * 3.05;
+    if (!single) { const col = rodX(Math.min(...bx) + R * 1.6, Math.max(...bx) + R * 2.4, R * 0.26, m.copper, 20); col.position.y = ey; col.position.z = ez; bank.add(col); }
+    const outEnd = V(Math.max(...bx) + R * 2.4, ey, ez);
+    if (def.turbo || /W16|X24|OPPOSED|INLINE 6/.test(def.name)) { const tg = new THREE.Group(); tg.position.copy(outEnd).add(V(R * 0.6, 0, 0)); bank.add(tg);
+      const snail = new THREE.Mesh(new THREE.TorusGeometry(R * 0.55, R * 0.28, 12, 32), m.steel); tg.add(snail); const core = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.32, R * 0.32, R * 0.6, 20), m.dark); core.rotation.x = Math.PI / 2; tg.add(core);
+      const wheel = new THREE.Group(); for (let k = 0; k < 10; k++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(R * 0.05, R * 0.42, R * 0.12), m.chrome); bl.rotation.z = k * Math.PI / 5; wheel.add(bl); } wheel.position.z = R * 0.32; tg.add(wheel);
+      spin.push({ o: wheel, axis: "z", sign: 1, ratio: 3.0 });
+      tg.add(tube([V(0, -R * 0.4, 0), V(R * 0.2, -R * 1.6, 0), V(R * 0.9, -R * 2.6, R * 0.4)], R * 0.25, m.copper, 12)); }
+    else bank.add(tube([outEnd, outEnd.clone().add(V(R * 0.9, -R * 0.6, 0)), outEnd.clone().add(V(R * 2.2, -R * 1.0, 0))], R * 0.26, m.copper, 12));
+  }
+  // alternator + accessory belt at the front of the first crank
+  const ck0 = crankObjs[0].ck; const alt = new THREE.Group(); alt.position.set(xmin - R * 0.9, ck0.y + r + R * 2.2, ck0.z + R * 2.6); g.add(alt);
+  alt.add(Object.assign(rodX(-R * 0.1, R * 1.1, R * 0.62, m.alu, 28), {})); const pul = rodX(-R * 0.35, -R * 0.1, R * 0.28, m.dark, 20); alt.add(pul);
+  const fins = new THREE.Group(); for (let k = 0; k < 8; k++) { const f = new THREE.Mesh(new THREE.BoxGeometry(R * 0.08, R * 1.1, R * 0.1), m.steel); f.rotation.x = k * Math.PI / 8; fins.add(f); } fins.position.x = -R * 0.2; alt.add(fins);
+  spin.push({ o: fins, axis: "x", sign: -1, ratio: 2.8 });
+  g.add(tube([V(xmin - R * 1.15, ck0.y + R * 0.95, ck0.z), alt.position.clone().add(V(-R * 0.25, R * 0.28, 0))], R * 0.06, m.belt, 4));
+  g.add(tube([V(xmin - R * 1.15, ck0.y - R * 0.95, ck0.z), alt.position.clone().add(V(-R * 0.25, -R * 0.28, 0))], R * 0.06, m.belt, 4));
+  const cp = rodX(xmin - R * 1.25, xmin - R * 1.0, R * 0.95, m.dark, 32); cp.position.set(0, ck0.y, ck0.z); g.add(cp);   // crank pulley
+  return spin;
+}
+
 function springGeo(r, h, turns = 6) { const pts = []; for (let i = 0; i <= turns * 24; i++) { const a = i / 24 * Math.PI * 2; pts.push(V(Math.cos(a) * r, (i / (turns * 24)) * h, Math.sin(a) * r)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 24, r * 0.12, 6, false); }
 
 /** build an engine; returns { group, update(theta, rpmNorm, dt) } */
@@ -91,10 +162,12 @@ export function buildEngine(def) {
     return { c, b, p, axis, bore, piston, rod, valves, flash, burn, pipe, ck, ghosts, orbit };
   });
   // camshafts per bank row (a rod with lobes above the valves), drawn simply as a chrome bar per cylinder group
-  g.userData = { cyls, crankObjs, R, r, l, S, deck, cyc };
+  const spinners = addDetail(g, def, cyls, crankObjs, { R, r, l, S, deck, xmin, xmax });
+  g.userData = { cyls, crankObjs, R, r, l, S, deck, cyc, spinners };
   /** θ: crank angle (deg, can grow without bound); load 0..1 (throttle); heat 0..1 (exhaust glow) */
-  g.update = (theta, load = 0.5, heat = 0, thetaPrev = theta - 1) => { const dTh = Math.max(1e-3, theta - thetaPrev);
+  g.update = (theta, load = 0.5, heat = 0, thetaPrev = theta - 1) => { const dTh = Math.max(1e-3, theta - thetaPrev); let minPp = 1e9;
     for (const co of crankObjs) co.spin.rotation.x = -(co.ck.dir ?? 1) * theta * D2R;
+    for (const sp of spinners) sp.o.rotation[sp.axis] = sp.sign * theta * sp.ratio * D2R + (sp.extra ? sp.extra(heat) : 0);
     for (const cy of cyls) { const dir = cy.ck.ck.dir ?? 1; const a = ((dir * theta + (cy.p - cy.b) / D2R) % 360) * D2R;   // α = θ + p − bank
       const s = r * Math.cos(a) + Math.sqrt(l * l - (r * Math.sin(a)) ** 2);
       // blur: spread GH samples over half the angle turned in this frame (capped at one turn); the solid piston fades as the smear grows
@@ -109,10 +182,11 @@ export function buildEngine(def) {
       const ph = ((dir * theta - cy.c.fire) % cy.ck.cyc + (cy.ck.cyc ?? 720)) % (cy.ck.cyc ?? 720);
       const cycL = def.cycle ?? 720; const pp = (((dir * theta - cy.c.fire) % cycL) + cycL) % cycL;
       // the spark: full on the frame in which this cylinder fired (θ crossed its firing angle since the last frame), a faint afterglow on the next
-      const f = pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.55 : 1); cy.flash.scale.setScalar(0.8 + f * 0.35); cy.flash.scale.y = 0.5;
+      minPp = Math.min(minPp, pp); const f = pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.55 : 1); cy.flash.scale.setScalar(0.8 + f * 0.35); cy.flash.scale.y = 0.5;
       const bw = Math.max(140, 2.5 * dTh); const bn = pp < bw ? Math.pow(1 - pp / bw, 1.5) * (0.35 + 0.65 * load) : 0; cy.burn.material.opacity = bn * 0.5; const gap = Math.max(0.001, (S + R * 0.7) - (s - (r + l - R * 0.0)) ); cy.burn.scale.y = Math.max(0.001, deck - s - R * 0.68); cy.burn.position.y = -(deck - s - R * 0.68) / 2;
       for (const vv of cy.valves) { const open = vv.kind === "ex" ? [140, 380] : [340, 580]; const q = (pp - open[0]) / (open[1] - open[0]); const lift = q > 0 && q < 1 ? Math.sin(q * Math.PI) ** 1.5 : 0; vv.v.position.y = R * 0.05 - lift * R * 0.28; vv.sp.scale.y = 1 - lift * 0.35; }
       cy.pipe.material.emissiveIntensity = heat * 0.9; }
+    return minPp / dTh / 30;   // seconds since the last bang (any cylinder)
   };
   return g;
 }

@@ -42,7 +42,7 @@ const glow = new THREE.Mesh(new THREE.CircleGeometry(0.9, 48), new THREE.MeshBas
 // ---------------------------------------------------------------- engines, centred and scaled to a common size
 const ENG = ORDER.map((k) => { const d = ENGINES[k]; const e = buildEngine(d); const holder = new THREE.Group(); holder.add(e); scene.add(holder); holder.visible = false;
   e.update(0, 0, 0); e.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(e), s = b.getSize(V(0, 0, 0)), c = b.getCenter(V(0, 0, 0));
-  const k2 = 0.5 / Math.max(s.x, s.y * 1.15, s.z); e.scale.setScalar(k2); e.position.set(-c.x * k2, -b.min.y * k2 + 0.05, -c.z * k2);
+  const k2 = 0.56 / Math.max(s.x, s.y * 1.1, s.z); e.scale.setScalar(k2); e.position.set(-c.x * k2, -c.y * k2, -c.z * k2);   // centred on its own bounding box: the holder sits at the frame centre
   holder.userData = { key: k, def: d, e, size: s.clone().multiplyScalar(k2) }; return holder; });
 
 // ---------------------------------------------------------------- HUD
@@ -84,7 +84,7 @@ H.frame("", async (t) => {
   // intro: the first engine fades up while the title holds
   let i = Math.min(N - 1, Math.max(0, Math.floor((t - T0) / SEG))), u = t - T0 - i * SEG;
   if (t >= TF) { // finale: every engine at once on a ring, all at the limiter
-    const k = prog(t, TF, TF + FIN); ENG.forEach((h, j) => { h.visible = true; const a = j / N * Math.PI * 2 + t * 0.15; const row = Math.floor(j / 4), col = j % 4; h.position.set((col - 1.5) * 0.62, 0, (row - 1.5) * 0.62); h.rotation.y = -0.6; h.scale.setScalar(0.95);
+    const k = prog(t, TF, TF + FIN); ENG.forEach((h, j) => { h.visible = true; const a = j / N * Math.PI * 2 + t * 0.15; const row = Math.floor(j / 4), col = j % 4; h.position.set((col - 1.5) * 0.66, 0.3, (row - 1.5) * 0.66); h.rotation.y = -0.6; h.scale.setScalar(0.95);
       const d = h.userData.def; const fr2 = d.redline; const th = (t - TF) * fr2 * 6 + j * 50; h.userData.e.update(th, 1, k, th - fr2 * 6 / 30); });
     look(V(Math.sin(0.6 + k * 0.4) * 3.4, lerp(2.4, 3.1, k), Math.cos(0.6 + k * 0.4) * 3.4), V(0, 0.15, 0), 44); glow.scale.setScalar(3);
     hudShow("top", 1); H.$("cnt").textContent = `${N} / ${N}`; hudShow("name", win(t, TF + 0.3, TF + FIN, 0.4, 0.5)); H.$("nm").textContent = "ALL 16"; H.$("sp").textContent = "AT THE LIMITER"; H.$("ln").textContent = "Which one would you build?";
@@ -94,14 +94,18 @@ H.frame("", async (t) => {
   const h = ENG[i], e = h.userData, d = e.def; h.visible = true; h.position.set(0, 0, 0); h.scale.setScalar(1);
   // in/out: the engine rises out of the floor on a short spring, and sinks at the end
   const inK = t < T0 ? prog(t, 0.4, T0) : out(clamp(u / 0.7)); const outK = clamp((u - (SEG - 0.45)) / 0.45);
-  h.position.y = (1 - back(Math.min(1, inK))) * -0.35 - outK * 0.6; h.rotation.y = -0.65 + u * 0.06;
+  h.position.y = 0.42 + (1 - back(Math.min(1, inK))) * -0.35 - outK * 0.6;
+  // turntable: turns left → right, faster as it revs (∫ (0.10 + 0.55·rpm/redline) dt)
+  { let rot = 0; for (let s2 = 0; s2 < Math.max(0, u); s2 += 0.05) rot += (0.10 + 0.55 * clamp((rpmAt(d, s2) - d.idle) / (d.redline - d.idle))) * Math.min(0.05, u - s2); h.rotation.y = -0.9 + rot; }
   const rpm = t < T0 ? d.idle : rpmAt(d, u); const uu = Math.max(0, t < T0 ? t - T0 + 3 : u); const th = thetaVis(d, uu), thPrev = thetaVis(d, Math.max(0, uu - 1 / 30)); const load = u > 2.75 && u < 5.95 ? 1 : u > 2.2 && u < 2.75 ? 0.7 : 0.25;
   const heat = clamp((rpm - d.idle) / (d.redline - d.idle)) ** 1.6;
-  e.e.update(th, load, heat, thPrev);
+  const since = e.e.update(th, load, heat, thPrev);
+  // every bang kicks the engine on its mounts (torque reaction): a visible jolt at idle, a fast shiver at high revs
+  { const kick = Math.exp(-since / 0.035) * lerp(1, 0.35, heat); h.position.y += kick * 0.006; h.rotation.z = kick * 0.012 * (Math.sin(th * 0.01) > 0 ? 1 : -1); }
   // camera: a slow 3/4 orbit; radials and X-engines get a more frontal view (their layout is round)
-  const front = /radial|x24/.test(e.key); const a0 = front ? 1.35 : 0.55, a = a0 + u * 0.05, R = 1.5 + (front ? 0.1 : 0) - heat * 0.1;
+  const front = /radial|x24/.test(e.key); const a0 = front ? 1.2 : 0.35, a = a0, R = 1.62 - heat * 0.08;
   const shake = heat > 0.85 ? (Math.sin(t * 91) + Math.sin(t * 57)) * 0.0025 : 0;
-  look(V(Math.sin(a) * R + shake, 0.9 + shake, Math.cos(a) * R), V(0, 0.42, 0), 42);
+  look(V(Math.sin(a) * R + shake, 0.78 + shake, Math.cos(a) * R), V(0, 0.47, 0), 42);   // the engine sits in the open middle of the frame
   H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = R; H.bokeh.uniforms.aperture.value = 0.0035; H.bokeh.uniforms.maxblur.value = 0.006;
   // motion blur is geometric (ghost pistons in engines.js), so no frame trail
   if (t >= T0) { hud(t, i, e, rpm, u); hudShow("fire", win(t, T0 + i * SEG + 0.4, T0 + (i + 1) * SEG - 0.2, 0.3, 0.3)); dots(e, th); }
