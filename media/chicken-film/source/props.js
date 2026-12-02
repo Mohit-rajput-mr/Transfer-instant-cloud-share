@@ -24,7 +24,7 @@ export function mats() {
   M.plastic = new THREE.MeshPhysicalMaterial({ color: 0xe9e4d8, roughness: 0.4, transmission: 0.0 });
   M.egg = new THREE.MeshPhysicalMaterial({ color: 0xd9a36d, roughness: 0.55, sheen: 0.3, sheenColor: new THREE.Color(0xffe0c0) });
   M.eggW = new THREE.MeshPhysicalMaterial({ color: 0xf3efe6, roughness: 0.25, clearcoat: 0.9 });      // ceramic fake egg
-  M.mesh = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.8, roughness: 0.4, transparent: true, alphaMap: H.canvasTex(256, 256, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.strokeStyle = "#fff"; g.lineWidth = 3; for (let i = 0; i <= 16; i++) { g.beginPath(); g.moveTo(i * 16, 0); g.lineTo(i * 16, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 16); g.lineTo(w, i * 16); g.stroke(); } }), side: THREE.DoubleSide, alphaTest: 0.4 });
+  M.mesh = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.9, roughness: 0.3, emissive: new THREE.Color(0x202428), transparent: true, alphaMap: H.canvasTex(256, 256, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.strokeStyle = "#fff"; g.lineWidth = 3; for (let i = 0; i <= 16; i++) { g.beginPath(); g.moveTo(i * 16, 0); g.lineTo(i * 16, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 16); g.lineTo(w, i * 16); g.stroke(); } }), side: THREE.DoubleSide, alphaTest: 0.4 });
   M.mesh.alphaMap.wrapS = M.mesh.alphaMap.wrapT = THREE.RepeatWrapping;
   return M;
 }
@@ -38,14 +38,14 @@ export function makeShed() {
   const m = mats(), W = 16 * FT, L = 30 * FT, Hw = 7 * FT, Hr = 9.5 * FT; const g = new THREE.Group();
   const wall = (len, x, z, ry, hh = Hw) => { const geo = uvScale(new THREE.BoxGeometry(len, hh, 0.04), len / 2.4, hh / 2.4); const w = new THREE.Mesh(geo, m.red); w.position.set(x, hh / 2, z); w.rotation.y = ry; return sh(w); };
   const walls = new THREE.Group(); g.add(walls);
-  walls.add(wall(L, 0, -W / 2, 0), wall(L, 0, W / 2, 0));
+  const wallN = wall(L, 0, -W / 2, 0), wallS = wall(L, 0, W / 2, 0); walls.add(wallN, wallS);
   // gable ends with the door at +x
   for (const sx of [-1, 1]) { const gs = new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(W / 2, Hw), new THREE.Vector2(0, Hr), new THREE.Vector2(-W / 2, Hw)]);
     if (sx > 0) { const hole = new THREE.Path([new THREE.Vector2(-0.5, 0.02), new THREE.Vector2(0.5, 0.02), new THREE.Vector2(0.5, 2.0), new THREE.Vector2(-0.5, 2.0)]); gs.holes.push(hole); }
     const geo = new THREE.ExtrudeGeometry(gs, { depth: 0.04, bevelEnabled: false }); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 2.4, uv.getY(i) / 2.4);
     const e = sh(new THREE.Mesh(geo, m.red)); e.rotation.y = Math.PI / 2; e.position.x = sx * L / 2 - (sx > 0 ? 0 : 0.04); walls.add(e); }
   // white trim
-  for (const [x, z, w, d] of [[0, -W / 2, L + 0.1, 0.08], [0, W / 2, L + 0.1, 0.08]]) { const t = box(w, 0.12, d, m.white); t.position.set(x, Hw - 0.06, z); walls.add(t); }
+  for (const [x, z, w, d] of [[0, -W / 2, L + 0.1, 0.08], [0, W / 2, L + 0.1, 0.08]]) { const t = box(w, 0.12, d, m.white); t.position.set(x, Hw - 0.06, z); t.userData.south = z > 0; walls.add(t); }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const t = box(0.1, Hw, 0.1, m.white); t.position.set(sx * L / 2, Hw / 2, sz * W / 2); walls.add(t); }
   // roof: two corrugated panels, 1 ft overhang
   const slope = Math.hypot(W / 2 + FT, Hr - Hw + FT * 0.3); const ang = Math.atan2(Hr - Hw, W / 2);
@@ -55,7 +55,7 @@ export function makeShed() {
   const wins = []; for (const sz of [-1, 1]) for (const x of [-L / 4, L / 4]) { const fr = new THREE.Group(); const glassHole = box(1.2, 0.8, 0.06, new THREE.MeshStandardMaterial({ color: 0x15130f, roughness: 1 })); fr.add(glassHole);
       for (const [w, h, y, xx] of [[1.32, 0.08, 0.44, 0], [1.32, 0.08, -0.44, 0], [0.08, 0.96, 0, 0.62], [0.08, 0.96, 0, -0.62]]) { const t = box(w, h, 0.08, m.white); t.position.set(xx, y, 0.01); fr.add(t); }
       const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), m.mesh.clone()); cloth.material.alphaMap = m.mesh.alphaMap.clone(); cloth.material.alphaMap.repeat.set(1.2 / (16 * 0.0127), 0.8 / (16 * 0.0127)); cloth.material.alphaMap.needsUpdate = true; cloth.position.z = 0.035; fr.add(cloth); fr.userData.cloth = cloth;
-      fr.position.set(x, 1.6, sz * (W / 2 + 0.01)); fr.rotation.y = sz > 0 ? 0 : Math.PI; walls.add(fr); wins.push(fr); }
+      fr.position.set(x, 1.6, sz * (W / 2 + 0.01)); fr.rotation.y = sz > 0 ? 0 : Math.PI; fr.userData.south = sz > 0; walls.add(fr); wins.push(fr); }
   // door (pivots on its left edge) with a double latch: a barrel bolt + a hook-and-eye
   const doorP = new THREE.Group(); doorP.position.set(L / 2 + 0.03, 0, -0.5); g.add(doorP);
   const door = box(0.05, 1.98, 1.0, m.red); door.position.set(0, 1.0, 0.5); doorP.add(door);
@@ -72,7 +72,7 @@ export function makeShed() {
   const bulbG = new THREE.Group(); const cord = box(0.006, 0.6, 0.006, new THREE.MeshStandardMaterial({ color: 0x111111 })); cord.position.y = Hw - 0.3; bulbG.add(cord);
   const bulbM = new THREE.MeshStandardMaterial({ color: 0xfff3d8, emissive: new THREE.Color(0xffd9a0), emissiveIntensity: 0, roughness: 0.2 }); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), bulbM); bulb.position.y = Hw - 0.62; bulbG.add(bulb);
   const bulbL = new THREE.PointLight(0xffd29a, 0, 9, 2); bulbL.position.y = Hw - 0.66; bulbG.add(bulbL); g.add(bulbG);
-  Object.assign(g.userData, { W, L, Hw, Hr, walls, roof, wins, doorP, bolt, hook, apron, floor, bulbM, bulbL, bulbG });
+  Object.assign(g.userData, { wallN, wallS, W, L, Hw, Hr, walls, roof, wins, doorP, bolt, hook, apron, floor, bulbM, bulbL, bulbG });
   return g;
 }
 
@@ -86,7 +86,7 @@ export function makeRoosts(len = 6.5, rows = 5) { const m = mats(), g = new THRE
 // ---------------------------------------------------------------- nest boxes: 12 × 12 × 12 in cubbies, curtain over the front, a sloped lid
 export function makeNests(cols = 10, rows = 5) { const m = mats(), g = new THREE.Group(), s = 12 * IN, cells = [];
   const ply = pbr("brown_planks_05", 1); ply.color.set(0xd8b48a);
-  const curtainM = new THREE.MeshStandardMaterial({ map: H.canvasTex(256, 256, (gg, w, h) => { for (let i = 0; i < 16; i++) { gg.fillStyle = i % 2 ? "#e8e1d4" : "#b8312a"; gg.fillRect(i * 16, 0, 16, h); } }), roughness: 0.9, side: THREE.DoubleSide });
+  const curtainM = new THREE.MeshStandardMaterial({ map: H.canvasTex(256, 256, (gg, w, h) => { gg.fillStyle = "#7a5636"; gg.fillRect(0, 0, w, h); for (let i = 0; i < 256; i += 3) { gg.fillStyle = `rgba(${Math.random() < 0.5 ? "40,25,10" : "190,150,100"},0.35)`; gg.fillRect(i, 0, 1, h); gg.fillRect(0, i, w, 1); } }), roughness: 1, side: THREE.DoubleSide });   // burlap
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = (c - (cols - 1) / 2) * s, y = 0.45 + r * s;
     const back = box(s, s, 0.012, ply); back.position.set(x, y + s / 2, -s / 2); g.add(back);
     const bot = box(s, 0.012, s, ply); bot.position.set(x, y, 0); g.add(bot);
