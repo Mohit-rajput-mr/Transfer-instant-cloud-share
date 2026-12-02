@@ -40,9 +40,7 @@ def rpm_at(e, u):   # == story.js rpmAt
   if u < 5.95: return R * (0.985 + 0.015 * math.sin(u * 60))
   k = (u - 5.95) / 1.05; return I + (R - I) * math.exp(-k * 3.2)
 FILM_IDLE, FILM_RED = 150, 1200          # == story.js: the slow-motion clock shared with the picture
-def film_rpm(e, u):
-  sh = (rpm_at(e, u) - e["idle"]) / (e["red"] - e["idle"]); k = 0.5 if e["cyc"] == 360 else 1
-  return (FILM_IDLE + (FILM_RED - FILM_IDLE) * max(-0.05, sh)) * k
+def film_rpm(e, u): return rpm_at(e, u)       # real speed: the same clock as story.js
 def load_at(u): return 1.0 if 2.75 < u < 5.95 else 0.7 if 2.2 < u < 2.75 else 0.22
 
 def filt(x, lo=None, hi=None, order=4):
@@ -73,7 +71,7 @@ def engine_track(key, seg_len):
       if t0 >= n: break
       ld = load_at(u[idx]); r = rpm[idx] / e["red"]; amp = (0.35 + 0.65 * ld) * (0.6 + 0.4 * r)
       L = int(0.06 * SR); tt = np.arange(L) / SR
-      fb = e["body"] * (0.55 + 0.5 * r); thump = np.sin(2 * np.pi * (fb * (1 + 1.5 * np.exp(-tt * 60))) * tt) * np.exp(-tt / (0.022 - 0.01 * r))
+      fb = e["body"] * (0.7 + 0.8 * r); thump = np.sin(2 * np.pi * (fb * (1 + 1.2 * np.exp(-tt * 80))) * tt) * np.exp(-tt / (0.016 - 0.011 * r))
       click = filt(rng.standard_normal(L), 900, 9000) * np.exp(-tt / 0.0018) * (0.5 + e["bright"] * 0.4 * ld)
       p = (thump * 1.2 + click) * amp * (1 + 0.06 * rng.standard_normal())
       seg = bankSig[banks[ci]]; m = min(L, n - t0); seg[t0:t0 + m] += p[:m]
@@ -149,7 +147,7 @@ intro = engine_track(ORDER[0], 3.0); out[:, :int(2.6 * SR)] += intro[:, :int(2.6
 # finale: all 16 at constant FILM_RED, θ = (t − TF)·rpm·6 + j·50 — exactly the picture's formula, one bang per spark
 nf = int(FIN * SR); fin = np.zeros(nf); tt = np.arange(nf) / SR
 for j, key in enumerate(ORDER):
-  e = E[key]; fr2 = FILM_RED * (0.5 if e["cyc"] == 360 else 1); th = tt * fr2 * 6 + j * 50
+  e = E[key]; fr2 = e["red"]; th = tt * fr2 * 6 + j * 50
   for f0 in e["fire"]:
     k0 = math.ceil((th[0] - f0) / e["cyc"])
     while True:

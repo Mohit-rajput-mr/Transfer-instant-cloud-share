@@ -24,6 +24,9 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   shape), θ integrated identically (1 ms rectangle rule) in story.js and engine_sfx.py; a spark shows on the frame in which θ
   crosses that cylinder's firing angle; each crossing is one bang in the sound. Verified: single-cylinder segment = 32 sparks
   on the clock = 32 bang onsets in score.wav at the same times. Motion blur 180° shutter at high film rpm.
+  v3 (owner: "don't slow the sound — make the pistons fast"): picture crank = the REAL rpm (same clock as the sound);
+  speed shown with geometric motion blur (7 ghost pistons + rods over a 180° shutter, crankpin orbit ring), sparks on every
+  frame a cylinder fires. Checked: V8 redline 430 Hz (expected 440), V12 893 Hz (900).
 - 2026-12-02 300 hens film (reference: pasture egg farm, 143 s → 191 s). No API keys (owner): realistic hen = Microsoft
   Remix 3D hen via Ethereal Engine Open Asset Kit (AUTHOR.MD: CC0) — its materials are KHR spec-gloss (white in r160):
   kit/eeload.js maps them. No rig: kit/hen.js animates in the vertex shader (gait 2 steps/s, head-bob = head held then

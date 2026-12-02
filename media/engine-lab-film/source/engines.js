@@ -23,6 +23,8 @@ function mats() {
   M.glass = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tint: { value: new THREE.Color(0xbfe6ff) } },
     vertexShader: `varying vec3 vN, vV; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform vec3 tint; varying vec3 vN, vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5); gl_FragColor = vec4(tint * (0.25 + 1.2 * f), 0.05 + 0.45 * f); }` });
+  M.ghostSolid = new THREE.MeshStandardMaterial({ color: 0xd8dde3, metalness: 0.95, roughness: 0.25, transparent: true, opacity: 0.45, depthWrite: false });
+  M.ghost = new THREE.MeshStandardMaterial({ color: 0xd8dde3, metalness: 0.9, roughness: 0.3, transparent: true, opacity: 0.16, depthWrite: false });
   M.flash = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xd6eeff).multiplyScalar(4), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   M.burn = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a2a).multiplyScalar(1.4), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   return M;
@@ -39,6 +41,7 @@ function webGeo(R, r) { const sh = new THREE.Shape(); const cwR = r * 1.55, pinR
 function springGeo(r, h, turns = 6) { const pts = []; for (let i = 0; i <= turns * 24; i++) { const a = i / 24 * Math.PI * 2; pts.push(V(Math.cos(a) * r, (i / (turns * 24)) * h, Math.sin(a) * r)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 24, r * 0.12, 6, false); }
 
 /** build an engine; returns { group, update(theta, rpmNorm, dt) } */
+const GH = 7;
 export function buildEngine(def) {
   const m = mats(), g = new THREE.Group();
   const S = def.stroke ?? 0.086, R = (def.bore ?? 0.086) / 2, r = S / 2, l = def.rod ?? S * 1.65, cyc = def.cycle ?? 720;
@@ -65,6 +68,10 @@ export function buildEngine(def) {
     if (!opp) { const liner = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.06, R * 1.06, (def.linerLen ?? (S + R * 1.6)), 40, 1, true), m.glass); liner.position.y = deck - (def.linerLen ?? (S + R * 1.6)) / 2; bore.add(liner); liner.renderOrder = 3;
       const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 1.08, R * 0.05, 8, 40), m.steel); ring.rotation.x = Math.PI / 2; ring.position.y = deck - (def.linerLen ?? (S + R * 1.6)); bore.add(ring); }
     const piston = new THREE.Mesh(pistonGeo(R), m.chrome); bore.add(piston);
+    // motion blur: GH ghost copies of the piston and rod spread over the shutter (half a frame), each faint → a real smear at speed
+    const ghosts = []; for (let k = 0; k < GH; k++) { const gp = new THREE.Mesh(piston.geometry, m.ghost); gp.renderOrder = 4; bore.add(gp); const gr = new THREE.Mesh(new THREE.BoxGeometry(R * 0.28, l, R * 0.16), m.ghost); gr.geometry.translate(0, l / 2, 0); gr.renderOrder = 4; bore.add(gr); ghosts.push([gp, gr]); }
+    // the crankpin's circle, glowing faintly when it spins too fast to see
+    const orbit = new THREE.Mesh(new THREE.TorusGeometry(r, R * 0.3, 8, 48), m.ghost); orbit.rotation.y = Math.PI / 2; bore.add(orbit); orbit.renderOrder = 4;
     const rod = new THREE.Group(); bore.add(rod);
     const beam = new THREE.Mesh(new THREE.BoxGeometry(R * 0.28, l, R * 0.16), m.steel); beam.position.y = l / 2; rod.add(beam);
     const bigEnd = new THREE.Mesh(new THREE.TorusGeometry(R * 0.38, R * 0.11, 10, 24), m.steel); bigEnd.rotation.y = Math.PI / 2; rod.add(bigEnd);
@@ -81,7 +88,7 @@ export function buildEngine(def) {
     // exhaust header: copper pipe from the port, sweeping out and down to a collector line
     const side = c.exSide ?? 1; const hp = [V(0, R * 0.15, side * R * 0.8), V(0, R * 0.35, side * R * 1.7), V(0, R * 0.05, side * R * 2.6), V(R * 0.6, -R * 0.9, side * R * 3.0), V(R * 1.6, -R * 1.4, side * R * 3.05)];
     const pipe = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 32, R * 0.16, 12), m.copper); head.add(pipe);
-    return { c, b, p, axis, bore, piston, rod, valves, flash, burn, pipe, ck };
+    return { c, b, p, axis, bore, piston, rod, valves, flash, burn, pipe, ck, ghosts, orbit };
   });
   // camshafts per bank row (a rod with lobes above the valves), drawn simply as a chrome bar per cylinder group
   g.userData = { cyls, crankObjs, R, r, l, S, deck, cyc };
@@ -90,6 +97,12 @@ export function buildEngine(def) {
     for (const co of crankObjs) co.spin.rotation.x = -(co.ck.dir ?? 1) * theta * D2R;
     for (const cy of cyls) { const dir = cy.ck.ck.dir ?? 1; const a = ((dir * theta + (cy.p - cy.b) / D2R) % 360) * D2R;   // α = θ + p − bank
       const s = r * Math.cos(a) + Math.sqrt(l * l - (r * Math.sin(a)) ** 2);
+      // blur: spread GH samples over half the angle turned in this frame (capped at one turn); the solid piston fades as the smear grows
+      const sweep = Math.min(360, dTh * 0.5), blur = Math.min(1, sweep / 120);
+      cy.ghosts.forEach(([gp, gr], k) => { const vis = sweep > 25; gp.visible = gr.visible = vis; if (!vis) return; const ak = a - (k + 1) / GH * sweep * D2R;
+        const sk = r * Math.cos(ak) + Math.sqrt(l * l - (r * Math.sin(ak)) ** 2); gp.position.y = sk; const px = r * Math.sin(ak), py = r * Math.cos(ak); gr.position.set(0, py, -px); gr.rotation.x = Math.atan2(px, sk - py); });
+      cy.orbit.visible = sweep > 60; cy.orbit.material.opacity = 0.12 * blur;
+      cy.piston.material = blur > 0.6 ? M.ghostSolid : M.chrome;
       cy.piston.position.y = s; const pinX = r * Math.sin(a), pinY = r * Math.cos(a);   // pin in the bore frame (x: across the bore)
       cy.rod.position.set(0, pinY, pinX * 0); cy.rod.position.set(0, pinY, -pinX); cy.rod.rotation.x = Math.atan2(-pinX, s - pinY) * -1; cy.rod.rotation.x = Math.atan2(pinX, s - pinY);
       // cycle phase since this cylinder's firing TDC
