@@ -99,7 +99,8 @@ H.frame("", async (t) => {
   // turntable: turns left → right, faster as it revs (∫ (0.10 + 0.55·rpm/redline) dt)
   { let rot = 0; for (let s2 = 0; s2 < Math.max(0, u); s2 += 0.05) rot += (0.10 + 0.55 * clamp((rpmAt(d, s2) - d.idle) / (d.redline - d.idle))) * Math.min(0.05, u - s2); h.rotation.y = -0.9 + rot; }
   const rpm = t < T0 ? d.idle : rpmAt(d, u); const uu = Math.max(0, t < T0 ? t - T0 + 3 : u); const th = thetaVis(d, uu), thPrev = thetaVis(d, Math.max(0, uu - 1 / 30)); const load = u > 2.75 && u < 5.95 ? 1 : u > 2.2 && u < 2.75 ? 0.7 : 0.25;
-  const heat = clamp((rpm - d.idle) / (d.redline - d.idle)) ** 1.6;
+  // heat: builds while the throttle is open and the revs are high, cools slowly after lift-off (dH/dt = 0.55·load·rev² − 0.28·H)
+  let heat = 0; { const tu = Math.max(0, uu); for (let s2 = 0; s2 < tu; s2 += 0.05) { const rn = clamp((rpmAt(d, s2) - d.idle) / (d.redline - d.idle)); const ld = s2 > 2.75 && s2 < 5.95 ? 1 : 0.15; heat += (0.55 * ld * rn * rn - 0.28 * heat) * 0.05; } heat = clamp(heat * 1.25); }
   const since = e.e.update(th, load, heat, thPrev);
   // every bang kicks the engine on its mounts (torque reaction): a visible jolt at idle, a fast shiver at high revs
   { const kick = Math.exp(-since / 0.035) * lerp(1, 0.35, heat); h.position.y += kick * 0.006; h.rotation.z = kick * 0.012 * (Math.sin(th * 0.01) > 0 ? 1 : -1); }
