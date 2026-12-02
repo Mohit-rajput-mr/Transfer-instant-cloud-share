@@ -227,7 +227,7 @@ export function buildEngine(def) {
       for (const vv of cy.valves) { const open = vv.kind === "ex" ? [140, 380] : [340, 580]; const q = (pp - open[0]) / (open[1] - open[0]); const lift = q > 0 && q < 1 ? Math.sin(q * Math.PI) ** 1.5 : 0; vv.v.position.y = R * 0.05 - lift * R * 0.28; vv.sp.scale.y = 1 - lift * 0.35; }
       }
     glowHeat(heat);
-    return minPp / dTh / 30;   // seconds since the last bang (any cylinder)
+    return minPp / dTh / H.fps;   // seconds since the last bang (any cylinder)
   };
   return g;
 }

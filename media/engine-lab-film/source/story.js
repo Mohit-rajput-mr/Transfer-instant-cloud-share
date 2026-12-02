@@ -86,7 +86,7 @@ H.frame("", async (t) => {
   let i = Math.min(N - 1, Math.max(0, Math.floor((t - T0) / SEG))), u = t - T0 - i * SEG;
   if (t >= TF) { // finale: every engine at once on a ring, all at the limiter
     const k = prog(t, TF, TF + FIN); ENG.forEach((h, j) => { h.visible = true; const a = j / N * Math.PI * 2 + t * 0.15; const row = Math.floor(j / 4), col = j % 4; h.position.set((col - 1.5) * 0.66, 0.3, (row - 1.5) * 0.66); h.rotation.y = -0.6; h.scale.setScalar(0.95);
-      const d = h.userData.def; const fr2 = d.redline; const th = (t - TF) * fr2 * 6 + j * 50; h.userData.e.update(th, 1, k, th - fr2 * 6 / 30); });
+      const d = h.userData.def; const fr2 = d.redline; const th = (t - TF) * fr2 * 6 + j * 50; h.userData.e.update(th, 1, k, th - fr2 * 6 / H.fps); });
     look(V(Math.sin(0.6 + k * 0.4) * 3.4, lerp(2.4, 3.1, k), Math.cos(0.6 + k * 0.4) * 3.4), V(0, 0.15, 0), 44); glow.scale.setScalar(3);
     hudShow("top", 1); H.$("cnt").textContent = `${N} / ${N}`; hudShow("name", win(t, TF + 0.3, TF + FIN, 0.4, 0.5)); H.$("nm").textContent = "ALL 16"; H.$("sp").textContent = "AT THE LIMITER"; H.$("ln").textContent = "Which one would you build?";
     hudShow("prog", 1); for (let j = 0; j < N; j++) H.$("pg" + j).style.background = "#5a7d96";
@@ -99,7 +99,7 @@ H.frame("", async (t) => {
   h.scale.setScalar(Math.max(0.001, back(Math.min(1, inK)) * (1 - ease(outK))));   // pop in / shrink away in place
   // turntable: turns left → right, faster as it revs (∫ (0.10 + 0.55·rpm/redline) dt)
   { let rot = 0; for (let s2 = 0; s2 < Math.max(0, u); s2 += 0.05) rot += (0.10 + 0.55 * clamp((rpmAt(d, s2) - d.idle) / (d.redline - d.idle))) * Math.min(0.05, u - s2); h.rotation.y = -0.9 + rot; }
-  const rpm = t < T0 ? d.idle : rpmAt(d, u); const uu = Math.max(0, t < T0 ? t - T0 + 3 : u); const th = thetaVis(d, uu), thPrev = thetaVis(d, Math.max(0, uu - 1 / 30)); const load = u > 2.75 && u < 7.3 ? 1 : u > 2.2 && u < 2.75 ? 0.7 : 0.25;
+  const rpm = t < T0 ? d.idle : rpmAt(d, u); const uu = Math.max(0, t < T0 ? t - T0 + 3 : u); const th = thetaVis(d, uu), thPrev = thetaVis(d, Math.max(0, uu - 1 / H.fps)); const load = u > 2.75 && u < 7.3 ? 1 : u > 2.2 && u < 2.75 ? 0.7 : 0.25;
   // heat: builds while the throttle is open and the revs are high, cools slowly after lift-off (dH/dt = 0.55·load·rev² − 0.28·H)
   let heat = 0; { const tu = Math.max(0, uu); for (let s2 = 0; s2 < tu; s2 += 0.05) { const rn = clamp((rpmAt(d, s2) - d.idle) / (d.redline - d.idle)); const ld = s2 > 2.75 && s2 < 7.3 ? 1 : 0.15; heat += (0.55 * ld * rn * rn - 0.28 * heat) * 0.05; } heat = clamp(heat * 1.25); }
   const since = e.e.update(th, load, heat, thPrev);

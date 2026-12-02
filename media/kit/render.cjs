@@ -2,7 +2,7 @@
 //   node render.cjs <fromFrame> <toFrame> <outDir>     or     node render.cjs still 1.5,12 <outDir>
 const { chromium } = (() => { try { return require("/opt/node22/lib/node_modules/playwright"); } catch { return require("playwright"); } })(); // sandbox copy, else the one the CI runner installs
 const http = require("http"), fs = require("fs"), path = require("path");
-const FPS = 30, DIR = process.cwd(); // run from the film's source folder: node kit/render.cjs …
+const FPS = +(process.env.FPS || 30), DIR = process.cwd();   // frame rate per film (request "fps"; default 30) // run from the film's source folder: node kit/render.cjs …
 const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".svg": "image/svg+xml", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".wasm": "application/wasm", ".gltf": "model/gltf+json", ".glb": "model/gltf-binary", ".bin": "application/octet-stream", ".gz": "application/gzip" };
 (async () => {
   const [, , a = "0", b = "", outDir = path.join(DIR, "frames")] = process.argv;
@@ -13,7 +13,7 @@ const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "applic
   const LAND = process.env.AR === "land"; const page = await browser.newPage({ viewport: LAND ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 } });
   page.on("pageerror", (e) => console.log("pageerror", e.message));
   page.on("console", (m) => (["error","warning"].includes(m.type()) || process.env.LOG) && console.log("console", m.text()));
-  await page.goto(`http://localhost:${port}/${process.env.PAGE || "film.html"}?rs=${process.env.RS || 0.8}${process.env.AR === "land" ? "&ar=land" : ""}`);
+  await page.goto(`http://localhost:${port}/${process.env.PAGE || "film.html"}?rs=${process.env.RS || 0.8}&fps=${FPS}${process.env.AR === "land" ? "&ar=land" : ""}`);
   await page.waitForFunction(() => window.ready === true, null, { timeout: 120000 });
   if (process.env.DBG) await page.evaluate((c) => { window.DBG = c; }, process.env.DBG.split(";;"));
   const dur = await page.evaluate(() => window.DURATION);

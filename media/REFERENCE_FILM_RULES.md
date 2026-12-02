@@ -85,6 +85,13 @@ real in a high-end game?" If not, fix it or change the shot. Low reference quali
   (`render-<name>`); download it with `gh api`. `rs` 0.8 ≈ 30 min/film; `rs` 1.5 is sharper but ~2.5× slower.
 - Test a few frames locally first (`python3 kit/preview.py sheet.png l3:0.5 …`), never render the film to find bugs.
 
+### 5b. Frame rate — choose it per film (owner 2026-12-02)
+Pick the fps from what moves on screen; check consecutive frames before rendering. Fast repeating mechanics (engines,
+gears, propellers, anything where a viewer must match a motion to a sound beat): **50 fps** (or 60) — fewer degrees of
+rotation per frame, so each spark / piston push lands on its own frame next to its bang. Calm explainers, maps, people:
+30 fps is enough (cheaper). Set it in the render request: `"fps": 50`; kit: render.cjs (env FPS) → page `?fps=` → `H.fps`
+(use `1 / H.fps` for anything per-frame: motion-blur shutters, "fired this frame" tests). Render time scales with fps.
+
 ## 6. Before you send (all must pass)
 1. 2-fps contact sheet of the final MP4: every line has its scene; no black/blank/glitch frames, no primitives.
 2. Look for these specifically: missing faces/roofs/backfaces, torn clothes, hands through bodies, floating objects,

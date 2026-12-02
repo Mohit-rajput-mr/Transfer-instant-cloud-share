@@ -55,9 +55,9 @@ jobs:
       - name: Render slice
         run: |
           FILM=$(echo "$REQ" | jq -r .film); RS=$(echo "$REQ" | jq -r '.rs // 0.75'); AR=$(echo "$REQ" | jq -r '.ar // "port"')
-          N=$(echo "$REQ" | jq -r '.shards // 20'); FROM=$(echo "$REQ" | jq -r '.from // 0'); TO=$(echo "$REQ" | jq -r '.to // 0')
+          N=$(echo "$REQ" | jq -r '.shards // 20'); FROM=$(echo "$REQ" | jq -r '.from // 0'); TO=$(echo "$REQ" | jq -r '.to // 0'); export FPS=$(echo "$REQ" | jq -r '.fps // 30')
           cd "$FILM"
-          [ "$TO" -gt 0 ] || TO=$(node -e "console.log(Math.round(require('./vo/lines.json').duration*30))")
+          [ "$TO" -gt 0 ] || TO=$(node -e "console.log(Math.round(require('./vo/lines.json').duration*$FPS))")
           A=$((FROM + (TO-FROM)*SHARD/N)); B=$((FROM + (TO-FROM)*(SHARD+1)/N))
           echo "frames $A..$B"; export NODE_PATH=~/pw/node_modules
           [ "$AR" = land ] && export AR=land || unset AR
@@ -66,7 +66,7 @@ jobs:
           echo "rendered $(ls ~/frames | wc -l)"
           # encode this slice into its own clip (same settings on every shard → the clips join without re-encoding)
           sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
-          mkdir -p ~/seg && ffmpeg -y -loglevel error -framerate 30 -start_number $A -i ~/frames/%05d.png -frames:v $((B-A)) -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -r 30 ~/seg/$(printf %03d $SHARD).mp4
+          mkdir -p ~/seg && ffmpeg -y -loglevel error -framerate $FPS -start_number $A -i ~/frames/%05d.png -frames:v $((B-A)) -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -r $FPS ~/seg/$(printf %03d $SHARD).mp4
       - uses: actions/upload-artifact@v4
         with: { name: "seg-${{ matrix.shard }}", path: ~/seg, retention-days: 1 }
   join:
@@ -87,9 +87,9 @@ jobs:
           (
             set -ex
             sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
-            FILM=$(echo "$REQ" | jq -r .film); OUT=$(echo "$REQ" | jq -r .out); FROM=$(echo "$REQ" | jq -r '.from // 0')
+            FILM=$(echo "$REQ" | jq -r .film); OUT=$(echo "$REQ" | jq -r .out); FROM=$(echo "$REQ" | jq -r '.from // 0'); FPS=$(echo "$REQ" | jq -r '.fps // 30')
             ls -la seg; : > /tmp/list.txt; for f in $(ls seg/*.mp4 | sort); do echo "file '$PWD/$f'" >> /tmp/list.txt; done
-            SS=$(awk "BEGIN{print $FROM/30}")
+            SS=$(awk "BEGIN{print $FROM/$FPS}")
             ffmpeg -y -loglevel error -f concat -safe 0 -i /tmp/list.txt -ss "$SS" -i "$FILM/score.wav" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart /tmp/out.mp4
             ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/out.mp4
             echo "$OUT" > /tmp/out.txt

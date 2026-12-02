@@ -41,6 +41,8 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
   photo card. Now every engine stays at one centred height; it pops in / shrinks away by scale only.
   v8 (owner: ~2:30): SEG 7.0 → 8.6 s; the full-throttle pull 2.65 → 4.0 s (limiter 6.75–7.3, lift-off to 8.6), same
   phase constants changed in story.js AND engine_sfx.py; film 150.4 s.
+  v9 (owner: 50 fps so each beat maps to its piston): frame rate is now a render-request field ("fps"), threaded through
+  render.cjs → ?fps= → H.fps → film per-frame maths; workflow encodes and joins at that rate. Engine Lab at 50 fps.
 - 2026-12-02 300 hens film (reference: pasture egg farm, 143 s → 191 s). No API keys (owner): realistic hen = Microsoft
   Remix 3D hen via Ethereal Engine Open Asset Kit (AUTHOR.MD: CC0) — its materials are KHR spec-gloss (white in r160):
   kit/eeload.js maps them. No rig: kit/hen.js animates in the vertex shader (gait 2 steps/s, head-bob = head held then

@@ -56,6 +56,7 @@ let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 21474836
 // ---------- renderer + studio light ----------
 const r = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
 // the 3D renders at RS × 1080×1920 and the browser scales the canvas up; the text overlays stay at full resolution
+const FPS = +(new URLSearchParams(location.search).get("fps") || 30);   // the film's frame rate (motion blur / per-frame events use it)
 const RS = +(new URLSearchParams(location.search).get("rs") || 0.8), RW = Math.round(W * RS), RH = Math.round(HH * RS);
 r.setPixelRatio(1); r.setSize(RW, RH, false); $("gl").style.width = W + "px"; $("gl").style.height = HH + "px";
 r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -277,7 +278,7 @@ async function ready() {
 
 window.H = H;
 Object.assign(H, {
-  W, HH, land: LAND, $, S, clamp, ease, smooth, out, back, lerp, win, prog, V, rnd, reseed: (s) => (seed = s),
+  W, HH, fps: FPS, land: LAND, $, S, clamp, ease, smooth, out, back, lerp, win, prog, V, rnd, reseed: (s) => (seed = s),
   r, scene, cam, comp, envK, studio, bokeh, trail, bloom, grade, envTex, backdrop, floor, hemi, key, rimA, rimB,
   cutaway, metal, paint, matte, glow, castTex, canvasTex, sh,
   LINES, L, at, end, fr, look, move, orbitP, project,
