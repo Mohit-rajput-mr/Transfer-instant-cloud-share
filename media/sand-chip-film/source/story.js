@@ -8,9 +8,10 @@ import { ACT_D } from "./actD.js";
 import { ACT_E } from "./actE.js";
 import { ACT_F } from "./actF.js";
 import { ACT_H } from "./actH.js";
+import { ACT_J } from "./actJ.js";
 const { at, end, win, prog, clamp } = H;
 window.FADEIN = 0.25;
-const ALL = [...ACT_A.groups, ...ACT_B.groups, ...ACT_C.groups, ...ACT_D.groups, ...ACT_E.groups, ...ACT_F.groups];
+const ALL = [...ACT_A.groups, ...ACT_B.groups, ...ACT_C.groups, ...ACT_D.groups, ...ACT_E.groups, ...ACT_F.groups, ...ACT_J.groups];
 // the phone screen plays the sand shot: render set A1 into a texture with the main camera, then hand the frame back
 const playOnPhone = (t) => { const c = H.cam, a = c.aspect; ALL.forEach((g) => (g.visible = false)); ACT_A.a1(t % 6, 0, 6); c.aspect = 540 / 1124; c.updateProjectionMatrix();
   H.r.setRenderTarget(ACT_B.screenRT); H.r.render(H.scene, c); H.r.setRenderTarget(null); c.aspect = a; c.updateProjectionMatrix(); ACT_A.A1.visible = false; H.scene.fog = null; };
@@ -57,11 +58,22 @@ const SH = () => [
   [at("i4") - 0.1, at("i5") - 0.1, ACT_H.storage],
   [at("i5") - 0.1, at("i6") - 0.1, ACT_H.cache],
   [at("i6") - 0.1, at("j1") - 0.1, ACT_H.cacheT],
+  [at("j1") - 0.1, at("j2") - 0.1, (t, a, b) => ACT_J.io(t, a, b, () => playOnPhone(t))],
+  [at("j2") - 0.1, at("k1") - 0.1, (t, a, b) => ACT_J.everywhere(t, a, b, () => playOnPhone(t))],
+  [at("k1") - 0.1, at("k2") - 0.1, ACT_C.sea],
+  [at("k2") - 0.1, at("k3") - 0.1, ACT_J.k2],
+  [at("k3") - 0.1, at("k4") - 0.1, ACT_J.k3],
+  [at("k4") - 0.1, 1e9, finale],
 ];
+// k4 + end: back to the grain of sand; the circuit inside it glows
+function finale(t, ta, tb) {
+  ACT_A.a1(t, ta, ta + 12, true);
+  ACT_A.inner.material.opacity = 0.85 * H.smooth(prog(t, ta + 1.0, ta + 3.0)); ACT_A.inner.material.depthTest = false; ACT_A.inner.renderOrder = 10;
+}
 let SHOTS = null;
 H.frame("", async (t) => {
   SHOTS = SHOTS || SH();
-  ALL.forEach((g) => (g.visible = false)); ACT_H.hideCU(); H.scene.fog = null; H.bloom.strength = 0.32; H.cam.near = 0.05; H.cam.far = 400; H.cam.updateProjectionMatrix();
+  ALL.forEach((g) => (g.visible = false)); ACT_H.hideCU(); ACT_J.hideIO(); ACT_A.inner.material.opacity = 0; H.scene.fog = null; H.bloom.strength = 0.32; H.cam.near = 0.05; H.cam.far = 400; H.cam.updateProjectionMatrix();
   const s = SHOTS.find(([a, b]) => t >= a && t < b) || SHOTS[SHOTS.length - 1];
   s[2](t, s[0], s[1]);
   // opening title, like the reference: "How does sand think?"
