@@ -90,7 +90,7 @@ export function label(parent, pos, { w = 512, h = 160, size = 9, font = "700 110
   sp.scale.set(size, (size * h) / w, 1); sp.position.copy(pos); sp.renderOrder = 5; parent.add(sp);
   return { sp, set(text, col = color, op = 1) { sp.material.opacity = op; const key = text + col; if (key === last) return; last = key; const g = tex.userData.g; g.clearRect(0, 0, w, h);
     if (bg) { g.fillStyle = bg; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 26); g.fill(); }
-    g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 18; g.fillStyle = col; g.fillText(text, w / 2, h / 2 + 4); tex.needsUpdate = true; } };
+    g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 18; g.fillStyle = col; g.fillText(text, w / 2, h / 2 + 4); tex.needsUpdate = true; if (!document.fonts.check(font)) last = null; } };
 }
 // ---------------------------------------------------------------- gate symbols as point lists in the XZ plane
 // input side at +z, output at -z, centred on (0,0); s = height of the body
