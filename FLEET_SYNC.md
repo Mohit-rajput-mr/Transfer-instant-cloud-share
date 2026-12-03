@@ -19,6 +19,11 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-03 PC render runner (owner's laptop "PIXEL", AMD Radeon Vega 10 iGPU): self-hosted runner, labels self-hosted/Windows/gpu,
+  started by hand with C:\actions-runner\run.cmd (Smart App Control blocks the service). Workflow render-pc.yml, trigger
+  media/render-requests-pc/<name>.json (same fields + procs). Fixed on the way: quoted bash path, Git bash not on PATH, git symlinks
+  (kit) checked out as text on Windows. Verified: 300 frames 1080p in 179 s = 100 frames/min on real GPU (D3D11), Release asset OK.
+  The 20-shard cloud farm is ~220 frames/min: for a big film split frames between both. Only pushes trigger it (no PRs).
 - 2026-12-03 Engine Lab v12 (owner: "Royal Enfield photo doesn't show for the first 3 s"). ROOT CAUSE: the car card only
   showed from T0+0.15 (engine 1's section), and the kit fades every film in from black over 0.35 s. Fixed: car card drawn in
   the intro too (carCard()), engine 1 card held from t=0 with no slide; kit hd.js now takes window.FADEIN (0 = no fade,
