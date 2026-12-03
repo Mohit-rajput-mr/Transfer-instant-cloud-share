@@ -19,6 +19,10 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-03 Engine Lab v12 (owner: "Royal Enfield photo doesn't show for the first 3 s"). ROOT CAUSE: the car card only
+  showed from T0+0.15 (engine 1's section), and the kit fades every film in from black over 0.35 s. Fixed: car card drawn in
+  the intro too (carCard()), engine 1 card held from t=0 with no slide; kit hd.js now takes window.FADEIN (0 = no fade,
+  default 0.35 unchanged for other films). Verified: preview frames t=0/0.02/0.2 show the photo at full opacity.
 - 2026-12-02 Engine Lab v2 (owner: "each tap = one piston push + one spark, synced"). ROOT CAUSE: picture ran the crank at
   1/22 of the sound's rpm, so bangs and sparks were unrelated. Fixed: ONE clock — film rpm 150→1200 (slow motion, same curve
   shape), θ integrated identically (1 ms rectangle rule) in story.js and engine_sfx.py; a spark shows on the frame in which θ

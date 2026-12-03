@@ -9,6 +9,8 @@ const scene = H.scene;
 const CRED = await (await fetch("cars/credits.json")).json();
 
 // ---------------------------------------------------------------- timeline (shared with engine_sfx.py: keep in sync)
+// first frame is already the full scene with the Royal Enfield photo: no fade from black (owner 2026-12-03)
+window.FADEIN = 0;
 export const T0 = 2.6, SEG = 8.6, N = ORDER.length, TF = T0 + N * SEG, FIN = 7.0;      // intro, per engine, finale
 // rpm over one segment (u = seconds into it): idle, a blip, the full pull to the limiter, lift-off back to idle
 export function rpmAt(e, u) { const I = e.idle, Rl = e.redline;
@@ -67,14 +69,16 @@ hudEl("prog", `<div style="width:${H.W - 120}px;display:flex;gap:8px">${Array.fr
 const imgs = {}; for (const k of ORDER) { const im = new Image(); im.src = CRED[k].file; imgs[k] = im; }
 await Promise.all(Object.values(imgs).map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
 H.$("sub").style.display = "none";
+function carCard(e, k, dx) { hudShow("car", k, { transform: `translateX(${dx}px)` }); const cr = CRED[e.key]; const im = H.$("carimg"); if (im.getAttribute("src") !== cr.file) im.setAttribute("src", cr.file);
+  H.$("carname").textContent = cr.car; H.$("credit").textContent = `Photo: ${cr.author || "public domain"} · ${cr.license} · Wikimedia Commons`; }
 function hud(t, i, e, rpm, u) { const d = e.def; const k = win(t, T0 + i * SEG + 0.15, T0 + (i + 1) * SEG - 0.1, 0.35, 0.3);
   hudShow("top", 1); H.$("cnt").textContent = `${String(i + 1).padStart(2, "0")} / ${N}`;
   hudShow("name", k, { transform: `translateY(${(1 - out(prog(u, 0.15, 0.6))) * 18}px)` }); H.$("nm").textContent = d.name; H.$("sp").textContent = d.spec; H.$("ln").textContent = d.line;
   hudShow("rev", k); const f = clamp((rpm - d.idle * 0.9) / (d.redline - d.idle * 0.9)); const n = Math.round(f * 36);
   [...H.$("bar").children].forEach((el, j) => { el.style.background = j < n ? (j > 31 ? C.red : j > 24 ? C.amber : C.blue) : "#1d3446"; el.style.boxShadow = j < n ? `0 0 12px ${j > 31 ? C.red : j > 24 ? C.amber : C.blue}` : "none"; });
   H.$("rpm").textContent = `${Math.round(rpm / 10) * 10} RPM`; H.$("red").textContent = `${(d.redline / 1000).toFixed(1)}K`;
-  hudShow("car", k, { transform: `translateX(${(1 - out(prog(u, 0.3, 0.9))) * -40}px)` }); const cr = CRED[e.key]; const im = H.$("carimg"); if (im.getAttribute("src") !== cr.file) im.setAttribute("src", cr.file);
-  H.$("carname").textContent = cr.car; H.$("credit").textContent = `Photo: ${cr.author || "public domain"} · ${cr.license} · Wikimedia Commons`;
+  // the first engine's photo is on screen from the first frame (owner 2026-12-03); later ones slide in with their section
+  carCard(e, i === 0 ? win(t, 0, T0 + SEG - 0.1, 0.01, 0.3) : k, i === 0 ? 0 : (1 - out(prog(u, 0.3, 0.9))) * -40);
   hudShow("prog", 1); for (let j = 0; j < N; j++) H.$("pg" + j).style.background = j < i ? "#5a7d96" : j === i ? C.amber : "#1d3446"; }
 function dots(e, th) { const d = e.def, cyc = d.cycle ?? 720, el = H.$("dots"); if (el.childElementCount !== d.cyl.length) el.innerHTML = d.cyl.map(() => '<i style="width:18px;height:18px;border-radius:50%;background:#1d3446;display:inline-block"></i>').join("");
   d.cyl.forEach((c, j) => { const dir = (d.cranks?.[c.crank ?? 0]?.dir) ?? 1; const pp = (((dir * th - c.fire) % cyc) + cyc) % cyc; const on = pp < 70; el.children[j].style.background = on ? C.amber : "#1d3446"; el.children[j].style.boxShadow = on ? `0 0 14px ${C.amber}` : "none"; }); }
@@ -113,7 +117,7 @@ H.frame("", async (t) => {
   H.bokeh.enabled = false;   // no lens blur: it smeared the bright parts into a white haze
   // motion blur is geometric (ghost pistons in engines.js), so no frame trail
   if (t >= T0) { hud(t, i, e, rpm, u); hudShow("fire", win(t, T0 + i * SEG + 0.4, T0 + (i + 1) * SEG - 0.2, 0.3, 0.3)); dots(e, th); }
-  else { hudShow("top", prog(t, 0.2, 1.2)); H.$("cnt").textContent = ""; hudShow("name", win(t, 0.3, T0 - 0.1, 0.4, 0.3)); H.$("nm").textContent = "ENGINE LAB"; H.$("sp").textContent = "16 LAYOUTS · EACH ONE TO THE REDLINE"; H.$("ln").textContent = "Turn the sound up."; }
+  else { carCard(e, 1, 0); hudShow("top", prog(t, 0.2, 1.2)); H.$("cnt").textContent = ""; hudShow("name", win(t, 0.3, T0 - 0.1, 0.4, 0.3)); H.$("nm").textContent = "ENGINE LAB"; H.$("sp").textContent = "16 LAYOUTS · EACH ONE TO THE REDLINE"; H.$("ln").textContent = "Turn the sound up."; }
   H.grade.uniforms.uVig.value = 0.38;
 });
 await H.ready();

@@ -269,7 +269,7 @@ function frame(endLine, shots) {
     const e = clamp((t - at("end") + 0.1) / (window.ENDIN || 0.5));
     S($("endc"), { opacity: e });
     document.querySelector("#endc .em").style.transform = `rotate(${(t - at("end")) * 25}deg) scale(${lerp(0.6, 1, back(e))})`;
-    S($("fade"), { opacity: Math.max(1 - clamp(t / 0.35), clamp((t - (window.DURATION - (window.FADEOUT || 0.5))) / (window.FADEOUT || 0.5))) });
+    S($("fade"), { opacity: Math.max(window.FADEIN === 0 ? 0 : 1 - clamp(t / (window.FADEIN || 0.35)), clamp((t - (window.DURATION - (window.FADEOUT || 0.5))) / (window.FADEOUT || 0.5))) });
     if (e < 1) comp.render();
   };
 }
