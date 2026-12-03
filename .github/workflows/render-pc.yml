@@ -34,8 +34,8 @@ jobs:
     env: { REQ: "${{ needs.plan.outputs.req }}" }
     defaults:
       run:
-        # Git for Windows' bash, by full path (a bare "bash" can resolve to WSL's)
-        shell: '"C:\Program Files\Git\bin\bash.exe" --noprofile --norc -eo pipefail {0}'
+        # on Windows the runner maps "bash" to Git for Windows' bash (a quoted full path with spaces broke: 2026-12-03)
+        shell: bash
     steps:
       - id: cfg
         run: echo "film=$(node -e "console.log(JSON.parse(process.env.REQ).film)")" >> $GITHUB_OUTPUT
