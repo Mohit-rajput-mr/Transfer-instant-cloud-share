@@ -1,0 +1,40 @@
+  0.00-  6.00 This is a grain of sand. Melt it, grow it into a crystal, slice it thin, and carve it with light.
+  6.00-  9.00 Now, it gained the ability to think.
+  9.00- 13.00 In the time it took for you to blink, the chip in your phone playing this video made billions of calculations.
+ 13.00- 17.00 How is this even possible? Let's zoom in further, even further.
+ 17.00- 22.00 This is a transistor. About 100 billion of these can fit in the size of your nail.
+ 22.00- 25.00 The only thing a transistor can do is turn on and off.
+ 25.00- 28.00 Put voltage through it, you get a 1. Take voltage away, you get a 0.
+ 28.00- 32.00 On is a 1, off is a 0, and this is the only language that the chip understands.
+ 32.00- 35.00 Put two switches in a row, and current only gets through when both are on.
+ 35.00- 40.00 You just made an AND gate. Put them side by side, and either one is enough, that's an OR gate.
+ 40.00- 45.00 Add a NOT gate, which flips whatever that comes in, and now you can build any logic a computer needs.
+ 45.00- 49.00 Wire those three gates together in the right way, and now electricity can perform addition.
+ 49.00- 52.00 If it can add, then it can also subtract, multiply, and divide.
+ 52.00- 55.00 If it can do arithmetic, then it can do anything.
+ 55.00- 59.00 Pack enough of these circuits into one block, and you have an arithmetic logic unit.
+ 59.00- 62.00 Loop two NOT gates together, so when a signal enters, it gets trapped.
+ 62.00- 65.00 This loop just memorized a bit. Put a billion of these loops together,
+ 65.00- 69.00 and you get a library where each section has an address. This is called the memory.
+ 69.00- 73.00 Now, we have a calculator and a memory, but nothing is telling them what to do.
+ 73.00- 77.00 So, you give the chip a list of instructions, like add these two numbers, or save the answer here.
+ 77.00- 81.00 This list is called a program, and it's stored in the memory as 1s and 0s.
+ 81.00- 83.00 Then, add a control unit with a clock.
+ 83.00- 87.00 Every tick the control fetches an instruction, decodes it, tells the ALU to execute it,
+ 87.00- 89.00 and writes the result back to memory.
+ 89.00- 95.00 Fetch, decode, execute, write back, then again, and again, 3 billion times every second.
+ 95.00- 98.00 The chip is now moving so fast that everything around it is slowing down.
+ 98.00-101.00 Let's slow down time, so one tick takes one second.
+101.00-103.00 Grabbing a number from memory now takes 6 minutes.
+103.00-105.00 Grabbing one from storage takes days.
+105.00-109.00 So, the chip keeps the things it uses most in a small memory right next to it,
+109.00-111.00 where grabbing a number only takes a few seconds.
+111.00-113.00 This is called the cache.
+113.00-118.00 Add an input source, like a camera, and an output, like a screen, and you now have a computer.
+118.00-123.00 From supercomputers to the phone you are watching this on, almost every computer is built this way.
+123.00-126.00 Every transistor powering this system only knows on and off.
+126.00-128.00 It doesn't know what a face looks like or what your voice sounds like,
+128.00-130.00 but flip billions of them in the right order,
+130.00-133.00 and you can see a face and hear a voice from someone across the world.
+133.00-136.00 A grain of sand and the magic of human ingenuity
+136.00-140.00 is all we need to create the intelligence that power the modern world.

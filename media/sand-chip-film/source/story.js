@@ -1,0 +1,43 @@
+// HOW DOES SAND THINK? — enhanced remake of the reference (reference/), same lines in the same order, no people:
+// every talking-head beat is a 3D shot. 30 fps, portrait. Acts live in actA.js … actK.js; this file only schedules shots.
+import { THREE, H } from "./kit/hd.js";
+import { ACT_A } from "./actA.js";
+import { ACT_B } from "./actB.js";
+import { ACT_C } from "./actC.js";
+const { at, end, win, prog, clamp } = H;
+window.FADEIN = 0.25;
+const ALL = [...ACT_A.groups, ...ACT_B.groups, ...ACT_C.groups];
+// the phone screen plays the sand shot: render set A1 into a texture with the main camera, then hand the frame back
+const playOnPhone = (t) => { const c = H.cam, a = c.aspect; ALL.forEach((g) => (g.visible = false)); ACT_A.a1(t % 6, 0, 6); c.aspect = 540 / 1124; c.updateProjectionMatrix();
+  H.r.setRenderTarget(ACT_B.screenRT); H.r.render(H.scene, c); H.r.setRenderTarget(null); c.aspect = a; c.updateProjectionMatrix(); ACT_A.A1.visible = false; H.scene.fog = null; };
+// shot table: [start, end, fn] — start/end from the voice timings, so the picture follows the narration
+const SH = () => [
+  [0, at("a2") - 0.15, (t, a, b) => ACT_A.a1(t, a, b)],
+  [at("a2") - 0.15, at("a3") - 0.1, ACT_A.a2],
+  [at("a3") - 0.1, at("a4") - 0.1, ACT_A.a3],
+  [at("a4") - 0.1, at("a5") - 0.1, ACT_A.a4],
+  [at("a5") - 0.1, at("a6") - 0.1, ACT_A.a5],
+  [at("a6") - 0.1, at("b1") - 0.1, ACT_A.a6],
+  [at("b1") - 0.1, at("b2") - 0.1, (t, a, b) => ACT_B.b1(t, a, b, () => playOnPhone(t))],
+  [at("b2") - 0.1, at("b3") - 0.1, (t, a, b) => ACT_B.zoom(t, a, b, 0.6, 0.22)],
+  [at("b3") - 0.1, at("b4") - 0.1, (t, a, b) => ACT_B.zoom(t, a, b, 0.22, 0.02)],
+  [at("b4") - 0.1, at("b5") - 0.1, (t, a, b) => ACT_B.zoom(t, a, b, 0.02, 0.0012)],
+  [at("b5") - 0.1, at("b5") + 0.8, (t, a, b) => ACT_B.zoom(t, a, b, 0.0012, 0.00008)],
+  [at("b5") + 0.8, at("c1") + 0.6, ACT_C.descend],
+  [at("c1") + 0.6, at("c2") - 0.1, (t, a, b) => ACT_C.transistor(t, a, b, "show")],
+  [at("c2") - 0.1, at("c3") - 0.1, ACT_C.billions],
+  [at("c3") - 0.1, at("c4") - 0.1, (t, a, b) => ACT_C.transistor(t, a, b, "flip")],
+  [at("c4") - 0.1, at("c5") - 0.1, (t, a, b) => ACT_C.transistor(t, a, b, "one")],
+  [at("c5") - 0.1, at("c6") - 0.1, (t, a, b) => ACT_C.transistor(t, a, b, "zero")],
+  [at("c6") - 0.1, at("d1") - 0.1, ACT_C.sea],
+];
+let SHOTS = null;
+H.frame("", async (t) => {
+  SHOTS = SHOTS || SH();
+  ALL.forEach((g) => (g.visible = false)); H.scene.fog = null; H.bloom.strength = 0.32; H.cam.near = 0.05; H.cam.far = 400; H.cam.updateProjectionMatrix();
+  const s = SHOTS.find(([a, b]) => t >= a && t < b) || SHOTS[SHOTS.length - 1];
+  s[2](t, s[0], s[1]);
+  // opening title, like the reference: "How does sand think?"
+  H.title(t, 0.2, at("a1") + 1.6, "", "How does <span style='color:#ffb347'>sand</span> think?", 190);
+});
+await H.ready();
