@@ -7,6 +7,7 @@ import { ACT_C } from "./actC.js";
 import { ACT_D } from "./actD.js";
 import { ACT_E } from "./actE.js";
 import { ACT_F } from "./actF.js";
+import { ACT_H } from "./actH.js";
 const { at, end, win, prog, clamp } = H;
 window.FADEIN = 0.25;
 const ALL = [...ACT_A.groups, ...ACT_B.groups, ...ACT_C.groups, ...ACT_D.groups, ...ACT_E.groups, ...ACT_F.groups];
@@ -47,11 +48,20 @@ const SH = () => [
   [at("g1") - 0.1, at("g2") - 0.1, ACT_F.idle],
   [at("g2") - 0.1, at("g3") - 0.1, ACT_F.program2],
   [at("g3") - 0.1, at("h1") - 0.1, ACT_F.program3],
+  [at("h1") - 0.1, at("h2") - 0.1, ACT_H.control],
+  [at("h2") - 0.1, at("h3") - 0.1, ACT_H.cycle],
+  [at("h3") - 0.1, at("i1") - 0.1, ACT_H.again],
+  [at("i1") - 0.1, at("i2") - 0.1, ACT_H.blur],
+  [at("i2") - 0.1, at("i3") - 0.1, ACT_H.slow],
+  [at("i3") - 0.1, at("i4") - 0.1, ACT_H.ram],
+  [at("i4") - 0.1, at("i5") - 0.1, ACT_H.storage],
+  [at("i5") - 0.1, at("i6") - 0.1, ACT_H.cache],
+  [at("i6") - 0.1, at("j1") - 0.1, ACT_H.cacheT],
 ];
 let SHOTS = null;
 H.frame("", async (t) => {
   SHOTS = SHOTS || SH();
-  ALL.forEach((g) => (g.visible = false)); H.scene.fog = null; H.bloom.strength = 0.32; H.cam.near = 0.05; H.cam.far = 400; H.cam.updateProjectionMatrix();
+  ALL.forEach((g) => (g.visible = false)); ACT_H.hideCU(); H.scene.fog = null; H.bloom.strength = 0.32; H.cam.near = 0.05; H.cam.far = 400; H.cam.updateProjectionMatrix();
   const s = SHOTS.find(([a, b]) => t >= a && t < b) || SHOTS[SHOTS.length - 1];
   s[2](t, s[0], s[1]);
   // opening title, like the reference: "How does sand think?"

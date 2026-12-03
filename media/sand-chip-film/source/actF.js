@@ -160,4 +160,5 @@ function program(t, ta, tb, phase) {
   if (phase === 3) { const c = new THREE.Color(); for (let k = 0; k < 4; k++) { const lit = t > g3 + d3 * 0.78 + k * 0.1 + 0.9; if (!lit) continue; for (let cc = 0; cc < 16; cc++) { const i = (k * 6) * MC + cc + 6; c.setRGB(1, 1, BIN[k].replace(/ /g, "")[cc] === "1" ? 0 : 1); memCells.setColorAt(i, c); } } memCells.instanceColor.needsUpdate = true; }
   if (phase === 3) hudShow("progT", win(t, g3 + 0.1, tb, 0.25, 0.25));
 }
+export const FPX = { FP, O, floorPlan, memCells, MR, MC, aluGlowM, tagALU, tagMEM, busW, cards };
 export const ACT_F = { groups: [F], loop, library, memory, idle, program2: (t, a, b) => program(t, a, b, 2), program3: (t, a, b) => program(t, a, b, 3) };

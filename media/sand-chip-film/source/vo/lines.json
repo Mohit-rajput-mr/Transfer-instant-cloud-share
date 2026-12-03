@@ -11,291 +11,290 @@
    "key": "a2",
    "text": "Melt it,",
    "dur": 0.991,
-   "at": 3.52
+   "at": 4.12
   },
   {
    "key": "a3",
    "text": "grow it into a crystal,",
    "dur": 2.102,
-   "at": 5.11
+   "at": 6.81
   },
   {
    "key": "a4",
    "text": "slice it thin,",
    "dur": 1.361,
-   "at": 7.91
+   "at": 11.11
   },
   {
    "key": "a5",
    "text": "and carve it with light.",
    "dur": 2.102,
-   "at": 9.88
+   "at": 14.48
   },
   {
    "key": "a6",
    "text": "Now, it gained the ability to think.",
    "dur": 2.843,
-   "at": 12.88
+   "at": 18.58
   },
   {
    "key": "b1",
    "text": "In the time it took for you to blink, the chip in your phone playing this video made billions of calculations.",
    "dur": 8.028,
-   "at": 16.52
+   "at": 22.82
   },
   {
    "key": "b2",
    "text": "How is this even possible?",
    "dur": 2.102,
-   "at": 25.35
+   "at": 31.65
   },
   {
    "key": "b3",
    "text": "Let's zoom in.",
    "dur": 1.361,
-   "at": 27.95
+   "at": 34.25
   },
   {
    "key": "b4",
    "text": "Further.",
    "dur": 0.62,
-   "at": 30.21
+   "at": 36.51
   },
   {
    "key": "b5",
    "text": "Even further.",
    "dur": 0.991,
-   "at": 31.73
+   "at": 38.03
   },
   {
    "key": "c1",
    "text": "This is a transistor.",
    "dur": 1.731,
-   "at": 33.72
+   "at": 40.02
   },
   {
    "key": "c2",
    "text": "About twenty billion of these fit on a chip the size of your fingernail.",
    "dur": 5.435,
-   "at": 36.05
+   "at": 42.35
   },
   {
    "key": "c3",
    "text": "The only thing a transistor can do is turn on and off.",
    "dur": 4.694,
-   "at": 42.29
+   "at": 48.59
   },
   {
    "key": "c4",
    "text": "Put voltage through it, you get a one.",
    "dur": 3.213,
-   "at": 47.58
+   "at": 53.88
   },
   {
    "key": "c5",
    "text": "Take voltage away, you get a zero.",
    "dur": 2.843,
-   "at": 51.3
+   "at": 57.6
   },
   {
    "key": "c6",
    "text": "On is a one, off is a zero, and this is the only language the chip understands.",
    "dur": 6.546,
-   "at": 54.74
+   "at": 61.04
   },
   {
    "key": "d1",
    "text": "Put two switches in a row, and current only gets through when both are on.",
    "dur": 5.806,
-   "at": 62.19
+   "at": 68.48
   },
   {
    "key": "d2",
    "text": "You just made an AND gate.",
    "dur": 2.472,
-   "at": 68.39
+   "at": 74.69
   },
   {
    "key": "d3",
    "text": "Put them side by side, and either one is enough. That's an OR gate.",
    "dur": 5.435,
-   "at": 71.46
+   "at": 77.76
   },
   {
    "key": "d4",
    "text": "Add a NOT gate, which flips whatever comes in,",
    "dur": 3.583,
-   "at": 77.5
+   "at": 83.8
   },
   {
    "key": "d5",
    "text": "and now you can build any logic a computer needs.",
    "dur": 3.954,
-   "at": 81.38
+   "at": 87.68
   },
   {
    "key": "e1",
    "text": "Wire those three gates together in the right way, and now electricity can perform addition.",
    "dur": 5.806,
-   "at": 86.14
+   "at": 92.44
   },
   {
    "key": "e2",
    "text": "If it can add, then it can also subtract, multiply, and divide.",
    "dur": 4.694,
-   "at": 92.64
+   "at": 98.94
   },
   {
    "key": "e3",
    "text": "If it can do arithmetic, then it can do anything.",
    "dur": 3.954,
-   "at": 97.94
+   "at": 104.23
   },
   {
    "key": "e4",
    "text": "Pack enough of these circuits into one block, and you have an arithmetic logic unit.",
    "dur": 5.806,
-   "at": 102.69
+   "at": 108.99
   },
   {
    "key": "f1",
    "text": "Loop two NOT gates together, so when a signal enters, it gets trapped.",
    "dur": 5.065,
-   "at": 109.4
+   "at": 115.7
   },
   {
    "key": "f2",
    "text": "This loop just memorized a bit.",
    "dur": 2.472,
-   "at": 115.06
+   "at": 121.36
   },
   {
    "key": "f3",
    "text": "Put a billion of these loops together, and you get a library where each section has an address.",
    "dur": 6.917,
-   "at": 118.13
+   "at": 124.43
   },
   {
    "key": "f4",
    "text": "This is called the memory.",
    "dur": 2.102,
-   "at": 125.55
+   "at": 131.85
   },
   {
    "key": "g1",
    "text": "Now we have a calculator and a memory, but nothing is telling them what to do.",
    "dur": 6.176,
-   "at": 128.55
+   "at": 134.85
   },
   {
    "key": "g2",
    "text": "So you give the chip a list of instructions, like add these two numbers, or save the answer here.",
    "dur": 7.287,
-   "at": 135.33
+   "at": 141.63
   },
   {
    "key": "g3",
    "text": "This list is called a program, and it's stored in the memory as ones and zeros.",
    "dur": 6.176,
-   "at": 143.21
+   "at": 149.51
   },
   {
    "key": "h1",
    "text": "Then add a control unit with a clock.",
    "dur": 3.213,
-   "at": 150.19
+   "at": 156.49
   },
   {
    "key": "h2",
    "text": "Every tick, the control fetches an instruction, decodes it, tells the ALU to execute it, and writes the result back to memory.",
    "dur": 8.398,
-   "at": 153.9
+   "at": 160.2
   },
   {
    "key": "h3",
    "text": "Fetch, decode, execute, write back. Then again, and again, three billion times every second.",
    "dur": 5.435,
-   "at": 162.9
+   "at": 169.2
   },
   {
    "key": "i1",
    "text": "The chip is now moving so fast that everything around it is slowing down.",
    "dur": 5.435,
-   "at": 169.24
+   "at": 175.54
   },
   {
    "key": "i2",
    "text": "Let's slow down time, so one tick takes one second.",
    "dur": 3.954,
-   "at": 175.27
+   "at": 181.57
   },
   {
    "key": "i3",
    "text": "Grabbing a number from memory now takes six minutes.",
    "dur": 3.583,
-   "at": 179.83
+   "at": 186.13
   },
   {
    "key": "i4",
    "text": "Grabbing one from storage takes days.",
    "dur": 2.472,
-   "at": 184.01
+   "at": 190.31
   },
   {
    "key": "i5",
    "text": "So the chip keeps the things it uses most in a small memory right next to it, where grabbing a number only takes a few seconds.",
    "dur": 9.88,
-   "at": 187.28
+   "at": 193.58
   },
   {
    "key": "i6",
    "text": "This is called the cache.",
-   "dur": 2.102,
-   "at": 197.66
+   "dur": 1.613,
+   "at": 203.96
   },
   {
    "key": "j1",
    "text": "Add an input, like a camera, and an output, like a screen, and you now have a computer.",
-   "dur": 6.917,
-   "at": 200.66
+   "dur": 6.136,
+   "at": 206.47
   },
   {
    "key": "j2",
    "text": "From supercomputers to the phone you are watching this on, almost every computer is built this way.",
-   "dur": 6.546,
-   "at": 208.28
+   "dur": 5.624,
+   "at": 213.31
   },
   {
    "key": "k1",
    "text": "Every transistor powering this system only knows on and off.",
-   "dur": 3.954,
-   "at": 215.72
+   "dur": 4.131,
+   "at": 219.83
   },
   {
    "key": "k2",
    "text": "It doesn't know what a face looks like, or what your voice sounds like.",
-   "dur": 5.435,
-   "at": 220.18
+   "dur": 4.195,
+   "at": 224.46
   },
   {
    "key": "k3",
    "text": "But flip billions of them in the right order, and you can see a face and hear a voice from someone across the world.",
-   "dur": 9.139,
-   "at": 226.11
+   "dur": 6.264,
+   "at": 229.16
   },
   {
    "key": "k4",
    "text": "A grain of sand, and the magic of human ingenuity, is all we need to create the intelligence that powers the modern world.",
-   "dur": 8.769,
-   "at": 236.25
+   "dur": 7.885,
+   "at": 236.42
   },
   {
    "key": "end",
    "text": "Orbi Transfer dot com. Now you know.",
-   "dur": 2.843,
-   "at": 246.42
+   "dur": 3.491,
+   "at": 245.71
   }
  ],
- "duration": 251.07,
- "provisional": true
+ "duration": 251.0
 }
