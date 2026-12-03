@@ -53,6 +53,9 @@ jobs:
           q() { node -e "const r=JSON.parse(process.env.REQ); const v=r['$1']; console.log(v===undefined?'$2':v)"; }
           FILM=$(q film); export RS=$(q rs 1.0); export FPS=$(q fps 30); FROM=$(q from 0); TO=$(q to 0); P=$(q procs 4); CH=$(q channel chrome)
           [ "$(q ar port)" = land ] && export AR=land || unset AR
+          # Windows checks git symlinks out as small text files (2026-12-03: "Cannot find module kit/render.cjs"):
+          # replace each one under the film and the kit with a real copy of its target
+          git ls-files -s "$FILM" media/kit | awk '$1==120000 {print $4}' | while read -r L; do T=$(cat "$L"); rm -f "$L"; cp -r "$(dirname "$L")/$T" "$L"; done
           cd "$FILM"
           [ "$TO" -gt 0 ] || TO=$(node -e "console.log(Math.round(require('./vo/lines.json').duration*$FPS))")
           OUTF="$RUNNER_TEMP/frames"; rm -rf "$OUTF"; mkdir -p "$OUTF"
