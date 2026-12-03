@@ -19,6 +19,17 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-03 Sand-chip film ("How does sand think?", media/sand-chip-film/source): acts A–K + end card built, voice 49 lines
+  (sped 1.1x, originals in vo/raw), soundtrack sand_score.py → score.wav (D-minor cinematic bed following the acts, risers +
+  impacts on reveals, SFX timed from the act formulas: litho flash per field, relays on c3–c5, clock ticks from actH clock()
+  that blur into a 3 GHz whine and slow back to 1/s, voice ducking, one hall reverb). −14 LUFS, no gaps < −40 dB, no clipping.
+  Defects fixed: instanced emissive used USE_INSTANCING_COLOR (vertex-only define → everything glowed; now USE_COLOR); e2 tiles
+  under the floor + row too wide for 9:16 (→ 2×2); library cell count formula; program cards cut off (→ billboarded to camera);
+  sprite labels drawn in a fallback serif before fonts loaded (→ redraw when document.fonts.check passes); tick rings were fat
+  tori (→ RingGeometry); storage shot empty (camera follows the bead); j1 modules off-frame (vertical layout); globe arc lat/long
+  mapping; finale glow leaking into a1 (reset per frame); score: SFX masked "fetch, decode" (→ duck SFX 50 % under voice;
+  Whisper-small now hears it). Whisper homophones accepted: "cache"→"cash", "Orbi"→"Orbee", "write back"→"right back".
+  Render: cloud 0–4800 + PC 4800–end (30 fps, rs 1.3), stitched with score.wav. Open: k3 face slightly mannequin-like.
 - 2026-12-03 PC render runner (owner's laptop "PIXEL", AMD Radeon Vega 10 iGPU): self-hosted runner, labels self-hosted/Windows/gpu,
   started by hand with C:\actions-runner\run.cmd (Smart App Control blocks the service). Workflow render-pc.yml, trigger
   media/render-requests-pc/<name>.json (same fields + procs). Fixed on the way: quoted bash path, Git bash not on PATH, git symlinks
