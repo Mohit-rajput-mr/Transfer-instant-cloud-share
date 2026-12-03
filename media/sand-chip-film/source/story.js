@@ -4,9 +4,11 @@ import { THREE, H } from "./kit/hd.js";
 import { ACT_A } from "./actA.js";
 import { ACT_B } from "./actB.js";
 import { ACT_C } from "./actC.js";
+import { ACT_D } from "./actD.js";
+import { ACT_E } from "./actE.js";
 const { at, end, win, prog, clamp } = H;
 window.FADEIN = 0.25;
-const ALL = [...ACT_A.groups, ...ACT_B.groups, ...ACT_C.groups];
+const ALL = [...ACT_A.groups, ...ACT_B.groups, ...ACT_C.groups, ...ACT_D.groups, ...ACT_E.groups];
 // the phone screen plays the sand shot: render set A1 into a texture with the main camera, then hand the frame back
 const playOnPhone = (t) => { const c = H.cam, a = c.aspect; ALL.forEach((g) => (g.visible = false)); ACT_A.a1(t % 6, 0, 6); c.aspect = 540 / 1124; c.updateProjectionMatrix();
   H.r.setRenderTarget(ACT_B.screenRT); H.r.render(H.scene, c); H.r.setRenderTarget(null); c.aspect = a; c.updateProjectionMatrix(); ACT_A.A1.visible = false; H.scene.fog = null; };
@@ -30,6 +32,14 @@ const SH = () => [
   [at("c4") - 0.1, at("c5") - 0.1, (t, a, b) => ACT_C.transistor(t, a, b, "one")],
   [at("c5") - 0.1, at("c6") - 0.1, (t, a, b) => ACT_C.transistor(t, a, b, "zero")],
   [at("c6") - 0.1, at("d1") - 0.1, ACT_C.sea],
+  [at("d1") - 0.1, at("d3") - 0.1, ACT_D.and],
+  [at("d3") - 0.1, at("d4") - 0.1, ACT_D.or],
+  [at("d4") - 0.1, at("d5") - 0.1, ACT_D.not],
+  [at("d5") - 0.1, at("e1") - 0.1, ACT_D.field],
+  [at("e1") - 0.1, at("e2") - 0.1, ACT_E.add],
+  [at("e2") - 0.1, at("e3") - 0.1, ACT_E.more],
+  [at("e3") - 0.1, at("e4") - 0.1, ACT_E.sky],
+  [at("e4") - 0.1, at("f1") - 0.1, ACT_E.alu],
 ];
 let SHOTS = null;
 H.frame("", async (t) => {
