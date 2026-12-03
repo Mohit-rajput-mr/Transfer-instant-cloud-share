@@ -37,6 +37,9 @@ jobs:
         # on Windows the runner maps "bash" to Git for Windows' bash (a quoted full path with spaces broke: 2026-12-03)
         shell: bash
     steps:
+      # Git for Windows' bash is not on the runner's PATH (2026-12-03 "bash: command not found"): add it first
+      - shell: cmd
+        run: echo C:\Program Files\Git\bin>>"%GITHUB_PATH%"
       - id: cfg
         run: echo "film=$(node -e "console.log(JSON.parse(process.env.REQ).film)")" >> $GITHUB_OUTPUT
       - uses: actions/checkout@v4
