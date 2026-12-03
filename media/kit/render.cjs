@@ -9,13 +9,17 @@ const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "applic
   fs.mkdirSync(outDir, { recursive: true });
   const srv = http.createServer((q, res) => { const f = path.join(DIR, decodeURIComponent(q.url.split("?")[0])); fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); res.end(d); }); }).listen(0);
   const port = srv.address().port;
-  const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  // GPU=1 (owner's PC runner): the installed Chrome/Edge on the real graphics card; else SwiftShader (CPU), as on the cloud
+  const browser = process.env.GPU
+    ? await chromium.launch({ channel: process.env.CHANNEL || "chrome", args: ["--ignore-gpu-blocklist", "--enable-gpu", "--use-angle=" + (process.env.ANGLE || "d3d11")] })
+    : await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const LAND = process.env.AR === "land"; const page = await browser.newPage({ viewport: LAND ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 } });
   page.on("pageerror", (e) => console.log("pageerror", e.message));
   page.on("console", (m) => (["error","warning"].includes(m.type()) || process.env.LOG) && console.log("console", m.text()));
   await page.goto(`http://localhost:${port}/${process.env.PAGE || "film.html"}?rs=${process.env.RS || 0.8}&fps=${FPS}${process.env.AR === "land" ? "&ar=land" : ""}`);
   await page.waitForFunction(() => window.ready === true, null, { timeout: 120000 });
   if (process.env.DBG) await page.evaluate((c) => { window.DBG = c; }, process.env.DBG.split(";;"));
+  console.log("webgl", await page.evaluate(() => { const g = document.createElement("canvas").getContext("webgl2"); const x = g && g.getExtension("WEBGL_debug_renderer_info"); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : "unknown"; }));
   const dur = await page.evaluate(() => window.DURATION);
   const frames = a === "still" ? b.split(",").map((s) => Math.round(+s * FPS)) : Array.from({ length: Math.min(Math.round(dur * FPS), +b || Infinity) - +a }, (_, i) => +a + i);
   const t0 = Date.now();
