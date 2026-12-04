@@ -89,5 +89,33 @@
   "author": "Votpuske",
   "license": "CC BY 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Lycoming_XR-7755_at_the_Udvar-Hazy_Center.jpg"
+ },
+ "jawa": {
+  "car": "Jawa 250",
+  "file": "cars/jawa.jpg",
+  "author": "Addvisor",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Jawa_250_(1971).JPG"
+ },
+ "rotax": {
+  "car": "Rotax 912",
+  "file": "cars/rotax.jpg",
+  "author": "Greg Goebel",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Rotax_912.jpg"
+ },
+ "deltic": {
+  "car": "Napier Deltic",
+  "file": "cars/deltic.jpg",
+  "author": "Chowells",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Napier_Deltic_Engine.jpg"
+ },
+ "duke": {
+  "car": "Duke axial engine",
+  "file": "cars/duke.jpg",
+  "author": "our 3D model (no free photo)",
+  "license": "",
+  "source": ""
  }
 }

@@ -53,6 +53,7 @@ function addDetail(g, def, cyls, crankObjs, { R, r, l, S, deck, xmin, xmax }) {
   const rodX = (x0, x1, rad, mat, seg = 16) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, x1 - x0, seg), mat); c.rotation.z = Math.PI / 2; c.position.x = (x0 + x1) / 2; return c; };
   // crankcase: a glass tube round each crank
   for (const co of crankObjs) { const cc = rodX(xmin - R * 0.1, xmax + R * 0.1, r + R * 0.75, m.case, 40); cc.position.y = co.ck.y; cc.position.z = co.ck.z; cc.renderOrder = 2; g.add(cc); }
+  if (def.opposed) return spin;   // opposed pistons (Deltic): no cylinder heads — the two crowns meet in the middle of the liner
   const groups = {}; for (const cy of cyls) { if (cy.c.shared) continue; const key = `${cy.c.crank ?? 0}|${cy.c.bank}`; (groups[key] ||= []).push(cy); }
   const four = !def.twoStroke && !def.aircooled;
   for (const [key, list] of Object.entries(groups)) {
@@ -63,9 +64,9 @@ function addDetail(g, def, cyls, crankObjs, { R, r, l, S, deck, xmin, xmax }) {
       for (const c of list) { const x = c.c.x;
         for (let k = 0; k < 11; k++) { const y = deck - S * 0.95 + k * (S * 0.95 + R * 0.4) / 10; const fin = new THREE.Mesh(new THREE.RingGeometry(R * 1.1, R * (k > 8 ? 1.75 : 1.55), 40), m.alu); fin.rotation.x = -Math.PI / 2; fin.position.set(x, y, 0); fin.renderOrder = 3; bank.add(fin); }
         for (let k = 0; k < 6; k++) { const hf = new THREE.Mesh(new THREE.BoxGeometry(R * 2.6, R * 0.04, R * 2.4), m.alu); hf.position.set(x, deck + R * 0.15 + k * R * 0.17, 0); hf.renderOrder = 3; bank.add(hf); }
-        for (const dz of [-R * 0.25, R * 0.25]) { const pr = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.07, R * 0.07, deck + R * 0.6, 8), m.chrome); pr.position.set(x - R * 1.35, (deck + R * 0.6) / 2, dz); bank.add(pr); }
-        const rb = new THREE.Mesh(new THREE.BoxGeometry(R * 1.4, R * 0.5, R * 1.3), m.chrome); rb.position.set(x - R * 0.3, deck + R * 1.35, 0); bank.add(rb);
-        for (const dz of [-R * 0.45, R * 0.45]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(R * 1.2, R * 0.08, R * 0.12), m.steel); arm.position.set(x - R * 0.55, deck + R * 1.62, dz); arm.rotation.z = 0.12; bank.add(arm); }
+        if (!def.twoStroke) for (const dz of [-R * 0.25, R * 0.25]) { const pr = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.07, R * 0.07, deck + R * 0.6, 8), m.chrome); pr.position.set(x - R * 1.35, (deck + R * 0.6) / 2, dz); bank.add(pr); }
+        const rb = new THREE.Mesh(new THREE.BoxGeometry(R * 1.4, R * 0.5, R * 1.3), m.chrome); rb.position.set(x - R * 0.3, deck + R * 1.35, 0); if (!def.twoStroke) bank.add(rb);
+        if (!def.twoStroke) for (const dz of [-R * 0.45, R * 0.45]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(R * 1.2, R * 0.08, R * 0.12), m.steel); arm.position.set(x - R * 0.55, deck + R * 1.62, dz); arm.rotation.z = 0.12; bank.add(arm); }
         const carb = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.32, R * 0.32, R * 0.7, 20), m.alu); carb.rotation.x = Math.PI / 2; carb.position.set(x, deck + R * 0.3, -side * R * 1.9); bank.add(carb);
         const bell = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.55, R * 0.34, R * 0.3, 24, 1, true), m.chrome); bell.rotation.x = Math.PI / 2; bell.position.set(x, deck + R * 0.3, -side * R * 2.4); bank.add(bell); }
     }
@@ -244,8 +245,71 @@ function buildRotary(def) {
   return g;
 }
 
+// ---------------------------------------------------------------- AXIAL "DUKE" ENGINE (owner 2026-12-04, audience request)
+// Five cylinders parallel to the output shaft on a circle; the whole cylinder block turns with the shaft. The pistons' rods bear
+// on a tilted, non-turning reciprocator plate, so a cylinder's piston rises as the block carries it to the top (ang = 0) and
+// falls on the way round: crown x = head − gap − A·(1 − cos ang). The spark plug and the ports sit in a fixed head plate: a
+// cylinder fires each second time it passes the plug (4-stroke). Firing every 144° of shaft: TDC of cylinder k at θ = fire_k.
+function buildAxial(def) {
+  const m = mats(), g = new THREE.Group(); FLAMES = []; const flames = FLAMES;
+  const n = def.cyl.length, Rb = 0.1, R = 0.034, A = 0.032, Hx = 0.12, gap = 0.006, Lc = 0.2, rodL = 0.11;
+  const crownTDC = Hx - gap;
+  const blk = new THREE.Group(); g.add(blk);                        // turns with the shaft (rotation.x = θ)
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.62, 32), m.steel); shaft.rotation.z = Math.PI / 2; shaft.position.x = -0.05; blk.add(shaft);
+  const fw = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.018, 64), m.steel); fw.rotation.z = Math.PI / 2; fw.position.x = -0.34; blk.add(fw);
+  for (let k = 0; k < 48; k++) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.008, 0.008), m.brass); const a = k / 48 * Math.PI * 2; t.position.set(-0.34, Math.cos(a) * 0.164, Math.sin(a) * 0.164); blk.add(t); }
+  for (const x of [Hx - Lc + 0.01, Hx - 0.012]) { const plate = new THREE.Mesh(new THREE.CylinderGeometry(Rb + R * 1.5, Rb + R * 1.5, 0.012, 64), m.ghost); plate.rotation.z = Math.PI / 2; plate.position.x = x; blk.add(plate); }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, Lc, 32), m.alu ?? m.steel); hub.rotation.z = Math.PI / 2; hub.position.x = Hx - Lc / 2; blk.add(hub);
+  const cyls = def.cyl.map((c) => { const beta = (((-c.fire) % 360) + 360) % 360 * D2R;   // angular slot in the block: at the top when θ = fire
+    const cg = new THREE.Group(); cg.rotation.x = beta; blk.add(cg);                          // cylinder sits at local +y·Rb
+    const liner = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.06, R * 1.06, Lc, 40, 1, true), m.glass); liner.rotation.z = Math.PI / 2; liner.position.set(Hx - Lc / 2, Rb, 0); liner.renderOrder = 3; cg.add(liner);
+    const piston = new THREE.Mesh(pistonGeo(R), m.chrome); piston.rotation.z = -Math.PI / 2; cg.add(piston);   // crown towards +x
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.22, R * 0.22, rodL, 12), m.steel); rod.rotation.z = Math.PI / 2; cg.add(rod);
+    const shoe = new THREE.Mesh(new THREE.SphereGeometry(R * 0.4, 16, 10), m.brass); cg.add(shoe);
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(R * 0.9, 20, 12), m.flash.clone()); flash.scale.set(0.35, 1, 1); flash.position.set(Hx - gap - R * 0.1, Rb, 0); cg.add(flash);
+    const burn = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.98, R * 0.98, 1, 24, 1, true), m.burn.clone()); burn.rotation.z = Math.PI / 2; cg.add(burn);
+    return { c, cg, piston, rod, shoe, flash, burn }; });
+  // fixed parts: reciprocator plate (tilted so it follows every rod end), head plate with plug, exhaust and intake ports
+  const tilt = Math.atan2(A, Rb);
+  const rec = new THREE.Mesh(new THREE.CylinderGeometry(Rb + R * 1.2, Rb + R * 1.2, 0.014, 64), m.brass); rec.rotation.z = Math.PI / 2;
+  const recG = new THREE.Group(); recG.position.x = crownTDC - A - R * 0.68 - rodL - R * 1.0; recG.rotation.z = tilt; recG.add(rec); g.add(recG);
+  const headPlate = new THREE.Mesh(new THREE.CylinderGeometry(Rb + R * 1.6, Rb + R * 1.6, 0.016, 64), m.ghostSolid); headPlate.rotation.z = Math.PI / 2; headPlate.position.x = Hx + 0.008; g.add(headPlate);
+  const plug = new THREE.Group(); plug.position.set(Hx + 0.016, Rb, 0); plug.rotation.z = -Math.PI / 2; g.add(plug);
+  { const ce = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.12, R * 0.16, R * 0.9, 12), m.ceramic); ce.position.y = R * 0.6; plug.add(ce); const hx = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.22, R * 0.22, R * 0.22, 6), m.steel); hx.position.y = R * 0.12; plug.add(hx); }
+  const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: new THREE.Color(0xffffff).multiplyScalar(3), transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }));
+  spark.position.set(Hx - 0.002, Rb, 0); spark.renderOrder = 9; spark.visible = false; g.add(spark);
+  const port = (angDeg, mat, out) => { const a = angDeg * D2R, y = Math.cos(a) * Rb, z = Math.sin(a) * Rb;
+    const pts = [V(Hx + 0.01, y, z), V(Hx + 0.06, y * 1.1, z * 1.1), V(Hx + 0.1, y * 1.5 + out.y, z * 1.5 + out.z), V(Hx + 0.12, y * 1.9 + out.y * 2, z * 1.9 + out.z * 2)];
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, R * 0.45, 12), mat)); return pts[3]; };
+  const exEnd = port(150, m.copper, V(0, -0.02, 0.02)); addFlame(g, exEnd, V(0.5, -0.6, 0.4), 0.045);
+  port(-120, m.steel, V(0, 0, -0.02));
+  const orbit = new THREE.Mesh(new THREE.TorusGeometry(Rb, R * 1.05, 10, 64), m.ghost); orbit.rotation.y = Math.PI / 2; orbit.position.x = crownTDC - A; orbit.renderOrder = 4; g.add(orbit);
+  FLAMES = null;
+  g.setFlame = (v, k = 0) => { flames.forEach((fl, j) => { const on = v > 0.02; fl.f.visible = on; if (!on) return; const w = 0.7 + 0.6 * Math.abs(Math.sin(k * 12.9898 + j * 78.233));
+    const len = (0.45 + 0.75 * v) * w; fl.f.scale.set(len, 0.75 + 0.35 * v, 0.75 + 0.35 * v); fl.parts[0].material.uniforms.uI.value = 0.9 * v; fl.parts[1].material.uniforms.uI.value = Math.min(1, 1.3 * v);
+    for (const p of fl.parts) p.material.uniforms.uSeed.value = k * 3.1 + j; }); };
+  g.update = (theta, load = 0.5, heat = 0, thetaPrev = theta - 1, fireOn = true) => { const dTh = Math.max(1e-3, theta - thetaPrev); let minPp = 1e9, fired = 0;
+    blk.rotation.x = theta * D2R;
+    const blur = Math.min(1, dTh * 0.5 / 120); orbit.visible = dTh * 0.5 > 60; orbit.material.opacity = 0.14 * blur;
+    for (const cy of cyls) { const ang = (theta - cy.c.fire) * D2R;   // 0 = at the top, under the plug
+      const crown = crownTDC - A * (1 - Math.cos(ang)), base = crown - R * 0.68;
+      cy.piston.position.set(base, Rb, 0); cy.piston.material = blur > 0.6 ? M.ghostSolid : M.chrome;
+      cy.rod.position.set(base - R - rodL / 2 + R * 0.4, Rb, 0); cy.shoe.position.set(base - R - rodL + R * 0.4, Rb, 0);
+      const pp = (((theta - cy.c.fire) % 720) + 720) % 720; minPp = Math.min(minPp, pp);
+      const f = !fireOn ? 0 : pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; if (f >= 1) fired = 1;
+      cy.flash.material.opacity = f;
+      const bw = Math.max(140, 2.5 * dTh), bn = fireOn && pp < bw ? Math.pow(1 - pp / bw, 1.5) * (0.35 + 0.65 * load) : 0;
+      const len = Math.max(0.001, Hx - gap - crown); cy.burn.scale.y = len; cy.burn.position.set(crown + len / 2, Rb, 0); cy.burn.material.opacity = bn * 0.5; }
+    spark.visible = fired > 0; spark.material.rotation = theta * 0.37; spark.scale.setScalar(R * 3.2);
+    glowHeat(heat);
+    return minPp / dTh / H.fps; };
+  g.userData = { axial: true };
+  return g;
+}
+
 export function buildEngine(def) {
   if (def.rotary) return buildRotary(def);
+  if (def.axial) return buildAxial(def);
   const m = mats(), g = new THREE.Group(); FLAMES = []; const flames = FLAMES;
   const S = def.stroke ?? 0.086, R = (def.bore ?? 0.086) / 2, r = S / 2, l = def.rod ?? S * 1.65, cyc = def.cycle ?? 720;
   const deck = r + l + R * 0.7;                                    // crank axis → top of the bore
@@ -268,8 +332,9 @@ export function buildEngine(def) {
     // the bore frame: origin at the crank axis, +y along the bore
     const bore = new THREE.Group(); bore.position.set(c.x, ck.ck.y, ck.ck.z); bore.quaternion.setFromUnitVectors(V(0, 1, 0), axis); g.add(bore);
     const opp = c.shared;                                                            // opposed pistons share one liner: draw it once
-    if (!opp) { const liner = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.06, R * 1.06, (def.linerLen ?? (S + R * 1.6)), 40, 1, true), m.glass); liner.position.y = deck - (def.linerLen ?? (S + R * 1.6)) / 2; bore.add(liner); liner.renderOrder = 3;
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 1.08, R * 0.05, 8, 40), m.steel); ring.rotation.x = Math.PI / 2; ring.position.y = deck - (def.linerLen ?? (S + R * 1.6)); bore.add(ring); }
+    if (!opp) { const liner = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.06, R * 1.06, (def.linerLen ?? (S + R * 1.6)), 40, 1, true), m.glass); liner.position.y = def.linerMid ?? deck - (def.linerLen ?? (S + R * 1.6)) / 2; bore.add(liner); liner.renderOrder = 3;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 1.08, R * 0.05, 8, 40), m.steel); ring.rotation.x = Math.PI / 2; ring.position.y = (def.linerMid ?? deck - (def.linerLen ?? (S + R * 1.6)) / 2) - (def.linerLen ?? (S + R * 1.6)) / 2; bore.add(ring);
+      if (def.linerMid) { const r2 = ring.clone(); r2.position.y += def.linerLen; bore.add(r2); } }
     const piston = new THREE.Mesh(pistonGeo(R), m.chrome); bore.add(piston);
     // motion blur: GH ghost copies of the piston and rod spread over the shutter (half a frame), each faint → a real smear at speed
     const ghosts = []; for (let k = 0; k < GH; k++) { const gp = new THREE.Mesh(piston.geometry, m.ghost); gp.renderOrder = 4; bore.add(gp); const gr = new THREE.Mesh(new THREE.BoxGeometry(R * 0.28, l, R * 0.16), m.ghost); gr.geometry.translate(0, l / 2, 0); gr.renderOrder = 4; bore.add(gr); ghosts.push([gp, gr]); }
@@ -292,7 +357,8 @@ export function buildEngine(def) {
     const burn = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.98, R * 0.98, 1, 24, 1, true), m.burn.clone()); head.add(burn);
     // exhaust header: copper pipe from the port, sweeping out and down to a collector line
     const side = c.exSide ?? 1; const hp = [V(0, R * 0.15, side * R * 0.8), V(0, R * 0.35, side * R * 1.7), V(0, R * 0.05, side * R * 2.6), V(R * 0.6, -R * 0.9, side * R * 3.0), V(R * 1.6, -R * 1.4, side * R * 3.05)];
-    const pipe = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 32, R * 0.16, 12), m.copper); head.add(pipe);
+    const pipe = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 32, R * 0.16, 12), m.copper); if (!opp) head.add(pipe);
+    if (c.flame) addFlame(head, hp[4], V(0.6, -0.4, side * 0.5), R * 1.8);
     if (def.prop) addFlame(head, hp[4], V(0.35, 0.25, side), R * 2.6);   // aircraft: short stacks, a flame from every one, blown out sideways where the camera sees it
     return { c, b, p, axis, bore, piston, rod, valves, flash, burn, pipe, ck, ghosts, orbit, spark };
   });
@@ -325,8 +391,9 @@ export function buildEngine(def) {
     for (const p of fl.parts) p.material.uniforms.uSeed.value = k * 3.1 + j; }); };
   g.update = (theta, load = 0.5, heat = 0, thetaPrev = theta - 1, fireOn = true) => { const dTh = Math.max(1e-3, theta - thetaPrev); let minPp = 1e9;
     for (const co of crankObjs) co.spin.rotation.x = -(co.ck.dir ?? 1) * theta * D2R;
+    if (prop && def.propRatio) prop.rotation.x = (1 - def.propRatio) * theta * D2R;   // reduction gear: the prop turns slower than the crank
     for (const sp of spinners) sp.o.rotation[sp.axis] = sp.sign * theta * sp.ratio * D2R + (sp.extra ? sp.extra(heat) : 0);
-    if (prop) { const sweep = Math.min(360, (theta - thetaPrev) * 0.5); prop.userData.ghosts.forEach((gp, k) => { gp.visible = sweep > 10; gp.rotation.x = (k + 1) / 7 * sweep * D2R; });   // trailing copies over the shutter
+    if (prop) { const sweep = Math.min(360, (theta - thetaPrev) * 0.5 * (def.propRatio ?? 1)); prop.userData.ghosts.forEach((gp, k) => { gp.visible = sweep > 10; gp.rotation.x = (k + 1) / 7 * sweep * D2R; });   // trailing copies over the shutter
       prop.userData.disc.material.opacity = Math.min(0.12, sweep / 360 * 0.12); }
     for (const cy of cyls) { const dir = cy.ck.ck.dir ?? 1; const a = ((dir * theta + (cy.p - cy.b) / D2R) % 360) * D2R;   // α = θ + p − bank
       const s = r * Math.cos(a) + Math.sqrt(l * l - (r * Math.sin(a)) ** 2);
@@ -361,6 +428,14 @@ const vee = (n, ang, order, sp = 0.1, cycle = 720, ivals = null) => { const half
 // multi-row radial: cylinder c (0-based) sits at angle c·360/n, in row c mod rows; rows fire in turn, each row skips every other cylinder
 const radial = (rows, per, rowGap = 0.1) => { const n = rows * per, seq = [...Array(per).keys()].filter((q) => q % 2 === 0).concat([...Array(per).keys()].filter((q) => q % 2 === 1));
   const out = []; for (let k = 0; k < n; k++) { const row = k % rows, j = seq[Math.floor(k / rows)], c = j * rows + row; out[c] = { x: (row - (rows - 1) / 2) * rowGap, bank: c * 360 / n, fire: k * 720 / n }; } return out; };
+// Napier Deltic: three crankshafts at the corners of a point-down triangle, a bank of 6 liners along each side, two opposed
+// pistons per liner (one from each corner crank) meeting in the middle; 2-stroke diesel, 18 firings per turn (every 20°)
+const deltic = () => { const D2R = Math.PI / 180, D = 0.36, Rt = D / Math.sqrt(3), phi = [180, 60, -60].map((a) => a * D2R), P = phi.map((a) => [Rt * Math.cos(a), Rt * Math.sin(a)]), perm = [0, 3, 1, 4, 2, 5], out = [];
+  for (let j = 0; j < 3; j++) { const [ay, az] = P[j], [by, bz] = P[(j + 1) % 3], b = Math.atan2(bz - az, by - ay) / D2R, my = (ay + by) / 2, mz = (az + bz) / 2;
+    const exSide = Math.sign(my * -Math.sin(b * D2R) + mz * Math.cos(b * D2R)) || 1;
+    for (let k = 0; k < 6; k++) { const x = (k - 2.5) * 0.085 + (j - 1) * 0.018, fire = (perm[k] * 3 + j) * 20;
+      out.push({ x, crank: j, bank: b, fire, exSide, flame: k === 5 }, { x, crank: (j + 1) % 3, bank: b + 180, fire, shared: true }); } }
+  return { cyl: out, cranks: P.map(([y, z]) => ({ y, z })) }; };
 export const ENGINES = {
   rotary: { rotary: true, name: "ROTARY · 2 ROTORS", spec: "WANKEL · 1.3 L · NO PISTONS", line: "Mazda RX-7: the engine with no pistons.", cyl: [{ x: 0, bank: 0, fire: 0 }, { x: 0, bank: 0, fire: 180 }], cycle: 360, redline: 8000, idle: 800 },
   flat4: { aircooled: true, name: "FLAT 4 · AIR-COOLED", spec: "4 CYLINDERS · 5.2 L · LYCOMING O-320", line: "Robinson R22: one flat-4 lifts a helicopter.", cyl: [{ x: -0.09, bank: 90, fire: 0, exSide: -1 }, { x: -0.03, bank: -90, fire: 540, exSide: 1 }, { x: 0.03, bank: 90, fire: 180, exSide: -1 }, { x: 0.09, bank: -90, fire: 360, exSide: 1 }], bore: 0.1, stroke: 0.075, redline: 2700, idle: 1200 },
@@ -375,5 +450,9 @@ export const ENGINES = {
   v12: { prop: true, blades: 4, turbo: true, name: "V12 · SUPERCHARGED", spec: "12 CYLINDERS · 60° V · 27 L", line: "The Merlin in a P-51 Mustang.", cyl: [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10].map((n, k) => ({ x: (((n - 1) % 6) - 2.5) * 0.095 + (n > 6 ? 0.02 : -0.02), bank: n > 6 ? 30 : -30, fire: k * 60, exSide: n > 6 ? 1 : -1 })), redline: 3000, idle: 650 },
   v16: { name: "V16 · 2-STROKE DIESEL", spec: "16 CYLINDERS · 45° V · 4,000 HP", line: "An EMD freight locomotive at full load.", twoStroke: true, cycle: 360, diesel: true, turbo: true, cyl: vee(16, 45, [1, 8, 9, 16, 3, 6, 11, 14, 4, 5, 12, 13, 2, 7, 10, 15], 0.08, 360), redline: 950, idle: 200 },
   radial18: { aircooled: true, prop: true, blades: 4, name: "RADIAL 18 · TWIN ROW", spec: "18 CYLINDERS · 2 ROWS OF 9 · 46 L", line: "The P-47 Thunderbolt's Double Wasp.", cyl: radial(2, 9, 0.11), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2700, idle: 600, flywheel: false },
+  jawa: { aircooled: true, twoStroke: true, cycle: 360, name: "SINGLE · 2-STROKE", spec: "1 CYLINDER · 248 cc · AIR-COOLED", line: "Jawa 250: the Czech classic, kick-started.", cyl: [{ x: 0, bank: 0, fire: 0 }], bore: 0.065, stroke: 0.075, redline: 5500, idle: 1300 },
+  rotax: { aircooled: true, prop: true, blades: 3, propRatio: 1 / 2.43, name: "FLAT 4 · GEARED PROP", spec: "4 CYLINDERS · 1.35 L · PROP GEARED 2.43 : 1", line: "Rotax 912: the light-aircraft favourite.", cyl: [{ x: -0.09, bank: 90, fire: 0, exSide: -1 }, { x: -0.03, bank: -90, fire: 540, exSide: 1 }, { x: 0.03, bank: 90, fire: 180, exSide: -1 }, { x: 0.09, bank: -90, fire: 360, exSide: 1 }], bore: 0.084, stroke: 0.061, redline: 5800, idle: 1400 },
+  duke: { axial: true, name: "AXIAL · 5 CYLINDERS", spec: "CYLINDERS PARALLEL TO THE SHAFT · NO VALVES", line: "Duke engine: the cylinders spin round the shaft.", cyl: [0, 1, 2, 3, 4].map((k) => ({ x: 0, bank: 0, fire: k * 144 })), redline: 4500, idle: 900 },
+  deltic: { opposed: true, twoStroke: true, cycle: 360, diesel: true, name: "DELTIC · TRIANGLE", spec: "18 CYLINDERS · 36 PISTONS · 3 CRANKSHAFTS", line: "Napier Deltic: two pistons in every cylinder.", ...deltic(), bore: 0.07, stroke: 0.07, linerMid: 0.18, linerLen: 0.22, redline: 1500, idle: 600 },
 };
-export const ORDER = ["single", "vtwin", "rotary", "flat4", "i6d", "radial7", "vette", "gt500", "radial9", "v12", "v16", "radial18", "radial36"];
+export const ORDER = ["single", "jawa", "vtwin", "rotary", "flat4", "rotax", "duke", "i6d", "radial7", "vette", "gt500", "radial9", "v12", "v16", "deltic", "radial18", "radial36"];

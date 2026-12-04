@@ -1,4 +1,4 @@
-// ENGINE LAB · USA — 18 engines from 1 to 36 cylinders (American cars, trucks, planes, a locomotive, a tank), each from idle
+// ENGINE LAB — 17 engines from 1 to 36 cylinders (cars, bikes, planes, a helicopter, a locomotive + audience requests), each from idle
 // to redline, no voice. The picture and the sound share one clock:
 // rpm(t) per engine → the true crank angle drives the synthesised exhaust pulses (sfx), a slowed copy of it drives the
 // pistons (a 9,000 rpm crank turns 150×/s; at 30 fps it is shown at 1/22 speed with motion-blur sub-frames).
@@ -57,7 +57,7 @@ const ENG = ORDER.map((k) => { const d = ENGINES[k]; const e = buildEngine(d); c
 // ---------------------------------------------------------------- HUD
 const C = { ink: "#f2f2f4", dim: "#9a9aa6", amber: "#ffb347", red: "#ff4a3a", blue: "#5b9bff" };
 hudEl("top", `<div style="width:${H.W - 120}px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(220,220,235,.18);padding-bottom:18px">
-  <div style="font:800 30px M;letter-spacing:.14em;color:${C.ink}"><span style="display:inline-block;width:6px;height:30px;background:${C.amber};vertical-align:-5px;margin-right:16px"></span>ENGINE LAB <span style="color:#ff4a3a">USA</span></div>
+  <div style="font:800 30px M;letter-spacing:.14em;color:${C.ink}"><span style="display:inline-block;width:6px;height:30px;background:${C.amber};vertical-align:-5px;margin-right:16px"></span>ENGINE LAB <span style="color:#ff4a3a">WORLD</span></div>
   <div id="cnt" style="font:600 28px M;letter-spacing:.12em;color:${C.dim}"></div></div>`, { left: "60px", top: "70px" });
 hudEl("name", `<div style="width:${H.W}px;text-align:center"><div style="font:600 26px M;letter-spacing:.3em;color:${C.dim}">1 → 36 CYLINDERS · ONE BANG PER PISTON</div>
   <div id="nm" style="font:900 104px/1.05 D;white-space:nowrap;letter-spacing:.02em;color:${C.ink};margin-top:16px;text-shadow:0 6px 30px rgba(0,0,0,.6)"></div>
@@ -75,7 +75,7 @@ const imgs = {}; for (const k of ORDER) { const im = new Image(); im.src = CRED[
 await Promise.all(Object.values(imgs).map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
 H.$("sub").style.display = "none";
 function carCard(e, k, dx) { hudShow("car", k, { transform: `translateX(${dx}px)` }); const cr = CRED[e.key]; const im = H.$("carimg"); if (im.getAttribute("src") !== cr.file) im.setAttribute("src", cr.file);
-  H.$("carname").textContent = cr.car; H.$("credit").textContent = `Photo: ${cr.author || "public domain"} · ${cr.license} · Wikimedia Commons · ${SND[e.key]}`; }
+  H.$("carname").textContent = cr.car; H.$("credit").textContent = cr.source ? `Photo: ${cr.author || "public domain"} · ${cr.license} · Wikimedia Commons · ${SND[e.key]}` : `Picture: ${cr.author} · ${SND[e.key]}`; }
 function hud(t, i, e, rpm, u) { const d = e.def, S = SG[i]; const k = win(t, Math.max(S.start + 0.15, i === 0 ? INTRO : 0), S.start + S.len - 0.1, 0.35, 0.3);
   hudShow("top", 1); H.$("cnt").textContent = `${String(i + 1).padStart(2, "0")} / ${N}`;
   hudShow("name", k, { transform: `translateY(${(1 - out(prog(u, 0.15, 0.6))) * 18}px)` }); H.$("nm").textContent = d.name; H.$("nm").style.fontSize = Math.min(104, Math.floor(1300 / d.name.length)) + "px"; H.$("sp").textContent = d.spec; H.$("ln").textContent = d.line;
@@ -114,11 +114,11 @@ H.frame("", async (t) => {
   // every bang kicks the engine on its mounts (torque reaction); every pop too
   { const kick = (firing(S, u) ? Math.exp(-since / 0.035) * lerp(1, 0.35, heat) : 0) + fv * 0.8; h.position.y += kick * 0.006; h.rotation.z = kick * 0.012 * (Math.sin(th * 0.01) > 0 ? 1 : -1); }
   // camera: a slow 3/4 orbit; radials get a more frontal view (their layout is round)
-  const front = /radial|rotary/.test(e.key); const a = front ? 1.2 : 0.35, R = 1.62 - heat * 0.08;
+  const front = /radial|rotary|deltic|duke/.test(e.key); const a = front ? 1.2 : 0.35, R = 1.62 - heat * 0.08;
   const shake = heat > 0.85 ? (Math.sin(t * 91) + Math.sin(t * 57)) * 0.0025 : 0;
   look(V(Math.sin(a) * R + shake, 0.78 + shake, Math.cos(a) * R), V(0, 0.47, 0), 42);
   if (t >= INTRO || i > 0) { hud(t, i, e, rpm, u); hudShow("fire", win(u, 0.4, L - 0.2, 0.3, 0.3)); dots(e, th, firing(S, u)); }
-  else { carCard(e, 1, 0); hudShow("top", prog(t, 0.2, 1.2)); H.$("cnt").textContent = ""; hudShow("name", win(t, 0.3, INTRO - 0.1, 0.4, 0.3)); H.$("nm").textContent = `1 → ${ENGINES[ORDER[N - 1]].cyl.length} CYLINDERS`; H.$("nm").style.fontSize = "84px"; H.$("sp").textContent = `${N} AMERICAN ENGINES · FROM A STANDING START`; H.$("ln").textContent = "Turn the sound up."; }
+  else { carCard(e, 1, 0); hudShow("top", prog(t, 0.2, 1.2)); H.$("cnt").textContent = ""; hudShow("name", win(t, 0.3, INTRO - 0.1, 0.4, 0.3)); H.$("nm").textContent = `1 → ${ENGINES[ORDER[N - 1]].cyl.length} CYLINDERS`; H.$("nm").style.fontSize = "84px"; H.$("sp").textContent = `${N} ENGINES · FROM A STANDING START`; H.$("ln").textContent = "Turn the sound up."; }
   H.grade.uniforms.uVig.value = 0.38;
 });
 await H.ready();

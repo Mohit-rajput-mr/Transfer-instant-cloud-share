@@ -19,3 +19,7 @@ The .ogg files are not committed (size); re-download with the Freesound API by i
 - **rotary (Mazda RX-7)** — no free recording of a rotary exists: its sound is modelled only (designed exhaust resonances + the rotary's firing).
 - **flat4 (Robinson R22)** — tone from "Robinson R44 helicopter take off" by geoffvt — CC0 — https://freesound.org/people/geoffvt/sounds/810715/
 - **radial36 (Lycoming XR-7755)** — no recording exists (it never flew): tone from the P-47 recording above (Fight2FlyPhoto, CC BY 3.0).
+- **jawa (Jawa 250)** — "Moottoripyörä, vanha, lähtö soralla / An old motorcycle" (Jawa 250, 1956, kick start) by YleArkisto — CC BY 4.0 — https://freesound.org/people/YleArkisto/sounds/255703/
+- **rotax (Rotax 912)** — "Small Aircraft Katana DV20 - outside" (the Katana flies on a Rotax 912) by Alcappuccino — CC0 — https://freesound.org/people/Alcappuccino/sounds/369482/
+- **deltic (Napier Deltic)** — no free Deltic recording: tone from "Narrow Boat Engine.wav" (a two-stroke diesel) by James2nd — CC0 — https://freesound.org/people/James2nd/sounds/433655/
+- **duke (Duke axial engine)** — no free recording: its sound is modelled only (designed exhaust resonances + its 5-cylinder firing).

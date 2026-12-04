@@ -13,3 +13,7 @@
 - **Union Pacific EMD SD70M** (v16): GP_FullFrame — Public domain — https://commons.wikimedia.org/wiki/File:Union_Pacific_SD70M_5200_%26_Caboose.jpg
 - **Republic P-47 Thunderbolt** (radial18): Steven Baltakatei Sandoval — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:P-47_Thunderbolt,_Tallahassee_Lassie.jpg
 - **Lycoming XR-7755 (Smithsonian)** (radial36): Votpuske — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:Lycoming_XR-7755_at_the_Udvar-Hazy_Center.jpg
+- **Jawa 250** (jawa): Addvisor — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Jawa_250_(1971).JPG
+- **Rotax 912** (rotax): Greg Goebel — CC BY-SA 2.0 — https://commons.wikimedia.org/wiki/File:Rotax_912.jpg
+- **Napier Deltic** (deltic): Chowells — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Napier_Deltic_Engine.jpg
+- **Duke axial engine** (duke): no free photo exists — the card shows a still of our own 3D model (labelled on screen).
