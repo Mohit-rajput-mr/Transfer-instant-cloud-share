@@ -112,10 +112,10 @@ def run(key, Lsec, finale=False, delay=0.0):
             if steady: tgt = idle + (red * 0.97 - idle) * (0.5 - 0.5 * np.cos(np.pi * x))   # smooth spool-up to cruise
             if kind == "cord": tgt = idle * (1 + 0.12 * s)
             l = 1.0; f = True; r += (tgt - r) * min(1, dt / 0.08)
-        elif ti < lim1:                                                             # limiter (cars) / full power (planes, diesels)
+        elif ti < lim1:                                                             # held at the top (cars) / full power (planes, diesels)
             l = 1.0; f = True
             if kind in ("car",):
-                ph = ((ti - rev1) / 0.11) % 1; f = ph < 0.62; tgt = red if f else red * 0.955
+                tgt = red * 0.97 * (1 + 0.004 * np.sin(ti * 2.3) + 0.002 * np.sin(ti * 6.1))   # held flat out: no ignition cut (owner: the stutter sounded broken)
             elif steady: tgt = red * 0.97 * (1 + 0.003 * np.sin(ti * 1.7) + 0.002 * np.sin(ti * 5.3))   # cruise: one steady note
             else: tgt = red * (1 + 0.006 * np.sin(ti * 11)) if kind != "cord" else idle * 1.12
             r += (tgt - r) * min(1, dt / 0.03)
