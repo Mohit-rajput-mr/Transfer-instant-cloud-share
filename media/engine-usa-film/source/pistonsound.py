@@ -245,26 +245,42 @@ def bulk(y, k, rpm):
 
 
 def music(dur, revs):
-    """a slight, original bed (pad + soft kick + bass, 120 BPM, A minor) that breathes under the engines: ducked hard while
-    an engine pulls (revs = [(start, end)])"""
-    n = int(dur * SR); t = np.arange(n) / SR; o = np.zeros(n); beat = 0.5; prog_ = [57, 53, 48, 55]
+    """the SAME background track as the posted Engine Lab film (owner v9e): media/engine-lab-film/source/engine_sfx.py music() —
+    original racing track, 128 BPM, A minor (A F C G): kick + snare + hats, off-beat saw bass, 16th arp, pad, a noise riser into
+    each pull; quieter under the title, ducked while an engine pulls (revs = [(start, end)])"""
+    def filt(x, lo=None, hi=None, order=4):
+        X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
+        if hi: X /= 1 + (f / hi) ** order
+        if lo: X /= 1 + (lo / np.maximum(f, 0.5)) ** order
+        return np.fft.irfft(X, len(x))
+    r2 = np.random.default_rng(11); n = int(dur * SR); t = np.arange(n) / SR; o = np.zeros(n); beat = 60 / 128; T0 = revs[0][0] - 3.0 if revs else 2.6
+    def kick(): L = int(0.35 * SR); tt = np.arange(L) / SR; f = 50 + 120 * np.exp(-tt * 30); return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt * 7)
+    def snare(): L = int(0.25 * SR); tt = np.arange(L) / SR; return filt(r2.standard_normal(L), 1500, 9000) * np.exp(-tt * 18) * 0.6 + np.sin(2 * np.pi * 190 * tt) * np.exp(-tt * 25) * 0.4
+    def hat(): L = int(0.06 * SR); tt = np.arange(L) / SR; return filt(r2.standard_normal(L), 7000, 15000) * np.exp(-tt * 60) * 0.25
+    K, Sn, Ht = kick(), snare(), hat(); prog_ = [57, 53, 48, 55]
     def put(sig, at, g):
         i = int(at * SR); m = min(len(sig), n - i)
         if m > 0 and i >= 0: o[i:i + m] += sig[:m] * g
-    kl = int(0.3 * SR); kt = np.arange(kl) / SR; kick = np.sin(2 * np.pi * np.cumsum(48 + 90 * np.exp(-kt * 28)) / SR) * np.exp(-kt * 8)
     nb = int(dur / beat)
     for b in range(nb):
-        tb = b * beat; root = prog_[(b // 8) % 4]
-        if b % 2 == 0: put(kick, tb, 0.5)
-        bl = int(beat * 0.9 * SR); bt = np.arange(bl) / SR; f = 440 * 2 ** ((root - 24 - 69) / 12)
-        put(np.sin(2 * np.pi * f * bt) * np.minimum(1, bt / 0.02) * np.exp(-bt * 3), tb, 0.35)
-    for bar in range(nb // 8 + 1):
-        root = prog_[bar % 4]; tb = bar * 8 * beat; pl = int(8 * beat * SR); pt = np.arange(pl) / SR
-        ch = sum(np.sin(2 * np.pi * 440 * 2 ** ((root + iv - 69) / 12) * pt + iv) for iv in (0, 3 if root == 57 else 4, 7, 12))
-        put(signal.sosfilt(signal.butter(2, 1800, "lowpass", fs=SR, output="sos"), ch) * np.minimum(1, pt / 1.0) * np.minimum(1, (8 * beat - pt) / 1.0) * 0.08, tb, 1)
-    duck = np.ones(n)
-    for a, b in revs: duck -= 0.65 * np.clip(np.minimum((t - a) / 0.6, (b - t) / 0.8), 0, 1)
-    o *= duck; return o / (np.abs(o).max() + 1e-9)
+        tb = b * beat; root = prog_[(b // 4) % 4]; inten = 0.4 if tb < T0 + 0.5 else 1.0
+        put(K, tb, 0.9 * inten)
+        if b % 4 in (1, 3): put(Sn, tb, 0.55 * inten)
+        for q in (0, 0.5): put(Ht, tb + q * beat, 0.5 * inten)
+        L = int(beat * 0.45 * SR); tt = np.arange(L) / SR; f = 440 * 2 ** ((root - 12 - 69) / 12); saw = 2 * ((f * tt) % 1) - 1
+        put(filt(saw, None, 900) * np.exp(-tt * 6), tb + 0.5 * beat, 0.32 * inten)
+        for q, iv in enumerate([0, 7, 12, 7]):
+            L = int(beat * 0.22 * SR); tt = np.arange(L) / SR; f = 440 * 2 ** ((root + iv + 12 - 69) / 12)
+            put((np.sign(np.sin(2 * np.pi * f * tt)) * 0.5 + np.sin(2 * np.pi * f * 2 * tt) * 0.3) * np.exp(-tt * 14), tb + q * beat / 4, 0.05 * inten)
+    for bar in range(nb // 4 + 1):
+        root = prog_[bar % 4]; tb = bar * 4 * beat; L = int(4 * beat * SR); tt = np.arange(L) / SR
+        ch = sum(np.sin(2 * np.pi * 440 * 2 ** ((root + iv - 69) / 12) * tt + iv) for iv in (0, 3 if root in (57,) else 4, 7, 12))
+        put(filt(ch, None, 2500) * np.minimum(1, tt / 0.6) * np.minimum(1, (4 * beat - tt) / 0.6) * 0.035, tb, 1)
+    for a, _ in revs:                                                             # riser into each pull
+        L = int(1.5 * SR); tt = np.arange(L) / SR; put(filt(r2.standard_normal(L), 400, 9000) * (tt / 1.5) ** 2 * 0.12, a - 1.5, 1)
+    o = filt(o, 70, None, 2); duck = np.ones(n)
+    for a, b in revs: duck -= 0.6 * np.clip(np.minimum((t - a) / 0.3, (b - t) / 0.4), 0, 1)
+    o *= duck; return o / (np.sqrt(np.mean(o ** 2)) + 1e-9)
 
 
 def lufs(x):
@@ -318,7 +334,7 @@ def main():
         sync["finale"][k] = {"th": [round(float(v), 1) for v in th], "rpm": [round(float(v), 1) for v in R["rpm"][:: IS // 50]], "fire": iv, "pops": R["pops"]}
     revs = [(s["start"] + (2.6 if j == 0 else 0) + (4.6 if KIND[s["key"]] in STEADY else 5.6), s["start"] + (2.6 if j == 0 else 0) + 12.2) for j, s in enumerate(sync["segs"])]
     mus = music(len(out) / SR, revs); fade = np.clip(np.minimum(np.arange(len(out)) / SR / 1.5, (len(out) / SR - np.arange(len(out)) / SR) / 2.0), 0, 1)
-    out += mus * 0.028 * fade                                                     # slight: ≈ −16 dB under the engines
+    out += mus * 0.016 * fade                                                     # the posted film's track, ≈ −16 dB RMS under the engines
     out = loud(out, -13.0)
     import wave
     with wave.open(os.path.join(OUT, "score.wav"), "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.repeat(out[:, None], 2, 1) * 32767).astype("<i2").tobytes())
