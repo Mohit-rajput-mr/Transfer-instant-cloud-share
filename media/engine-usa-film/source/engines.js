@@ -25,7 +25,7 @@ function mats() {
     fragmentShader: `uniform vec3 tint; varying vec3 vN, vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5); gl_FragColor = vec4(tint * (0.25 + 1.2 * f), 0.05 + 0.45 * f); }` });
   M.ghostSolid = new THREE.MeshStandardMaterial({ color: 0xd8dde3, metalness: 0.95, roughness: 0.25, transparent: true, opacity: 0.45, depthWrite: false });
   M.ghost = new THREE.MeshStandardMaterial({ color: 0xd8dde3, metalness: 0.9, roughness: 0.3, transparent: true, opacity: 0.16, depthWrite: false });
-  M.flash = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xd6eeff).multiplyScalar(4), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  M.flash = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xd6eeff).multiplyScalar(1.6), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   M.burn = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a2a).multiplyScalar(1.4), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   return M;
 }
@@ -130,10 +130,9 @@ function springGeo(r, h, turns = 6) { const pts = []; for (let i = 0; i <= turns
 // spark-plug spark (owner 2026-12-04: "show the spark plug flash of each"): a blue-white 4-point star at the plug's electrode,
 // drawn over everything so it is never hidden by the head; lit on the frame the cylinder fires (= the frame its bang is heard)
 let SPARKTEX = null;
-function sparkTex() { if (SPARKTEX) return SPARKTEX; const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
-  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.12, "rgba(200,230,255,0.95)"); r.addColorStop(0.35, "rgba(90,150,255,0.35)"); r.addColorStop(1, "rgba(40,80,255,0)");
-  g.fillStyle = r; g.fillRect(0, 0, 128, 128); g.globalCompositeOperation = "lighter";
-  for (const [w, h] of [[128, 5], [5, 128], [70, 3], [3, 70]]) { const l = g.createLinearGradient(64 - w / 2, 64 - h / 2, 64 + w / 2, 64 + h / 2); g.fillStyle = "rgba(220,240,255,0.9)"; g.save(); g.translate(64, 64); if (w === 70 || h === 70) g.rotate(Math.PI / 4); g.fillRect(-w / 2, -h / 2, w, h); g.restore(); }
+function sparkTex() { if (SPARKTEX) return SPARKTEX; const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(235,245,255,1)"); r.addColorStop(0.2, "rgba(170,205,255,0.55)"); r.addColorStop(0.55, "rgba(90,140,255,0.12)"); r.addColorStop(1, "rgba(40,80,255,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   SPARKTEX = new THREE.CanvasTexture(c); return SPARKTEX; }
 let FLAMES = null;
 // flame shader: soft volumetric look on a stretched sphere: bright where you look through the most gas (fresnel), white-yellow
@@ -211,7 +210,7 @@ function buildRotary(def) {
     const sparks = []; for (const px of [-0.022, 0.03]) { const plug = new THREE.Group(); plug.position.set(px, -Rg * 1.3, z); rg.add(plug);
       const ce = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.04, 12), m.ceramic); ce.position.y = -0.02; plug.add(ce);
       const hx = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.01, 6), m.steel); hx.position.y = 0.002; plug.add(hx);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: new THREE.Color(0xffffff).multiplyScalar(3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }));
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: new THREE.Color(0xffffff).multiplyScalar(1.1), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }));
       sp.position.y = Rg * 1.3 - (Rg - e) + 0.004; sp.renderOrder = 9; sp.visible = false; plug.add(sp); sparks.push(sp); }
     // combustion: a flash where the squeezed face meets the plugs, then a glow that rides the face round as it expands
     const flash = new THREE.Mesh(new THREE.SphereGeometry(0.03, 20, 12), m.flash.clone()); flash.scale.set(1.6, 0.4, W / 0.06 * 0.9); flash.position.set(0, -(Rg - e) + 0.01, z); rg.add(flash);
@@ -234,8 +233,8 @@ function buildRotary(def) {
       const ls = a - theta * D2R; ro.lobe.position.set(e * Math.cos(ls), e * Math.sin(ls), ro.z);
       const pp = ((theta - ro.c.fire) % 360 + 360) % 360; minPp = Math.min(minPp, pp);
       const f = !fireOn ? 0 : pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0;
-      ro.sparks.forEach((sp, j) => { sp.visible = f >= 1; sp.material.opacity = 1; sp.material.rotation = theta * 0.37 + j; sp.scale.setScalar(0.03 + 0.03 * f); });
-      ro.flash.material.opacity = f;
+      ro.sparks.forEach((sp, j) => { sp.visible = f >= 1; sp.material.opacity = 0.45; sp.scale.setScalar(0.012); });
+      ro.flash.material.opacity = f * 0.28;
       const bw = Math.max(120, 2.5 * dTh), bn = fireOn && pp < bw ? Math.pow(1 - pp / bw, 1.5) * (0.35 + 0.65 * load) : 0;
       const phi = a / 3, fa = phi + Math.PI / 3 + (2 * Math.PI / 3) * Math.round((-Math.PI / 2 - phi - Math.PI / 3) / (2 * Math.PI / 3));   // the face nearest the plug side
       ro.burn.position.set(cx + Math.cos(fa) * Rg * 0.62, cy + Math.sin(fa) * Rg * 0.62, ro.z); ro.burn.scale.set(1.7, 0.5, W / 0.06 * 0.8); ro.burn.rotation.z = fa + Math.PI / 2; ro.burn.material.opacity = bn * 0.6; });
@@ -276,7 +275,7 @@ function buildAxial(def) {
   const headPlate = new THREE.Mesh(new THREE.CylinderGeometry(Rb + R * 1.6, Rb + R * 1.6, 0.016, 64), m.ghostSolid); headPlate.rotation.z = Math.PI / 2; headPlate.position.x = Hx + 0.008; g.add(headPlate);
   const plug = new THREE.Group(); plug.position.set(Hx + 0.016, Rb, 0); plug.rotation.z = -Math.PI / 2; g.add(plug);
   { const ce = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.12, R * 0.16, R * 0.9, 12), m.ceramic); ce.position.y = R * 0.6; plug.add(ce); const hx = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.22, R * 0.22, R * 0.22, 6), m.steel); hx.position.y = R * 0.12; plug.add(hx); }
-  const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: new THREE.Color(0xffffff).multiplyScalar(3), transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }));
+  const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: new THREE.Color(0xffffff).multiplyScalar(1.1), transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }));
   spark.position.set(Hx - 0.002, Rb, 0); spark.renderOrder = 9; spark.visible = false; g.add(spark);
   const port = (angDeg, mat, out) => { const a = angDeg * D2R, y = Math.cos(a) * Rb, z = Math.sin(a) * Rb;
     const pts = [V(Hx + 0.01, y, z), V(Hx + 0.06, y * 1.1, z * 1.1), V(Hx + 0.1, y * 1.5 + out.y, z * 1.5 + out.z), V(Hx + 0.12, y * 1.9 + out.y * 2, z * 1.9 + out.z * 2)];
@@ -297,10 +296,10 @@ function buildAxial(def) {
       cy.rod.position.set(base - R - rodL / 2 + R * 0.4, Rb, 0); cy.shoe.position.set(base - R - rodL + R * 0.4, Rb, 0);
       const pp = (((theta - cy.c.fire) % 720) + 720) % 720; minPp = Math.min(minPp, pp);
       const f = !fireOn ? 0 : pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; if (f >= 1) fired = 1;
-      cy.flash.material.opacity = f;
+      cy.flash.material.opacity = f * 0.28;
       const bw = Math.max(140, 2.5 * dTh), bn = fireOn && pp < bw ? Math.pow(1 - pp / bw, 1.5) * (0.35 + 0.65 * load) : 0;
-      const len = Math.max(0.001, Hx - gap - crown); cy.burn.scale.y = len; cy.burn.position.set(crown + len / 2, Rb, 0); cy.burn.material.opacity = bn * 0.5; }
-    spark.visible = fired > 0; spark.material.rotation = theta * 0.37; spark.scale.setScalar(R * 3.2);
+      const len = Math.max(0.001, Hx - gap - crown); cy.burn.scale.y = len; cy.burn.position.set(crown + len / 2, Rb, 0); cy.burn.material.opacity = bn * 0.3; }
+    spark.visible = fired > 0; spark.material.opacity = 0.45; spark.scale.setScalar(R * 0.9);
     glowHeat(heat);
     return minPp / dTh / H.fps; };
   g.userData = { axial: true };
@@ -351,7 +350,7 @@ export function buildEngine(def) {
         v.position.set(0, R * 0.05, dz); head.add(v); valves.push({ v, kind, sp }); } }
     const plug = new THREE.Group(); { const ce = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.09, R * 0.12, R * 0.7, 12), m.ceramic); ce.position.y = R * 0.55; plug.add(ce); const hx = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.17, R * 0.17, R * 0.18, 6), m.steel); hx.position.y = R * 0.12; plug.add(hx); const tip = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.04, R * 0.04, R * 0.2, 8), m.steel); tip.position.y = R * 0.95; plug.add(tip); }
     if (!def.diesel) head.add(plug);
-    let spark = null; if (!def.diesel) { spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: new THREE.Color(0xffffff).multiplyScalar(3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }));
+    let spark = null; if (!def.diesel) { spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: new THREE.Color(0xffffff).multiplyScalar(1.1), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }));
       spark.position.y = R * 0.18; spark.scale.setScalar(R * 2.6); spark.renderOrder = 9; spark.visible = false; plug.add(spark); }
     const flash = new THREE.Mesh(new THREE.SphereGeometry(R * 0.9, 20, 12), m.flash.clone()); flash.scale.y = 0.35; flash.position.y = -R * 0.15; head.add(flash);
     const burn = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.98, R * 0.98, 1, 24, 1, true), m.burn.clone()); head.add(burn);
@@ -409,8 +408,8 @@ export function buildEngine(def) {
       const ph = ((dir * theta - cy.c.fire) % cy.ck.cyc + (cy.ck.cyc ?? 720)) % (cy.ck.cyc ?? 720);
       const cycL = def.cycle ?? 720; const pp = (((dir * theta - cy.c.fire) % cycL) + cycL) % cycL;
       // the spark: full on the frame in which this cylinder fired (θ crossed its firing angle since the last frame), a faint afterglow on the next
-      minPp = Math.min(minPp, pp); const f = !fireOn ? 0 : pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.55 : 1); cy.flash.scale.setScalar(0.8 + f * 0.35); cy.flash.scale.y = 0.5; if (cy.spark) { const on = f >= 1; cy.spark.visible = on; cy.spark.material.opacity = 1; cy.spark.material.rotation = theta * 0.37 + cy.c.fire; cy.spark.scale.setScalar(R * 3.0 * (def.cyl.length > 6 ? 0.7 : 1)); }
-      const bw = Math.max(140, 2.5 * dTh); const bn = fireOn && pp < bw ? Math.pow(1 - pp / bw, 1.5) * (0.35 + 0.65 * load) : 0; cy.burn.material.opacity = bn * 0.5; const gap = Math.max(0.001, (S + R * 0.7) - (s - (r + l - R * 0.0)) ); cy.burn.scale.y = Math.max(0.001, deck - s - R * 0.68); cy.burn.position.y = -(deck - s - R * 0.68) / 2;
+      minPp = Math.min(minPp, pp); const f = !fireOn ? 0 : pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.2 : 0.28); cy.flash.scale.setScalar(0.8 + f * 0.35); cy.flash.scale.y = 0.5; if (cy.spark) { const on = f >= 1; cy.spark.visible = on; cy.spark.material.opacity = 0.45; cy.spark.scale.setScalar(R * 0.9); }
+      const bw = Math.max(140, 2.5 * dTh); const bn = fireOn && pp < bw ? Math.pow(1 - pp / bw, 1.5) * (0.35 + 0.65 * load) : 0; cy.burn.material.opacity = bn * 0.3; const gap = Math.max(0.001, (S + R * 0.7) - (s - (r + l - R * 0.0)) ); cy.burn.scale.y = Math.max(0.001, deck - s - R * 0.68); cy.burn.position.y = -(deck - s - R * 0.68) / 2;
       for (const vv of cy.valves) { const open = vv.kind === "ex" ? [140, 380] : [340, 580]; const q = (pp - open[0]) / (open[1] - open[0]); const lift = q > 0 && q < 1 ? Math.sin(q * Math.PI) ** 1.5 : 0; vv.v.position.y = R * 0.05 - lift * R * 0.28; vv.sp.scale.y = 1 - lift * 0.35; }
       }
     glowHeat(heat);
