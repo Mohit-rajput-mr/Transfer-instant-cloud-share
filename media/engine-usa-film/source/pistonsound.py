@@ -162,7 +162,7 @@ def render(key, R, Lsec, bank):
     e = E[key]; kind = KIND[key]; n = len(e["fire"]); red = e["red"]; NS = int(Lsec * SR); y = np.zeros(NS + SR)
     ev, th = events(key, R); bankof = e.get("bank") or [1] * n; gain_cyl = 1 + 0.12 * rng.standard_normal(n)
     pipe = {0: int(0.0011 * SR), 1: int(0.0017 * SR)}
-    bass_ev = []; fire_s = []
+    bass_ev = []; fire_s = []; fire_ev = []
     for (tx, cyl, fon, crk, l, r) in ev:
         s = int(tx * SR)
         if fon:
@@ -174,7 +174,7 @@ def render(key, R, Lsec, bank):
             g = bank["soft"][rng.integers(8)] * np.exp(-np.arange(len(bank["soft"][0])) / (0.012 * SR)); a = 0.12
         else: continue
         y[s:s + len(g)] += a * g
-        if fon: fire_s.append(s)
+        if fon: fire_s.append(s); fire_ev.append((s, a, r))
         if fon and BASS: bass_ev.append((s, a, r))
     if bass_ev:                                                                 # owner test: a bass thump under every piston bang
         rms0 = np.sqrt(np.mean(y[:NS] ** 2)) + 1e-12; bt = np.zeros_like(y)
@@ -248,12 +248,16 @@ def render(key, R, Lsec, bank):
         lo = signal.sosfilt(signal.butter(2, 220, "lowpass", fs=SR, output="sos"), y); lv = np.sqrt(np.mean(lo ** 2)) + 1e-12
         tr = 1.8 if kind == "loco" else 1.0                                      # owner: trains get even more
         y = y + BOOST * tr * (0.45 * lo + 0.5 * np.tanh(lo / lv * 0.7) * lv)    # low shelf below ~220 Hz (linear + a little saturation for punch)
-    if METAL:                                                                   # owner: slight metal vibration on every bang (block/frame ringing)
-        tr = 2.0 if kind == "loco" else 1.0; lv = np.sqrt(np.mean(y ** 2)) + 1e-12
-        env = np.convolve(np.abs(y), np.ones(int(0.002 * SR)) / int(0.002 * SR), "same"); exc = rng.standard_normal(len(y)) * env
-        ring = np.zeros_like(y)
-        for fm, q, gm in ((347, 40, 1.0), (781, 55, 0.8), (1297, 60, 0.6), (2113, 70, 0.4), (3170, 80, 0.25)):
-            b_, a_ = signal.iirpeak(fm * (0.97 + 0.06 * rng.random()), q, fs=SR); ring += signal.lfilter(b_, a_, exc) * gm
+    if METAL and fire_ev:                                                       # owner: slight metal ring — one strike per piston bang, exactly on the bang
+        tr = 2.0 if kind == "loco" else 1.0; lv = np.sqrt(np.mean(y ** 2)) + 1e-12; ring = np.zeros_like(y)
+        modes = ((347, 1.0), (781, 0.8), (1297, 0.6), (2113, 0.4), (3170, 0.25)); jit = [fm * (0.97 + 0.06 * rng.random()) for fm, _ in modes]
+        cache = {}
+        for (s0, a0, r0) in fire_ev:
+            iv = 60 / max(r0, 60) * (e["cyc"] / 360) / n; tau = round(float(np.clip(0.5 * iv, 0.0015, 0.045)), 4)   # each ting dies before the next bang
+            if tau not in cache:
+                Lm = int(5 * tau * SR) + 1; tm = np.arange(Lm) / SR
+                cache[tau] = sum(np.sin(2 * np.pi * f * tm) * gm * np.exp(-tm / (tau * (1.2 - 0.15 * k))) for k, (f, (_, gm)) in enumerate(zip(jit, modes))) * np.minimum(1, tm / 0.0004)
+            g = cache[tau]; m = min(len(g), len(ring) - s0); ring[s0:s0 + m] += g[:m] * a0
         y = y + ring * (lv / (np.sqrt(np.mean(ring ** 2)) + 1e-12)) * 0.16 * METAL * tr
     if key in BIG: y = bulk(y, BIG[key], rpm); y[:NS] += dom(R, e, NS, BIG[key]) * np.sqrt(np.mean(y[:NS] ** 2))
     return y, th
