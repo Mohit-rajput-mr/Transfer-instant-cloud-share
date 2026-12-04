@@ -126,6 +126,14 @@ function springGeo(r, h, turns = 6) { const pts = []; for (let i = 0; i <= turns
 
 // EXHAUST FLAME (owner 2026-12-04: "ta-ta-ta exhaust blasts with fire flashing from the outlet"): two additive plumes
 // (orange shell, white-yellow core) leaving the pipe end along the pipe; g.setFlame(v) lights them for each pop
+// spark-plug spark (owner 2026-12-04: "show the spark plug flash of each"): a blue-white 4-point star at the plug's electrode,
+// drawn over everything so it is never hidden by the head; lit on the frame the cylinder fires (= the frame its bang is heard)
+let SPARKTEX = null;
+function sparkTex() { if (SPARKTEX) return SPARKTEX; const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.12, "rgba(200,230,255,0.95)"); r.addColorStop(0.35, "rgba(90,150,255,0.35)"); r.addColorStop(1, "rgba(40,80,255,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); g.globalCompositeOperation = "lighter";
+  for (const [w, h] of [[128, 5], [5, 128], [70, 3], [3, 70]]) { const l = g.createLinearGradient(64 - w / 2, 64 - h / 2, 64 + w / 2, 64 + h / 2); g.fillStyle = "rgba(220,240,255,0.9)"; g.save(); g.translate(64, 64); if (w === 70 || h === 70) g.rotate(Math.PI / 4); g.fillRect(-w / 2, -h / 2, w, h); g.restore(); }
+  SPARKTEX = new THREE.CanvasTexture(c); return SPARKTEX; }
 let FLAMES = null;
 // flame shader: soft volumetric look on a stretched sphere: bright where you look through the most gas (fresnel), white-yellow
 // at the pipe, orange → dull red → nothing at the tip, a few licks of turbulence; additive so it lights what is behind it
@@ -199,13 +207,15 @@ export function buildEngine(def) {
         v.position.set(0, R * 0.05, dz); head.add(v); valves.push({ v, kind, sp }); } }
     const plug = new THREE.Group(); { const ce = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.09, R * 0.12, R * 0.7, 12), m.ceramic); ce.position.y = R * 0.55; plug.add(ce); const hx = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.17, R * 0.17, R * 0.18, 6), m.steel); hx.position.y = R * 0.12; plug.add(hx); const tip = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.04, R * 0.04, R * 0.2, 8), m.steel); tip.position.y = R * 0.95; plug.add(tip); }
     if (!def.diesel) head.add(plug);
+    let spark = null; if (!def.diesel) { spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: new THREE.Color(0xffffff).multiplyScalar(3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }));
+      spark.position.y = R * 0.18; spark.scale.setScalar(R * 2.6); spark.renderOrder = 9; spark.visible = false; plug.add(spark); }
     const flash = new THREE.Mesh(new THREE.SphereGeometry(R * 0.9, 20, 12), m.flash.clone()); flash.scale.y = 0.35; flash.position.y = -R * 0.15; head.add(flash);
     const burn = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.98, R * 0.98, 1, 24, 1, true), m.burn.clone()); head.add(burn);
     // exhaust header: copper pipe from the port, sweeping out and down to a collector line
     const side = c.exSide ?? 1; const hp = [V(0, R * 0.15, side * R * 0.8), V(0, R * 0.35, side * R * 1.7), V(0, R * 0.05, side * R * 2.6), V(R * 0.6, -R * 0.9, side * R * 3.0), V(R * 1.6, -R * 1.4, side * R * 3.05)];
     const pipe = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 32, R * 0.16, 12), m.copper); head.add(pipe);
     if (def.prop) addFlame(head, hp[4], V(0.35, 0.25, side), R * 2.6);   // aircraft: short stacks, a flame from every one, blown out sideways where the camera sees it
-    return { c, b, p, axis, bore, piston, rod, valves, flash, burn, pipe, ck, ghosts, orbit };
+    return { c, b, p, axis, bore, piston, rod, valves, flash, burn, pipe, ck, ghosts, orbit, spark };
   });
   // camshafts per bank row (a rod with lobes above the valves), drawn simply as a chrome bar per cylinder group
   const spinners = addDetail(g, def, cyls, crankObjs, { R, r, l, S, deck, xmin, xmax });
@@ -253,7 +263,7 @@ export function buildEngine(def) {
       const ph = ((dir * theta - cy.c.fire) % cy.ck.cyc + (cy.ck.cyc ?? 720)) % (cy.ck.cyc ?? 720);
       const cycL = def.cycle ?? 720; const pp = (((dir * theta - cy.c.fire) % cycL) + cycL) % cycL;
       // the spark: full on the frame in which this cylinder fired (θ crossed its firing angle since the last frame), a faint afterglow on the next
-      minPp = Math.min(minPp, pp); const f = !fireOn ? 0 : pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.55 : 1); cy.flash.scale.setScalar(0.8 + f * 0.35); cy.flash.scale.y = 0.5;
+      minPp = Math.min(minPp, pp); const f = !fireOn ? 0 : pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.55 : 1); cy.flash.scale.setScalar(0.8 + f * 0.35); cy.flash.scale.y = 0.5; if (cy.spark) { cy.spark.visible = f > 0; cy.spark.material.opacity = f; cy.spark.material.rotation = theta * 0.37 + cy.c.fire; cy.spark.scale.setScalar(R * (1.8 + 1.4 * f)); }
       const bw = Math.max(140, 2.5 * dTh); const bn = fireOn && pp < bw ? Math.pow(1 - pp / bw, 1.5) * (0.35 + 0.65 * load) : 0; cy.burn.material.opacity = bn * 0.5; const gap = Math.max(0.001, (S + R * 0.7) - (s - (r + l - R * 0.0)) ); cy.burn.scale.y = Math.max(0.001, deck - s - R * 0.68); cy.burn.position.y = -(deck - s - R * 0.68) / 2;
       for (const vv of cy.valves) { const open = vv.kind === "ex" ? [140, 380] : [340, 580]; const q = (pp - open[0]) / (open[1] - open[0]); const lift = q > 0 && q < 1 ? Math.sin(q * Math.PI) ** 1.5 : 0; vv.v.position.y = R * 0.05 - lift * R * 0.28; vv.sp.scale.y = 1 - lift * 0.35; }
       }

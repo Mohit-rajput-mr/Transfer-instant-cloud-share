@@ -19,6 +19,9 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-04 Engine Lab USA v5 (owner: "I don't see the spark plug flash"). Root cause: the combustion flash was a sphere INSIDE the
+  chamber, hidden by the head. Fix: a blue-white spark star on every plug (drawn on top, depthTest off), lit on the frame the
+  cylinder fires = the frame its bang is heard; diesels (Cummins, EMD) have no plugs, so no spark (true to life).
 - 2026-12-04 Engine Lab USA v4 (owner: "the mower is not a vehicle", "sharpen each piston", "louder"). Engine 1 is now a Buell
   Blast (Harley-built 492 cc single); tone measured from a single-cylinder dirt-bike recording (kyles, CC0). Bangs 30 % shorter
   with a 1.2 kHz attack crack so each piston stands apart. Mix driven to -13 LUFS by a soft-clip limiter (was -18.3).
