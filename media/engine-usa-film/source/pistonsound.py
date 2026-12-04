@@ -30,6 +30,7 @@ ORDER = json.load(open(os.path.join(OUT, "part.json")))["order"] if os.path.exis
 PITCH = {"single": 1.16, "jawa": 1.16, "vtwin": 1.12, "rotary": 1.14, "flat4": 1.12, "rotax": 1.14, "duke": 1.14, "i6d": 1.12, "radial7": 1.12, "vette": 1.12,
          "gt500": 1.12, "radial9": 1.11, "v12": 1.11, "v16": 1.11, "deltic": 1.11, "radial18": 1.11, "radial36": 1.1}   # big ones raised a touch (owner v9c)
 BIG = {"i6d": 0.5, "radial7": 0.4, "radial9": 0.7, "v12": 0.75, "v16": 1.0, "deltic": 1.0, "radial18": 0.85, "radial36": 1.0}   # how heavy the body/hall is
+BOOST = float(os.environ.get("BOOST", 0))    # owner test: bass-boost the bang itself (0 = off)
 BASS = float(os.environ.get("BASS", 0))      # owner test: per-bang bass thump level (0 = off)
 STEADY = ("plane", "loco", "heli", "tank")   # rev up, then hold one rpm (they cruise; cars rev to the limiter)
 rng = np.random.default_rng(11)
@@ -220,6 +221,9 @@ def render(key, R, Lsec, bank):
     y = y[:NS]
     # crisper top on every engine (owner: "too compact"): +3 dB shelf above ~1.8 kHz
     y = y + 0.4 * signal.sosfilt(signal.butter(2, 1800, "highpass", fs=SR, output="sos"), y)
+    if BOOST:                                                                   # owner: "bass-boosted piston, same pitch" — the bang's own low end lifted
+        lo = signal.sosfilt(signal.butter(2, 220, "lowpass", fs=SR, output="sos"), y); lv = np.sqrt(np.mean(lo ** 2)) + 1e-12
+        y = y + BOOST * np.tanh(lo / lv * 0.7) * lv * 1.6                       # ≈ +6–9 dB below ~220 Hz, gently saturated (punch, no boom)
     if key in BIG: y = bulk(y, BIG[key], rpm); y[:NS] += dom(R, e, NS, BIG[key]) * np.sqrt(np.mean(y[:NS] ** 2))
     return y, th
 
