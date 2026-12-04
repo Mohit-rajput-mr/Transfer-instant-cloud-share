@@ -19,6 +19,12 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-04 Engine Lab USA (media/engine-usa-film): long engine names ("RADIAL 18 · TWIN ROW") wrapped to 2 lines and pushed
+  the spec/line text into the RPM bar → title is now one line, font auto-fit to length (all titles checked in stills). Finale
+  6×3 grid was cropped in 9:16 → 3×6 grid. Wikimedia API returns 429 to the sandbox IP: query slowly and honour Retry-After
+  (never retry in a tight loop). First Shelby GT350 photo pick was a 1965 car (cross-plane 289) → replaced with a 2016
+  (flat-plane 5.2) photo. Sounds are synthesized from each engine's real firing order/intervals/rpm (no free recordings exist
+  for most of these vehicles). Open: no real-recording check of the sound.
 - 2026-12-04 Render farm: shards rendered all frames, then failed with exit 100 at `apt-get install ffmpeg` (Ubuntu mirror
   flake; 1 shard on 12-03, 2 on 12-04). Root cause: a single unretried apt install in the encode step (render-film.yml render +
   join, render-pc.yml join). Fix: skip if ffmpeg exists, retry apt 3x, else static ffmpeg from npm (ffmpeg-static@5.2.0).
