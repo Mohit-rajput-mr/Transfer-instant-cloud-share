@@ -1,6 +1,7 @@
-# Engine sounds — real recordings from Freesound.org
+# Engine tone sources — real recordings from Freesound.org
 
-Every engine is a real recording of that vehicle (no synthesis). realsound.py cuts them, finds every combustion bang and writes score.wav + sync.json.
+v3 (pistonsound.py): each engine's sound is built bang by bang (one bang per piston firing, placed at the exact crank angle the picture
+shows). The colour of that one-piston bang is measured from the vehicle's real recording below. (v2, realsound.py, played the recordings.)
 The .ogg files are not committed (size); re-download with the Freesound API by id.
 
 - **mower (Briggs & Stratton Quantum)** — "oilburner.wav" by Mihacappy — http://creativecommons.org/publicdomain/zero/1.0/ — https://freesound.org/people/Mihacappy/sounds/827175/

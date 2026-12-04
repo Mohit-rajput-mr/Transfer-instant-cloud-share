@@ -19,6 +19,12 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-04 Engine Lab USA v3 (owner: "sound moves left to right", "start every engine from stopped, crank slowly, sound must
+  follow the pistons"). Root cause: v2 played real fly-by / take-off recordings (Doppler + level sweep = the vehicle passing by)
+  and their speed was not under our control. Fix: pistonsound.py — one scripted run per engine (stopped → starter → catch →
+  idle → blip → rev → limiter → lift-off pops → key off → stop) gives θ(t); every piston's bang is placed where θ passes its
+  firing angle; bang colour = LPC envelope of the real recording; output MONO. story.js reads the same θ(t). On-screen claims
+  changed from "REAL RECORDINGS" to "EVERY FLASH = THE BANG YOU HEAR". Open: tone is modelled, not a recording.
 - 2026-12-04 Engine Lab USA v2 (owner: "synthesized sound is wrong, use each vehicle's real sound; sync every fire beat").
   Lineup is now 12 engines with REAL Freesound recordings of that vehicle (1 → 18 cyl; no free recordings exist for the old
   B-36/XR-7755/Cat 797/Viper etc., so those were dropped). realsound.py finds every combustion bang (YIN period in a per-engine
