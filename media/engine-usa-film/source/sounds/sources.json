@@ -150,5 +150,30 @@
    "preview-lq-mp3": "https://cdn.freesound.org/previews/450/450016_612689-lq.mp3",
    "preview-lq-ogg": "https://cdn.freesound.org/previews/450/450016_612689-lq.ogg"
   }
+ },
+ "810715": {
+  "id": 810715,
+  "url": "https://freesound.org/people/geoffvt/sounds/810715/",
+  "name": "Robinson R44 helicopter take off",
+  "tags": [
+   "Robinson",
+   "aircraft",
+   "chopper",
+   "heli",
+   "helicopter",
+   "take-off"
+  ],
+  "description": "Robinson R44 ( I think ) take off at Bonamazi wildlife reserve in KZN  South Africa, a rhino de-horning mission.",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "channels": 2,
+  "duration": 68.533,
+  "samplerate": 48000.0,
+  "username": "geoffvt",
+  "previews": {
+   "preview-hq-mp3": "https://cdn.freesound.org/previews/810/810715_3081145-hq.mp3",
+   "preview-hq-ogg": "https://cdn.freesound.org/previews/810/810715_3081145-hq.ogg",
+   "preview-lq-mp3": "https://cdn.freesound.org/previews/810/810715_3081145-lq.mp3",
+   "preview-lq-ogg": "https://cdn.freesound.org/previews/810/810715_3081145-lq.ogg"
+  }
  }
 }

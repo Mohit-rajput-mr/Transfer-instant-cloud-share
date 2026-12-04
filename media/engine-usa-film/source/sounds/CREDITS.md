@@ -10,11 +10,12 @@ The .ogg files are not committed (size); re-download with the Freesound API by i
 - **radial7 (Stearman)** — "G02-04-Stearman Biplane Flies By.wav" by craigsmith — http://creativecommons.org/publicdomain/zero/1.0/ — https://freesound.org/people/craigsmith/sounds/437727/
 - **vette (Corvette C5)** — "Corvette C5 INOX 2001.flac" by Galarne — http://creativecommons.org/publicdomain/zero/1.0/ — https://freesound.org/people/Galarne/sounds/360451/
 - **gt500 (Shelby Mustang GT500)** — "mustang 8.wav" by VacekH — http://creativecommons.org/publicdomain/zero/1.0/ — https://freesound.org/people/VacekH/sounds/205509/
-- **sherman (M4A3E8)** — "Sherman E8 ("Easy 8") tank starting up and running" by nicStage — https://creativecommons.org/licenses/by/4.0/ — https://freesound.org/people/nicStage/sounds/368670/
 - **radial9 (B-17 'Nine O Nine')** — "b17.wav" by relwin — https://creativecommons.org/licenses/by/4.0/ — https://freesound.org/people/relwin/sounds/391515/
 - **v12 (P-51 Mustang)** — "P-51 Mustang Takeoff" by Fight2FlyPhoto — http://creativecommons.org/licenses/by/3.0/ — https://freesound.org/people/Fight2FlyPhoto/sounds/143561/
-- **radial14 (B-25 Mitchell)** — "B-25 Mitchell Flyby" by Fight2FlyPhoto — http://creativecommons.org/licenses/by/3.0/ — https://freesound.org/people/Fight2FlyPhoto/sounds/142887/
 - **v16 (EMD 16-710 locomotive)** — "4000+hp v-16 emd locomotive " by kicknit79 — http://creativecommons.org/publicdomain/zero/1.0/ — https://freesound.org/people/kicknit79/sounds/135700/
 - **radial18 (P-47 Thunderbolt)** — "P-47 Thunderbolt Startup" by Fight2FlyPhoto — http://creativecommons.org/licenses/by/3.0/ — https://freesound.org/people/Fight2FlyPhoto/sounds/142900/
 - **exhaust pops (Chevrolet 350 V8 backfires)** — "Chev350 Raw.wav" by lonemonk — https://creativecommons.org/licenses/by/4.0/ — https://freesound.org/people/lonemonk/sounds/123717/
 - **exhaust pops for planes (biplane backfires)** — "G02-20-Biplane Engine Sputters.wav" by craigsmith — http://creativecommons.org/publicdomain/zero/1.0/ — https://freesound.org/people/craigsmith/sounds/437744/
+- **rotary (Mazda RX-7)** — no free recording of a rotary exists: its sound is modelled only (designed exhaust resonances + the rotary's firing).
+- **flat4 (Robinson R22)** — tone from "Robinson R44 helicopter take off" by geoffvt — CC0 — https://freesound.org/people/geoffvt/sounds/810715/
+- **radial36 (Lycoming XR-7755)** — no recording exists (it never flew): tone from the P-47 recording above (Fight2FlyPhoto, CC BY 3.0).

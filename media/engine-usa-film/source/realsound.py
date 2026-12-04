@@ -15,6 +15,9 @@ SEG = {
   "single":   ("450016", [(0.0, 44.0)], None, "car"),
   "vtwin":    ("502690", [(6.0, 19.8), (158.9, 161.6)], (0.0, 14.0), "car"),
   "i6d":      ("610771", [(0.0, 10.5)], (2.9, 10.5), "car"),
+  "rotary":   ("205509", [(0.0, 11.5)], None, "car"),
+  "flat4":    ("810715", [(5.0, 40.0)], None, "plane"),
+  "radial36": ("142900", [(8.0, 20.5)], None, "plane"),
   "radial7":  ("437727", [(34.0, 45.5)], None, "plane"),
   "vette":    ("360451", [(15.0, 27.0)], None, "car"),
   "gt500":    ("205509", [(0.0, 11.5)], None, "car"),
@@ -26,7 +29,7 @@ SEG = {
   "radial18": ("142900", [(8.0, 20.5)], None, "plane"),
 }
 # rpm range per section (from the spectrum's harmonic lines + the type's real figures): keeps the tracker off octave errors
-RPM = {"single": (1000, 6500), "vtwin": (750, 3600), "i6d": (550, 1100), "radial7": (1600, 2200), "vette": (600, 6000), "gt500": (650, 6250),
+RPM = {"single": (1000, 6500), "rotary": (800, 8000), "flat4": (1200, 2700), "radial36": (500, 2600), "vtwin": (750, 3600), "i6d": (550, 1100), "radial7": (1600, 2200), "vette": (600, 6000), "gt500": (650, 6250),
        "sherman": (450, 900), "radial9": (1900, 2500), "v12": (2300, 3100), "radial14": (2100, 2700), "v16": (700, 1000), "radial18": (500, 1500)}
 POPSRC = {"car": ("123717", None), "plane": ("437744", None)}
 XF = 0.06; TAIL = 1.25                      # crossfade between pieces; the last TAIL s: engine lifts, then ta-ta-ta

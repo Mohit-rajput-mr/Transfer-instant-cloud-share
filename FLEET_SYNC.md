@@ -19,6 +19,12 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-04 Engine Lab USA v6 (owner: add the audience's requests from the comments, keep ~2:30, drop a plane and the heavy
+  machine, keep the train). Added: Wankel ROTARY (Mazda RX-7; most-liked request; real epitrochoid housing + rotor = inner
+  envelope computed in engines.js; no free RX-7 recording → its sound is modelled only, said on screen), FLAT 4 (Robinson R22,
+  requested; tone from an R44 recording; rotor 'whop' added), RADIAL 36 helix (Lycoming XR-7755, requested; no recording exists
+  → P-47 tone, said on screen). Removed: B-25 (radial14), Sherman tank. 13 engines × 10.8 s → 2:32. Sparks now only on the
+  firing frame (at high rpm the 0.3 afterglow lit every plug at once). Not added: Jawa 250, Rotax, Napier Deltic, Duke (not American).
 - 2026-12-04 Engine Lab USA v5 (owner: "I don't see the spark plug flash"). Root cause: the combustion flash was a sphere INSIDE the
   chamber, hidden by the head. Fix: a blue-white spark star on every plug (drawn on top, depthTest off), lit on the frame the
   cylinder fires = the frame its bang is heard; diesels (Cummins, EMD) have no plugs, so no spark (true to life).

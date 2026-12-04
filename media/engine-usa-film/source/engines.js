@@ -166,7 +166,86 @@ function glowHeat(h) { const m = mats(); const c = bb(h);
   if (m.alu) { const c3 = bb(h * 0.4); m.alu.emissive = m.alu.emissive || new THREE.Color(); m.alu.emissive.setRGB(c3[0], c3[1], c3[2]); m.alu.emissiveIntensity = 0.7; }
   m.glass.uniforms.tint.value.setRGB(0.75 + 0.25 * h, 0.9 - 0.45 * h, 1.0 - 0.7 * h);
   m.chrome.emissive = m.chrome.emissive || new THREE.Color(); const c4 = bb(h * 0.42); m.chrome.emissive.setRGB(c4[0], c4[1], c4[2]); }
+
+// ---------------------------------------------------------------- WANKEL ROTARY (owner 2026-12-04, audience request: "you missed the rotary")
+// Real kinematics: housing bore = epitrochoid x = e·cos3t + Rg·cos t, y = e·sin3t + Rg·sin t (Mazda 13B: Rg 105 mm, e 15 mm).
+// The triangular rotor turns at 1/3 of the eccentric shaft; its centre orbits the shaft at e: rotor angle φ = (θ + 270°)/3,
+// centre = e·(cos(θ+270°), sin(θ+270°)). Its flanks are the inner envelope of the housing (computed below, not drawn by eye).
+// Each rotor fires once per shaft turn, when a face is squeezed against the spark-plug side (−y): θ = fire (mod 360).
+function buildRotary(def) {
+  const m = mats(), g = new THREE.Group(); FLAMES = []; const flames = FLAMES;
+  const Rg = 0.105, e = 0.015, W = 0.08, gapZ = 0.1, n = def.cyl.length;
+  const rg = new THREE.Group(); rg.rotation.y = Math.PI / 2; g.add(rg);          // rotor plane = world y-z, shaft along world x (like the cranks)
+  const housing = []; for (let i = 0; i < 360; i++) { const t = i / 360 * Math.PI * 2; housing.push([e * Math.cos(3 * t) + Rg * Math.cos(t), e * Math.sin(3 * t) + Rg * Math.sin(t)]); }
+  // rotor flank = inner envelope: for every rotor position, housing points in the rotor frame; keep the nearest per direction
+  const NB = 360, env = new Array(NB).fill(1e9);
+  for (let q = 0; q < 240; q++) { const th = q / 240 * Math.PI * 2 * 3, phi = (th + 1.5 * Math.PI) / 3, cx = e * Math.cos(th + 1.5 * Math.PI), cy = e * Math.sin(th + 1.5 * Math.PI);
+    const c = Math.cos(-phi), sn = Math.sin(-phi);
+    for (const [x, y] of housing) { const dx = x - cx, dy = y - cy, u = dx * c - dy * sn, v = dx * sn + dy * c; const a = (Math.atan2(v, u) + Math.PI * 2) % (Math.PI * 2), b = Math.floor(a / (Math.PI * 2) * NB) % NB, r = Math.hypot(u, v); if (r < env[b]) env[b] = r; } }
+  const rotorSh = new THREE.Shape(); for (let b = 0; b < NB; b++) { const a = (b + 0.5) / NB * Math.PI * 2, r = Math.min(env[b], Rg) * 0.985; b === 0 ? rotorSh.moveTo(r * Math.cos(a), r * Math.sin(a)) : rotorSh.lineTo(r * Math.cos(a), r * Math.sin(a)); }
+  rotorSh.closePath(); const hole = new THREE.Path(); hole.absarc(0, 0, Rg * 0.36, 0, Math.PI * 2, true); rotorSh.holes.push(hole);
+  const rotorGeo = new THREE.ExtrudeGeometry(rotorSh, { depth: W * 0.92, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 4 }); rotorGeo.translate(0, 0, -W * 0.46);
+  // housing: glass block with the epitrochoid bore (so the rotor is visible), steel side plates as thin rings
+  const outer = new THREE.Shape(); { const w = Rg * 1.55, h = Rg * 1.3, rr = 0.03; outer.moveTo(-w + rr, -h); outer.lineTo(w - rr, -h); outer.quadraticCurveTo(w, -h, w, -h + rr); outer.lineTo(w, h - rr); outer.quadraticCurveTo(w, h, w - rr, h); outer.lineTo(-w + rr, h); outer.quadraticCurveTo(-w, h, -w, h - rr); outer.lineTo(-w, -h + rr); outer.quadraticCurveTo(-w, -h, -w + rr, -h); }
+  const bore = new THREE.Path(); housing.slice().reverse().forEach(([x, y], i) => (i ? bore.lineTo(x, y) : bore.moveTo(x, y))); bore.closePath(); outer.holes.push(bore);
+  const housingGeo = new THREE.ExtrudeGeometry(outer, { depth: W, bevelEnabled: false, curveSegments: 6 }); housingGeo.translate(0, 0, -W / 2);
+  const zs = def.cyl.map((_, i) => (i - (n - 1) / 2) * gapZ);
+  const shaftLen = (n - 1) * gapZ + W * 3.2;
+  const shaft = new THREE.Group(); rg.add(shaft);
+  { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, shaftLen, 32), m.steel); sh.rotation.x = Math.PI / 2; shaft.add(sh);
+    const fw = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.016, 64), m.steel); fw.rotation.x = Math.PI / 2; fw.position.z = -shaftLen / 2 + 0.01; shaft.add(fw);
+    for (let k = 0; k < 40; k++) { const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.006, 0.016), m.brass); const a = k / 40 * Math.PI * 2; tooth.position.set(Math.cos(a) * 0.078, Math.sin(a) * 0.078, -shaftLen / 2 + 0.01); tooth.rotation.z = a; shaft.add(tooth); } }
+  const rotors = def.cyl.map((c, i) => { const z = zs[i];
+    const hs = new THREE.Mesh(housingGeo, m.glass); hs.position.z = z; rg.add(hs);
+    for (const dz of [-W / 2 - 0.004, W / 2 + 0.004]) { const plate = new THREE.Mesh(new THREE.RingGeometry(Rg * 1.02, Rg * 1.2, 64), m.ghost); plate.position.z = z + dz; rg.add(plate); }
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(housingGeo, 30), new THREE.LineBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.35 })); edge.position.z = z; rg.add(edge);
+    const lobe = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, W * 0.9, 40), m.chrome); lobe.rotation.x = Math.PI / 2; lobe.position.z = z; shaft.add(lobe);   // eccentric journal (orbits with the shaft)
+    const statGear = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, W * 0.2, 36), m.brass); statGear.rotation.x = Math.PI / 2; statGear.position.z = z - W * 0.55; rg.add(statGear);
+    const rotor = new THREE.Group(); rotor.position.z = z; rg.add(rotor);
+    const body = new THREE.Mesh(rotorGeo, m.chrome); rotor.add(body);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(Rg * 0.38, 0.004, 8, 48), m.brass); ring.position.z = -W * 0.47; rotor.add(ring);   // internal gear
+    for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3; const seal = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.004, W * 0.95), m.dark); seal.position.set(Math.cos(a) * (env[Math.floor(k * NB / 3)] * 0.985 - 0.002), Math.sin(a) * (env[Math.floor(k * NB / 3)] * 0.985 - 0.002), 0); rotor.add(seal);   // apex seals
+      const pocket = new THREE.Mesh(new THREE.PlaneGeometry(0.05, W * 0.6), m.dark); const am = a + Math.PI / 3; pocket.position.set(Math.cos(am) * Rg * 0.47, Math.sin(am) * Rg * 0.47, 0); pocket.rotation.set(0, Math.PI / 2, am); rotor.add(pocket); }
+    // two spark plugs (leading + trailing) on the plug side of the housing, a spark star on each
+    const sparks = []; for (const px of [-0.022, 0.03]) { const plug = new THREE.Group(); plug.position.set(px, -Rg * 1.3, z); rg.add(plug);
+      const ce = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.04, 12), m.ceramic); ce.position.y = -0.02; plug.add(ce);
+      const hx = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.01, 6), m.steel); hx.position.y = 0.002; plug.add(hx);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: new THREE.Color(0xffffff).multiplyScalar(3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }));
+      sp.position.y = Rg * 1.3 - (Rg - e) + 0.004; sp.renderOrder = 9; sp.visible = false; plug.add(sp); sparks.push(sp); }
+    // combustion: a flash where the squeezed face meets the plugs, then a glow that rides the face round as it expands
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(0.03, 20, 12), m.flash.clone()); flash.scale.set(1.6, 0.4, W / 0.06 * 0.9); flash.position.set(0, -(Rg - e) + 0.01, z); rg.add(flash);
+    const burn = new THREE.Mesh(new THREE.SphereGeometry(0.03, 20, 12), m.burn.clone()); burn.position.z = z; rg.add(burn);
+    // exhaust port → copper pipe out of the side (glows with heat), flame at its end; intake port opposite
+    const ex = new THREE.CatmullRomCurve3([V(Rg * 0.85, -Rg * 0.55, z), V(Rg * 1.35, -Rg * 0.75, z), V(Rg * 1.75, -Rg * 1.15, z + 0.02), V(Rg * 2.1, -Rg * 1.45, z + 0.04)]);
+    rg.add(new THREE.Mesh(new THREE.TubeGeometry(ex, 32, 0.012, 12), m.copper)); addFlame(rg, V(Rg * 2.1, -Rg * 1.45, z + 0.04), V(0.6, -0.5, 0.15), 0.03);
+    const inl = new THREE.CatmullRomCurve3([V(-Rg * 0.9, -Rg * 0.5, z), V(-Rg * 1.4, -Rg * 0.4, z), V(-Rg * 1.8, -Rg * 0.1, z)]);
+    rg.add(new THREE.Mesh(new THREE.TubeGeometry(inl, 24, 0.014, 12), m.steel));
+    return { c, rotor, lobe, sparks, flash, burn, z }; });
+  FLAMES = null;
+  g.setFlame = (v, k = 0) => { flames.forEach((fl, j) => { const on = v > 0.02; fl.f.visible = on; if (!on) return; const w = 0.7 + 0.6 * Math.abs(Math.sin(k * 12.9898 + j * 78.233));
+    const len = (0.45 + 0.75 * v) * w; fl.f.scale.set(len, 0.75 + 0.35 * v, 0.75 + 0.35 * v); fl.parts[0].material.uniforms.uI.value = 0.9 * v; fl.parts[1].material.uniforms.uI.value = Math.min(1, 1.3 * v);
+    for (const p of fl.parts) p.material.uniforms.uSeed.value = k * 3.1 + j; }); };
+  g.update = (theta, load = 0.5, heat = 0, thetaPrev = theta - 1, fireOn = true) => { const dTh = Math.max(1e-3, theta - thetaPrev); let minPp = 1e9;
+    shaft.rotation.z = theta * D2R;
+    rotors.forEach((ro) => { const th = (theta - ro.c.fire) * D2R, a = th + 1.5 * Math.PI;
+      const cx = e * Math.cos(a), cy = e * Math.sin(a); ro.rotor.position.set(cx, cy, ro.z); ro.rotor.rotation.z = a / 3;
+      // the eccentric journal sits under the rotor centre: in the (spinning) shaft frame that is a fixed offset
+      const ls = a - theta * D2R; ro.lobe.position.set(e * Math.cos(ls), e * Math.sin(ls), ro.z);
+      const pp = ((theta - ro.c.fire) % 360 + 360) % 360; minPp = Math.min(minPp, pp);
+      const f = !fireOn ? 0 : pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0;
+      ro.sparks.forEach((sp, j) => { sp.visible = f >= 1; sp.material.opacity = 1; sp.material.rotation = theta * 0.37 + j; sp.scale.setScalar(0.03 + 0.03 * f); });
+      ro.flash.material.opacity = f;
+      const bw = Math.max(120, 2.5 * dTh), bn = fireOn && pp < bw ? Math.pow(1 - pp / bw, 1.5) * (0.35 + 0.65 * load) : 0;
+      const phi = a / 3, fa = phi + Math.PI / 3 + (2 * Math.PI / 3) * Math.round((-Math.PI / 2 - phi - Math.PI / 3) / (2 * Math.PI / 3));   // the face nearest the plug side
+      ro.burn.position.set(cx + Math.cos(fa) * Rg * 0.62, cy + Math.sin(fa) * Rg * 0.62, ro.z); ro.burn.scale.set(1.7, 0.5, W / 0.06 * 0.8); ro.burn.rotation.z = fa + Math.PI / 2; ro.burn.material.opacity = bn * 0.6; });
+    glowHeat(heat);
+    return minPp / dTh / H.fps; };
+  g.userData = { rotary: true };
+  return g;
+}
+
 export function buildEngine(def) {
+  if (def.rotary) return buildRotary(def);
   const m = mats(), g = new THREE.Group(); FLAMES = []; const flames = FLAMES;
   const S = def.stroke ?? 0.086, R = (def.bore ?? 0.086) / 2, r = S / 2, l = def.rod ?? S * 1.65, cyc = def.cycle ?? 720;
   const deck = r + l + R * 0.7;                                    // crank axis → top of the bore
@@ -263,7 +342,7 @@ export function buildEngine(def) {
       const ph = ((dir * theta - cy.c.fire) % cy.ck.cyc + (cy.ck.cyc ?? 720)) % (cy.ck.cyc ?? 720);
       const cycL = def.cycle ?? 720; const pp = (((dir * theta - cy.c.fire) % cycL) + cycL) % cycL;
       // the spark: full on the frame in which this cylinder fired (θ crossed its firing angle since the last frame), a faint afterglow on the next
-      minPp = Math.min(minPp, pp); const f = !fireOn ? 0 : pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.55 : 1); cy.flash.scale.setScalar(0.8 + f * 0.35); cy.flash.scale.y = 0.5; if (cy.spark) { cy.spark.visible = f > 0; cy.spark.material.opacity = f; cy.spark.material.rotation = theta * 0.37 + cy.c.fire; cy.spark.scale.setScalar(R * (1.8 + 1.4 * f)); }
+      minPp = Math.min(minPp, pp); const f = !fireOn ? 0 : pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.55 : 1); cy.flash.scale.setScalar(0.8 + f * 0.35); cy.flash.scale.y = 0.5; if (cy.spark) { const on = f >= 1; cy.spark.visible = on; cy.spark.material.opacity = 1; cy.spark.material.rotation = theta * 0.37 + cy.c.fire; cy.spark.scale.setScalar(R * 3.0 * (def.cyl.length > 6 ? 0.7 : 1)); }
       const bw = Math.max(140, 2.5 * dTh); const bn = fireOn && pp < bw ? Math.pow(1 - pp / bw, 1.5) * (0.35 + 0.65 * load) : 0; cy.burn.material.opacity = bn * 0.5; const gap = Math.max(0.001, (S + R * 0.7) - (s - (r + l - R * 0.0)) ); cy.burn.scale.y = Math.max(0.001, deck - s - R * 0.68); cy.burn.position.y = -(deck - s - R * 0.68) / 2;
       for (const vv of cy.valves) { const open = vv.kind === "ex" ? [140, 380] : [340, 580]; const q = (pp - open[0]) / (open[1] - open[0]); const lift = q > 0 && q < 1 ? Math.sin(q * Math.PI) ** 1.5 : 0; vv.v.position.y = R * 0.05 - lift * R * 0.28; vv.sp.scale.y = 1 - lift * 0.35; }
       }
@@ -283,17 +362,18 @@ const vee = (n, ang, order, sp = 0.1, cycle = 720, ivals = null) => { const half
 const radial = (rows, per, rowGap = 0.1) => { const n = rows * per, seq = [...Array(per).keys()].filter((q) => q % 2 === 0).concat([...Array(per).keys()].filter((q) => q % 2 === 1));
   const out = []; for (let k = 0; k < n; k++) { const row = k % rows, j = seq[Math.floor(k / rows)], c = j * rows + row; out[c] = { x: (row - (rows - 1) / 2) * rowGap, bank: c * 360 / n, fire: k * 720 / n }; } return out; };
 export const ENGINES = {
+  rotary: { rotary: true, name: "ROTARY · 2 ROTORS", spec: "WANKEL · 1.3 L · NO PISTONS", line: "Mazda RX-7: the engine with no pistons.", cyl: [{ x: 0, bank: 0, fire: 0 }, { x: 0, bank: 0, fire: 180 }], cycle: 360, redline: 8000, idle: 800 },
+  flat4: { aircooled: true, name: "FLAT 4 · AIR-COOLED", spec: "4 CYLINDERS · 5.2 L · LYCOMING O-320", line: "Robinson R22: one flat-4 lifts a helicopter.", cyl: [{ x: -0.09, bank: 90, fire: 0, exSide: -1 }, { x: -0.03, bank: -90, fire: 540, exSide: 1 }, { x: 0.03, bank: 90, fire: 180, exSide: -1 }, { x: 0.09, bank: -90, fire: 360, exSide: 1 }], bore: 0.1, stroke: 0.075, redline: 2700, idle: 1200 },
+  radial36: { prop: true, blades: 4, name: "RADIAL 36 · 4 ROWS", spec: "36 CYLINDERS · 4 ROWS OF 9 · 127 L · 5,000 HP", line: "Lycoming XR-7755: 5,000 hp. It never flew.", cyl: radial(4, 9, 0.1), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2600, idle: 600, flywheel: false },
   single: { aircooled: true, name: "SINGLE", spec: "1 CYLINDER · 492 cc · AIR-COOLED", line: "Buell Blast: a Harley-built single.", cyl: [{ x: 0, bank: 0, fire: 0 }], bore: 0.08, stroke: 0.072, redline: 6500, idle: 1100 },
   vtwin: { aircooled: true, name: "45° V-TWIN", spec: "2 CYLINDERS · 1 SHARED CRANKPIN · 315°/405°", line: "Harley-Davidson Sportster: potato-potato.", cyl: [{ x: -0.025, bank: -22.5, fire: 0 }, { x: 0.025, bank: 22.5, fire: 315 }], bore: 0.089, stroke: 0.096, redline: 6000, idle: 900 },
   i6d: { name: "INLINE 6 · TURBO DIESEL", spec: "6 CYLINDERS · 5.9 L · FIRING 1-5-3-6-2-4", line: "The Cummins in a Ram 3500.", diesel: true, turbo: true, cyl: inline(6, [1, 5, 3, 6, 2, 4], 0.1), bore: 0.102, stroke: 0.12, redline: 3000, idle: 750 },
   radial7: { aircooled: true, prop: true, blades: 2, name: "RADIAL 7", spec: "7 CYLINDERS · 11 L · 220 HP", line: "The Stearman biplane that trained WWII pilots.", cyl: radial(1, 7), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2100, idle: 550, flywheel: false },
   vette: { name: "V8 · SMALL-BLOCK", spec: "8 CYLINDERS · 90° V · 5.7 L · 1-8-7-2-6-5-4-3", line: "Chevrolet Corvette C5.", cyl: [1, 8, 7, 2, 6, 5, 4, 3].map((n, k) => ({ x: (Math.floor((n - 1) / 2) - 1.5) * 0.11 + (n % 2 ? -0.025 : 0.025), bank: n % 2 ? -45 : 45, fire: k * 90, exSide: n % 2 ? -1 : 1 })), redline: 6000, idle: 650 },
   gt500: { name: "V8 · SUPERCHARGED", spec: "8 CYLINDERS · 90° V · 1-5-4-2-6-3-7-8", line: "Shelby Mustang GT500.", turbo: true, cyl: [1, 5, 4, 2, 6, 3, 7, 8].map((n, k) => ({ x: (((n - 1) % 4) - 1.5) * 0.11 + (n > 4 ? 0.025 : -0.025), bank: n > 4 ? 45 : -45, fire: k * 90, exSide: n > 4 ? 1 : -1 })), redline: 6250, idle: 700 },
-  sherman: { name: "V8 · 18 LITRES", spec: "8 CYLINDERS · 60° V · 18 L · 500 HP", line: "The Ford GAA in a Sherman 'Easy Eight' tank.", cyl: vee(8, 60, [1, 5, 4, 8, 6, 3, 7, 2], 0.13), bore: 0.137, stroke: 0.152, redline: 2600, idle: 500 },
   radial9: { aircooled: true, prop: true, blades: 3, turbo: true, name: "RADIAL 9", spec: "9 CYLINDERS · 29.9 L · TURBOCHARGED", line: "Four of these fly every B-17.", cyl: radial(1, 9), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2500, idle: 600, flywheel: false },
   v12: { prop: true, blades: 4, turbo: true, name: "V12 · SUPERCHARGED", spec: "12 CYLINDERS · 60° V · 27 L", line: "The Merlin in a P-51 Mustang.", cyl: [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10].map((n, k) => ({ x: (((n - 1) % 6) - 2.5) * 0.095 + (n > 6 ? 0.02 : -0.02), bank: n > 6 ? 30 : -30, fire: k * 60, exSide: n > 6 ? 1 : -1 })), redline: 3000, idle: 650 },
-  radial14: { aircooled: true, prop: true, blades: 3, name: "RADIAL 14 · TWIN ROW", spec: "14 CYLINDERS · 2 ROWS OF 7 · 42.7 L", line: "Two of these lift a B-25 Mitchell.", cyl: radial(2, 7, 0.11), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2600, idle: 600, flywheel: false },
   v16: { name: "V16 · 2-STROKE DIESEL", spec: "16 CYLINDERS · 45° V · 4,000 HP", line: "An EMD freight locomotive at full load.", twoStroke: true, cycle: 360, diesel: true, turbo: true, cyl: vee(16, 45, [1, 8, 9, 16, 3, 6, 11, 14, 4, 5, 12, 13, 2, 7, 10, 15], 0.08, 360), redline: 950, idle: 200 },
   radial18: { aircooled: true, prop: true, blades: 4, name: "RADIAL 18 · TWIN ROW", spec: "18 CYLINDERS · 2 ROWS OF 9 · 46 L", line: "The P-47 Thunderbolt's Double Wasp.", cyl: radial(2, 9, 0.11), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2700, idle: 600, flywheel: false },
 };
-export const ORDER = ["single", "vtwin", "i6d", "radial7", "vette", "gt500", "sherman", "radial9", "v12", "radial14", "v16", "radial18"];
+export const ORDER = ["single", "vtwin", "rotary", "flat4", "i6d", "radial7", "vette", "gt500", "radial9", "v12", "v16", "radial18", "radial36"];

@@ -19,12 +19,12 @@ from realsound import load, cut, SEG, E, J, SR
 
 FIN = 7.0; FS = 250                        # finale length; θ sample rate in sync.json (story interpolates linearly)
 IS = 2000                                  # internal integration rate
-L = 11.8                                   # one engine's section
+L = 10.8                                   # one engine's section (13 engines → ~2:30)
 rng = np.random.default_rng(11)
 # aircraft: propeller reduction gear and blade count (blade-pass tone = rpm × gear × blades)
-PROP = {"radial7": (1.0, 2), "radial9": (0.5625, 3), "v12": (0.479, 4), "radial14": (0.5625, 3), "radial18": (0.5, 4)}
-TAU = {"single": 0.021, "vtwin": 0.035, "i6d": 0.0315, "radial7": 0.028, "vette": 0.0315, "gt500": 0.0315, "sherman": 0.0525, "radial9": 0.0315, "v12": 0.028, "radial14": 0.035, "v16": 0.0595, "radial18": 0.035}          # one bang's decay (bigger engine, longer)
-KIND = {"single": "car", "vtwin": "car", "i6d": "diesel", "radial7": "plane", "vette": "car", "gt500": "car", "sherman": "tank", "radial9": "plane",
+PROP = {"radial36": (0.45, 4), "radial7": (1.0, 2), "radial9": (0.5625, 3), "v12": (0.479, 4), "radial14": (0.5625, 3), "radial18": (0.5, 4)}
+TAU = {"rotary": 0.02, "flat4": 0.03, "radial36": 0.035, "single": 0.021, "vtwin": 0.035, "i6d": 0.0315, "radial7": 0.028, "vette": 0.0315, "gt500": 0.0315, "sherman": 0.0525, "radial9": 0.0315, "v12": 0.028, "radial14": 0.035, "v16": 0.0595, "radial18": 0.035}          # one bang's decay (bigger engine, longer)
+KIND = {"rotary": "car", "flat4": "heli", "radial36": "plane", "single": "car", "vtwin": "car", "i6d": "diesel", "radial7": "plane", "vette": "car", "gt500": "car", "sherman": "tank", "radial9": "plane",
         "v12": "plane", "radial14": "plane", "v16": "loco", "radial18": "plane"}
 
 
@@ -41,8 +41,12 @@ def grain_bank(key):
     """one piston's bang for this vehicle: an impulse + combustion noise through the vehicle's measured spectral envelope"""
     src, pieces, *_ = SEG[key]; x = cut(load(src), pieces); x16 = signal.resample_poly(x, 1, 3)
     A = lpc(x16 / (np.abs(x16).max() + 1e-9), 30); tau = TAU[key]; diesel = E[key]["diesel"]
+    if key == "rotary":   # no free RX-7 recording: a designed exhaust (resonances of a short, open-ported rotary pipe), not a borrowed engine
+        A = np.array([1.0])
+        for f0, bw in [(130, 60), (420, 160), (1350, 420), (2900, 900)]:
+            rr = np.exp(-np.pi * bw / 16000); A = np.convolve(A, [1, -2 * rr * np.cos(2 * np.pi * f0 / 16000), rr * rr])
     bank = {}
-    for load_k, (tn, na) in {"soft": (0.0014, 0.22), "hard": (0.0026, 0.5)}.items():
+    for load_k, (tn, na) in ({"soft": (0.0035, 0.6), "hard": (0.006, 0.9)} if key == "rotary" else {"soft": (0.0014, 0.22), "hard": (0.0026, 0.5)}).items():
         vs = []
         for v in range(8):
             n = int(0.5 * 16000); t = np.arange(n) / 16000; ex = np.zeros(n); ex[0] = 1.0
@@ -66,10 +70,10 @@ def run(key, Lsec, finale=False, delay=0.0):
     N = int(Lsec * IS); t = np.arange(N) / IS - delay
     rpm = np.zeros(N); ld = np.zeros(N); fire = np.zeros(N, bool); crank = np.zeros(N, bool); pops = []
     if kind == "cord": idle = 2900                                                  # a governed mower runs at one speed
-    crk = {"cord": 650, "car": 220, "diesel": 170, "tank": 150, "plane": 110, "loco": 70}[kind]
+    crk = {"cord": 650, "car": 220, "diesel": 170, "tank": 150, "plane": 110, "loco": 70, "heli": 180}[kind]
     if not finale:
-        c0 = 0.55; c1 = {"cord": 0.95, "car": 1.75, "diesel": 2.0, "tank": 2.1, "plane": 2.5, "loco": 2.4}[kind]
-        blip0, rev0, rev1, lim1 = 4.4, 5.6, 8.5, 9.2
+        c0 = 0.55; c1 = {"cord": 0.95, "car": 1.75, "diesel": 2.0, "tank": 2.1, "plane": 2.5, "loco": 2.4, "heli": 2.0}[kind]
+        blip0, rev0, rev1, lim1 = 4.0, 5.0, 7.8, 8.5
     else:
         c0 = c1 = -1; blip0, rev0, rev1, lim1 = -9, 0.6, 3.4, 4.4
     lift = lim1; koff = lift + 1.15
@@ -143,6 +147,7 @@ def render(key, R, Lsec, bank):
         if fon:
             gs, gh = bank["soft"][rng.integers(8)], bank["hard"][rng.integers(8)]; m = min(len(gs), len(gh)); g = gs[:m] * (1 - l) + gh[:m] * l
             a = (0.35 + 0.65 * l) * gain_cyl[cyl] * (0.85 + 0.3 * rng.random())
+            if key == "rotary" and l < 0.5: a *= 0.45 + 1.1 * rng.random()          # the rotary's lumpy 'brap-brap' idle (port overlap)
             d = pipe[bankof[cyl % len(bankof)] & 1]; g = g.copy(); g[d:] += 0.45 * g[:-d]
         elif crk:                                                                   # compression chuff, no combustion
             g = bank["soft"][rng.integers(8)] * np.exp(-np.arange(len(bank["soft"][0])) / (0.012 * SR)); a = 0.12
@@ -167,6 +172,10 @@ def render(key, R, Lsec, bank):
         gear, blades = PROP[key]; fb = rpm / 60 * gear * blades; amp = np.clip(rpm / red, 0, 1) ** 2
         wash = signal.sosfilt(signal.butter(2, 380, "lowpass", fs=SR, output="sos"), rng.standard_normal(NS))
         y[:NS] += (tone(np.maximum(fb, 0.1), 6, 1.4) * 0.22 + wash * 0.6) * amp * lvl
+    if kind == "heli":        # Robinson R22: 2-blade main rotor (~530 rpm at 2652 engine rpm) → 'whop'; 2-blade tail rotor → buzz
+        fr = rpm / 60 * 0.2 * 2; ph = np.cumsum(fr) / SR; whop = np.maximum(0, np.cos(2 * np.pi * ph)) ** 8
+        thump = signal.sosfilt(signal.butter(2, [60, 500], "bandpass", fs=SR, output="sos"), rng.standard_normal(NS)) * whop
+        y[:NS] += (thump * 1.4 + tone(np.maximum(rpm / 60 * 1.3 * 2, 0.1), 5, 1.3) * 0.08) * np.clip(rpm / red, 0, 1) ** 2 * lvl
     if e["turbo"]:            # supercharger / turbo whine, rises with boost
         if key == "gt500": fw, am = rpm / 60 * 2.4 * 8, 0.05
         elif key == "v12": fw, am = rpm / 60 * 8.0, 0.05
