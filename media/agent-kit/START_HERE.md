@@ -72,7 +72,7 @@ a "spark" that looks like a cartoon star (keep effects subtle and physical).
 |---|---|
 | `PROMPT.md` | the prompt to give the agent (paste first) |
 | `rules/` | VIDEO_PLAYBOOK, REFERENCE_FILM_RULES, MODEL_SOURCING_RULES — the full owner rules |
-| `kit/` | the shared film engine: `hd.js` (renderer/look), `render.cjs` (frames/stills), `preview.py`, `vo.py` (voice), `synth.py` (mix), `rocketbox.js` + `humans.js` (people), `ph_get.py` (Poly Haven), three.js in `lib/`, fonts, logo/emblem, voice reference; models: Rocketbox male + worker, VRM sample |
+| `kit/` | the shared film engine: `hd.js` (renderer/look), `render.cjs` (frames/stills), `preview.py`, `vo.py` (voice), `synth.py` (mix), `rocketbox.js` + `humans.js` (people), `ph_get.py` (Poly Haven), three.js in `lib/`, fonts, logo/emblem, voice reference; models: Rocketbox male + worker (more: clone microsoft-rocketbox, see rules) |
 | `tools/` | `setup.sh` (installs everything), Freesound search/download, Commons photo finder, contact sheets, render-farm workflows |
 | `examples/` | three approved films' source (new film = copy one, `ln -sfn ../../kit kit`, rewrite script.json + story.js) |
 Not included (too big; fetch when needed): Poly Haven assets (`kit/ph_get.py`), recorded sounds (`tools/freesound_get.py`),
