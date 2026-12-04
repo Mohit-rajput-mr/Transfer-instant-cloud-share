@@ -4,7 +4,10 @@
 // pistons (a 9,000 rpm crank turns 150×/s; at 30 fps it is shown at 1/22 speed with motion-blur sub-frames).
 // Vehicle photos: Wikimedia Commons (cars/CREDITS.md), shown small with a credit. Not affiliated with any maker.
 import { THREE, H } from "./kit/hd.js";
-import { buildEngine, ENGINES, ORDER } from "./engines.js";
+import { buildEngine, ENGINES, ORDER as ALL } from "./engines.js";
+// owner v9: the film is split in two parts (part.json: { part, order }); without part.json it plays every engine
+const PART = await fetch("part.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const ORDER = PART ? PART.order : ALL;
 const { V, clamp, ease, smooth, out, back, lerp, win, prog, at, move, look, hudEl, hudShow } = H;
 const scene = H.scene;
 const CRED = await (await fetch("cars/credits.json")).json();
@@ -57,9 +60,9 @@ const ENG = ORDER.map((k) => { const d = ENGINES[k]; const e = buildEngine(d); c
 // ---------------------------------------------------------------- HUD
 const C = { ink: "#f2f2f4", dim: "#9a9aa6", amber: "#ffb347", red: "#ff4a3a", blue: "#5b9bff" };
 hudEl("top", `<div style="width:${H.W - 120}px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(220,220,235,.18);padding-bottom:18px">
-  <div style="font:800 30px M;letter-spacing:.14em;color:${C.ink}"><span style="display:inline-block;width:6px;height:30px;background:${C.amber};vertical-align:-5px;margin-right:16px"></span>ENGINE LAB <span style="color:#ff4a3a">WORLD</span></div>
+  <div style="font:800 30px M;letter-spacing:.14em;color:${C.ink}"><span style="display:inline-block;width:6px;height:30px;background:${C.amber};vertical-align:-5px;margin-right:16px"></span>ENGINE LAB <span style="color:#ff4a3a">WORLD</span>${PART ? ` <span style="color:${C.dim}">· PART ${PART.part}</span>` : ""}</div>
   <div id="cnt" style="font:600 28px M;letter-spacing:.12em;color:${C.dim}"></div></div>`, { left: "60px", top: "70px" });
-hudEl("name", `<div style="width:${H.W}px;text-align:center"><div style="font:600 26px M;letter-spacing:.3em;color:${C.dim}">1 → 36 CYLINDERS · ONE BANG PER PISTON</div>
+hudEl("name", `<div style="width:${H.W}px;text-align:center"><div style="font:600 26px M;letter-spacing:.3em;color:${C.dim}">1 → ${ENGINES[ORDER[ORDER.length - 1]].cyl.filter((c) => !c.shared).length} CYLINDERS · ONE BANG PER PISTON</div>
   <div id="nm" style="font:900 104px/1.05 D;white-space:nowrap;letter-spacing:.02em;color:${C.ink};margin-top:16px;text-shadow:0 6px 30px rgba(0,0,0,.6)"></div>
   <div id="sp" style="font:700 26px M;letter-spacing:.16em;color:${C.dim};margin-top:12px"></div>
   <div id="ln" style="font:500 34px M;color:${C.ink};margin-top:12px"></div></div>`, { left: "0px", top: "150px" });
@@ -95,7 +98,7 @@ H.frame("", async (t) => {
   if (t >= TF) { // finale: every engine at once, each replaying the loudest stretch of its own recording (its bangs still in sync)
     const k = prog(t, TF, TF + FIN); ENG.forEach((h, j) => { h.visible = true; const row = Math.floor(j / 3), col = j % 3; const rows = Math.ceil(N / 3), last = row === rows - 1 && N % 3 ? (3 - N % 3) * 0.35 : 0; h.position.set((col - 1) * 0.7 + last, 0.3, (row - (rows - 1) / 2) * 0.6); h.rotation.y = -0.6; h.scale.setScalar(0.95);
       const S = FN[j], u = t - TF; const th = thetaAt(S, u), thp = thetaAt(S, u - 1 / H.fps); const [fv, fk] = flameAt(S, u); h.userData.e.setFlame(fv, fk + j); h.userData.e.update(th, 1, at50(S.heat, u), thp, firing(S, u)); });
-    look(V(Math.sin(-0.15 + k * 0.3) * 4.2, lerp(3.4, 4.0, k), Math.cos(-0.15 + k * 0.3) * 4.2), V(0, 0.1, -0.1), 44); glow.scale.setScalar(3);
+    const FD = Math.min(4.2, 2.5 + 0.45 * Math.ceil(N / 3)), FH = FD / 4.2; look(V(Math.sin(-0.15 + k * 0.3) * FD, lerp(3.4, 4.0, k) * FH, Math.cos(-0.15 + k * 0.3) * FD), V(0, 0.1, -0.1), 44); glow.scale.setScalar(3);
     hudShow("top", 1); H.$("cnt").textContent = `${N} / ${N}`; hudShow("name", win(t, TF + 0.3, TF + FIN, 0.4, 0.5)); H.$("nm").textContent = `ALL ${N}`; H.$("nm").style.fontSize = "104px"; H.$("sp").textContent = "EVERY FLASH = THE BANG YOU HEAR"; H.$("ln").textContent = "Which one would you build?";
     hudShow("prog", 1); for (let j = 0; j < N; j++) H.$("pg" + j).style.background = "#8a8a98";
     return; }
@@ -114,7 +117,7 @@ H.frame("", async (t) => {
   // every bang kicks the engine on its mounts (torque reaction); every pop too
   { const kick = (firing(S, u) ? Math.exp(-since / 0.035) * lerp(1, 0.35, heat) : 0) + fv * 0.8; h.position.y += kick * 0.006; h.rotation.z = kick * 0.012 * (Math.sin(th * 0.01) > 0 ? 1 : -1); }
   // camera: a slow 3/4 orbit; radials get a more frontal view (their layout is round)
-  const front = /radial|rotary|deltic|duke/.test(e.key); const a = front ? 1.2 : 0.35, R = 1.62 - heat * 0.08;
+  const front = /radial|rotary|deltic|duke/.test(e.key); const a = (front ? 1.2 : 0.35) - 0.25 + 0.5 * ease(clamp(u / L)), R = 1.66 + (/deltic|duke|radial36/.test(e.key) ? 0.22 : 0) - heat * 0.08 - 0.06 * ease(clamp((u - 4) / 6));
   const shake = heat > 0.85 ? (Math.sin(t * 91) + Math.sin(t * 57)) * 0.0025 : 0;
   look(V(Math.sin(a) * R + shake, 0.78 + shake, Math.cos(a) * R), V(0, 0.47, 0), 42);
   if (t >= INTRO || i > 0) { hud(t, i, e, rpm, u); hudShow("fire", win(u, 0.4, L - 0.2, 0.3, 0.3)); dots(e, th, firing(S, u)); }
