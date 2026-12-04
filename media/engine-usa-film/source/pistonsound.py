@@ -162,7 +162,7 @@ def render(key, R, Lsec, bank):
     e = E[key]; kind = KIND[key]; n = len(e["fire"]); red = e["red"]; NS = int(Lsec * SR); y = np.zeros(NS + SR)
     ev, th = events(key, R); bankof = e.get("bank") or [1] * n; gain_cyl = 1 + 0.12 * rng.standard_normal(n)
     pipe = {0: int(0.0011 * SR), 1: int(0.0017 * SR)}
-    bass_ev = []
+    bass_ev = []; fire_s = []
     for (tx, cyl, fon, crk, l, r) in ev:
         s = int(tx * SR)
         if fon:
@@ -174,6 +174,7 @@ def render(key, R, Lsec, bank):
             g = bank["soft"][rng.integers(8)] * np.exp(-np.arange(len(bank["soft"][0])) / (0.012 * SR)); a = 0.12
         else: continue
         y[s:s + len(g)] += a * g
+        if fon: fire_s.append(s)
         if fon and BASS: bass_ev.append((s, a, r))
     if bass_ev:                                                                 # owner test: a bass thump under every piston bang
         rms0 = np.sqrt(np.mean(y[:NS] ** 2)) + 1e-12; bt = np.zeros_like(y)
@@ -228,14 +229,19 @@ def render(key, R, Lsec, bank):
         Lc = int(0.05 * SR); tc = np.arange(Lc) / SR
         def clk(): return (signal.sosfilt(signal.butter(2, [900, 4200], "bandpass", fs=SR, output="sos"), rng.standard_normal(Lc)) * np.exp(-tc / 0.006)
                            + np.sin(2 * np.pi * 95 * tc) * np.exp(-tc / 0.02) * 0.8)
-        ph = np.cumsum(np.where(v > 0.35, v * 2.2, 0)) / SR; hits = np.where(np.diff(np.floor(ph)) > 0)[0]
-        for h in hits:                                                          # a rail joint: two axles of the bogie, clack-clack
-            for d in (0.0, 0.11 / max(v[h], 0.4)):
-                s0 = h + int(d * SR)
-                if s0 + Lc < NS: fx[s0:s0 + Lc] += clk() * (0.6 + 0.4 * v[h]) * (0.85 + 0.3 * rng.random())
+        fs_ = np.array([f for f in fire_s if f < NS], int); acc = 0.0; last = None; pend = None   # every clack lands ON a piston bang (owner: in sync)
+        for f in fs_:
+            vf = v[f]
+            if pend is not None and f >= pend:                                   # second axle of the bogie: the first bang ≥ 0.1 s later
+                fx[f:f + Lc] += clk()[:max(0, min(Lc, NS - f))] * (0.6 + 0.4 * vf) * 0.85; pend = None
+            if vf > 0.35 and last is not None: acc += (f - last) / SR * vf * 2.2
+            last = f
+            if acc >= 1:
+                acc -= 1; fx[f:f + Lc] += clk()[:max(0, min(Lc, NS - f))] * (0.6 + 0.4 * vf); pend = f + int(0.1 / max(vf, 0.4) * SR)
         fx *= lvl2 / (np.sqrt(np.mean(fx ** 2)) + 1e-12) * 0.35
         gust = 0.75 + 0.25 * np.sin(2 * np.pi * 0.23 * t) * np.sin(2 * np.pi * 0.071 * t + 1)
-        wind = signal.sosfilt(signal.butter(2, [180, 1600], "bandpass", fs=SR, output="sos"), rng.standard_normal(NS)) * gust * (0.15 + 0.85 * v ** 1.5)
+        bang = np.zeros(NS); bang[fs_] = 1; bang = signal.lfilter([1.0], [1, -np.exp(-1 / (0.03 * SR))], bang); bang /= bang.max() + 1e-9   # each bang pushes a puff of air
+        wind = signal.sosfilt(signal.butter(2, [180, 1600], "bandpass", fs=SR, output="sos"), rng.standard_normal(NS)) * gust * (0.15 + 0.85 * v ** 1.5) * (0.7 + 0.3 * np.minimum(1, bang * 1.5))
         wind *= lvl2 / (np.sqrt(np.mean(wind ** 2)) + 1e-12) * 0.22
         y[:NS] += (fx + wind) * TRAINFX
     if BOOST:                                                                   # owner: "bass-boosted piston, same pitch" — the bang's own low end lifted
