@@ -30,6 +30,7 @@ ORDER = json.load(open(os.path.join(OUT, "part.json")))["order"] if os.path.exis
 PITCH = {"single": 1.16, "jawa": 1.16, "vtwin": 1.12, "rotary": 1.14, "flat4": 1.12, "rotax": 1.14, "duke": 1.14, "i6d": 1.12, "radial7": 1.12, "vette": 1.12,
          "gt500": 1.12, "radial9": 1.11, "v12": 1.11, "v16": 1.11, "deltic": 1.11, "radial18": 1.11, "radial36": 1.1}   # big ones raised a touch (owner v9c)
 BIG = {"i6d": 0.5, "radial7": 0.4, "radial9": 0.7, "v12": 0.75, "v16": 1.0, "deltic": 1.0, "radial18": 0.85, "radial36": 1.0}   # how heavy the body/hall is
+BASS = float(os.environ.get("BASS", 0))      # owner test: per-bang bass thump level (0 = off)
 STEADY = ("plane", "loco", "heli", "tank")   # rev up, then hold one rpm (they cruise; cars rev to the limiter)
 rng = np.random.default_rng(11)
 # aircraft: propeller reduction gear and blade count (blade-pass tone = rpm × gear × blades)
@@ -158,6 +159,7 @@ def render(key, R, Lsec, bank):
     e = E[key]; kind = KIND[key]; n = len(e["fire"]); red = e["red"]; NS = int(Lsec * SR); y = np.zeros(NS + SR)
     ev, th = events(key, R); bankof = e.get("bank") or [1] * n; gain_cyl = 1 + 0.12 * rng.standard_normal(n)
     pipe = {0: int(0.0011 * SR), 1: int(0.0017 * SR)}
+    bass_ev = []
     for (tx, cyl, fon, crk, l, r) in ev:
         s = int(tx * SR)
         if fon:
@@ -169,6 +171,14 @@ def render(key, R, Lsec, bank):
             g = bank["soft"][rng.integers(8)] * np.exp(-np.arange(len(bank["soft"][0])) / (0.012 * SR)); a = 0.12
         else: continue
         y[s:s + len(g)] += a * g
+        if fon and BASS: bass_ev.append((s, a, r))
+    if bass_ev:                                                                 # owner test: a bass thump under every piston bang
+        rms0 = np.sqrt(np.mean(y[:NS] ** 2)) + 1e-12; bt = np.zeros_like(y)
+        for (s0, a0, r0) in bass_ev:
+            iv = 60 / max(r0, 60) * (e["cyc"] / 360) / n; tau = float(np.clip(0.45 * iv, 0.006, 0.06)); Lb = int(min(0.25, 6 * tau) * SR); tb = np.arange(Lb) / SR
+            g = np.sin(2 * np.pi * np.cumsum(52 + 48 * np.exp(-tb / 0.012)) / SR) * np.exp(-tb / tau) * np.minimum(1, tb / 0.0015)
+            bt[s0:s0 + Lb] += a0 * g[:len(bt) - s0]
+        bt *= rms0 / (np.sqrt(np.mean(bt[:NS] ** 2)) + 1e-12) * BASS; y += bt
     t = np.arange(NS) / SR; rpm = np.interp(t, np.arange(len(R["rpm"])) / IS, R["rpm"]); ld = np.interp(t, np.arange(len(R["ld"])) / IS, R["ld"])
     crank = np.interp(t, np.arange(len(R["crank"])) / IS, (R["crank"] & (np.arange(len(R["crank"])) / IS < 6)).astype(float))
     lvl = np.sqrt(np.mean(y[:NS] ** 2) + 1e-12)
