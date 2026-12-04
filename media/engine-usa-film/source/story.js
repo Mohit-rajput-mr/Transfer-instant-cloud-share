@@ -54,7 +54,10 @@ const glow = new THREE.Mesh(new THREE.CircleGeometry(0.9, 48), new THREE.MeshBas
 // ---------------------------------------------------------------- engines, centred and scaled to a common size
 const ENG = ORDER.map((k) => { const d = ENGINES[k]; const e = buildEngine(d); const holder = new THREE.Group(); holder.add(e); scene.add(holder); holder.visible = false;
   e.update(0, 0, 0); e.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(e), s = b.getSize(V(0, 0, 0)), c = b.getCenter(V(0, 0, 0));
-  const k2 = 0.56 / Math.max(s.x, s.y * 1.1, s.z); e.scale.setScalar(k2); e.position.set(-c.x * k2, -c.y * k2, -c.z * k2);   // centred on its own bounding box: the holder sits at the frame centre
+  // the turntable turns round the PISTONS' centre (owner v9), not the bounding box: flywheels, pipes and pulleys swing round it
+  const pv = e.userData.pivot ? e.userData.pivot() : [c]; const P = pv.reduce((q, v) => q.add(v), V(0, 0, 0)).multiplyScalar(1 / pv.length);
+  let rxz = 0; for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) rxz = Math.max(rxz, Math.hypot(x - P.x, z - P.z));
+  const k2 = 0.56 / Math.max(s.x, s.y * 1.1, s.z, 1.3 * rxz); e.scale.setScalar(k2); e.position.set(-P.x * k2, -c.y * k2, -P.z * k2);
   holder.userData = { key: k, def: d, e, size: s.clone().multiplyScalar(k2) }; return holder; });
 
 // ---------------------------------------------------------------- HUD

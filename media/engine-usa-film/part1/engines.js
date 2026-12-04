@@ -240,7 +240,7 @@ function buildRotary(def) {
       ro.burn.position.set(cx + Math.cos(fa) * Rg * 0.62, cy + Math.sin(fa) * Rg * 0.62, ro.z); ro.burn.scale.set(1.7, 0.5, W / 0.06 * 0.8); ro.burn.rotation.z = fa + Math.PI / 2; ro.burn.material.opacity = bn * 0.6; });
     glowHeat(heat);
     return minPp / dTh / H.fps; };
-  g.userData = { rotary: true };
+  g.userData = { rotary: true, pivot: () => rotors.map((ro) => rg.localToWorld(V(0, 0, ro.z))) };   // turntable pivot = the rotors' centre
   return g;
 }
 
@@ -302,7 +302,7 @@ function buildAxial(def) {
     spark.visible = fired > 0; spark.material.opacity = 0.45; spark.scale.setScalar(R * 0.9);
     glowHeat(heat);
     return minPp / dTh / H.fps; };
-  g.userData = { axial: true };
+  g.userData = { axial: true, pivot: () => [g.localToWorld(V(Hx - Lc / 2, 0, 0))] };   // the cylinder block's centre on the shaft
   return g;
 }
 
@@ -381,7 +381,8 @@ export function buildEngine(def) {
     const ghosts = []; for (let k = 0; k < 6; k++) { const gp = makeProp(0.4); gp.traverse((o) => { if (o.isLineSegments) o.visible = false; }); prop.add(gp); ghosts.push(gp); }
     const disc = new THREE.Mesh(new THREE.RingGeometry(R * 0.8, L, 64), new THREE.MeshBasicMaterial({ color: 0x58c8ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); disc.rotation.y = Math.PI / 2; prop.add(disc);
     prop.userData = { ghosts, disc }; }
-  g.userData = { cyls, crankObjs, R, r, l, S, deck, cyc, spinners };
+  // turntable pivot (owner v9: "it should spin in place, round the pistons"): the mid-stroke point of every piston, averaged
+  g.userData = { cyls, crankObjs, R, r, l, S, deck, cyc, spinners, pivot: () => cyls.map((cy) => cy.bore.localToWorld(V(0, deck - S * 0.5, 0))) };
   /** θ: crank angle (deg, can grow without bound); load 0..1 (throttle); heat 0..1 (exhaust glow) */
   FLAMES = null;
   /** v 0..1: exhaust flame strength (a pop), k: a per-pop seed so every pop looks different */
