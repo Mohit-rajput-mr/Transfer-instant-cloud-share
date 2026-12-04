@@ -12,7 +12,7 @@ T0, FIN = 0.0, 7.0                          # sections start at 0 (the title is 
 J = json.loads(subprocess.run(["node", "engines_json.cjs"], capture_output=True, text=True, check=True).stdout); E = J["E"]
 # key: recording, pieces (s), firing window inside the section (s from its start; None = whole), pops from ("own" / "car" / "plane")
 SEG = {
-  "mower":    ("827175", [(0.2, 4.6), (63.4, 72.6)], (0.55, 10.6), "own"),
+  "single":   ("450016", [(0.0, 44.0)], None, "car"),
   "vtwin":    ("502690", [(6.0, 19.8), (158.9, 161.6)], (0.0, 14.0), "car"),
   "i6d":      ("610771", [(0.0, 10.5)], (2.9, 10.5), "car"),
   "radial7":  ("437727", [(34.0, 45.5)], None, "plane"),
@@ -26,7 +26,7 @@ SEG = {
   "radial18": ("142900", [(8.0, 20.5)], None, "plane"),
 }
 # rpm range per section (from the spectrum's harmonic lines + the type's real figures): keeps the tracker off octave errors
-RPM = {"mower": (2200, 3800), "vtwin": (750, 3600), "i6d": (550, 1100), "radial7": (1600, 2200), "vette": (600, 6000), "gt500": (650, 6250),
+RPM = {"single": (1000, 6500), "vtwin": (750, 3600), "i6d": (550, 1100), "radial7": (1600, 2200), "vette": (600, 6000), "gt500": (650, 6250),
        "sherman": (450, 900), "radial9": (1900, 2500), "v12": (2300, 3100), "radial14": (2100, 2700), "v16": (700, 1000), "radial18": (500, 1500)}
 POPSRC = {"car": ("123717", None), "plane": ("437744", None)}
 XF = 0.06; TAIL = 1.25                      # crossfade between pieces; the last TAIL s: engine lifts, then ta-ta-ta

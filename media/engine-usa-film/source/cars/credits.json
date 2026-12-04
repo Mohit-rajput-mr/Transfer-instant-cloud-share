@@ -1,10 +1,10 @@
 {
- "mower": {
-  "car": "MTD push mower",
-  "file": "cars/mower.jpg",
-  "author": "DuffDudeX1 at English Wikipedia",
+ "single": {
+  "car": "Buell Blast",
+  "file": "cars/single.jpg",
+  "author": "Zensmile (English Wikipedia)",
   "license": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:MTD_Lawn_Mower.jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:BuellBlast.jpg"
  },
  "vtwin": {
   "car": "Harley-Davidson Sportster 883",

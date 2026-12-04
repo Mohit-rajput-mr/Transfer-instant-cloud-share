@@ -19,6 +19,9 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-04 Engine Lab USA v4 (owner: "the mower is not a vehicle", "sharpen each piston", "louder"). Engine 1 is now a Buell
+  Blast (Harley-built 492 cc single); tone measured from a single-cylinder dirt-bike recording (kyles, CC0). Bangs 30 % shorter
+  with a 1.2 kHz attack crack so each piston stands apart. Mix driven to -13 LUFS by a soft-clip limiter (was -18.3).
 - 2026-12-04 Engine Lab USA v3 (owner: "sound moves left to right", "start every engine from stopped, crank slowly, sound must
   follow the pistons"). Root cause: v2 played real fly-by / take-off recordings (Doppler + level sweep = the vehicle passing by)
   and their speed was not under our control. Fix: pistonsound.py — one scripted run per engine (stopped → starter → catch →

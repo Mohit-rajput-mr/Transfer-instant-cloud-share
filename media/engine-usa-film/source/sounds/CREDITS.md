@@ -4,7 +4,7 @@ v3 (pistonsound.py): each engine's sound is built bang by bang (one bang per pis
 shows). The colour of that one-piston bang is measured from the vehicle's real recording below. (v2, realsound.py, played the recordings.)
 The .ogg files are not committed (size); re-download with the Freesound API by id.
 
-- **mower (Briggs & Stratton Quantum)** — "oilburner.wav" by Mihacappy — http://creativecommons.org/publicdomain/zero/1.0/ — https://freesound.org/people/Mihacappy/sounds/827175/
+- **single (Buell Blast; tone from a single-cylinder dirt bike)** — "motorcycle dirt bike motocross idle stationary revs" by kyles — CC0 — https://freesound.org/people/kyles/sounds/450016/
 - **vtwin (Harley-Davidson Sportster)** — "Harley Davidson Sportster - Idling with Engine Revs" by demodave — http://creativecommons.org/publicdomain/zero/1.0/ — https://freesound.org/people/demodave/sounds/502690/
 - **i6d (Ram 3500 5.9 Cummins)** — "Ram 5.9 cummins-startup-idle.m4a" by Therancher01 — http://creativecommons.org/publicdomain/zero/1.0/ — https://freesound.org/people/Therancher01/sounds/610771/
 - **radial7 (Stearman)** — "G02-04-Stearman Biplane Flies By.wav" by craigsmith — http://creativecommons.org/publicdomain/zero/1.0/ — https://freesound.org/people/craigsmith/sounds/437727/

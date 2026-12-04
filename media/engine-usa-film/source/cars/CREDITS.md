@@ -1,6 +1,6 @@
 # Vehicle photos (Wikimedia Commons) — shown small, with credit
 
-- **MTD push mower** (mower): DuffDudeX1 at English Wikipedia — Public domain — https://commons.wikimedia.org/wiki/File:MTD_Lawn_Mower.jpg
+- **Buell Blast** (single): Zensmile (English Wikipedia) — Public domain — https://commons.wikimedia.org/wiki/File:BuellBlast.jpg
 - **Harley-Davidson Sportster 883** (vtwin): Abhijit.thakur — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Harley-Davidson_Sportster_XL883_2007.JPG
 - **Dodge Ram 3500 Cummins** (i6d): Bull-Doser — Public domain — https://commons.wikimedia.org/wiki/File:Dodge_Ram_3500_DR-DH_Crew_Cab_Cummins.jpg
 - **Boeing-Stearman PT-17 Kaydet** (radial7): Julian Herzog (Website) — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:Boeing_PT-17_Kaydet_A75N1_D-EQXL_OTT_2013_03.jpg

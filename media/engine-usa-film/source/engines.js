@@ -273,7 +273,7 @@ const vee = (n, ang, order, sp = 0.1, cycle = 720, ivals = null) => { const half
 const radial = (rows, per, rowGap = 0.1) => { const n = rows * per, seq = [...Array(per).keys()].filter((q) => q % 2 === 0).concat([...Array(per).keys()].filter((q) => q % 2 === 1));
   const out = []; for (let k = 0; k < n; k++) { const row = k % rows, j = seq[Math.floor(k / rows)], c = j * rows + row; out[c] = { x: (row - (rows - 1) / 2) * rowGap, bank: c * 360 / n, fire: k * 720 / n }; } return out; };
 export const ENGINES = {
-  mower: { aircooled: true, name: "SINGLE", spec: "1 CYLINDER · 190 cc · 4-STROKE", line: "Briggs & Stratton: every Saturday in America.", cyl: [{ x: 0, bank: 0, fire: 0 }], bore: 0.068, stroke: 0.052, redline: 3600, idle: 1800 },
+  single: { aircooled: true, name: "SINGLE", spec: "1 CYLINDER · 492 cc · AIR-COOLED", line: "Buell Blast: a Harley-built single.", cyl: [{ x: 0, bank: 0, fire: 0 }], bore: 0.08, stroke: 0.072, redline: 6500, idle: 1100 },
   vtwin: { aircooled: true, name: "45° V-TWIN", spec: "2 CYLINDERS · 1 SHARED CRANKPIN · 315°/405°", line: "Harley-Davidson Sportster: potato-potato.", cyl: [{ x: -0.025, bank: -22.5, fire: 0 }, { x: 0.025, bank: 22.5, fire: 315 }], bore: 0.089, stroke: 0.096, redline: 6000, idle: 900 },
   i6d: { name: "INLINE 6 · TURBO DIESEL", spec: "6 CYLINDERS · 5.9 L · FIRING 1-5-3-6-2-4", line: "The Cummins in a Ram 3500.", diesel: true, turbo: true, cyl: inline(6, [1, 5, 3, 6, 2, 4], 0.1), bore: 0.102, stroke: 0.12, redline: 3000, idle: 750 },
   radial7: { aircooled: true, prop: true, blades: 2, name: "RADIAL 7", spec: "7 CYLINDERS · 11 L · 220 HP", line: "The Stearman biplane that trained WWII pilots.", cyl: radial(1, 7), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2100, idle: 550, flywheel: false },
@@ -286,4 +286,4 @@ export const ENGINES = {
   v16: { name: "V16 · 2-STROKE DIESEL", spec: "16 CYLINDERS · 45° V · 4,000 HP", line: "An EMD freight locomotive at full load.", twoStroke: true, cycle: 360, diesel: true, turbo: true, cyl: vee(16, 45, [1, 8, 9, 16, 3, 6, 11, 14, 4, 5, 12, 13, 2, 7, 10, 15], 0.08, 360), redline: 950, idle: 200 },
   radial18: { aircooled: true, prop: true, blades: 4, name: "RADIAL 18 · TWIN ROW", spec: "18 CYLINDERS · 2 ROWS OF 9 · 46 L", line: "The P-47 Thunderbolt's Double Wasp.", cyl: radial(2, 9, 0.11), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2700, idle: 600, flywheel: false },
 };
-export const ORDER = ["mower", "vtwin", "i6d", "radial7", "vette", "gt500", "sherman", "radial9", "v12", "radial14", "v16", "radial18"];
+export const ORDER = ["single", "vtwin", "i6d", "radial7", "vette", "gt500", "sherman", "radial9", "v12", "radial14", "v16", "radial18"];

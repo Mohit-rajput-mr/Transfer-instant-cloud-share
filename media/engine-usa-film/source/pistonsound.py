@@ -23,9 +23,8 @@ L = 11.8                                   # one engine's section
 rng = np.random.default_rng(11)
 # aircraft: propeller reduction gear and blade count (blade-pass tone = rpm × gear × blades)
 PROP = {"radial7": (1.0, 2), "radial9": (0.5625, 3), "v12": (0.479, 4), "radial14": (0.5625, 3), "radial18": (0.5, 4)}
-TAU = {"mower": 0.028, "vtwin": 0.05, "i6d": 0.045, "radial7": 0.04, "vette": 0.045, "gt500": 0.045, "sherman": 0.075, "radial9": 0.045,
-       "v12": 0.04, "radial14": 0.05, "v16": 0.085, "radial18": 0.05}          # one bang's decay (bigger engine, longer)
-KIND = {"mower": "cord", "vtwin": "car", "i6d": "diesel", "radial7": "plane", "vette": "car", "gt500": "car", "sherman": "tank", "radial9": "plane",
+TAU = {"single": 0.021, "vtwin": 0.035, "i6d": 0.0315, "radial7": 0.028, "vette": 0.0315, "gt500": 0.0315, "sherman": 0.0525, "radial9": 0.0315, "v12": 0.028, "radial14": 0.035, "v16": 0.0595, "radial18": 0.035}          # one bang's decay (bigger engine, longer)
+KIND = {"single": "car", "vtwin": "car", "i6d": "diesel", "radial7": "plane", "vette": "car", "gt500": "car", "sherman": "tank", "radial9": "plane",
         "v12": "plane", "radial14": "plane", "v16": "loco", "radial18": "plane"}
 
 
@@ -43,7 +42,7 @@ def grain_bank(key):
     src, pieces, *_ = SEG[key]; x = cut(load(src), pieces); x16 = signal.resample_poly(x, 1, 3)
     A = lpc(x16 / (np.abs(x16).max() + 1e-9), 30); tau = TAU[key]; diesel = E[key]["diesel"]
     bank = {}
-    for load_k, (tn, na) in {"soft": (0.0018, 0.25), "hard": (0.0045, 0.7)}.items():
+    for load_k, (tn, na) in {"soft": (0.0014, 0.22), "hard": (0.0026, 0.5)}.items():
         vs = []
         for v in range(8):
             n = int(0.5 * 16000); t = np.arange(n) / 16000; ex = np.zeros(n); ex[0] = 1.0
@@ -53,7 +52,9 @@ def grain_bank(key):
             g = signal.lfilter([1.0], A, ex); g = signal.resample_poly(g, 3, 1)
             tt = np.arange(len(g)) / SR; g *= np.exp(-tt / (tau * (0.85 + 0.3 * rng.random()))); g *= np.minimum(1, (len(g) - np.arange(len(g))) / (0.02 * SR))
             g = signal.sosfilt(signal.butter(2, 25, "highpass", fs=SR, output="sos"), g)
-            g /= np.sqrt(np.mean(g[:int(tau * SR)] ** 2)) + 1e-12; vs.append(g[: int(min(0.5, tau * 7) * SR)])
+            # sharper attack: the crack of the bang (high band) at the start of each pulse, so every piston is heard on its own
+            g = g + 1.1 * signal.sosfilt(signal.butter(2, 1200, "highpass", fs=SR, output="sos"), g) * np.exp(-tt / 0.0035)
+            g /= np.sqrt(np.mean(g[:int(tau * SR)] ** 2)) + 1e-12; vs.append(g[: int(min(0.5, tau * 5) * SR)])
         bank[load_k] = vs
     return bank
 
@@ -179,6 +180,24 @@ def render(key, R, Lsec, bank):
     return y[:NS], th
 
 
+def lufs(x):
+    import subprocess, tempfile, wave, re
+    with tempfile.NamedTemporaryFile(suffix=".wav") as f:
+        with wave.open(f.name, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+        o = subprocess.run(["ffmpeg", "-hide_banner", "-i", f.name, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+    return float(re.findall(r"I:\s+(-?[0-9.]+) LUFS", o)[-1])
+
+
+def loud(x, target):
+    """louder engines (owner): soft-clip limiter, drive raised until the film measures target LUFS (peaks stay < -0.6 dBFS)"""
+    x = x / (np.abs(x).max() + 1e-9); drive = 2.0
+    for _ in range(6):
+        y = np.tanh(x * drive) / np.tanh(drive) * 0.93; L = lufs(y); print(f"  drive {drive:.2f} → {L:.1f} LUFS", flush=True)
+        if abs(L - target) < 0.4: break
+        drive *= 10 ** ((target - L) / 20)
+    return y
+
+
 def main():
     keys = J["ORDER"]; sync = {"FS": FS, "FIN": FIN, "segs": []}; t0 = 0.0; parts = []
     banks = {}
@@ -210,7 +229,7 @@ def main():
             if not f and on is not None: iv.append([round(on, 4), round(i / IS, 4)]); on = None
         if on is not None: iv.append([round(on, 4), round(len(fr) / IS, 4)])
         sync["finale"][k] = {"th": [round(float(v), 1) for v in th], "rpm": [round(float(v), 1) for v in R["rpm"][:: IS // 50]], "fire": iv, "pops": R["pops"]}
-    out = out / (np.abs(out).max() + 1e-9); out = np.tanh(out * 1.8) / np.tanh(1.8) * 0.93
+    out = loud(out, -13.0)
     import wave
     with wave.open("score.wav", "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.repeat(out[:, None], 2, 1) * 32767).astype("<i2").tobytes())
     json.dump(sync, open("sync.json", "w"), separators=(",", ":"))
