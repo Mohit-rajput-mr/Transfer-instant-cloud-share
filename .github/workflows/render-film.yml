@@ -65,7 +65,9 @@ jobs:
           M=$(( (A+B)/2 )); RS=$RS node kit/render.cjs $A $M ~/frames & RS=$RS node kit/render.cjs $M $B ~/frames; wait
           echo "rendered $(ls ~/frames | wc -l)"
           # encode this slice into its own clip (same settings on every shard → the clips join without re-encoding)
-          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+          # apt mirrors fail now and then (exit 100 after a good render, 2026-12-03/04): retry apt, then a static ffmpeg from npm
+          command -v ffmpeg >/dev/null || for i in 1 2 3; do sudo apt-get -qq update -o Acquire::Retries=3 && sudo apt-get -qq install -y ffmpeg >/dev/null && break; sleep 15; done
+          command -v ffmpeg >/dev/null || { mkdir -p ~/ff && cd ~/ff && npm i ffmpeg-static@5.2.0 >/dev/null && sudo ln -sf ~/ff/node_modules/ffmpeg-static/ffmpeg /usr/local/bin/ffmpeg; cd - >/dev/null; }
           mkdir -p ~/seg && ffmpeg -y -loglevel error -framerate $FPS -start_number $A -i ~/frames/%05d.png -frames:v $((B-A)) -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -r $FPS ~/seg/$(printf %03d $SHARD).mp4
       - uses: actions/upload-artifact@v4
         with: { name: "seg-${{ matrix.shard }}", path: ~/seg, retention-days: 1 }
@@ -86,7 +88,9 @@ jobs:
           LOG=/tmp/join.log; BR="${GITHUB_REF_NAME}"
           (
             set -ex
-            sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+            # apt mirrors fail now and then (exit 100 after a good render, 2026-12-03/04): retry apt, then a static ffmpeg from npm
+            command -v ffmpeg >/dev/null || for i in 1 2 3; do sudo apt-get -qq update -o Acquire::Retries=3 && sudo apt-get -qq install -y ffmpeg >/dev/null && break; sleep 15; done
+            command -v ffmpeg >/dev/null || { mkdir -p ~/ff && cd ~/ff && npm i ffmpeg-static@5.2.0 >/dev/null && sudo ln -sf ~/ff/node_modules/ffmpeg-static/ffmpeg /usr/local/bin/ffmpeg; cd - >/dev/null; }
             FILM=$(echo "$REQ" | jq -r .film); OUT=$(echo "$REQ" | jq -r .out); FROM=$(echo "$REQ" | jq -r '.from // 0'); FPS=$(echo "$REQ" | jq -r '.fps // 30')
             ls -la seg; : > /tmp/list.txt; for f in $(ls seg/*.mp4 | sort); do echo "file '$PWD/$f'" >> /tmp/list.txt; done
             SS=$(awk "BEGIN{print $FROM/$FPS}")

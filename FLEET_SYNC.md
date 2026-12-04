@@ -19,6 +19,11 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-04 Render farm: shards rendered all frames, then failed with exit 100 at `apt-get install ffmpeg` (Ubuntu mirror
+  flake; 1 shard on 12-03, 2 on 12-04). Root cause: a single unretried apt install in the encode step (render-film.yml render +
+  join, render-pc.yml join). Fix: skip if ffmpeg exists, retry apt 3x, else static ffmpeg from npm (ffmpeg-static@5.2.0).
+  Workaround used: rerun-failed-jobs. Sand-chip film re-timed to 2:30 (vo_retime.py from vo/raw; tempo 1.49, c4/d2/i2 gentler;
+  d2 must not be trimmed or Whisper hears "AND guide"); actE alu + actF library offsets now scale with shot length.
 - 2026-12-03 Sand-chip film ("How does sand think?", media/sand-chip-film/source): acts A–K + end card built, voice 49 lines
   (sped 1.1x, originals in vo/raw), soundtrack sand_score.py → score.wav (D-minor cinematic bed following the acts, risers +
   impacts on reveals, SFX timed from the act formulas: litho flash per field, relays on c3–c5, clock ticks from actH clock()
