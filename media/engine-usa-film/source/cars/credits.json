@@ -84,8 +84,7 @@
   "source": "https://commons.wikimedia.org/wiki/File:P-47_Thunderbolt,_Tallahassee_Lassie.jpg"
  },
  "radial36": {
-  "car": "Convair B-36",
-  "label": "MEANT FOR",
+  "car": "Lycoming XR-7755",
   "file": "cars/radial36.jpg",
   "author": "supplied by the owner",
   "license": "",
@@ -100,8 +99,7 @@
   "source": "https://commons.wikimedia.org/wiki/File:Jawa_250_(1971).JPG"
  },
  "rotax": {
-  "car": "Tecnam light aircraft",
-  "label": "FOUND IN",
+  "car": "Rotax 912",
   "file": "cars/rotax.jpg",
   "author": "supplied by the owner",
   "license": "",
@@ -109,8 +107,7 @@
   "credit": "Photo supplied by the owner"
  },
  "deltic": {
-  "car": "British Rail Class 55 'Deltic'",
-  "label": "FOUND IN",
+  "car": "Napier Deltic",
   "file": "cars/deltic.jpg",
   "author": "supplied by the owner",
   "license": "",
@@ -118,8 +115,7 @@
   "credit": "Photo supplied by the owner"
  },
  "duke": {
-  "car": "a light aircraft",
-  "label": "IMAGINE IT IN",
+  "car": "Duke axial engine",
   "file": "cars/duke.jpg",
   "author": "supplied by the owner",
   "license": "",
