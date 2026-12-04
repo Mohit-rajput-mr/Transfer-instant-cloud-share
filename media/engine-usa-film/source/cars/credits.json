@@ -1,59 +1,52 @@
 {
- "single": {
-  "car": "Honda CRF450R",
-  "file": "cars/single.jpg",
-  "author": "Dbratland",
-  "license": "CC BY 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:2010_Honda_CRF450R_at_the_2009_Seattle_International_Motorcycle_Show_2.jpg"
+ "mower": {
+  "car": "MTD push mower",
+  "file": "cars/mower.jpg",
+  "author": "DuffDudeX1 at English Wikipedia",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:MTD_Lawn_Mower.jpg"
  },
  "vtwin": {
-  "car": "Harley-Davidson Street Glide",
+  "car": "Harley-Davidson Sportster 883",
   "file": "cars/vtwin.jpg",
-  "author": "Chris Woodrich",
+  "author": "Abhijit.thakur",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Street_Glide,_Petrolia,_Ontario,_2026-05-17_02.jpg"
- },
- "i3": {
-  "car": "Ford Bronco Sport",
-  "file": "cars/i3.jpg",
-  "author": "JustAnotherCarDesigner",
-  "license": "CC0",
-  "source": "https://commons.wikimedia.org/wiki/File:Ford_Bronco_Sport_001.jpg"
- },
- "i4": {
-  "car": "Ford Mustang EcoBoost",
-  "file": "cars/i4.jpg",
-  "author": "HJUdall",
-  "license": "CC0",
-  "source": "https://commons.wikimedia.org/wiki/File:25_Ford_Mustang_EcoBoost_Premium.jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Sportster_XL883_2007.JPG"
  },
  "i6d": {
-  "car": "Ram 2500 Cummins",
+  "car": "Dodge Ram 3500 Cummins",
   "file": "cars/i6d.jpg",
   "author": "Bull-Doser",
   "license": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:'20_Ram_2500_Cummins_Crew_Cab.jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Dodge_Ram_3500_DR-DH_Crew_Cab_Cummins.jpg"
  },
- "v6": {
-  "car": "Ford GT (2017)",
-  "file": "cars/v6.jpg",
+ "radial7": {
+  "car": "Boeing-Stearman PT-17 Kaydet",
+  "file": "cars/radial7.jpg",
+  "author": "Julian Herzog (Website)",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Boeing_PT-17_Kaydet_A75N1_D-EQXL_OTT_2013_03.jpg"
+ },
+ "vette": {
+  "car": "Chevrolet Corvette C5",
+  "file": "cars/vette.jpg",
   "author": "Calreyn88",
-  "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:2017_Ford_GT_(94302).jpg"
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Chevrolet_Corvette_C5_Haynes.jpg"
  },
- "v8": {
-  "car": "Shelby 427 Cobra",
-  "file": "cars/v8.jpg",
-  "author": "Ermell",
-  "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:1966_Shelby_427_S-C_Cobra_6170718.jpg"
+ "gt500": {
+  "car": "Shelby Mustang GT500 (2010)",
+  "file": "cars/gt500.jpg",
+  "author": "IFCAR",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:2010_Ford_Mustang_Shelby_GT500_--_07-22-2010.jpg"
  },
- "v8f": {
-  "car": "Shelby GT350 (2016)",
-  "file": "cars/v8f.jpg",
-  "author": "Calreyn88",
+ "sherman": {
+  "car": "M4A3E8 Sherman 'Easy Eight'",
+  "file": "cars/sherman.jpg",
+  "author": "Idricha",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:2016_Ford_Mustang_Shelby_GT350.jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Sherman_M4A3E8_Medium_Tank_and_shop_van.jpg"
  },
  "radial9": {
   "car": "Boeing B-17 Flying Fortress",
@@ -62,13 +55,6 @@
   "license": "CC BY 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Boeing_B-17G_Flying_Fortress_124485_DF-A_Duxford_Flying_Evening_2024_02.jpg"
  },
- "v10": {
-  "car": "Dodge Viper",
-  "file": "cars/v10.jpg",
-  "author": "Worldlybeing9879",
-  "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Dodge_viper_2016.jpg"
- },
  "v12": {
   "car": "P-51D Mustang",
   "file": "cars/v12.jpg",
@@ -76,53 +62,25 @@
   "license": "CC BY 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:North_American_P-51D_Mustang_44-13521_G-MRLL_Duxford_Flying_Finale_2024_01.jpg"
  },
+ "radial14": {
+  "car": "North American B-25J Mitchell",
+  "file": "cars/radial14.jpg",
+  "author": "Acroterion",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:North_American_B-25J_Mitchell_Tondelayo_DMW_MD1.jpg"
+ },
  "v16": {
-  "car": "Cadillac V-16 (1930)",
+  "car": "Union Pacific EMD SD70M",
   "file": "cars/v16.jpg",
-  "author": "Ramgeis",
-  "license": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Cadillac_V-16_Roadster_1930.jpg"
+  "author": "GP_FullFrame",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Union_Pacific_SD70M_5200_%26_Caboose.jpg"
  },
  "radial18": {
-  "car": "Vought F4U Corsair",
+  "car": "Republic P-47 Thunderbolt",
   "file": "cars/radial18.jpg",
-  "author": "Like tears in rain",
+  "author": "Steven Baltakatei Sandoval",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Vought_F4U_Corsair_at_Air_Legend_2025_(4).jpg"
- },
- "v20": {
-  "car": "EMD SD45 locomotive",
-  "file": "cars/v20.jpg",
-  "author": "Gary Todd from Xinzheng, China",
-  "license": "CC0",
-  "source": "https://commons.wikimedia.org/wiki/File:Chicago_%26_North_Western_CNW_964_(SD45)_(10570233795).jpg"
- },
- "v24": {
-  "car": "Caterpillar 797 haul truck",
-  "file": "cars/v24.jpg",
-  "author": "Wilson Hui from Calgary, Canada",
-  "license": "CC BY 2.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Caterpillar_797_Mining_Truck_(14745198060).jpg"
- },
- "radial28": {
-  "car": "Convair B-36 Peacemaker",
-  "file": "cars/radial28.jpg",
-  "author": "U.S. Air Force photo 342-C-K-4801",
-  "license": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Convair_B-36B_Peacemaker_of_the_7th_Bombardment_Wing_in_flight,_in_1949_(176246696).jpg"
- },
- "multibank": {
-  "car": "M4A4 Sherman tank",
-  "file": "cars/multibank.jpg",
-  "author": "Gzen92",
-  "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Char_M4A4_Sherman_(Kientzheim).jpg"
- },
- "radial36": {
-  "car": "Smithsonian Udvar-Hazy Center",
-  "file": "cars/radial36.jpg",
-  "author": "Votpuske",
-  "license": "CC BY 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Lycoming_XR-7755_at_the_Udvar-Hazy_Center.jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:P-47_Thunderbolt,_Tallahassee_Lassie.jpg"
  }
 }

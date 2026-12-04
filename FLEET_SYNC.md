@@ -19,6 +19,15 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-04 Engine Lab USA v2 (owner: "synthesized sound is wrong, use each vehicle's real sound; sync every fire beat").
+  Lineup is now 12 engines with REAL Freesound recordings of that vehicle (1 → 18 cyl; no free recordings exist for the old
+  B-36/XR-7755/Cat 797/Viper etc., so those were dropped). realsound.py finds every combustion bang (YIN period in a per-engine
+  rpm range + DP beat placement); story.js pins the crank angle to each bang, so cylinder k flashes on the frame its bang is
+  heard. Defects hit: octave errors in rpm (P-51 read 1333, Harley 4486) → per-section rpm priors, envelope tracking for slow
+  engines, Harley tracked per cycle. Exhaust flames first rendered as flat orange discs → soft shader flame; aircraft flames
+  pointed into the engine (invisible) → blown out sideways. End card covered the finale (old lines.json "end" at 147.2) →
+  realsound.py now writes end = finale end. Pops ("ta-ta-ta") are real backfire recordings (Chevy 350 / biplane), not each
+  exact vehicle (mower: its own). Open: sync is exact only where bangs are < ~55/s (frame rate); above that rpm still follows.
 - 2026-12-04 Engine Lab USA (media/engine-usa-film): long engine names ("RADIAL 18 · TWIN ROW") wrapped to 2 lines and pushed
   the spec/line text into the RPM bar → title is now one line, font auto-fit to length (all titles checked in stills). Finale
   6×3 grid was cropped in 9:16 → 3×6 grid. Wikimedia API returns 429 to the sandbox IP: query slowly and honour Retry-After

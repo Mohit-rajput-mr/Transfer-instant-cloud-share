@@ -8,28 +8,40 @@ import { buildEngine, ENGINES, ORDER } from "./engines.js";
 const { V, clamp, ease, smooth, out, back, lerp, win, prog, at, move, look, hudEl, hudShow } = H;
 const scene = H.scene;
 const CRED = await (await fetch("cars/credits.json")).json();
+const SND = await (await fetch("sounds/hud.json")).json();   // real recording of this vehicle (sounds/CREDITS.md)
 
-// ---------------------------------------------------------------- timeline (shared with engine_sfx.py: keep in sync)
-// first frame is already the full scene with the Royal Enfield photo: no fade from black (owner 2026-12-03)
+// ---------------------------------------------------------------- timeline: REAL recordings (realsound.py → sync.json + score.wav)
+// owner 2026-12-04: "the exact sound of each vehicle" + "sync each fire beat with each piston". Every section is a real
+// recording of that vehicle; realsound.py found every combustion bang in it. Bang k of a section = the k-th firing event of the
+// engine (firing angles in order), so the crank angle is pinned to θ_k at the instant of bang k and moves linearly between
+// bangs: cylinder k lights on the first frame after its bang is heard. Before the first bang (starter) and after the last
+// one (lift-off) nothing fires; the pops at the end ("ta-ta-ta") light the exhaust flames.
 window.FADEIN = 0;
-export const T0 = 2.6, SEG = 7.64, N = ORDER.length, TF = T0 + N * SEG, FIN = 7.0;      // intro, per engine, finale (18 engines → 2:30)
-export const Q = SEG / 8.6;   // the rev curve was drawn for an 8.6 s segment: every time in it scales by Q
-// rpm over one segment (u = seconds into it): idle, a blip, the full pull to the limiter, lift-off back to idle
-export function rpmAt(e, u) { const I = e.idle, Rl = e.redline; u /= Q;
-  if (u < 2.2) return I * (1 + 0.03 * Math.sin(u * 7));
-  if (u < 2.75) { const k = (u - 2.2) / 0.55; return I + (Rl * 0.55 - I) * Math.sin(Math.PI * Math.min(1, k)) ** 0.7; }
-  if (u < 6.75) { const k = (u - 2.75) / 4.0; return I + (Rl - I) * (1 - Math.pow(1 - k, 1.8)) * (0.9 + 0.1 * k); }
-  if (u < 7.3) return Rl * (0.985 + 0.015 * Math.sin(u * 60));                       // on the limiter
-  const k = (u - 7.3) / 1.3; return I + (Rl - I) * Math.exp(-k * 3.2); }
-// ONE CLOCK for picture and sound (owner: "every spark = one tap, synced"). The engines run in slow motion: film rpm goes from
-// FILM_IDLE to FILM_RED (2-strokes fire every turn: half the crank speed), the same shape as the real curve. At FILM_RED each
-// cylinder fires ~10×/s (one spark every 3 frames), so every spark is seen and heard. engine_sfx.py uses the SAME functions.
-// REAL SPEED (owner 2026-12-02: "don't slow the sound, make the pistons fast"): the picture's crank turns at the real rpm.
-export function filmRpm(e, u) { return rpmAt(e, u); }
-// visual crank angle: integrate rpm (deg) from the segment start (deterministic: any frame on its own)
-// θ(u) in degrees: rectangle rule at 1 ms — engine_sfx.py integrates exactly the same way
-function thetaVis(e, u) { if (u < 0) return filmRpm(e, 0) * 6 * u;   // the intro is the first engine idling BEFORE its section: same clock, no restart
-  let th = 0; const dt = 0.001, n = Math.floor(u / dt); for (let i = 0; i < n; i++) th += filmRpm(e, i * dt) * 6 * dt; return th + filmRpm(e, n * dt) * 6 * (u - n * dt); }
+const SY = await (await fetch("sync.json")).json();
+export const INTRO = 2.6, N = ORDER.length, TF = SY.TF, FIN = SY.FIN;
+const bsearch = (B, u) => { let lo = 0, hi = B.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (B[m] <= u) lo = m; else hi = m - 1; } return lo; };
+const SG = SY.segs.map((s, i) => { const d = ENGINES[ORDER[i]], C = d.cycle ?? 720, F = d.cyl.filter((c) => !c.shared).map((c) => c.fire).sort((a, b) => a - b), n = F.length, B = s.bangs;
+  const TH = B.map((_, k) => Math.floor(k / n) * C + F[k % n] + 0.01), perRev = n / (C / 360), K = B.length;
+  const raw = []; for (let q = 0; q <= Math.ceil(s.len * 100); q++) { const u = q / 100; let r;
+    if (u < B[0]) r = s.fire[0] > 0.3 ? 180 : null; else if (u > B[K - 1]) r = null;
+    else { const k = bsearch(B, u), k0 = Math.max(0, k - n), k1 = Math.min(K - 1, k + n); r = (k1 - k0) / (B[k1] - B[k0]) / perRev * 60; }
+    raw.push(r); }
+  for (let q = 0; q < raw.length; q++) if (raw[q] === null) raw[q] = q > 0 && raw[q - 1] !== null ? raw[q - 1] * Math.exp(-0.01 / 1.1) : null;   // coast down after the last bang
+  const first = raw.find((r) => r !== null) ?? d.idle; for (let q = 0; q < raw.length; q++) if (raw[q] === null) raw[q] = first;
+  const rpm = raw.map((_, q) => { let sum = 0, c = 0; for (let j = Math.max(0, q - 8); j <= Math.min(raw.length - 1, q + 8); j++) { sum += raw[j]; c++; } return sum / c; });
+  // heat (exhaust glow) and turntable angle, integrated once at 100 Hz
+  const heat = [], turn = []; let h = 0, tr = 0; for (let q = 0; q < rpm.length; q++) { const rn = clamp((rpm[q] - d.idle) / (d.redline - d.idle)); h += (0.55 * (rn > 0.3 ? 1 : 0.15) * rn * rn - 0.28 * h) * 0.01; tr += (0.10 + 0.55 * rn) * 0.01; heat.push(clamp(h * 1.6)); turn.push(tr); }
+  return { ...s, d, C, n, TH, K, rpm, heat, turn }; });
+const at100 = (arr, u) => { const q = clamp(u * 100, 0, arr.length - 1), i0 = Math.floor(q), i1 = Math.min(arr.length - 1, i0 + 1); return arr[i0] + (arr[i1] - arr[i0]) * (q - i0); };
+export function rpmAt(S, u) { return at100(S.rpm, u); }
+// crank angle (deg) at u seconds into section S: pinned to the bangs
+function thetaAt(S, u) { const B = S.bangs, TH = S.TH, K = S.K, n = Math.min(K - 1, S.n);
+  if (u <= B[0]) { const r = S.fire[0] > 0.3 ? 1080 : (TH[n] - TH[0]) / (B[n] - B[0]); return TH[0] - 0.02 - (B[0] - u) * r; }   // starter: 180 rpm, no sparks
+  if (u >= B[K - 1]) { const k0 = Math.max(0, K - 1 - S.n), r = (TH[K - 1] - TH[k0]) / (B[K - 1] - B[k0]), tau = 1.1; return TH[K - 1] + r * tau * (1 - Math.exp(-(u - B[K - 1]) / tau)); }
+  const k = bsearch(B, u); return TH[k] + (TH[k + 1] - TH[k]) * (u - B[k]) / (B[k + 1] - B[k]); }
+const firing = (S, u) => u >= S.bangs[0] - 1e-3 && u <= S.bangs[S.K - 1] + 0.02;
+// exhaust flame: every pop flares in 1 frame and dies in ~70 ms
+function flameAt(S, u) { let v = 0, k = 0; for (const p of S.pops) if (u >= p - 0.004) { const x = Math.exp(-(u - p) / 0.07); if (x > v) { v = x; k = p; } } return [v < 0.03 ? 0 : v, k]; }
 
 // ---------------------------------------------------------------- set: a dark blue lab, glossy floor with a fine grid
 H.floor.visible = false; H.backdrop.material.uniforms.top.value.set(0x121318); H.backdrop.material.uniforms.bot.value.set(0x030304); H.backdrop.material.uniforms.hl.value.set(0x1d1a22);   /* USA edition: graphite, not blue */   // darker: the engine is the only bright thing
@@ -60,7 +72,7 @@ const C = { ink: "#f2f2f4", dim: "#9a9aa6", amber: "#ffb347", red: "#ff4a3a", bl
 hudEl("top", `<div style="width:${H.W - 120}px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(220,220,235,.18);padding-bottom:18px">
   <div style="font:800 30px M;letter-spacing:.14em;color:${C.ink}"><span style="display:inline-block;width:6px;height:30px;background:${C.amber};vertical-align:-5px;margin-right:16px"></span>ENGINE LAB <span style="color:#ff4a3a">USA</span></div>
   <div id="cnt" style="font:600 28px M;letter-spacing:.12em;color:${C.dim}"></div></div>`, { left: "60px", top: "70px" });
-hudEl("name", `<div style="width:${H.W}px;text-align:center"><div style="font:600 26px M;letter-spacing:.3em;color:${C.dim}">1 → 36 CYLINDERS · IDLE → REDLINE</div>
+hudEl("name", `<div style="width:${H.W}px;text-align:center"><div style="font:600 26px M;letter-spacing:.3em;color:${C.dim}">1 → 18 CYLINDERS · REAL RECORDINGS</div>
   <div id="nm" style="font:900 104px/1.05 D;white-space:nowrap;letter-spacing:.02em;color:${C.ink};margin-top:16px;text-shadow:0 6px 30px rgba(0,0,0,.6)"></div>
   <div id="sp" style="font:700 26px M;letter-spacing:.16em;color:${C.dim};margin-top:12px"></div>
   <div id="ln" style="font:500 34px M;color:${C.ink};margin-top:12px"></div></div>`, { left: "0px", top: "150px" });
@@ -76,54 +88,50 @@ const imgs = {}; for (const k of ORDER) { const im = new Image(); im.src = CRED[
 await Promise.all(Object.values(imgs).map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
 H.$("sub").style.display = "none";
 function carCard(e, k, dx) { hudShow("car", k, { transform: `translateX(${dx}px)` }); const cr = CRED[e.key]; const im = H.$("carimg"); if (im.getAttribute("src") !== cr.file) im.setAttribute("src", cr.file);
-  H.$("carname").textContent = cr.car; H.$("credit").textContent = `Photo: ${cr.author || "public domain"} · ${cr.license} · Wikimedia Commons`; }
-function hud(t, i, e, rpm, u) { const d = e.def; const k = win(t, T0 + i * SEG + 0.15, T0 + (i + 1) * SEG - 0.1, 0.35, 0.3);
+  H.$("carname").textContent = cr.car; H.$("credit").textContent = `Photo: ${cr.author || "public domain"} · ${cr.license} · Wikimedia Commons · Sound: ${SND[e.key]} · Freesound`; }
+function hud(t, i, e, rpm, u) { const d = e.def, S = SG[i]; const k = win(t, Math.max(S.start + 0.15, i === 0 ? INTRO : 0), S.start + S.len - 0.1, 0.35, 0.3);
   hudShow("top", 1); H.$("cnt").textContent = `${String(i + 1).padStart(2, "0")} / ${N}`;
   hudShow("name", k, { transform: `translateY(${(1 - out(prog(u, 0.15, 0.6))) * 18}px)` }); H.$("nm").textContent = d.name; H.$("nm").style.fontSize = Math.min(104, Math.floor(1300 / d.name.length)) + "px"; H.$("sp").textContent = d.spec; H.$("ln").textContent = d.line;
   hudShow("rev", k); const f = clamp((rpm - d.idle * 0.9) / (d.redline - d.idle * 0.9)); const n = Math.round(f * 36);
   [...H.$("bar").children].forEach((el, j) => { el.style.background = j < n ? (j > 31 ? C.red : j > 24 ? C.amber : C.blue) : "#2a2a33"; el.style.boxShadow = j < n ? `0 0 12px ${j > 31 ? C.red : j > 24 ? C.amber : C.blue}` : "none"; });
   H.$("rpm").textContent = `${Math.round(rpm / 10) * 10} RPM`; H.$("red").textContent = `${(d.redline / 1000).toFixed(1)}K`;
   // the first engine's photo is on screen from the first frame (owner 2026-12-03); later ones slide in with their section
-  carCard(e, i === 0 ? win(t, 0, T0 + SEG - 0.1, 0.01, 0.3) : k, i === 0 ? 0 : (1 - out(prog(u, 0.3, 0.9))) * -40);
+  carCard(e, i === 0 ? win(t, 0, S.start + S.len - 0.1, 0.01, 0.3) : k, i === 0 ? 0 : (1 - out(prog(u, 0.3, 0.9))) * -40);
   hudShow("prog", 1); for (let j = 0; j < N; j++) H.$("pg" + j).style.background = j < i ? "#8a8a98" : j === i ? C.amber : "#2a2a33"; }
-function dots(e, th) { const d = e.def, cyc = d.cycle ?? 720, el = H.$("dots"); if (el.childElementCount !== d.cyl.length) el.innerHTML = d.cyl.map(() => `<i style="width:${d.cyl.length > 20 ? 12 : 18}px;height:${d.cyl.length > 20 ? 12 : 18}px;border-radius:50%;background:#2a2a33;display:inline-block"></i>`).join("");
-  d.cyl.forEach((c, j) => { const dir = (d.cranks?.[c.crank ?? 0]?.dir) ?? 1; const pp = (((dir * th - c.fire) % cyc) + cyc) % cyc; const on = pp < 70; el.children[j].style.background = on ? C.amber : "#2a2a33"; el.children[j].style.boxShadow = on ? `0 0 14px ${C.amber}` : "none"; }); }
+function dots(e, th, on = true) { const d = e.def, cyc = d.cycle ?? 720, el = H.$("dots"); if (el.childElementCount !== d.cyl.length) el.innerHTML = d.cyl.map(() => `<i style="width:${d.cyl.length > 20 ? 12 : 18}px;height:${d.cyl.length > 20 ? 12 : 18}px;border-radius:50%;background:#2a2a33;display:inline-block"></i>`).join("");
+  d.cyl.forEach((c, j) => { const dir = (d.cranks?.[c.crank ?? 0]?.dir) ?? 1; const pp = (((dir * th - c.fire) % cyc) + cyc) % cyc; const lit = on && pp < 70; el.children[j].style.background = lit ? C.amber : "#2a2a33"; el.children[j].style.boxShadow = lit ? `0 0 14px ${C.amber}` : "none"; }); }
 
 // ---------------------------------------------------------------- shots
 H.frame("", async (t) => {
   ENG.forEach((h) => (h.visible = false)); H.cam.near = 0.02; H.cam.far = 60; H.cam.updateProjectionMatrix(); H.bokeh.enabled = false;
   for (const id of ["name", "rev", "car", "fire", "prog", "top"]) H.$("h_" + id).style.opacity = 0;
-  // intro: the first engine fades up while the title holds
-  let i = Math.min(N - 1, Math.max(0, Math.floor((t - T0) / SEG))), u = t - T0 - i * SEG;
-  if (t >= TF) { // finale: every engine at once on a ring, all at the limiter
-    const k = prog(t, TF, TF + FIN); ENG.forEach((h, j) => { h.visible = true; const a = j / N * Math.PI * 2 + t * 0.15; const row = Math.floor(j / 3), col = j % 3; h.position.set((col - 1) * 0.7, 0.3, (row - 2.5) * 0.66); h.rotation.y = -0.6; h.scale.setScalar(0.95);
-      const d = h.userData.def; const fr2 = d.redline; const th = (t - TF) * fr2 * 6 + j * 50; h.userData.e.update(th, 1, k, th - fr2 * 6 / H.fps); });
-    look(V(Math.sin(-0.15 + k * 0.3) * 4.6, lerp(3.6, 4.3, k), Math.cos(-0.15 + k * 0.3) * 4.6), V(0, 0.1, -0.1), 44); glow.scale.setScalar(3);
-    hudShow("top", 1); H.$("cnt").textContent = `${N} / ${N}`; hudShow("name", win(t, TF + 0.3, TF + FIN, 0.4, 0.5)); H.$("nm").textContent = "ALL 18"; H.$("nm").style.fontSize = "104px"; H.$("sp").textContent = "AT THE LIMITER"; H.$("ln").textContent = "Which one would you build?";
+  if (t >= TF) { // finale: every engine at once, each replaying the loudest stretch of its own recording (its bangs still in sync)
+    const k = prog(t, TF, TF + FIN); ENG.forEach((h, j) => { h.visible = true; const row = Math.floor(j / 3), col = j % 3; h.position.set((col - 1) * 0.7, 0.3, (row - 1.5) * 0.66); h.rotation.y = -0.6; h.scale.setScalar(0.95);
+      const S = SG[j], u = SY.finale[S.key] + (t - TF); const th = thetaAt(S, u), thp = thetaAt(S, u - 1 / H.fps); h.userData.e.setFlame(0); h.userData.e.update(th, 1, at100(S.heat, u), thp, firing(S, u)); });
+    look(V(Math.sin(-0.15 + k * 0.3) * 4.2, lerp(3.4, 4.0, k), Math.cos(-0.15 + k * 0.3) * 4.2), V(0, 0.1, -0.1), 44); glow.scale.setScalar(3);
+    hudShow("top", 1); H.$("cnt").textContent = `${N} / ${N}`; hudShow("name", win(t, TF + 0.3, TF + FIN, 0.4, 0.5)); H.$("nm").textContent = `ALL ${N}`; H.$("nm").style.fontSize = "104px"; H.$("sp").textContent = "REAL RECORDINGS · EVERY FLASH = A REAL BANG"; H.$("ln").textContent = "Which one would you build?";
     hudShow("prog", 1); for (let j = 0; j < N; j++) H.$("pg" + j).style.background = "#8a8a98";
     return; }
   glow.scale.setScalar(1);
+  let i = 0; while (i < N - 1 && t >= SG[i + 1].start) i++;
+  const S = SG[i], u = t - S.start, L = S.len;
   const h = ENG[i], e = h.userData, d = e.def; h.visible = true; h.position.set(0, 0, 0); h.scale.setScalar(1);
-  // in/out: the engine rises out of the floor on a short spring, and sinks at the end
-  const inK = i === 0 ? out(prog(t, 0.2, 1.0)) : out(clamp(u / 0.7)); /* engine 1 pops in once, under the title, and stays */ const outK = clamp((u - (SEG - 0.45)) / 0.45);
-  h.position.y = 0.42;   // every engine at the same centred height for its whole segment (it never drops into the photo card)
-  h.scale.setScalar(Math.max(0.001, back(Math.min(1, inK)) * (1 - ease(outK))));   // pop in / shrink away in place
-  // turntable: turns left → right, faster as it revs (∫ (0.10 + 0.55·rpm/redline) dt)
-  { let rot = 0; for (let s2 = 0; s2 < Math.max(0, u); s2 += 0.05) rot += (0.10 + 0.55 * clamp((rpmAt(d, s2) - d.idle) / (d.redline - d.idle))) * Math.min(0.05, u - s2); h.rotation.y = -0.9 + (u < 0 ? 0.10 * u : rot); }
-  const rpm = rpmAt(d, Math.max(0, u)); const uu = u; const th = thetaVis(d, uu), thPrev = thetaVis(d, uu - 1 / H.fps); const uQ = u / Q, load = uQ > 2.75 && uQ < 7.3 ? 1 : uQ > 2.2 && uQ < 2.75 ? 0.7 : 0.25;
-  // heat: builds while the throttle is open and the revs are high, cools slowly after lift-off (dH/dt = 0.55·load·rev² − 0.28·H)
-  let heat = 0; { const tu = Math.max(0, uu); for (let s2 = 0; s2 < tu; s2 += 0.05) { const rn = clamp((rpmAt(d, s2) - d.idle) / (d.redline - d.idle)); const ld = s2 / Q > 2.75 && s2 / Q < 7.3 ? 1 : 0.15; heat += (0.55 * ld * rn * rn - 0.28 * heat) * 0.05; } heat = clamp(heat * 1.25); }
-  const since = e.e.update(th, load, heat, thPrev);
-  // every bang kicks the engine on its mounts (torque reaction): a visible jolt at idle, a fast shiver at high revs
-  { const kick = Math.exp(-since / 0.035) * lerp(1, 0.35, heat); h.position.y += kick * 0.006; h.rotation.z = kick * 0.012 * (Math.sin(th * 0.01) > 0 ? 1 : -1); }
-  // camera: a slow 3/4 orbit; radials and X-engines get a more frontal view (their layout is round)
-  const front = /radial|multibank/.test(e.key); const a0 = front ? 1.2 : 0.35, a = a0, R = 1.62 - heat * 0.08;
+  // in/out: the engine pops up at the start of its section and shrinks away at the end
+  const inK = i === 0 ? out(prog(t, 0.0, 0.6)) : out(clamp(u / 0.6)); const outK = clamp((u - (L - 0.4)) / 0.4);
+  h.position.y = 0.42; h.scale.setScalar(Math.max(0.001, back(Math.min(1, inK)) * (1 - ease(outK))));
+  h.rotation.y = -0.9 + at100(S.turn, u);
+  const rpm = rpmAt(S, u), heat = at100(S.heat, u), load = clamp((rpm - d.idle) / (d.redline - d.idle) * 1.4 + 0.2);
+  const th = thetaAt(S, u), thPrev = thetaAt(S, u - 1 / H.fps);
+  const [fv, fk] = flameAt(S, u); e.e.setFlame(fv, fk);
+  const since = e.e.update(th, load, heat, thPrev, firing(S, u));
+  // every bang kicks the engine on its mounts (torque reaction); every pop too
+  { const kick = (firing(S, u) ? Math.exp(-since / 0.035) * lerp(1, 0.35, heat) : 0) + fv * 0.8; h.position.y += kick * 0.006; h.rotation.z = kick * 0.012 * (Math.sin(th * 0.01) > 0 ? 1 : -1); }
+  // camera: a slow 3/4 orbit; radials get a more frontal view (their layout is round)
+  const front = /radial/.test(e.key); const a = front ? 1.2 : 0.35, R = 1.62 - heat * 0.08;
   const shake = heat > 0.85 ? (Math.sin(t * 91) + Math.sin(t * 57)) * 0.0025 : 0;
-  look(V(Math.sin(a) * R + shake, 0.78 + shake, Math.cos(a) * R), V(0, 0.47, 0), 42);   // the engine sits in the open middle of the frame
-  H.bokeh.enabled = false;   // no lens blur: it smeared the bright parts into a white haze
-  // motion blur is geometric (ghost pistons in engines.js), so no frame trail
-  if (t >= T0) { hud(t, i, e, rpm, u); hudShow("fire", win(t, T0 + i * SEG + 0.4, T0 + (i + 1) * SEG - 0.2, 0.3, 0.3)); dots(e, th); }
-  else { carCard(e, 1, 0); hudShow("top", prog(t, 0.2, 1.2)); H.$("cnt").textContent = ""; hudShow("name", win(t, 0.3, T0 - 0.1, 0.4, 0.3)); H.$("nm").textContent = "1 → 36 CYLINDERS"; H.$("nm").style.fontSize = "84px"; H.$("sp").textContent = "18 AMERICAN ENGINES · EACH ONE TO THE REDLINE"; H.$("ln").textContent = "Turn the sound up."; }
+  look(V(Math.sin(a) * R + shake, 0.78 + shake, Math.cos(a) * R), V(0, 0.47, 0), 42);
+  if (t >= INTRO || i > 0) { hud(t, i, e, rpm, u); hudShow("fire", win(u, 0.4, L - 0.2, 0.3, 0.3)); dots(e, th, firing(S, u)); }
+  else { carCard(e, 1, 0); hudShow("top", prog(t, 0.2, 1.2)); H.$("cnt").textContent = ""; hudShow("name", win(t, 0.3, INTRO - 0.1, 0.4, 0.3)); H.$("nm").textContent = `1 → ${ENGINES[ORDER[N - 1]].cyl.length} CYLINDERS`; H.$("nm").style.fontSize = "84px"; H.$("sp").textContent = `${N} AMERICAN ENGINES · REAL RECORDINGS`; H.$("ln").textContent = "Turn the sound up."; }
   H.grade.uniforms.uVig.value = 0.38;
 });
 await H.ready();

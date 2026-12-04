@@ -108,6 +108,8 @@ function addDetail(g, def, cyls, crankObjs, { R, r, l, S, deck, xmin, xmax }) {
       spin.push({ o: wheel, axis: "z", sign: 1, ratio: 3.0 });
       tg.add(tube([V(0, -R * 0.4, 0), V(R * 0.2, -R * 1.6, 0), V(R * 0.9, -R * 2.6, R * 0.4)], R * 0.25, m.copper, 12)); }
     else bank.add(tube([outEnd, outEnd.clone().add(V(R * 0.9, -R * 0.6, 0)), outEnd.clone().add(V(R * 2.2, -R * 1.0, 0))], R * 0.26, m.copper, 12));
+    if (!def.prop) { if (def.turbo || /W16|X24|OPPOSED|INLINE 6/.test(def.name)) { const tg = bank.children[bank.children.length - 1]; addFlame(tg, V(R * 0.9, -R * 2.6, R * 0.4), V(R * 0.7, -R * 1.0, R * 0.4), R * 1.3); }
+      else addFlame(bank, outEnd.clone().add(V(R * 2.2, -R * 1.0, 0)), V(R * 1.3, -R * 0.4, 0), R * 1.3); }
   }
   // alternator + accessory belt at the front of the first crank
   const ck0 = crankObjs[0].ck; const alt = new THREE.Group(); alt.position.set(xmin - R * 0.9, ck0.y + r + R * 2.2, ck0.z + R * 2.6); g.add(alt);
@@ -122,6 +124,29 @@ function addDetail(g, def, cyls, crankObjs, { R, r, l, S, deck, xmin, xmax }) {
 
 function springGeo(r, h, turns = 6) { const pts = []; for (let i = 0; i <= turns * 24; i++) { const a = i / 24 * Math.PI * 2; pts.push(V(Math.cos(a) * r, (i / (turns * 24)) * h, Math.sin(a) * r)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 24, r * 0.12, 6, false); }
 
+// EXHAUST FLAME (owner 2026-12-04: "ta-ta-ta exhaust blasts with fire flashing from the outlet"): two additive plumes
+// (orange shell, white-yellow core) leaving the pipe end along the pipe; g.setFlame(v) lights them for each pop
+let FLAMES = null;
+// flame shader: soft volumetric look on a stretched sphere: bright where you look through the most gas (fresnel), white-yellow
+// at the pipe, orange → dull red → nothing at the tip, a few licks of turbulence; additive so it lights what is behind it
+const FLAME_VS = `varying float vS; varying vec3 vN, vV, vP; void main(){ vS = position.x * 0.5 + 0.5; vP = position; vec4 mv = modelViewMatrix * vec4(position,1.0);
+  vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
+const FLAME_FS = `uniform float uI, uSeed, uHot; varying float vS; varying vec3 vN, vV, vP;
+  void main(){ float f = pow(abs(dot(vN, vV)), 1.8); float s = clamp(vS, 0.0, 1.0);
+    float lick = 0.75 + 0.25 * sin(vP.x * 9.0 + uSeed * 7.0 + vP.y * 13.0) * sin(vP.z * 11.0 - uSeed * 5.0);
+    float a = f * pow(1.0 - s, 1.4) * smoothstep(0.0, 0.10, s) * lick * uI;
+    vec3 core = vec3(1.0, 0.93, 0.72), mid = vec3(1.0, 0.45, 0.08), tip = vec3(0.55, 0.06, 0.02);
+    vec3 c = mix(core, mid, smoothstep(0.05, 0.45 + 0.3 * uHot, s)); c = mix(c, tip, smoothstep(0.5, 1.0, s));
+    gl_FragColor = vec4(c * a * 3.4, a); }`;
+function addFlame(parent, pos, dir, size) { if (!FLAMES) return;
+  const f = new THREE.Group(); f.position.copy(pos); f.quaternion.setFromUnitVectors(V(1, 0, 0), dir.clone().normalize()); parent.add(f);
+  const plume = (len, rad, hot) => { const mat = new THREE.ShaderMaterial({ vertexShader: FLAME_VS, fragmentShader: FLAME_FS, uniforms: { uI: { value: 0 }, uSeed: { value: 0 }, uHot: { value: hot } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const p = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16), mat); p.scale.set(len, rad, rad); p.position.x = len * 0.92; p.renderOrder = 6; f.add(p); return p; };
+  const parts = [plume(size * 1.7, size * 0.36, 0.0), plume(size * 0.85, size * 0.17, 1.0)];
+  f.visible = false; FLAMES.push({ f, parts, size });
+}
+
 /** build an engine; returns { group, update(theta, rpmNorm, dt) } */
 const GH = 7;
 // incandescence of steel (blackbody): dull red ≈ 600 °C → cherry → orange ≈ 900 °C → yellow-white ≈ 1100 °C
@@ -134,7 +159,7 @@ function glowHeat(h) { const m = mats(); const c = bb(h);
   m.glass.uniforms.tint.value.setRGB(0.75 + 0.25 * h, 0.9 - 0.45 * h, 1.0 - 0.7 * h);
   m.chrome.emissive = m.chrome.emissive || new THREE.Color(); const c4 = bb(h * 0.42); m.chrome.emissive.setRGB(c4[0], c4[1], c4[2]); }
 export function buildEngine(def) {
-  const m = mats(), g = new THREE.Group();
+  const m = mats(), g = new THREE.Group(); FLAMES = []; const flames = FLAMES;
   const S = def.stroke ?? 0.086, R = (def.bore ?? 0.086) / 2, r = S / 2, l = def.rod ?? S * 1.65, cyc = def.cycle ?? 720;
   const deck = r + l + R * 0.7;                                    // crank axis → top of the bore
   const cranks = def.cranks ?? [{ y: 0, z: 0 }];
@@ -179,6 +204,7 @@ export function buildEngine(def) {
     // exhaust header: copper pipe from the port, sweeping out and down to a collector line
     const side = c.exSide ?? 1; const hp = [V(0, R * 0.15, side * R * 0.8), V(0, R * 0.35, side * R * 1.7), V(0, R * 0.05, side * R * 2.6), V(R * 0.6, -R * 0.9, side * R * 3.0), V(R * 1.6, -R * 1.4, side * R * 3.05)];
     const pipe = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 32, R * 0.16, 12), m.copper); head.add(pipe);
+    if (def.prop) addFlame(head, hp[4], V(0.35, 0.25, side), R * 2.6);   // aircraft: short stacks, a flame from every one, blown out sideways where the camera sees it
     return { c, b, p, axis, bore, piston, rod, valves, flash, burn, pipe, ck, ghosts, orbit };
   });
   // camshafts per bank row (a rod with lobes above the valves), drawn simply as a chrome bar per cylinder group
@@ -203,7 +229,12 @@ export function buildEngine(def) {
     prop.userData = { ghosts, disc }; }
   g.userData = { cyls, crankObjs, R, r, l, S, deck, cyc, spinners };
   /** θ: crank angle (deg, can grow without bound); load 0..1 (throttle); heat 0..1 (exhaust glow) */
-  g.update = (theta, load = 0.5, heat = 0, thetaPrev = theta - 1) => { const dTh = Math.max(1e-3, theta - thetaPrev); let minPp = 1e9;
+  FLAMES = null;
+  /** v 0..1: exhaust flame strength (a pop), k: a per-pop seed so every pop looks different */
+  g.setFlame = (v, k = 0) => { flames.forEach((fl, j) => { const on = v > 0.02; fl.f.visible = on; if (!on) return; const w = 0.7 + 0.6 * Math.abs(Math.sin(k * 12.9898 + j * 78.233));
+    const len = (0.45 + 0.75 * v) * w; fl.f.scale.set(len, 0.75 + 0.35 * v, 0.75 + 0.35 * v); fl.parts[0].material.uniforms.uI.value = 0.9 * v; fl.parts[1].material.uniforms.uI.value = Math.min(1, 1.3 * v);
+    for (const p of fl.parts) p.material.uniforms.uSeed.value = k * 3.1 + j; }); };
+  g.update = (theta, load = 0.5, heat = 0, thetaPrev = theta - 1, fireOn = true) => { const dTh = Math.max(1e-3, theta - thetaPrev); let minPp = 1e9;
     for (const co of crankObjs) co.spin.rotation.x = -(co.ck.dir ?? 1) * theta * D2R;
     for (const sp of spinners) sp.o.rotation[sp.axis] = sp.sign * theta * sp.ratio * D2R + (sp.extra ? sp.extra(heat) : 0);
     if (prop) { const sweep = Math.min(360, (theta - thetaPrev) * 0.5); prop.userData.ghosts.forEach((gp, k) => { gp.visible = sweep > 10; gp.rotation.x = (k + 1) / 7 * sweep * D2R; });   // trailing copies over the shutter
@@ -222,8 +253,8 @@ export function buildEngine(def) {
       const ph = ((dir * theta - cy.c.fire) % cy.ck.cyc + (cy.ck.cyc ?? 720)) % (cy.ck.cyc ?? 720);
       const cycL = def.cycle ?? 720; const pp = (((dir * theta - cy.c.fire) % cycL) + cycL) % cycL;
       // the spark: full on the frame in which this cylinder fired (θ crossed its firing angle since the last frame), a faint afterglow on the next
-      minPp = Math.min(minPp, pp); const f = pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.55 : 1); cy.flash.scale.setScalar(0.8 + f * 0.35); cy.flash.scale.y = 0.5;
-      const bw = Math.max(140, 2.5 * dTh); const bn = pp < bw ? Math.pow(1 - pp / bw, 1.5) * (0.35 + 0.65 * load) : 0; cy.burn.material.opacity = bn * 0.5; const gap = Math.max(0.001, (S + R * 0.7) - (s - (r + l - R * 0.0)) ); cy.burn.scale.y = Math.max(0.001, deck - s - R * 0.68); cy.burn.position.y = -(deck - s - R * 0.68) / 2;
+      minPp = Math.min(minPp, pp); const f = !fireOn ? 0 : pp < dTh ? 1 : pp < 2 * dTh ? 0.3 : 0; cy.flash.material.opacity = f * (def.diesel ? 0.55 : 1); cy.flash.scale.setScalar(0.8 + f * 0.35); cy.flash.scale.y = 0.5;
+      const bw = Math.max(140, 2.5 * dTh); const bn = fireOn && pp < bw ? Math.pow(1 - pp / bw, 1.5) * (0.35 + 0.65 * load) : 0; cy.burn.material.opacity = bn * 0.5; const gap = Math.max(0.001, (S + R * 0.7) - (s - (r + l - R * 0.0)) ); cy.burn.scale.y = Math.max(0.001, deck - s - R * 0.68); cy.burn.position.y = -(deck - s - R * 0.68) / 2;
       for (const vv of cy.valves) { const open = vv.kind === "ex" ? [140, 380] : [340, 580]; const q = (pp - open[0]) / (open[1] - open[0]); const lift = q > 0 && q < 1 ? Math.sin(q * Math.PI) ** 1.5 : 0; vv.v.position.y = R * 0.05 - lift * R * 0.28; vv.sp.scale.y = 1 - lift * 0.35; }
       }
     glowHeat(heat);
@@ -242,25 +273,17 @@ const vee = (n, ang, order, sp = 0.1, cycle = 720, ivals = null) => { const half
 const radial = (rows, per, rowGap = 0.1) => { const n = rows * per, seq = [...Array(per).keys()].filter((q) => q % 2 === 0).concat([...Array(per).keys()].filter((q) => q % 2 === 1));
   const out = []; for (let k = 0; k < n; k++) { const row = k % rows, j = seq[Math.floor(k / rows)], c = j * rows + row; out[c] = { x: (row - (rows - 1) / 2) * rowGap, bank: c * 360 / n, fire: k * 720 / n }; } return out; };
 export const ENGINES = {
-  single: { aircooled: true, name: "SINGLE", spec: "1 CYLINDER · 450 cc · 4-STROKE", line: "One piston. The dirt-bike bark.", cyl: [{ x: 0, bank: 0, fire: 0 }], bore: 0.096, stroke: 0.062, redline: 11000, idle: 1700, sound: "single" },
-  vtwin: { aircooled: true, name: "45° V-TWIN", spec: "2 CYLINDERS · 1,868 cc · 1 SHARED CRANKPIN", line: "Uneven firing: the Harley potato-potato.", cyl: [{ x: -0.025, bank: -22.5, fire: 0 }, { x: 0.025, bank: 22.5, fire: 315 }], bore: 0.102, stroke: 0.114, redline: 5500, idle: 850, sound: "vtwin" },
-  i3: { name: "INLINE 3 · TURBO", spec: "3 CYLINDERS · 1.5 L · FIRING 1-2-3", line: "Three pistons, one turbo, a raspy thrum.", cyl: inline(3, [1, 2, 3]), turbo: true, redline: 6500, idle: 800, sound: "i3" },
-  i4: { name: "INLINE 4 · TURBO", spec: "4 CYLINDERS · 2.3 L · FIRING 1-3-4-2", line: "Four in a row, boosted hard.", cyl: inline(4, [1, 3, 4, 2]), turbo: true, redline: 6500, idle: 750, sound: "i4" },
-  i6d: { name: "INLINE 6 · TURBO DIESEL", spec: "6 CYLINDERS · 6.7 L · FIRING 1-5-3-6-2-4", line: "The truck engine America swears by.", diesel: true, turbo: true, cyl: inline(6, [1, 5, 3, 6, 2, 4], 0.1), bore: 0.107, stroke: 0.124, redline: 3200, idle: 700, sound: "i6d" },
-  v6: { name: "V6 · TWIN-TURBO", spec: "6 CYLINDERS · 60° V · 3.5 L", line: "It won its class at Le Mans in 2016.", turbo: true, cyl: vee(6, 60, [1, 4, 2, 5, 3, 6], 0.11), redline: 7000, idle: 850, sound: "v6" },
-  v8: { name: "V8 CROSS-PLANE", spec: "8 CYLINDERS · 90° V · 7.0 L (427)", line: "The burble that built muscle cars.", cyl: [1, 8, 4, 3, 6, 5, 7, 2].map((n, k) => ({ x: (Math.floor((n - 1) % 4) - 1.5) * 0.11 + (n > 4 ? 0.025 : -0.025), bank: n > 4 ? 45 : -45, fire: k * 90, exSide: n > 4 ? 1 : -1 })), redline: 6500, idle: 700, sound: "v8" },
-  v8f: { name: "V8 FLAT-PLANE", spec: "8 CYLINDERS · 180° CRANK · 5.2 L", line: "Same 8 pistons, a flat crank: it screams.", cyl: vee(8, 90, [1, 5, 4, 8, 3, 7, 2, 6], 0.11), redline: 8250, idle: 750, sound: "v8f" },
-  radial9: { aircooled: true, prop: true, blades: 3, turbo: true, name: "RADIAL 9", spec: "9 CYLINDERS · 29.9 L · TURBOCHARGED", line: "Four of these flew every B-17.", cyl: radial(1, 9), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2500, idle: 600, flywheel: false, sound: "radial9" },
-  v10: { name: "V10 · UNEVEN FIRING", spec: "10 CYLINDERS · 90° V · 8.4 L", line: "The Viper's angry, lumpy growl.", cyl: vee(10, 90, [1, 10, 9, 4, 3, 6, 5, 8, 7, 2], 0.1, 720, [90, 54]), redline: 6200, idle: 750, sound: "v10" },
-  v12: { prop: true, blades: 4, turbo: true, name: "V12 · SUPERCHARGED", spec: "12 CYLINDERS · 60° V · 27 L", line: "The sound of the P-51 Mustang.", cyl: [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10].map((n, k) => ({ x: (((n - 1) % 6) - 2.5) * 0.095 + (n > 6 ? 0.02 : -0.02), bank: n > 6 ? 30 : -30, fire: k * 60, exSide: n > 6 ? 1 : -1 })), redline: 3000, idle: 650, sound: "v12" },
-  v16: { name: "V16", spec: "16 CYLINDERS · 45° V · 7.4 L", line: "1930: Cadillac's sixteen-cylinder luxury car.", cyl: vee(16, 45, [1, 4, 9, 12, 3, 16, 11, 8, 15, 14, 7, 6, 13, 10, 5, 2], 0.085), redline: 3400, idle: 500, sound: "v16" },
-  radial18: { aircooled: true, prop: true, blades: 3, name: "RADIAL 18 · TWIN ROW", spec: "18 CYLINDERS · 2 ROWS OF 9 · 46 L", line: "Two rows of nine: the F4U Corsair.", cyl: radial(2, 9, 0.11), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2700, idle: 600, flywheel: false, sound: "radial18" },
-  v20: { name: "V20 · 2-STROKE DIESEL", spec: "20 CYLINDERS · 45° V · 3,600 HP", line: "One engine pulls a freight train.", twoStroke: true, cycle: 360, diesel: true, turbo: true, cyl: vee(20, 45, [1, 19, 8, 13, 3, 16, 6, 11, 2, 18, 9, 14, 4, 17, 7, 12, 5, 20, 10, 15], 0.075, 360), redline: 900, idle: 315, sound: "v20" },
-  v24: { name: "V24 DIESEL", spec: "24 CYLINDERS · 60° V · 117 L", line: "It hauls 360 tons of rock a load.", diesel: true, turbo: true, cyl: vee(24, 60, [1, 12, 9, 4, 5, 8, 11, 2, 3, 10, 7, 6, 13, 24, 21, 16, 17, 20, 23, 14, 15, 22, 19, 18], 0.065), redline: 1750, idle: 700, sound: "v24" },
-  radial28: { aircooled: true, prop: true, blades: 3, turbo: true, name: "RADIAL 28 · 4 ROWS", spec: "28 CYLINDERS · 4 ROWS OF 7 · 71.5 L", line: "Six of them pushed the B-36.", cyl: radial(4, 7, 0.1), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2700, idle: 600, flywheel: false, sound: "radial28" },
-  multibank: { name: "MULTIBANK 30", spec: "30 CYLINDERS · 5 INLINE-6 BANKS · 20.5 L", line: "Five car engines geared together for a tank.",
-    cranks: [0, 1, 2, 3, 4].map((b) => ({ y: Math.cos(b * 72 * Math.PI / 180) * 0.15, z: Math.sin(b * 72 * Math.PI / 180) * 0.15 })),
-    cyl: [0, 1, 2, 3, 4].flatMap((b) => [1, 5, 3, 6, 2, 4].map((cn, k) => ({ x: (cn - 3.5) * 0.08, crank: b, bank: b * 72, fire: (k * 120 + b * 24) % 720 }))), redline: 2850, idle: 500, sound: "multibank" },
-  radial36: { prop: true, blades: 3, name: "RADIAL 36 · 4 ROWS", spec: "36 CYLINDERS · 4 ROWS OF 9 · 127 L", line: "The largest piston aircraft engine ever built.", cyl: radial(4, 9, 0.1), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2600, idle: 600, flywheel: false, sound: "radial36" },
+  mower: { aircooled: true, name: "SINGLE", spec: "1 CYLINDER · 190 cc · 4-STROKE", line: "Briggs & Stratton: every Saturday in America.", cyl: [{ x: 0, bank: 0, fire: 0 }], bore: 0.068, stroke: 0.052, redline: 3600, idle: 1800 },
+  vtwin: { aircooled: true, name: "45° V-TWIN", spec: "2 CYLINDERS · 1 SHARED CRANKPIN · 315°/405°", line: "Harley-Davidson Sportster: potato-potato.", cyl: [{ x: -0.025, bank: -22.5, fire: 0 }, { x: 0.025, bank: 22.5, fire: 315 }], bore: 0.089, stroke: 0.096, redline: 6000, idle: 900 },
+  i6d: { name: "INLINE 6 · TURBO DIESEL", spec: "6 CYLINDERS · 5.9 L · FIRING 1-5-3-6-2-4", line: "The Cummins in a Ram 3500.", diesel: true, turbo: true, cyl: inline(6, [1, 5, 3, 6, 2, 4], 0.1), bore: 0.102, stroke: 0.12, redline: 3000, idle: 750 },
+  radial7: { aircooled: true, prop: true, blades: 2, name: "RADIAL 7", spec: "7 CYLINDERS · 11 L · 220 HP", line: "The Stearman biplane that trained WWII pilots.", cyl: radial(1, 7), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2100, idle: 550, flywheel: false },
+  vette: { name: "V8 · SMALL-BLOCK", spec: "8 CYLINDERS · 90° V · 5.7 L · 1-8-7-2-6-5-4-3", line: "Chevrolet Corvette C5.", cyl: [1, 8, 7, 2, 6, 5, 4, 3].map((n, k) => ({ x: (Math.floor((n - 1) / 2) - 1.5) * 0.11 + (n % 2 ? -0.025 : 0.025), bank: n % 2 ? -45 : 45, fire: k * 90, exSide: n % 2 ? -1 : 1 })), redline: 6000, idle: 650 },
+  gt500: { name: "V8 · SUPERCHARGED", spec: "8 CYLINDERS · 90° V · 1-5-4-2-6-3-7-8", line: "Shelby Mustang GT500.", turbo: true, cyl: [1, 5, 4, 2, 6, 3, 7, 8].map((n, k) => ({ x: (((n - 1) % 4) - 1.5) * 0.11 + (n > 4 ? 0.025 : -0.025), bank: n > 4 ? 45 : -45, fire: k * 90, exSide: n > 4 ? 1 : -1 })), redline: 6250, idle: 700 },
+  sherman: { name: "V8 · 18 LITRES", spec: "8 CYLINDERS · 60° V · 18 L · 500 HP", line: "The Ford GAA in a Sherman 'Easy Eight' tank.", cyl: vee(8, 60, [1, 5, 4, 8, 6, 3, 7, 2], 0.13), bore: 0.137, stroke: 0.152, redline: 2600, idle: 500 },
+  radial9: { aircooled: true, prop: true, blades: 3, turbo: true, name: "RADIAL 9", spec: "9 CYLINDERS · 29.9 L · TURBOCHARGED", line: "Four of these fly every B-17.", cyl: radial(1, 9), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2500, idle: 600, flywheel: false },
+  v12: { prop: true, blades: 4, turbo: true, name: "V12 · SUPERCHARGED", spec: "12 CYLINDERS · 60° V · 27 L", line: "The Merlin in a P-51 Mustang.", cyl: [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10].map((n, k) => ({ x: (((n - 1) % 6) - 2.5) * 0.095 + (n > 6 ? 0.02 : -0.02), bank: n > 6 ? 30 : -30, fire: k * 60, exSide: n > 6 ? 1 : -1 })), redline: 3000, idle: 650 },
+  radial14: { aircooled: true, prop: true, blades: 3, name: "RADIAL 14 · TWIN ROW", spec: "14 CYLINDERS · 2 ROWS OF 7 · 42.7 L", line: "Two of these lift a B-25 Mitchell.", cyl: radial(2, 7, 0.11), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2600, idle: 600, flywheel: false },
+  v16: { name: "V16 · 2-STROKE DIESEL", spec: "16 CYLINDERS · 45° V · 4,000 HP", line: "An EMD freight locomotive at full load.", twoStroke: true, cycle: 360, diesel: true, turbo: true, cyl: vee(16, 45, [1, 8, 9, 16, 3, 6, 11, 14, 4, 5, 12, 13, 2, 7, 10, 15], 0.08, 360), redline: 950, idle: 200 },
+  radial18: { aircooled: true, prop: true, blades: 4, name: "RADIAL 18 · TWIN ROW", spec: "18 CYLINDERS · 2 ROWS OF 9 · 46 L", line: "The P-47 Thunderbolt's Double Wasp.", cyl: radial(2, 9, 0.11), stroke: 0.1, bore: 0.09, rod: 0.2, redline: 2700, idle: 600, flywheel: false },
 };
-export const ORDER = ["single", "vtwin", "i3", "i4", "i6d", "v6", "v8", "v8f", "radial9", "v10", "v12", "v16", "radial18", "v20", "v24", "radial28", "multibank", "radial36"];
+export const ORDER = ["mower", "vtwin", "i6d", "radial7", "vette", "gt500", "sherman", "radial9", "v12", "radial14", "v16", "radial18"];
