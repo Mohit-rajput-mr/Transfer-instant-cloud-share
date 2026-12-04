@@ -27,8 +27,8 @@ L = 15.0                                   # one engine's section (owner v9: 15 
 OUT = os.environ.get("OUT", ".")
 ORDER = json.load(open(os.path.join(OUT, "part.json")))["order"] if os.path.exists(os.path.join(OUT, "part.json")) else J["ORDER"]
 # timbre shift (×): the bang's colour played this much higher (owner: "pitch too low, too compact"); the firing rate is untouched
-PITCH = {"single": 1.16, "jawa": 1.16, "vtwin": 1.12, "rotary": 1.14, "flat4": 1.12, "rotax": 1.14, "duke": 1.14, "i6d": 1.1, "radial7": 1.1, "vette": 1.12,
-         "gt500": 1.12, "radial9": 1.08, "v12": 1.08, "v16": 1.07, "deltic": 1.07, "radial18": 1.07, "radial36": 1.06}
+PITCH = {"single": 1.16, "jawa": 1.16, "vtwin": 1.12, "rotary": 1.14, "flat4": 1.12, "rotax": 1.14, "duke": 1.14, "i6d": 1.12, "radial7": 1.12, "vette": 1.12,
+         "gt500": 1.12, "radial9": 1.11, "v12": 1.11, "v16": 1.11, "deltic": 1.11, "radial18": 1.11, "radial36": 1.1}   # big ones raised a touch (owner v9c)
 BIG = {"i6d": 0.5, "radial7": 0.4, "radial9": 0.7, "v12": 0.75, "v16": 1.0, "deltic": 1.0, "radial18": 0.85, "radial36": 1.0}   # how heavy the body/hall is
 STEADY = ("plane", "loco", "heli", "tank")   # rev up, then hold one rpm (they cruise; cars rev to the limiter)
 rng = np.random.default_rng(11)
@@ -210,8 +210,23 @@ def render(key, R, Lsec, bank):
     y = y[:NS]
     # crisper top on every engine (owner: "too compact"): +3 dB shelf above ~1.8 kHz
     y = y + 0.4 * signal.sosfilt(signal.butter(2, 1800, "highpass", fs=SR, output="sos"), y)
-    if key in BIG: y = bulk(y, BIG[key], rpm)
+    if key in BIG: y = bulk(y, BIG[key], rpm); y[:NS] += dom(R, e, NS, BIG[key]) * np.sqrt(np.mean(y[:NS] ** 2))
     return y, th
+
+
+def dom(R, e, NS, k):
+    """huge engines (owner v9c): a deep 'dom' once per engine cycle — the heavy flywheel/frame boom under the bangs.
+    Dropping sine 78→46 Hz, 0.11 s decay, louder under load; dom-dom-dom at idle, a pulsing boom at full power."""
+    cyc = e["cyc"]; th = R["th"]; fi = R["fire"]; ld = R["ld"]; out = np.zeros(NS + SR)
+    n = int(0.42 * SR); t = np.arange(n) / SR; f = 46 + 32 * np.exp(-t / 0.035)
+    g = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.11) * np.minimum(1, t / 0.003)
+    g += signal.sosfilt(signal.butter(2, 260, "lowpass", fs=SR, output="sos"), rng.standard_normal(n)) * np.exp(-t / 0.02) * 0.5
+    cnt = np.floor(th / cyc); hit = np.where((np.diff(cnt) > 0) & fi[1:])[0] + 1
+    for i in hit:
+        s0 = int(i / IS * SR)
+        if s0 < NS: out[s0:s0 + n] += g[:len(out) - s0] * (0.45 + 0.55 * ld[i]) * (0.9 + 0.2 * rng.random())
+    out = out[:NS]; rms = np.sqrt(np.mean(out ** 2)) + 1e-9
+    return out / rms * 0.42 * k * float(os.environ.get("DOMK", 1))
 
 
 def bulk(y, k, rpm):
