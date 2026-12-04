@@ -1,0 +1,29 @@
+  0.00-  4.20  An F-35 pilot can see the ground through the floor of his jet.
+  4.20-  6.96  He can look over his shoulder and see through the tail.
+  6.96-  9.96  And his cockpit has no head-up display at all.
+  9.96- 12.24  All three come from his helmet.
+ 12.24- 17.12  This is the F-35A Lightning II, the Air Force's stealth fighter.
+ 17.12- 20.28  Six infrared cameras are built into its skin.
+ 20.28- 22.40  Two look up and two look down.
+ 22.40- 24.72  One looks out of each side of the nose.
+ 24.72- 27.92  Together, they see in every direction at once.
+ 27.92- 31.44  A computer joins their pictures into one sphere of video.
+ 31.44- 33.92  Then the helmet picks the piece he needs.
+ 33.92- 36.76  A transmitter in his seat makes a magnetic field.
+ 36.76- 38.84  Sensors in the helmet read it, so the jet
+ 38.84- 40.52  knows where his head is pointing.
+ 40.52- 43.16  Two small projectors shine that part of the sphere
+ 43.16- 45.04  onto the inside of his visor.
+ 45.04- 48.24  So when he looks down, the floor seems to vanish.
+ 48.24- 50.96  The desert slides past under his boots.
+ 50.96- 54.16  The visor also shows his speed, height, and targets
+ 54.16- 55.52  wherever he looks.
+ 55.52- 57.92  That's why the jet doesn't need a head-up display.
+ 57.92- 60.40  But the picture has to keep up with his head.
+ 60.40- 62.72  Early helmets lagged behind, so the world
+ 62.72- 64.40  dragged across the visor.
+ 64.40- 66.40  Newer ones added a motion sensor that
+ 66.40- 68.44  predicts where his head will go next.
+ 68.44- 71.80  Each helmet is fitted to a 3D scan of the pilot's head
+ 71.80- 74.76  and costs about $400,000.
+ 74.76- 77.16  So every time he looks down,

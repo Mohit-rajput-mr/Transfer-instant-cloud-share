@@ -1,0 +1,1 @@
+Microsoft Rocketbox Avatar Library, Professions/Military_Male_06 (body texture recoloured to a sage-green flight suit, dark leather boots; head-texture patrol cap recoloured to a dark helmet liner) — MIT License. https://github.com/microsoft/Microsoft-Rocketbox

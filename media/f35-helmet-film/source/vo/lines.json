@@ -1,0 +1,168 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "hook",
+   "text": "An F-35 pilot can see the ground through the floor of his jet.",
+   "dur": 3.363,
+   "at": 0.35
+  },
+  {
+   "key": "tail",
+   "text": "He can look over his shoulder and see through the tail.",
+   "dur": 2.936,
+   "at": 4.06
+  },
+  {
+   "key": "nohud",
+   "text": "And his cockpit has no head-up display at all.",
+   "dur": 3.673,
+   "at": 7.35
+  },
+  {
+   "key": "helmet",
+   "text": "All three come from his helmet.",
+   "dur": 2.829,
+   "at": 11.37
+  },
+  {
+   "key": "jet",
+   "text": "This is the F-35A Lightning II, the Air Force's stealth fighter.",
+   "dur": 4.472,
+   "at": 14.8
+  },
+  {
+   "key": "six",
+   "text": "Six infrared cameras are built into its skin.",
+   "dur": 3.512,
+   "at": 19.72
+  },
+  {
+   "key": "das",
+   "text": "Together they're called the Distributed Aperture System.",
+   "dur": 3.085,
+   "at": 23.54
+  },
+  {
+   "key": "updown",
+   "text": "Two look up, and two look down.",
+   "dur": 2.125,
+   "at": 26.97
+  },
+  {
+   "key": "sides",
+   "text": "One looks out of each side of the nose.",
+   "dur": 2.381,
+   "at": 29.45
+  },
+  {
+   "key": "every",
+   "text": "Together, they see in every direction at once.",
+   "dur": 3.171,
+   "at": 32.18
+  },
+  {
+   "key": "sphere",
+   "text": "A computer joins their pictures into one sphere of video.",
+   "dur": 3.512,
+   "at": 35.75
+  },
+  {
+   "key": "pick",
+   "text": "Then the helmet picks the piece he needs.",
+   "dur": 2.317,
+   "at": 39.66
+  },
+  {
+   "key": "seat",
+   "text": "A transmitter in his seat makes a magnetic field.",
+   "dur": 3.533,
+   "at": 42.43
+  },
+  {
+   "key": "sensors",
+   "text": "Sensors in the helmet read it, so the jet knows where his head is pointing.",
+   "dur": 3.683,
+   "at": 46.26
+  },
+  {
+   "key": "proj",
+   "text": "Two small projectors shine that part of the sphere onto the inside of his visor.",
+   "dur": 5.005,
+   "at": 50.39
+  },
+  {
+   "key": "fov",
+   "text": "The picture is forty degrees wide, and thirty degrees tall.",
+   "dur": 4.195,
+   "at": 55.7
+  },
+  {
+   "key": "down",
+   "text": "So when he looks down, the floor seems to vanish.",
+   "dur": 3.192,
+   "at": 60.34
+  },
+  {
+   "key": "desert",
+   "text": "The desert slides past under his boots.",
+   "dur": 2.275,
+   "at": 63.83
+  },
+  {
+   "key": "symb",
+   "text": "The visor also shows his speed, height, and targets, wherever he looks.",
+   "dur": 5.432,
+   "at": 66.71
+  },
+  {
+   "key": "why",
+   "text": "That's why the jet doesn't need a head-up display.",
+   "dur": 2.808,
+   "at": 72.49
+  },
+  {
+   "key": "keep",
+   "text": "But the picture has to keep up with his head.",
+   "dur": 2.403,
+   "at": 75.8
+  },
+  {
+   "key": "lag",
+   "text": "Early helmets lagged behind, so the world dragged across the visor.",
+   "dur": 4.109,
+   "at": 78.55
+  },
+  {
+   "key": "predict",
+   "text": "Newer ones added a motion sensor that predicts where his head will go next.",
+   "dur": 3.853,
+   "at": 83.06
+  },
+  {
+   "key": "scan",
+   "text": "Each helmet is fitted to a 3D scan of the pilot's head,",
+   "dur": 3.213,
+   "at": 87.36
+  },
+  {
+   "key": "cost",
+   "text": "and costs about four hundred thousand dollars.",
+   "dur": 3.619,
+   "at": 90.78
+  },
+  {
+   "key": "loop",
+   "text": "So every time he looks down, the floor disappears.",
+   "dur": 3.469,
+   "at": 94.9
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "dur": 2.872,
+   "at": 98.96
+  }
+ ],
+ "duration": 104.44
+}
