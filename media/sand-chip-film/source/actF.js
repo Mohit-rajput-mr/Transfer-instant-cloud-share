@@ -101,7 +101,7 @@ function loop(t, ta, tb) {
 }
 /** f3: up and out — the loop is one cell of a vast array — then down the aisles of the library, addresses ticking past */
 function library(t, ta, tb) {
-  const tLib = ta + 2.0;
+  const tLib = ta + Math.min(2.0, (tb - ta) * 0.45);
   if (t < tLib) {
     setup(W(0, 0, 0), 300); LP.visible = true; CELLS.visible = true; loop(t, at("f1"), at("f2") + 1); LP.visible = CELLS.visible = true; H.cam.far = 6000; H.cam.updateProjectionMatrix();
     const u = prog(t, ta, tLib); const y = Math.exp(lerp(Math.log(52), Math.log(900), ease(u)));

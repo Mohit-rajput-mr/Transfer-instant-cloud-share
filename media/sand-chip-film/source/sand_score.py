@@ -268,15 +268,16 @@ place(sfx, chirps(L["e3"]["dur"] + 0.5, 30, 0.14), at("e3"), pan=0.2, send=0.4) 
 place(sfx, riser(3.0, 0.5), at("e4") - 0.1)
 place(sfx, grains(3.0, 2600, 0.55, 1500, 9000), at("e4") - 0.1, send=0.3)                # e4: the skyline swarms into a block
 place(sfx, whoosh(3.0, 120, 2500, 0.9), at("e4") - 0.1)
-place(sfx, boom(0.8, 55), at("e4") - 0.1 + 3.2, send=0.5)                                # the lid lands (lid y lerps in over ta+2.8 → 3.6)
-place(sfx, bell(74, 3, 0.35), at("e4") - 0.1 + 3.55, send=0.7)                          # "ALU"
+SC = min(1, (at("f1") - at("e4")) / 4.6)                                                 # actE.js alu(): offsets scale with the shot
+place(sfx, boom(0.8, 55), at("e4") - 0.1 + 3.2 * SC, send=0.5)                                # the lid lands (lid y lerps in over ta+2.8 → 3.6)
+place(sfx, bell(74, 3, 0.35), at("e4") - 0.1 + 3.55 * SC, send=0.7)                          # "ALU"
 
 # ---------------------------------------------------------------- Acts F–G: memory and programs
 place(sfx, hum(L["f1"]["dur"] + L["f2"]["dur"] + 1.5, 150, 0.06, 0.6, 0.6), at("f1"))   # the loop hums while it holds the bit
 place(sfx, zap(0.4, 800, 0.3), fr("f1", 0.55), send=0.4)                                 # the signal enters
 for j in range(6): place(sfx, tick(0.25, 2600), fr("f1", 0.62) + j * 0.33, pan=(j % 2 - .5) * .6)   # …and runs round the loop
 place(sfx, bell(86, 2.5, 0.35), at("f2") + 0.2, send=0.7)                                # memorised
-tlib = at("f3") - 0.1 + 2.0
+tlib = at("f3") - 0.1 + min(2.0, (at("f4") - at("f3")) * 0.45)
 place(sfx, riser(2.0, 0.5), tlib - 2.0); place(sfx, boom(0.75, 60), tlib, send=0.6); place(sfx, whoosh(3.5, 150, 4000, 0.9), tlib + 0.2)  # the library flash, then the aisle
 place(sfx, bell(79, 3, 0.3), at("f4") + 0.1, send=0.7)
 place(sfx, hum(L["g1"]["dur"] + 0.5, 50, 0.07, 0.8, 1.0), at("g1"))                       # g1: idle — just a low hum, nothing moves

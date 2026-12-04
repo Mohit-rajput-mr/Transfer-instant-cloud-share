@@ -141,12 +141,13 @@ function swarm(t, k) {
 /** e4: everything packs into one block → the ALU */
 function alu(t, ta, tb) {
   setup(W(0, 0, -420), 90); HA.visible = TILES.visible = false; SKY.visible = true; bits.A.concat(bits.B, bits.R).forEach((m) => (m.visible = false)); [...bitL.A, ...bitL.B, ...bitL.R].forEach((l) => (l.sp.visible = false));
-  const k = prog(t, ta, ta + 3.0); swarm(t, k);
-  const cl = smooth(prog(t, ta + 2.8, ta + 3.6)); shell.material.opacity = cl * 0.55; lid.visible = cl > 0; lid.position.y = lerp(30, 11.8, out(cl)); lid.material.opacity = 1;
-  aluTag.sp.visible = true; aluTag.set("ALU", "#ffb347", smooth(prog(t, ta + 3.5, ta + 3.9)));
+  const sc = Math.min(1, (tb - ta) / 4.6);                     /* the swarm, lid and label fit a shorter shot */
+  const k = prog(t, ta, ta + 3.0 * sc); swarm(t, k);
+  const cl = smooth(prog(t, ta + 2.8 * sc, ta + 3.6 * sc)); shell.material.opacity = cl * 0.55; lid.visible = cl > 0; lid.position.y = lerp(30, 11.8, out(cl)); lid.material.opacity = 1;
+  aluTag.sp.visible = true; aluTag.set("ALU", "#ffb347", smooth(prog(t, ta + 3.5 * sc, ta + 3.9 * sc)));
   const u = ease(prog(t, ta, tb));
   look(W(lerp(30, 22, u), lerp(30, 26, u), -420 + lerp(64, 30, u)), W(0, lerp(4, 6, u), -420), lerp(46, 40, u));
-  hudShow("alu", win(t, ta + 3.6, tb + 0.4, 0.3, 0.2));
+  hudShow("alu", win(t, ta + 3.6 * sc, tb + 0.4, 0.3, 0.2));
   H.bloom.strength = 0.42;
 }
 export const ACT_E = { groups: [E], add, more, sky, alu };
