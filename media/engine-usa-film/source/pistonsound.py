@@ -30,8 +30,9 @@ ORDER = json.load(open(os.path.join(OUT, "part.json")))["order"] if os.path.exis
 PITCH = {"single": 1.16, "jawa": 1.16, "vtwin": 1.12, "rotary": 1.14, "flat4": 1.12, "rotax": 1.14, "duke": 1.14, "i6d": 1.12, "radial7": 1.12, "vette": 1.12,
          "gt500": 1.12, "radial9": 1.11, "v12": 1.11, "v16": 1.11, "deltic": 1.11, "radial18": 1.11, "radial36": 1.1}   # big ones raised a touch (owner v9c)
 BIG = {"i6d": 0.5, "radial7": 0.4, "radial9": 0.7, "v12": 0.75, "v16": 1.0, "deltic": 1.0, "radial18": 0.85, "radial36": 1.0}   # how heavy the body/hall is
-METAL = float(os.environ.get("METAL", 0))    # owner test: metal vibration level (0 = off)
-BOOST = float(os.environ.get("BOOST", 0))    # owner test: bass-boost the bang itself (0 = off)
+TRAINFX = float(os.environ.get("TRAINFX", 1))  # owner: rail clack + slight wind on the trains
+METAL = float(os.environ.get("METAL", 0.9))    # owner test: metal vibration level (0 = off)
+BOOST = float(os.environ.get("BOOST", 2))    # owner test: bass-boost the bang itself (0 = off)
 BASS = float(os.environ.get("BASS", 0))      # owner test: per-bang bass thump level (0 = off)
 STEADY = ("plane", "loco", "heli", "tank")   # rev up, then hold one rpm (they cruise; cars rev to the limiter)
 rng = np.random.default_rng(11)
@@ -222,6 +223,21 @@ def render(key, R, Lsec, bank):
     y = y[:NS]
     # crisper top on every engine (owner: "too compact"): +3 dB shelf above ~1.8 kHz
     y = y + 0.4 * signal.sosfilt(signal.butter(2, 1800, "highpass", fs=SR, output="sos"), y)
+    if TRAINFX and kind == "loco":                                              # owner: train sound + slight wind on both trains
+        lvl2 = np.sqrt(np.mean(y[:NS] ** 2)) + 1e-12; v = np.clip(rpm / red, 0, 1); fx = np.zeros(NS)
+        Lc = int(0.05 * SR); tc = np.arange(Lc) / SR
+        def clk(): return (signal.sosfilt(signal.butter(2, [900, 4200], "bandpass", fs=SR, output="sos"), rng.standard_normal(Lc)) * np.exp(-tc / 0.006)
+                           + np.sin(2 * np.pi * 95 * tc) * np.exp(-tc / 0.02) * 0.8)
+        ph = np.cumsum(np.where(v > 0.35, v * 2.2, 0)) / SR; hits = np.where(np.diff(np.floor(ph)) > 0)[0]
+        for h in hits:                                                          # a rail joint: two axles of the bogie, clack-clack
+            for d in (0.0, 0.11 / max(v[h], 0.4)):
+                s0 = h + int(d * SR)
+                if s0 + Lc < NS: fx[s0:s0 + Lc] += clk() * (0.6 + 0.4 * v[h]) * (0.85 + 0.3 * rng.random())
+        fx *= lvl2 / (np.sqrt(np.mean(fx ** 2)) + 1e-12) * 0.35
+        gust = 0.75 + 0.25 * np.sin(2 * np.pi * 0.23 * t) * np.sin(2 * np.pi * 0.071 * t + 1)
+        wind = signal.sosfilt(signal.butter(2, [180, 1600], "bandpass", fs=SR, output="sos"), rng.standard_normal(NS)) * gust * (0.15 + 0.85 * v ** 1.5)
+        wind *= lvl2 / (np.sqrt(np.mean(wind ** 2)) + 1e-12) * 0.22
+        y[:NS] += (fx + wind) * TRAINFX
     if BOOST:                                                                   # owner: "bass-boosted piston, same pitch" — the bang's own low end lifted
         lo = signal.sosfilt(signal.butter(2, 220, "lowpass", fs=SR, output="sos"), y); lv = np.sqrt(np.mean(lo ** 2)) + 1e-12
         tr = 1.8 if kind == "loco" else 1.0                                      # owner: trains get even more
