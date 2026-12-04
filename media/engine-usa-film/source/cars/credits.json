@@ -84,11 +84,13 @@
   "source": "https://commons.wikimedia.org/wiki/File:P-47_Thunderbolt,_Tallahassee_Lassie.jpg"
  },
  "radial36": {
-  "car": "Lycoming XR-7755 (Smithsonian)",
+  "car": "Convair B-36",
+  "label": "MEANT FOR",
   "file": "cars/radial36.jpg",
-  "author": "Votpuske",
-  "license": "CC BY 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Lycoming_XR-7755_at_the_Udvar-Hazy_Center.jpg"
+  "author": "supplied by the owner",
+  "license": "",
+  "source": "",
+  "credit": "Photo supplied by the owner"
  },
  "jawa": {
   "car": "Jawa 250",
@@ -98,24 +100,30 @@
   "source": "https://commons.wikimedia.org/wiki/File:Jawa_250_(1971).JPG"
  },
  "rotax": {
-  "car": "Rotax 912",
+  "car": "Tecnam light aircraft",
+  "label": "FOUND IN",
   "file": "cars/rotax.jpg",
-  "author": "Greg Goebel",
-  "license": "CC BY-SA 2.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Rotax_912.jpg"
+  "author": "supplied by the owner",
+  "license": "",
+  "source": "",
+  "credit": "Photo supplied by the owner"
  },
  "deltic": {
-  "car": "Napier Deltic",
+  "car": "British Rail Class 55 'Deltic'",
+  "label": "FOUND IN",
   "file": "cars/deltic.jpg",
-  "author": "Chowells",
-  "license": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Napier_Deltic_Engine.jpg"
+  "author": "supplied by the owner",
+  "license": "",
+  "source": "",
+  "credit": "Photo supplied by the owner"
  },
  "duke": {
-  "car": "Duke axial engine",
+  "car": "a light aircraft",
+  "label": "IMAGINE IT IN",
   "file": "cars/duke.jpg",
-  "author": "our 3D model (no free photo)",
+  "author": "supplied by the owner",
   "license": "",
-  "source": ""
+  "source": "",
+  "credit": "Photo supplied by the owner"
  }
 }
