@@ -34,8 +34,14 @@ def prim(kind, name, mt, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), parent=N
     return o
 
 def surface(root_objs, origin, direction):
-    dg = bpy.context.evaluated_depsgraph_get(); r = bpy.context.scene.ray_cast(dg, Vector(origin), Vector(direction))
-    return r  # (hit, location, normal, index, object, matrix)
+    """first hit of a ray on ONLY the given mesh objects (a scene-wide cast also hits the other models that stand at the origin: it put the boom hinge on the 747's belly)."""
+    bpy.context.view_layer.update(); o3 = Vector(origin); d3 = Vector(direction).normalized(); best = None
+    for o in root_objs:
+        inv = o.matrix_world.inverted(); ok, loc, nrm, idx = o.ray_cast(inv @ o3, (inv.to_3x3() @ d3).normalized())
+        if ok:
+            w = o.matrix_world @ loc; dist = (w - o3).dot(d3)
+            if dist > 0 and (best is None or dist < best[0]): best = (dist, w, (o.matrix_world.to_3x3() @ nrm).normalized())
+    return (True, best[1], best[2]) if best else (False, None, None)  # (hit, location, normal)
 
 # ---------------------------------------------------------------- build
 sc = reset(); W_, H_ = 720, 1280
@@ -498,7 +504,7 @@ def _shot_pose(t):
         tp = formation(t, Vector((lerp(-4.5, 0, e), lerp(0.3, 0, e), lerp(0.3, 0, e))), 0.6, rud=0.1 * math.sin(t * 3.1))
         tipw = tpos_(tip1); pvw = tpos_(bm1["pv"]); mid = (pvw + DOCK_TIP[0]) * 0.5; u = smooth((t - 69.8) / 1.4)
         # wide side view first (tanker tail, operator station, whole boom), then in on the nozzle as it seats
-        cw = mid + Vector((0, -40, 3)); tw = mid + Vector((-3, 0, -1.5)); cc = tipw + Vector((lerp(-9, -8, k), lerp(-8, -7, k), lerp(3.5, 2.5, k))); tc = tipw + Vector((2, 0, 1))
+        cw = mid + Vector((0, -46, 2)); tw = mid + Vector((1.5, 0, 1.5)); cc = tipw + Vector((lerp(-9, -8, k), lerp(-8, -7, k), lerp(3.5, 2.5, k))); tc = tipw + Vector((2, 0, 1))
         cam_look(cw.lerp(cc, u), tw.lerp(tc, u), lerp(36, 34, u))
         emit("op", pvw + Vector((4.5, 0, -0.4)))  # boom operator's station: underside of the aft fuselage, just forward of the boom hinge
     elif 71.6 <= t < 75.75:  # S19 latches grab, fuel pours in
@@ -577,6 +583,8 @@ if __name__ == "__main__":
             if shot_pose(t):
                 if os.environ.get('DBG'):
                     c = kcn.location + Vector((-40, -150, 25)); cam_look(c, kcn.location + Vector((-40, 0, -5)), 40)
+                if os.environ.get('DBGTAIL'):
+                    ox, oy, oz, fv = [float(x) for x in os.environ['DBGTAIL'].split(',')]; tp_ = tpos_(bm1["pv"]); cam_look(tp_ + Vector((ox, oy, oz)), tp_, fv)
                 if os.environ.get('DBGREC'):
                     ox, oy, oz, fv = [float(x) for x in os.environ['DBGREC'].split(',')]; rp_ = rpos(); cam_look(rp_ + Vector((ox, oy, oz)), rp_, fv)
                 apply_env(t)
