@@ -35,16 +35,19 @@ jobs:
           uv venv -q --python 3.11 /tmp/bpyenv
           uv pip install -q --python /tmp/bpyenv/bin/python bpy numpy
       - name: Render this chunk
+        timeout-minutes: 325   # stop before the job limit so Pack/upload still keep every finished frame
         run: |
           F=media/airforce-film/render/farm.json
           export CHUNK="${{ matrix.chunk }}/$(jq .jobs $F)"
           cd media/airforce-film/render
           /tmp/bpyenv/bin/python film.py $(jq .from farm.json) $(jq .to farm.json) /tmp/out $(jq .spp farm.json) $(jq .scale farm.json) 2>&1 | grep -E "FRAME|FRAMES|rror|Traceback" | tail -n 400
       - name: Pack
+        if: always()
         run: |
           mkdir -p /tmp/pack && cd /tmp && tar -cf /tmp/pack/chunk.tar out out_meta
           ls -la /tmp/pack
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: laneA-${{ matrix.chunk }}
           path: /tmp/pack/chunk.tar
