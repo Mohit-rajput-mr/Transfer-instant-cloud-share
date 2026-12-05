@@ -44,7 +44,7 @@ setup_render(sc, int(W_ * SCALE), int(H_ * SCALE), SPP); sc.view_settings.exposu
 sc.cycles.transparent_max_bounces = 40
 sky, bg = make_sky(sc, 32, 215)
 ter = terrain(size=80000, n=420, base=-150, peak=(16000, 14000))
-af, af_m = load_glb("af1.glb", M["af1_len"]); kc, kc_m = load_glb("kc135.glb", M["kc135_len"]); kc2, kc2_m = load_glb("kc135.glb", M["kc135_len"])
+af, af_m = load_glb("af1.glb", M["af1_len"]); kc, kc_m = load_glb("kc135.glb", M["kc135_len"], fwd_axis="+y"); kc2, kc2_m = load_glb("kc135.glb", M["kc135_len"], fwd_axis="+y")  # measured: this glb has its fin at -y, nose at +y
 def node(n, root):
     e = bpy.data.objects.new(n, None); sc.collection.objects.link(e); root.parent = e; return e
 afn = node("afn", af); kcn = node("kcn", kc); kc2n = node("kc2n", kc2)
