@@ -17,10 +17,14 @@ const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "applic
   await page.waitForFunction(() => window.ready === true, null, { timeout: 120000 });
   const dur = await page.evaluate(() => window.DURATION);
   const frames = a === "still" ? b.split(",").map((s) => Math.round(+s * FPS)) : Array.from({ length: Math.min(Math.round(dur * FPS), +b || Infinity) - +a }, (_, i) => +a + i);
+  const RG = (process.env.RANGES || "").split(",").filter(Boolean).map((x) => x.split("-").map(Number));
+  if (RG.length) { for (let i = frames.length - 1; i >= 0; i--) { const tt = frames[i] / FPS; if (!RG.some(([x, y]) => tt >= x && tt < y)) frames.splice(i, 1); } }
   const t0 = Date.now();
   for (const f of frames.filter((f) => !fs.existsSync(path.join(outDir, `${String(f).padStart(5, "0")}.png`)))) {
-    await page.evaluate((t) => window.render(t), f / FPS);
-    await page.screenshot({ path: path.join(outDir, `${String(f).padStart(5, "0")}.png`) });
+    const nm = `${String(f).padStart(5, "0")}`, mp = process.env.LANE_A ? path.join(process.env.LANE_A + "_meta", nm + ".json") : "";
+    const isA = mp && fs.existsSync(mp);
+    await page.evaluate(([t, m]) => { window.__META = m; const g = document.getElementById("gl"); g.style.visibility = m ? "hidden" : "visible"; document.body.style.background = m ? "transparent" : "#000"; document.documentElement.style.background = m ? "transparent" : "#000"; window.render(t); }, [f / FPS, isA ? JSON.parse(fs.readFileSync(mp, "utf8")) : null]);
+    await page.screenshot({ path: path.join(outDir, `${nm}.png`), omitBackground: !!isA });
   }
   console.log("frames", frames.length, "in", ((Date.now() - t0) / 1000).toFixed(0), "s");
   await browser.close(); srv.close();

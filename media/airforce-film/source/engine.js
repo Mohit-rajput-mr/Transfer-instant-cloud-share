@@ -114,7 +114,7 @@ export function label(id, html, worldPos, a, o = {}) {
   let el = labs[id]; if (!el) { el = labs[id] = document.createElement("div"); el.className = "lab"; hudEl.appendChild(el); }
   el.innerHTML = html;
   if (a <= 0.001) { el.style.opacity = 0; return; }
-  const v = worldPos.clone().project(cam); const x = (v.x * 0.5 + 0.5) * W + (o.dx || 0), y = (-v.y * 0.5 + 0.5) * H + (o.dy || 0);
+  const m = window.__META && window.__META[id]; const v = m ? { x: 0, y: 0, z: m[2] > 0 ? 0 : 2 } : worldPos.clone().project(cam); const x = m ? m[0] * W + (o.dx || 0) : (v.x * 0.5 + 0.5) * W + (o.dx || 0), y = m ? m[1] * H + (o.dy || 0) : (-v.y * 0.5 + 0.5) * H + (o.dy || 0);
   if (v.z > 1) { el.style.opacity = 0; return; }
   el.style.left = x + "px"; el.style.top = y + "px"; el.style.opacity = a;
 }

@@ -317,12 +317,12 @@ shot(34.65, 39.1, (t, k) => {
 const XR = new THREE.Group(); LAB.add(XR); XR.visible = false;
 const xmat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: "varying vec3 n; varying vec3 v; void main(){ n=normalize(normalMatrix*normal); v=normalize((modelViewMatrix*vec4(position,1.)).xyz); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "varying vec3 n; varying vec3 v; void main(){ float f=pow(1.-abs(dot(n,-v)),1.7); gl_FragColor=vec4(.15,.55,1.,1.)*(f*1.6+0.06); }" });
 const xplane = airliner("af1"); xplane.traverse((o) => { if (o.isMesh) { o.material = xmat; o.castShadow = false; } }); XR.add(xplane);
-const wiresX = []; for (let i = 0; i < 44; i++) { const a2 = (i / 44) * Math.PI * 2, yy = Math.cos(a2) * 2.6, zz = Math.sin(a2) * 2.6; const pts = [[-30, yy * 0.8, zz * 0.8], [-10, yy, zz], [8 + rnd() * 6, yy * 0.9, zz * 0.9], [30, yy * 0.4, zz * 0.4]]; if (i % 3 === 0) { const s2 = zz > 0 ? 1 : -1; pts.splice(2, 0, [4, -1.5, s2 * 8], [-2, -1.8, s2 * 20]); } const c = new THREE.CatmullRomCurve3(pts.map((p) => V(...p))); const m = new THREE.Mesh(new THREE.TubeGeometry(c, 120, 0.05, 5, false), new THREE.MeshBasicMaterial({ color: 0x45ffd0, toneMapped: false })); XR.add(m); wiresX.push(m); }
+const wiresX = []; for (let i = 0; i < 44; i++) { const a2 = (i / 44) * Math.PI * 2, yy = Math.cos(a2) * 2.6, zz = Math.sin(a2) * 2.6; const pts = [[-30, yy * 0.8, zz * 0.8], [-10, yy, zz], [8 + rnd() * 6, yy * 0.9, zz * 0.9], [30, yy * 0.4, zz * 0.4]]; if (i % 3 === 0) { const s2 = zz > 0 ? 1 : -1; pts.splice(2, 0, [4, -1.5, s2 * 8], [-2, -1.8, s2 * 20]); } const c = new THREE.CatmullRomCurve3(pts.map((p) => V(...p))); const m = new THREE.Mesh(new THREE.TubeGeometry(c, 120, 0.28, 5, false), new THREE.MeshBasicMaterial({ color: 0x45ffd0, toneMapped: false })); XR.add(m); wiresX.push(m); }
 shot(39.1, 42.9, (t, k) => {
   labView(0x04070c); XR.visible = true; G10.visible = false; G12.visible = false;
   xplane.rotation.y = lerp(-0.5, 0.25, sm(k)); XR.rotation.y = 0; const g0 = clamp((t - 39.4) / 3.0);
   wiresX.forEach((m, i) => { m.geometry.setDrawRange(0, Math.floor(clamp(g0 * 1.6 - (i % 11) * 0.03) * 720)); });
-  cam.position.set(lerp(-34, -18, sm(k)), lerp(11, 7, sm(k)), lerp(42, 30, sm(k))); cam.lookAt(V(4, 0, 0)); cam.fov = 34; cam.updateProjectionMatrix();
+  cam.position.set(lerp(-40, -25, sm(k)), lerp(28, 20, sm(k)), lerp(205, 170, sm(k))); cam.lookAt(V(0, 2, 0)); cam.fov = 34; cam.updateProjectionMatrix();
   const mi = Math.round(238 * sm(clamp((t - 40.1) / 2.0))); stat(mi + " mi <small>" + Math.round(mi * 1.609344) + " km of wire · about twice a normal 747</small>", win(t, 39.5, 42.8, 0.3, 0.3));
 });
 // S12 42.9 - 49.4: the metal jacket; the pulse runs on the braid, into the airframe, never reaching the copper

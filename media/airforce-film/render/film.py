@@ -106,6 +106,45 @@ tip1 = bpy.data.objects.new("tip1", None); sc.collection.objects.link(tip1); tip
 tip2 = bpy.data.objects.new("tip2", None); sc.collection.objects.link(tip2); tip2.parent = bm2["inner"]; tip2.location = (-6.9, 0, 0)
 print("boom built")
 
+# ---- x-ray look for the 238-miles shot: swap the livery for a glowing fresnel material, add glowing wire runs
+BG_STR = bg.inputs["Strength"].default_value
+def xray_mat():
+    m = bpy.data.materials.new("xray"); m.use_nodes = True; nt = m.node_tree; n = nt.nodes; l = nt.links
+    for x in list(n): n.remove(x)
+    lw = n.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.25
+    em = n.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.1, 0.5, 1.0, 1); l.new(lw.outputs["Facing"], em.inputs["Strength"])
+    mp = n.new("ShaderNodeMath"); mp.operation = "POWER"; l.new(lw.outputs["Fresnel"], mp.inputs[0]); mp.inputs[1].default_value = 1.6
+    tr = n.new("ShaderNodeBsdfTransparent"); mx = n.new("ShaderNodeMixShader"); l.new(mp.outputs[0], mx.inputs["Fac"]); l.new(tr.outputs[0], mx.inputs[1]); l.new(em.outputs[0], mx.inputs[2])
+    em.inputs["Strength"].default_value = 3.0
+    o = n.new("ShaderNodeOutputMaterial"); l.new(mx.outputs[0], o.inputs["Surface"]); return m
+XM = xray_mat(); ORIG = {}
+def set_xray(on):
+    for o in af_m:
+        for i, sl in enumerate(o.material_slots):
+            key = (o.name, i)
+            if on:
+                ORIG.setdefault(key, sl.material); sl.material = XM
+            elif key in ORIG: sl.material = ORIG[key]
+WIRE = []
+def build_wires():
+    emi = mat("wireglow", (0.0, 0.0, 0.0), 0.5, 0, 0, emit=(0.1, 1.0, 0.8, 2.2))
+    rng = np.random.default_rng(7)
+    for i in range(46):
+        a = i / 46 * 2 * math.pi; yy, zz = math.cos(a) * 2.5, math.sin(a) * 2.2 + 0.2
+        pts = [(-33, yy * .5, zz * .5), (-12, yy, zz), (8 + rng.uniform(0, 8), yy * .9, zz * .9), (31, yy * .4, zz * .4)]
+        if i % 3 == 0:
+            sy = 1 if yy > 0 else -1; pts[2:2] = [(5, sy * 4, -1.6), (-2, sy * 12 + sy * rng.uniform(0, 12), -1.8)]
+        cu = bpy.data.curves.new("w", "CURVE"); cu.dimensions = "3D"; sp = cu.splines.new("NURBS"); sp.points.add(len(pts) - 1)
+        for p, c in zip(sp.points, pts): p.co = (*c, 1)
+        sp.order_u = 3; sp.use_endpoint_u = True; cu.bevel_depth = 0.09; cu.bevel_resolution = 1
+        ob = bpy.data.objects.new("w", cu); sc.collection.objects.link(ob); ob.parent = afn; ob.data.materials.append(emi); WIRE.append(ob)
+build_wires()
+def wires_on(k):
+    for i, ob in enumerate(WIRE):
+        g = clamp(k * 1.6 - (i % 11) * 0.03); ob.hide_render = g <= 0.001; ob.data.bevel_factor_end = g
+def wires_off():
+    for ob in WIRE: ob.hide_render = True
+wires_off()
 # ---------------------------------------------------------------- ground set: gear, belly airstair, apron, people
 import numpy as np
 GZ = BELLY_Z - 3.4                       # apron level (747 belly clearance ~3.4 m over the main gear)
@@ -260,6 +299,7 @@ def formation(t, rel_free=Vector((0, 0, 0)), ext=0.6, two=False):
 def shot_pose(t):
     """returns True when frame belongs to lane A."""
     global LABELS; LABELS = {}
+    set_xray(False); wires_off()
     ph = fly_pos(t)
     if t < 4.85:  # S1 the small door on the nose
         k = t / 4.85; vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(smooth((t - 2.6) / 1.6) * 0.5); set_latch(0)
@@ -282,6 +322,10 @@ def shot_pose(t):
         else:
             k = (t - 20.25) / 2.55
             cam_look(Vector((lerp(-30, -75, smooth(k)), lerp(-16, -48, smooth(k)), lerp(GZ + 1.6, GZ + 4.0, smooth(k)))), Vector((lerp(-12, -4, k), -2, lerp(GZ + 4.5, GZ + 6.0, k))), 38)
+    elif 39.1 <= t < 42.9:  # S11 238 miles of wire: x-ray of the real airframe
+        k = (t - 39.1) / 3.8; vis(True, False, False, False); afn.location = (0, 0, 0); afn.rotation_euler = (0, 0, 0); set_door(0); set_latch(0)
+        set_xray(True); wires_on(clamp((t - 39.4) / 3.0)); an = lerp(-0.85, -0.25, smooth(k))
+        cam_look(Vector((math.cos(an) * 215 - 40, math.sin(an) * 215, lerp(52, 30, smooth(k)))), Vector((0, 0, 0)), 34)
     elif 22.8 <= t < 24.9:  # S7 in the air a bigger problem
         k = (t - 22.8) / 2.1; vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(0); set_latch(0)
         cam_look(ph + Vector((lerp(-70, -40, smooth(k)), lerp(-85, -55, smooth(k)), lerp(2, 6, smooth(k)))), ph + Vector((8, 0, 2)), 38)
@@ -331,16 +375,18 @@ def shot_pose(t):
     return True
 
 def env_for(t):
+    if 39.1 <= t < 42.9: return 32.0, 215.0, 0.0
     if 11.7 <= t < 22.8: return 9.0, 205.0, -1.7        # dawn on the apron
     if 89.85 <= t < 97.25: return 5.5, 250.0, -1.0      # golden hour
     return 32.0, 215.0, -2.0
 def apply_env(t):
+    bg.inputs["Strength"].default_value = 0.0 if 39.1 <= t < 42.9 else BG_STR
     e, r, x = env_for(t); sky.sun_elevation = math.radians(e); sky.sun_rotation = math.radians(r); sc.view_settings.exposure = x
 
 def render_range(a, b, outdir):
     os.makedirs(outdir, exist_ok=True); os.makedirs(outdir + "_meta", exist_ok=True)
     ci, cn = [int(x) for x in os.environ.get("CHUNK", "0/1").split("/")]; n_done = 0; t_start = time.time()
-    A_RANGES = [(0, 8.7), (11.7, 24.9), (59.75, 82.05), (89.85, 99.3)]
+    A_RANGES = [(0, 8.7), (11.7, 24.9), (39.1, 42.9), (59.75, 82.05), (89.85, 99.3)]
     frames = [f for f in range(a, b) if any(x * FPS <= f < y * FPS for x, y in A_RANGES)]
     frames = frames[ci::cn]
     print("FRAMES", len(frames), flush=True)
