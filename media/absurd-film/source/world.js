@@ -175,7 +175,7 @@ function fenceRun(a, b, h = 1.45) { const L = a.distanceTo(b), dir = b.clone().s
   return g; }
 fenceRun(V(FENCE_X, 0, -5.2), V(FENCE_X, 0, -24), 1.22);
 fenceRun(V(-7.5, 0, -24), V(FENCE_X, 0, -24));
-fenceRun(V(FENCE_X + 0.1, 0, -24), V(24, 0, -24));
+// (no back fence on the neighbour's side, owner 2026-12-05: his garden runs straight to HIS towers)
 
 // ---------- cooling towers (hyperboloid shells, real proportions: base Ø ≈ 0.8 × height, throat at ~80 %) ----------
 const concM = pbr("concrete_wall_008", 6, 4, { color: 0xc4c8ca, roughness: 0.95 });
@@ -216,7 +216,7 @@ function tower(x, z, H0 = 42) {
   const rAt = (y) => { const yy = clamp(y - 2.2, 0, H0); const p = pts[Math.min(40, Math.round(yy / H0 * 40))]; return p.x; };
   const T = { g, x, z, top: H0 + 2.2, rt, H0, scaf, rAt }; TOWERS.push(T); return T;
 }
-tower(24, -84, 34); tower(46, -100, 38);   // far back in his (absurdly long) garden, so both stand whole in the frame
+tower(29, -82, 34); tower(47, -93, 38);   // far back in his (absurdly long) garden, so both stand whole in the frame
 
 // ---------- steam: round puffs that rise, grow and drift (instanced, lumpy, lit by the sun) ----------
 const puffG = new THREE.IcosahedronGeometry(1, 5);
