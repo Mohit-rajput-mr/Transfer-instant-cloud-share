@@ -9,6 +9,7 @@ from faster_whisper import WhisperModel
 
 # the lines live in the film's script.json: [{"key", "text", "emo" (0.75-1.2), "gap" (s after)}]. "Orbi" is spoken "Orbee".
 LINES = [(l["key"], l["text"], l["emo"], l["gap"]) for l in json.load(open("script.json"))]
+SAY = {l["key"]: l["say"] for l in json.load(open("script.json")) if "say" in l}   # optional spoken form (e.g. "F-117" → "F one-seventeen"); subtitles keep "text"
 
 torch.set_num_threads(4)
 tts = ChatterboxTTS.from_pretrained(device="cpu")
@@ -46,7 +47,7 @@ for key, text, ex, gap in LINES:
         if prev: d = next(l for l in prev["lines"] if l["key"] == key)["dur"]
         else: d = sf.info(f"vo/{key}.wav").duration   # no lines.json yet: reuse the take on disk
     else:
-        spoken = text.replace("Orbi", "Orbee")
+        spoken = SAY.get(key, text).replace("Orbi", "Orbee")
         best = None
         for take in range(3):
             torch.manual_seed(take * 7 + len(key) + int(os.environ.get("SEED", "0")))

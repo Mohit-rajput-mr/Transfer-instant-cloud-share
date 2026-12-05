@@ -1,0 +1,108 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "bomb",
+   "text": "A bomb that blacks out most of a country, without blowing anything up.",
+   "dur": 4.28,
+   "at": 0.35
+  },
+  {
+   "key": "cbu",
+   "text": "It's the U.S. Air Force's CBU-94 graphite bomb.",
+   "dur": 4.625,
+   "at": 4.93
+  },
+  {
+   "key": "may",
+   "text": "One night in May 1999, F-117 stealth jets dropped it on five Serbian switchyards.",
+   "dur": 6.947,
+   "at": 9.91
+  },
+  {
+   "key": "out",
+   "text": "About 70% of the country's power went out.",
+   "dur": 3.576,
+   "at": 17.25
+  },
+  {
+   "key": "spins",
+   "text": "The bomb spins, then splits open, and 202 bomblets spill out.",
+   "dur": 4.796,
+   "at": 21.43
+  },
+  {
+   "key": "chute",
+   "text": "Each one floats down on a small parachute, then pops open.",
+   "dur": 3.811,
+   "at": 26.57
+  },
+  {
+   "key": "spools",
+   "text": "Out fly about 150 spools of thread, unwinding as they fall.",
+   "dur": 5.24,
+   "at": 30.68
+  },
+  {
+   "key": "km",
+   "text": "That's about 22 kilometres of thread from every bomblet.",
+   "dur": 3.704,
+   "at": 36.22
+  },
+  {
+   "key": "drift",
+   "text": "It all drifts like a cloud onto the switchyard's live wires.",
+   "dur": 3.64,
+   "at": 40.33
+  },
+  {
+   "key": "short",
+   "text": "Every strand that lands across them makes a short circuit.",
+   "dur": 3.64,
+   "at": 44.27
+  },
+  {
+   "key": "off",
+   "text": "So the station shuts itself off, and it can't switch back on.",
+   "dur": 3.36,
+   "at": 48.51
+  },
+  {
+   "key": "used",
+   "text": "The empty bomblets are used up, but the thread stays on the wires.",
+   "dur": 3.939,
+   "at": 52.37
+  },
+  {
+   "key": "cobweb",
+   "text": "Line crews called it the cobweb.",
+   "dur": 2.467,
+   "at": 56.61
+  },
+  {
+   "key": "sweep",
+   "text": "At one station, 200 street cleaners tried to sweep it off with brooms,",
+   "dur": 4.835,
+   "at": 59.57
+  },
+  {
+   "key": "breeze",
+   "text": "but it was so light that a breeze lifted it back onto the lines.",
+   "dur": 3.811,
+   "at": 64.61
+  },
+  {
+   "key": "back",
+   "text": "So five nights later, the jets came back with more.",
+   "dur": 3.0,
+   "at": 69.22
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "dur": 2.872,
+   "at": 72.82
+  }
+ ],
+ "duration": 77.99
+}

@@ -1,0 +1,111 @@
+[
+ {
+  "key": "bomb",
+  "text": "A bomb that blacks out most of a country, without blowing anything up.",
+  "emo": 1.0,
+  "gap": 0.3
+ },
+ {
+  "key": "cbu",
+  "text": "It's the U.S. Air Force's CBU-94 graphite bomb.",
+  "emo": 0.95,
+  "gap": 0.35,
+  "say": "It's the U.S. Air Force's C-B-U ninety-four graphite bomb."
+ },
+ {
+  "key": "may",
+  "text": "One night in May 1999, F-117 stealth jets dropped it on five Serbian switchyards.",
+  "emo": 0.95,
+  "gap": 0.4,
+  "say": "One night in May, nineteen ninety-nine, F one-seventeen stealth jets dropped it on five Serbian switchyards."
+ },
+ {
+  "key": "out",
+  "text": "About 70% of the country's power went out.",
+  "emo": 1.0,
+  "gap": 0.6,
+  "say": "About seventy percent of the country's power went out."
+ },
+ {
+  "key": "spins",
+  "text": "The bomb spins, then splits open, and 202 bomblets spill out.",
+  "emo": 1.05,
+  "gap": 0.35,
+  "say": "The bomb spins, then splits open, and two hundred and two bomblets spill out."
+ },
+ {
+  "key": "chute",
+  "text": "Each one floats down on a small parachute, then pops open.",
+  "emo": 1.0,
+  "gap": 0.3
+ },
+ {
+  "key": "spools",
+  "text": "Out fly about 150 spools of thread, unwinding as they fall.",
+  "emo": 1.0,
+  "gap": 0.3,
+  "say": "Out fly about a hundred and fifty spools of thread, unwinding as they fall."
+ },
+ {
+  "key": "km",
+  "text": "That's about 22 kilometres of thread from every bomblet.",
+  "emo": 1.0,
+  "gap": 0.4,
+  "say": "That's about twenty-two kilometres of thread from every bomblet."
+ },
+ {
+  "key": "drift",
+  "text": "It all drifts like a cloud onto the switchyard's live wires.",
+  "emo": 0.95,
+  "gap": 0.3
+ },
+ {
+  "key": "short",
+  "text": "Every strand that lands across them makes a short circuit.",
+  "emo": 1.05,
+  "gap": 0.6
+ },
+ {
+  "key": "off",
+  "text": "So the station shuts itself off, and it can't switch back on.",
+  "emo": 1.0,
+  "gap": 0.5
+ },
+ {
+  "key": "used",
+  "text": "The empty bomblets are used up, but the thread stays on the wires.",
+  "emo": 0.95,
+  "gap": 0.3
+ },
+ {
+  "key": "cobweb",
+  "text": "Line crews called it the cobweb.",
+  "emo": 0.95,
+  "gap": 0.5
+ },
+ {
+  "key": "sweep",
+  "text": "At one station, 200 street cleaners tried to sweep it off with brooms,",
+  "emo": 1.05,
+  "gap": 0.2,
+  "say": "At one station, two hundred street cleaners tried to sweep it off with brooms,"
+ },
+ {
+  "key": "breeze",
+  "text": "but it was so light that a breeze lifted it back onto the lines.",
+  "emo": 1.1,
+  "gap": 0.8
+ },
+ {
+  "key": "back",
+  "text": "So five nights later, the jets came back with more.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "end",
+  "text": "Orbi Transfer dot com. Now you know.",
+  "emo": 1.0,
+  "gap": 0.5
+ }
+]
