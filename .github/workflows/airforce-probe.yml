@@ -1,0 +1,26 @@
+# Probe: how fast is a GitHub-hosted runner for Blender Cycles? (render farm for the Air Force One film)
+name: airforce-probe
+on:
+  push:
+    paths: ["media/airforce-film/render/probe.trigger"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          pip install -q uv
+          uv python install 3.11
+          uv venv -q --python 3.11 /tmp/bpyenv
+          uv pip install -q --python /tmp/bpyenv/bin/python bpy
+          { echo "nproc=$(nproc)"; free -g | sed -n 2p; lscpu | grep 'Model name'; } > media/airforce-film/render/probe.txt
+          sed -i "s/NISHITA/MULTIPLE_SCATTERING/; s#/tmp/claude-0/s/606568581550/scratchpad/bench.png#/tmp/bench.png#" media/airforce-film/render/bench.py
+          /tmp/bpyenv/bin/python media/airforce-film/render/bench.py 2>&1 | grep RENDER >> media/airforce-film/render/probe.txt
+          git config user.name "render-bot"; git config user.email "render-bot@users.noreply.github.com"
+          git add media/airforce-film/render/probe.txt
+          git commit -m "probe result" && git pull --rebase -q && git push
