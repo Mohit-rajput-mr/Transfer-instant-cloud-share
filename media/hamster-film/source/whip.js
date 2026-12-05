@@ -95,7 +95,7 @@ export function makeWhip(scene, { N = 46, floorY = 0, thong = 1.9, fall = 0.45, 
     geo.attributes.position.needsUpdate = true; geo.attributes.normal.needsUpdate = true; geo.computeBoundingSphere();
     return true;
   };
-  W.tip = () => P[N].clone();
+  W.tip = () => P[N].clone(); W.pt = (i) => P[i].clone();
   W.speedAt = (t) => { const run = W.runs.find((r) => t >= r.t0 && t <= r.t1); if (!run) return 0; return run.speeds[Math.min(run.speeds.length - 1, Math.floor((t - run.t0) * run.fps))]; };
   return W;
 }

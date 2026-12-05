@@ -7,7 +7,7 @@ import { loadAvatar, HTEXP } from "./kit/humans.js";
 import { face, faceRig, EXPR, mix } from "./face.js";
 import { glb, ROOM, RO } from "./set.js";
 import { makeWhip, HANDLE } from "./whip.js";
-const { V, clamp, smooth } = H;
+const { V, clamp, smooth } = H; const lerp = (a, b, k) => a + (b - a) * k;
 export { HTEXP };
 
 export const CB = await loadAvatar("rb-cowboy", { name: "cowboy" }); H.scene.add(CB.root);
@@ -40,6 +40,31 @@ export function setTimes(at) {
   T.punch = 3.6; T.jolt = 3.72; T.standA = 3.98; T.standB = T.standA + 1.1;
   T.crack1 = at("wheel") + 0.06; T.crack2 = at("faster") + 0.04;
 }
+// the throw path, r = t − (crack target) − THROW_DT: [r, hand (x right, y up, z forward) in m from the feet, wrist flex rad]
+const THROW = [
+  [-9, 0.26, 0.98, 0.22, -0.1],
+  [-0.75, 0.27, 0.97, 0.26, -0.05],
+  [-0.6, 0.33, 1.04, 0.18, -0.12],
+  [-0.42, 0.45, 1.2, -0.16, -0.38],
+  [-0.27, 0.5, 1.36, -0.45, -0.6],
+  [-0.2, 0.5, 1.4, -0.5, -0.65],
+  [-0.12, 0.44, 1.47, -0.2, -0.45],
+  [-0.02, 0.32, 1.38, 0.4, 0.35],
+  [0.03, 0.28, 1.3, 0.58, 0.55],
+  [0.45, 0.22, 1.2, 0.55, 0.3],
+  [1.0, 0.24, 1.0, 0.3, 0],
+  [9, 0.24, 0.98, 0.22, -0.1]];
+const HOLD = new Set([1, 5, 8]);   // zero velocity at these keys: the settles, the top of the back-swing, and the hard stop
+let THROW_DT = -0.017;   // shifts the whole throw so the simulated crack lands on its cue (calibrated from the WHIP peak log)
+function throwAt(r) {
+  let i = 0; while (i < THROW.length - 2 && r > THROW[i + 1][0]) i++;
+  const k0 = THROW[i], k1 = THROW[i + 1], h = k1[0] - k0[0], u = clamp((r - k0[0]) / h);
+  const tan = (j, c) => { if (HOLD.has(j) || j === 0 || j === THROW.length - 1) return 0; const a = THROW[j - 1], b = THROW[j + 1]; return (b[c] - a[c]) / (b[0] - a[0]); };   // Catmull-Rom slopes
+  const H = (c) => { const h00 = 2 * u ** 3 - 3 * u ** 2 + 1, h10 = u ** 3 - 2 * u ** 2 + u, h01 = -2 * u ** 3 + 3 * u ** 2, h11 = u ** 3 - u ** 2; return h00 * k0[c] + h10 * h * tan(i, c) + h01 * k1[c] + h11 * h * tan(i + 1, c); };
+  const coil = Math.exp(-(((r + 0.22) / 0.15) ** 2));                                              // body wound up at the top
+  const w = smooth(clamp((r + 0.12) / 0.14)) * (1 - smooth(clamp((r - 0.5) / 0.6)));               // weight forward from the drive
+  return { p: { x: H(1), y: H(2), z: H(3) }, flex: H(4), coil, w };
+}
 const CT_CRACK = 2.007;                                          // cast-clip time of the throw's crack (calibrated from the sim below)
 const ctCast = (t, tc) => CT_CRACK - (tc - t);
 let SEAT = null, R1 = null, R1F = null, R2 = null, SNAP = null;
@@ -65,7 +90,7 @@ export function cowboyAt(t, { faceOn = true } = {}) {
   const castW = (tc, a = 0.2) => clamp((t - (tc - (CT_CRACK - 0.75))) / a + 0.5);        // cast layer weight ramps in at its start
   let f = {};
   if (t < T.standB) {   // asleep → jolt → stand
-    const ct = t < T.standA ? 17.0 + Math.sin(t * 0.8) * 0.02 : 17.4 + (t - T.standA) * (1.1 / (T.standB - T.standA));
+    const ct = t < T.standA ? 17.0 + Math.sin(t * 0.8) * 0.02 : lerp(17.0 + Math.sin(T.standA * 0.8) * 0.02, 17.4, smooth(clamp((t - T.standA) / 0.3))) + (t - T.standA) * (1.1 / (T.standB - T.standA));   // continuous at standA (a pose jump there snapped the whip)
     const up = t < T.standA ? 0 : smooth(clamp((t - T.standA) / (T.standB - T.standA)));
     P.root.position.copy(R1).lerp(R1F, up); P.root.updateMatrixWorld(true); P.play([[C.stand, ct, 1]], { keepTravel: true });
     if (t < T.standA) {
@@ -75,26 +100,53 @@ export function cowboyAt(t, { faceOn = true } = {}) {
       rot(P, "Bip01 L Clavicle", 0, 0, -0.25 * jolt); rot(P, "Bip01 R Clavicle", 0, 0, 0.25 * jolt);
       const asleep = 1 - clamp((t - T.jolt) / 0.06);
       f = mix({ blink: 1, jaw: 0.28 + 0.14 * Math.max(0, breathe), brows: -0.2, smile: -0.1 }, { wide: 1, brows: 1.1, jaw: 0.55, smile: -0.4 }, 1 - asleep);
-    } else { headTurn(P, 0, 0.32 * clamp((t - T.standA) / 0.5)); f = mix({ wide: 0.6, brows: 0.6, jaw: 0.15, smile: -0.4 }, { brows: -0.9, squint: 0.5, smile: -0.6, sneer: 0.4 }, clamp((t - T.standA) / 0.8)); }
+    } else { const k = smooth(clamp((t - T.standA) / 0.3)); headTurn(P, 0, lerp(-0.1, 0.32, clamp((t - T.standA) / 0.5))); rot(P, "Bip01 L Clavicle", 0, 0, -0.25 * (1 - k)); rot(P, "Bip01 R Clavicle", 0, 0, 0.25 * (1 - k));   // the jolt's shrug eases out
+      f = mix({ wide: 0.6, brows: 0.6, jaw: 0.15, smile: -0.4 }, { brows: -0.9, squint: 0.5, smile: -0.6, sneer: 0.4 }, clamp((t - T.standA) / 0.8)); }
   } else {
-    // standing: cast 1 (crack 1) → idle → cast 2 (crack 2) → idle
-    P.root.position.copy(R2); P.root.updateMatrixWorld(true);
-    const c1 = ctCast(t, T.crack1), c2 = ctCast(t, T.crack2);
-    const inCast2 = t > T.crack2 - (CT_CRACK - 0.75) - 0.25;
-    const ct = inCast2 ? c2 : c1, tc = inCast2 ? T.crack2 : T.crack1;
-    const wIn = clamp((ct - 0.6) / 0.25), wOut = 1 - clamp((ct - 3.3) / 0.5);
-    const wc = inCast2 ? wIn * wOut : (t < T.crack1 ? 1 : wOut);       // after standing, the cast's start pose is the bridge
-    const layers = [[C.idle, t, 1]]; if (wc > 0.001) layers.push([C.cast, Math.max(0.6, Math.min(3.8, ct)), Math.min(1e4, wc / Math.max(1e-4, 1 - wc))]);   // weight → blend k = wc
-    P.play(layers);
-    // the first 0.35 s after rising: blend from the risen pose (same body, no pop)
-    const bk = 1 - smooth(clamp((t - T.standB) / 0.35));
+    // standing: the throw is authored from whip mechanics (supervisor pass, v2), not a canned clip:
+    //   back-swing → the hand rises behind the right shoulder, wrist cocked, the thong streams out behind;
+    //   pause → the whip straightens; drive → hips turn first, then shoulders, elbow, hand (kinetic chain), the
+    //   left foot steps forward and the weight moves onto it; hard STOP → the hand decelerates to zero and the wrist
+    //   snaps, so the momentum leaves the hand as a rolling loop that runs down the tapering thong and cracks out front.
+    P.root.position.copy(R2); P.root.rotation.set(0, YAW, 0); P.root.updateMatrixWorld(true);
+    P.play([[C.idle, t, 1]]);
+    const bk = 1 - smooth(clamp((t - T.standB) / 0.35));   // the first 0.35 s after rising: blend from the risen pose
     if (bk > 0) { for (const [n, b] of Object.entries(P.bones)) if (SNAP[n]) b.quaternion.slerp(SNAP[n], bk);
       const pel = P.bones["Bip01 Pelvis"]; P.root.updateMatrixWorld(true); const cur = pel.getWorldPosition(V()).lerp(SNAP.pel, bk); pel.parent.updateMatrixWorld(true); pel.position.copy(pel.parent.worldToLocal(cur)); P.root.updateMatrixWorld(true); }
-    headTurn(P, -0.15, 0.3 * wc + 0.28);   // the caster looks up at his line: bring the eyes down to the hamster
+    const tc = t > (T.crack1 + T.crack2) / 2 ? T.crack2 : T.crack1, r = t - tc - THROW_DT;
+    const th = throwAt(r), fwd = V(Math.sin(YAW), 0, Math.cos(YAW)), right = V(-fwd.z, 0, fwd.x), up = V(0, 1, 0);
+    // feet planted (world) from the base pose; the lead (left) foot steps forward for the drive
+    const feet = {}; for (const sd of ["L", "R"]) feet[sd] = P.wpos(`Bip01 ${sd} Foot`);
+    const step = smooth(clamp((r + 0.36) / 0.22)) * (1 - smooth(clamp((r - 0.9) / 0.4))), lift = Math.sin(Math.PI * clamp((r + 0.36) / 0.22)) * 0.06;
+    feet.L.addScaledVector(fwd, 0.24 * step).addScaledVector(right, -0.04 * step).y += lift;
+    // weight shift: the body moves over the stepping foot, leans back a touch on the back-swing
+    const shift = 0.13 * th.w - 0.04 * th.coil; P.root.position.addScaledVector(fwd, shift); P.root.position.y -= 0.03 * th.w; P.root.updateMatrixWorld(true);
+    // hips lead the shoulders: pelvis turns first, the chest follows ~0.05 s later
+    rot(P, "Bip01 Pelvis", 0, -0.22 * th.coil + 0.2 * throwAt(r + 0.05).w, 0);
+    rot(P, "Bip01 Spine1", 0.06 * th.w, -0.18 * th.coil + 0.12 * th.w, 0); rot(P, "Bip01 Spine2", 0.08 * th.w - 0.05 * th.coil, -0.14 * th.coil + 0.14 * th.w, 0);
+    for (const sd of ["L", "R"]) P.ik(sd, "leg", feet[sd], fwd.clone().add(V(0, 0.1, 0)));
+    const ARMS = ["L", "R"].flatMap((sd) => ["UpperArm", "Forearm", "Hand"].map((b) => P.bones[`Bip01 ${sd} ${b}`])), pre = ARMS.map((b) => b.quaternion.clone());   // the risen pose, to blend the arm rig in from
+    // the throwing arm: hand on the authored path (body frame), elbow up and out overhead, out and down in front
+    const hp = P.root.position.clone().addScaledVector(right, th.p.x).addScaledVector(up, th.p.y).addScaledVector(fwd, th.p.z);
+    hp.lerp(P.wpos("Bip01 R Hand"), bk);   // while the risen pose blends out, the hand eases onto the path (no whip-lash)
+    const hiK = clamp((th.p.y - 1.4) / 0.4); const act = smooth(clamp((r + 0.75) / 0.2)) * (1 - smooth(clamp((r - 0.5) / 0.5)));   // 0 at rest, 1 through the throw
+    const poleThrow = right.clone().multiplyScalar(0.8).add(V(0, lerp(-0.6, 0.5, hiK), 0)).addScaledVector(fwd, lerp(0, 0.3, hiK)).normalize(), poleRest = right.clone().multiplyScalar(0.35).add(V(0, -1, 0)).addScaledVector(fwd, -0.25).normalize();
+    P.ik("R", "arm", hp, poleRest.lerp(poleThrow, act).normalize());   // elbow hangs down/back at rest (not splayed); up and out through the throw
+    // the off arm counter-balances: out to the side and forward as the body turns
+    P.ik("L", "arm", P.root.position.clone().addScaledVector(right, -0.3 - 0.1 * th.coil).addScaledVector(up, 0.96 + 0.12 * th.w + 0.08 * th.coil).addScaledVector(fwd, 0.06 + 0.14 * th.w), right.clone().multiplyScalar(-0.35).add(V(0, -1, 0)).addScaledVector(fwd, -0.2).normalize());
+    // wrist: cocked back at the top, snapped forward at the stop (rotation in the throwing plane about the body's right axis)
+    { const hb = P.bones["Bip01 R Hand"]; const wq = hb.getWorldQuaternion(new THREE.Quaternion()); const nq = new THREE.Quaternion().setFromAxisAngle(right, -th.flex).multiply(wq);
+      const pq = hb.parent.getWorldQuaternion(new THREE.Quaternion()); hb.quaternion.copy(pq.invert().multiply(nq)); P.root.updateMatrixWorld(true); }
+    if (bk > 0) { ARMS.forEach((b, i) => b.quaternion.slerp(pre[i], bk)); P.root.updateMatrixWorld(true); }   // the arm rig eases in over the blend (no pop → no whip-lash)
+    P.flex = th.flex * (1 - bk); P.right = right;
+    const wc = th.coil + th.w;
+    headTurn(P, -0.1 + 0.12 * th.coil, 0.12 + 0.08 * clamp(wc));   // eyes on the hamster through the throw
     const env = (k, t0) => { const a = ENV[k], i = Math.floor((t - t0) * 60); return i >= 0 && i < a.length ? a[i] : 0; };
     const talk = Math.max(env("wheel", WHEEL_AT), env("faster", FASTER_AT));
     const shout = clamp((t - (T.crack1 - 0.25)) / 0.2) * (1 - clamp((t - (WHEEL_AT + 3.0)) / 0.6)) + clamp((t - (T.crack2 - 0.3)) / 0.2) * (1 - clamp((t - (FASTER_AT + 1.6)) / 0.6));
     f = mix({ brows: -0.6, squint: 0.3, smile: -0.4 }, { brows: -1.1, squint: 0.25, wide: 0.2, sneer: 0.8, smile: -0.5, jaw: 0.1 + 0.85 * talk }, clamp(shout));
+    const effort = Math.exp(-(((r + 0.08) / 0.18) ** 2));   // effort: teeth set, eyes narrowed through the drive
+    f.squint = (f.squint || 0) + 0.45 * effort; f.sneer = Math.max(f.sneer || 0, 0.9 * effort); f.brows = Math.min(f.brows || 0, -1.2 * effort);
     if (shout < 0.05) f.blink = Math.max(0, 1 - Math.abs(((t * 0.31) % 1) - 0.5) * 30);
   }
   grip(P, "R", 0.85);
@@ -102,6 +154,7 @@ export function cowboyAt(t, { faceOn = true } = {}) {
   if (faceOn) face(P, f);
   onHead(P, P.hat, V(0, 0.125, -0.012), new THREE.Euler(-0.12, 0, 0));
   const hand = P.wpos("Bip01 R Hand"), fa = P.wpos("Bip01 R Forearm"), d = hand.clone().sub(fa).normalize();
+  if (P.flex !== undefined && t >= T.standB) d.applyAxisAngle(P.right, -P.flex);   // the handle follows the wrist
   // the handle leaves the fist along the forearm, tilted toward the thumb side
   return { p: hand.clone().addScaledVector(d, -0.05), d };
 }
@@ -118,6 +171,10 @@ export function buildWhip(floorY) {
   WHIP.simulate(2.2, T.crack1 + 2.2, heel, lay(fwd));
   WHIP.simulate(T.crack2 - 2.2, T.crack2 + 2.6, heel, lay(fwd));
   for (const tc of [T.crack1, T.crack2]) { let best = 0, bt = 0; for (let t = tc - 0.6; t < tc + 0.9; t += 1 / 480) { const v = WHIP.speedAt(t); if (v > best) { best = v; bt = t; } } console.log("WHIP peak near", tc.toFixed(3), "at", bt.toFixed(3), "v", best.toFixed(0)); }
+  { const fw = V(Math.sin(YAW), 0, Math.cos(YAW)), rt = V(-fw.z, 0, fw.x); const loc = (p) => { const d = p.clone().sub(R2); return [d.dot(rt), d.y, d.dot(fw)].map((v) => v.toFixed(2)).join(","); };
+    const rows = []; for (let t = 3.7; t < T.crack1 + 0.7; t += 0.04) { const h = heel(t); WHIP.update(t); rows.push(t.toFixed(2) + " hand " + loc(h.p) + " tip " + loc(WHIP.tip()) + " v " + WHIP.speedAt(t).toFixed(0)); } console.log("TIPLOG\n" + rows.join("\n")); 
+    const dump = []; for (let t = T.crack1 - 0.5; t < T.crack1 + 0.25; t += 0.02) { const h = heel(t); WHIP.update(t, heel); const sh = CB.wpos("Bip01 R UpperArm"), hd = CB.wpos("Bip01 Head"); dump.push({ t, hand: loc(h.p), sh: loc(sh), head: loc(hd), w: Array.from({ length: WHIP.N + 1 }, (_, i) => loc(WHIP.pt(i))) }); }
+    console.log("WDUMP " + JSON.stringify(dump)); }
   console.log("WHIP cracks", WHIP.cracks.map((c) => `${c.t.toFixed(3)}@${c.v.toFixed(0)}m/s`).join(" "), "targets", T.crack1.toFixed(3), T.crack2.toFixed(3));
   return WHIP;
 }
