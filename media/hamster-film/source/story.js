@@ -182,45 +182,67 @@ function handFrame(P) {
   if (!PALMSIGN) { const t0 = tipOf(P, "R", 2); grip(P, "R", 0.8); const t1 = tipOf(P, "R", 2); grip(P, "R", -0.8); PALMSIGN = Math.sign(t1.sub(t0).dot(N)) || 1; }
   N.multiplyScalar(PALMSIGN); N.addScaledVector(F, -N.dot(F)).normalize(); return { F, N };
 }
-// the grasp: finger line Fd, palm normal Nd, finger curl gk, thumb curl tk (solved by optimiseGrip against the charger's faces)
-let GRIP = { fx: 0.392, fy: 0.71, nx: -0.37, ny: -0.735, nz: 0.824, gk: 0.746, tk: -2.047 };   // optimiseGrip result (DBG=opt): fingers over the top, thumb under
+// THE GRASP (owner: "hand on the charger looks wrong"). Grasp research (Cutkosky / Feix taxonomies) and the reference agree:
+// plugging in a small charger is a PALMAR PINCH — thumb pad flat on the top face, index pad under the bottom face, middle,
+// ring and little fingers tucked progressively tighter under it, wrist straight behind the charger in the push direction.
+// Every finger joint is posed on its own (MCP / PIP / DIP and the thumb's CMC opposition), solved against the charger's real
+// faces from measured bone positions: pads ON the faces, no joint inside the body (4 × 4 × 3 cm + 7 mm of finger flesh).
+const FBONES = []; for (let f = 0; f < 5; f++) for (const j of ["", "1", "2"]) FBONES.push(`Bip01 R Finger${f}${j}`);
+let GRIP = {"fx":0.98,"fy":-2.406,"nx":0.525,"ny":-0.879,"nz":0.886,"ki":0.63,"km":0.828,"kr":0.759,"t0x":0.372,"t0y":0.493,"t0z":-0.671,"t1":0.245};   // optimiseGrip (DBG=opt): palmar pinch, thumb on top, index under
+function setFingers(P, g, open = 0) {
+  const k = 1 - open, rY = (b, a) => { const x = P.bones[b]; if (x) x.rotateY(a); };
+  [[1, g.ki], [2, g.km], [3, g.kr], [4, g.kr * 1.08]].forEach(([f, c]) => { rY(`Bip01 R Finger${f}`, -c * 0.9 * k); rY(`Bip01 R Finger${f}1`, -c * 1.15 * k); rY(`Bip01 R Finger${f}2`, -c * 0.75 * k); });
+  const t0 = P.bones["Bip01 R Finger0"]; if (t0) { t0.rotateX(g.t0x * k); t0.rotateY(g.t0y * k); t0.rotateZ(g.t0z * k); }
+  rY("Bip01 R Finger01", -g.t1 * k); rY("Bip01 R Finger02", -g.t1 * 0.8 * k);
+  P.root.updateMatrixWorld(true);
+}
 function poseHand(P, c, body, g, rel = 0) {
+  const base = FBONES.map((n) => P.bones[n]?.quaternion.clone());
+  const reset = () => FBONES.forEach((n, i) => base[i] && P.bones[n].quaternion.copy(base[i]));
   const pinchAt = body.clone().add(V(0, 0, 0.004));
   const Fd = V(g.fx, g.fy, -1).normalize(), Nd = V(g.nx, g.ny, g.nz); Nd.addScaledVector(Fd, -Nd.dot(Fd)).normalize();
-  const GK = g.gk * (1 - rel); P.thumbK = g.tk;
-  let hT = pinchAt.clone().addScaledVector(Fd, -0.1), pin;
+  let hT = pinchAt.clone().addScaledVector(Fd, -0.09), pin;
   for (let it = 0; it < 4; it++) {
-    P.ik("R", "arm", hT.clone().lerp(c.clone().add(V(0.3, 0.12, 0.38)), rel), V(1, -0.3, 0.5));
+    reset(); P.ik("R", "arm", hT.clone().lerp(c.clone().add(V(0.3, 0.12, 0.38)), rel), V(1, -0.3, 0.5));
     const hb = P.bones["Bip01 R Hand"]; P.root.updateMatrixWorld(true);
     const fr = handFrame(P), wq = hb.getWorldQuaternion(new THREE.Quaternion());
     const Ld = Nd.clone().cross(Fd).normalize(), Mcur = new THREE.Matrix4().makeBasis(fr.F, fr.N.clone().cross(fr.F).normalize(), fr.N), Mdes = new THREE.Matrix4().makeBasis(Fd, Ld, Nd);
     const rq = new THREE.Quaternion().setFromRotationMatrix(Mdes.multiply(Mcur.transpose()));
     const nq = new THREE.Quaternion().slerpQuaternions(wq, rq.multiply(wq), 1 - rel), pq = hb.parent.getWorldQuaternion(new THREE.Quaternion()); hb.quaternion.copy(pq.invert().multiply(nq)); P.root.updateMatrixWorld(true);
-    grip(P, "R", GK); pin = pinchPoint(P);
+    setFingers(P, g, 0.6 * rel); pin = pinchPoint(P);
     if (rel > 0 || it === 3) break;
-    grip(P, "R", -GK); hT.add(pinchAt.clone().sub(pin));
+    hT.add(pinchAt.clone().sub(pin));
   }
   return pin;
 }
-// cost of a grasp: index + middle tips resting ON the top face, thumb tip UNDER the bottom face (the reference's pinch),
-// and no finger joint inside the charger (4 × 4 × 3 cm, + 6 mm of finger flesh)
 const SNAP = [];
 function graspCost(P, c, body, g) {
   for (const [b, q] of SNAP) b.quaternion.copy(q); P.root.updateMatrixWorld(true);
-  poseHand(P, c, body, g); const f = fingerTips(P), rel = (p) => p.clone().sub(body);
-  const i = rel(f.i), m = rel(f.m), th = rel(f.th);
-  let e = (i.y - 0.027) ** 2 + (m.y - 0.027) ** 2 + (th.y + 0.027) ** 2 + 0.5 * (i.z - 0.0) ** 2 + 0.5 * (m.z - 0.0) ** 2 + 0.5 * (th.z - 0.004) ** 2 + 0.3 * (i.x ** 2 + th.x ** 2) + 0.3 * m.x ** 2;
-  for (const f_ of [0, 1, 2, 3, 4]) for (const j of ["", "1", "2"]) { const b = P.bones[`Bip01 R Finger${f_}${j}`]; if (!b) continue; const p = rel(P.wpos(`Bip01 R Finger${f_}${j}`));
-    const d = Math.min(0.026 - Math.abs(p.x), 0.026 - Math.abs(p.y), 0.021 - Math.abs(p.z - 0.0)); if (d > 0) e += 4 * d * d; }
-  if (g.log) console.log("COST", JSON.stringify({ i: i.toArray().map((v) => +v.toFixed(3)), m: m.toArray().map((v) => +v.toFixed(3)), th: th.toArray().map((v) => +v.toFixed(3)), e }));
-  grip(P, "R", -g.gk); return e;
+  poseHand(P, c, body, g); const rel = (p) => p.clone().sub(body), f = fingerTips(P);
+  const i = rel(f.i), m = rel(f.m), th = rel(f.th), r = rel(tipOf(P, "R", 3));
+  const thDir = P.wpos("Bip01 R Finger02").sub(P.wpos("Bip01 R Finger01")).normalize();
+  let e = 0;
+  e += (th.y - 0.023) ** 2 * 6 + (th.x) ** 2 + (th.z + 0.002) ** 2;          // thumb pad ON the top face, mid-length
+  { const j = rel(P.wpos("Bip01 R Finger02")); e += 2 * (j.y - 0.026) ** 2; }   // the thumb lies flat along the top (its last joint low too)
+  e += (i.y + 0.023) ** 2 * 6 + (i.x) ** 2 + (i.z - 0.0) ** 2;               // index pad under the bottom face
+  e += 0.5 * ((m.y + 0.034) ** 2 + (m.z - 0.012) ** 2 + (m.x + 0.0) ** 2);   // middle tucked under, just behind
+  e += 0.3 * ((r.y + 0.04) ** 2 + (r.z - 0.03) ** 2);                        // ring further back
+  e += 0.0004 * (1 + thDir.z) ** 2;                                         // thumb lies along the top, pointing at the wall
+  for (const n of FBONES.concat(["Bip01 R Hand"])) { if (!P.bones[n]) continue; const p = rel(P.wpos(n));
+    const d = Math.min(0.027 - Math.abs(p.x), 0.027 - Math.abs(p.y), 0.022 - Math.abs(p.z)); if (d > 0) e += 6 * d * d; }
+  for (const n of [1, 2, 0]) { const p = rel(tipOf(P, "R", n)); const d = Math.min(0.026 - Math.abs(p.x), 0.026 - Math.abs(p.y), 0.021 - Math.abs(p.z)); if (d > 0) e += 6 * d * d; }
+  // natural limits: no finger hyper-extension
+  for (const k of ["ki", "km", "kr"]) if (g[k] < 0) e += g[k] ** 2 * 0.01;
+  if (g.log) console.log("COST", JSON.stringify({ th: th.toArray().map((v) => +v.toFixed(3)), i: i.toArray().map((v) => +v.toFixed(3)), m: m.toArray().map((v) => +v.toFixed(3)), r: r.toArray().map((v) => +v.toFixed(3)), thDirZ: +thDir.z.toFixed(2), e }));
+  return e;
 }
 function optimiseGrip(P, c, body) {
-  const keys = ["fx", "fy", "nx", "ny", "nz", "gk", "tk"], rng = { fx: [-1, 1], fy: [-1, 0.6], nx: [-1, 1], ny: [-1, 1], nz: [-1, 1], gk: [0.1, 1.2], tk: [-3, 2] };
+  const keys = Object.keys(GRIP), rng = { fx: [-0.8, 0.8], fy: [-0.8, 0.6], nx: [-1, 1], ny: [-1, 1], nz: [-1, 1], ki: [0, 1.2], km: [0, 1.4], kr: [0.3, 1.6], t0x: [-1.6, 1.6], t0y: [-1.6, 1.6], t0z: [-1.6, 1.6], t1: [-0.8, 1.2] };
   SNAP.length = 0; for (const b of Object.values(P.bones)) SNAP.push([b, b.quaternion.clone()]);
-  let best = { ...GRIP }, bc = graspCost(P, c, body, best); let seed = 1; const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let n = 0; n < 600; n++) { const g = Object.fromEntries(keys.map((k) => [k, rng[k][0] + R() * (rng[k][1] - rng[k][0])])); const e = graspCost(P, c, body, g); if (e < bc) { bc = e; best = g; } }
-  for (let s = 0.2; s > 0.005; s *= 0.7) for (let r = 0; r < 3; r++) for (const k of keys) for (const d of [-s, s]) { const g = { ...best, [k]: best[k] + d }; const e = graspCost(P, c, body, g); if (e < bc) { bc = e; best = g; } }
+  let seed = 3; const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  let best = { ...GRIP }, bc = graspCost(P, c, body, best);
+  for (let n = 0; n < 4000; n++) { const g = Object.fromEntries(keys.map((k) => [k, rng[k][0] + R() * (rng[k][1] - rng[k][0])])); const e = graspCost(P, c, body, g); if (e < bc) { bc = e; best = g; } }
+  for (let s = 0.25; s > 0.004; s *= 0.75) for (let r = 0; r < 3; r++) for (const k of keys) for (const d of [-s, s]) { const g = { ...best, [k]: best[k] + d }; const e = graspCost(P, c, body, g); if (e < bc) { bc = e; best = g; } }
   graspCost(P, c, body, { ...best, log: 1 });
   for (const [b, q] of SNAP) b.quaternion.copy(q); P.root.updateMatrixWorld(true);
   GRIP = best; console.log("OPTGRIP", JSON.stringify(Object.fromEntries(Object.entries(best).map(([k, v]) => [k, +v.toFixed(3)]))), "cost", bc.toExponential(2));
@@ -348,6 +370,7 @@ H.frame("Now you know", async (t) => {
   if (t < K.open1) {
     const o = openCam(t); H.look(o.p, o.tg, o.fov);
     if (o.room) H.r.clippingPlanes = CLIP;   // (reset after the frame) the slab lip in front of the opening is not in the shot
+    const cu = window.DBG?.find((d) => d.startsWith("cu,")); if (cu) { const az = +cu.slice(3), b = CHG.position.clone().add(V(0, 0, 0.05)); H.look(b.clone().add(V(Math.sin(az) * 0.22, 0.04, Math.cos(az) * 0.22)), b, 40); }   // debug: grasp close-up from azimuth az
     else { portal(st); if (t < K.dive0) dof(camFocus(V(0.0, 0.335, lerp(0.04, -0.06, prog(t, K.plug, K.dive0)))), 0.0008, 0.006); }
   }
   // ======== S4 the cowboy wakes and stands: front, full body, ~3.3 m (as the reference)
