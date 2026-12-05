@@ -218,7 +218,8 @@ function shotChute(t) {
 const YT = new T.Strands(420, 26, { color: 0x8d949c, width: 1.3, glint: 1.4 }); scene.add(YT.mesh);
 const GT = new T.Strands(90, 22, { color: 0x8d949c, width: 1.3, glint: 1.4 }); scene.add(GT.mesh);
 const ARC = new T.Arcs(16); scene.add(ARC.S.mesh);
-const CANS = new THREE.InstancedMesh(ALUG, ALUM, 40); CANS.frustumCulled = false; scene.add(CANS);
+const CANM = ALUM.clone(); CANM.metalness = 0.35; CANM.roughness = 0.42; CANM.color.set(0xd2d6da);   // empty cans on the gravel: read silver, not a dark mirror of the ground
+const CANS = new THREE.InstancedMesh(ALUG, CANM, 40); CANS.frustumCulled = false; scene.add(CANS);
 const SPARK = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false }), 400); SPARK.frustumCulled = false; scene.add(SPARK);
 // the cloud of thread: 260 strands, 26 points × 0.7 m (18 m of each visible), falling slowly with the wind
 const T9 = S.drift - 1.0;
@@ -244,12 +245,13 @@ function shotYard(t) {
   YT.commit();
   const L = t < S.used ? arcList(t) : [];
   if (t > fr("off", 0.66) && t < fr("off", 0.66) + 0.3) { const e = EV[EV.length - 1] || SIM.events[0]; if (e) L.push({ a: e.a, b: e.b, k: 1 - (t - fr("off", 0.66)) / 0.3, seed: 99 }); }
-  ARC.S.mesh.visible = true; ARC.draw(L, Math.floor(t * 30)); drawSparks(t, L);
-  if (L.length) H.flash(t, t, 0.12 * Math.min(2, L.length), 5, "#cfe0ff");
-  if (t < S.short) { const k = ease(prog(t, S.drift, S.short)); look(V(lerp(-18, -10, k), lerp(4, 6, k), lerp(34, 24, k)), V(lerp(0, 4, k), lerp(22, 17, k), -6), 50); }
-  else if (t < S.off) { const k = prog(t, S.short, S.off); look(V(lerp(10, 16, k), 9, lerp(18, 15, k)), V(-8, 17.5, -2), 46); }
-  else if (t < S.used) { const k = prog(t, S.off, S.used); look(V(lerp(-30, -34, k), lerp(7, 9, k), lerp(78, 90, k)), V(10, 16, -60), 44); }
-  else if (t < S.cobweb) { const k = ease(prog(t, S.used, S.cobweb)); look(V(lerp(9.2, 8.6, k), lerp(0.3, 0.42, k), lerp(30.6, 30.0, k)), V(lerp(5, -3, k), lerp(-0.4, 5, k), lerp(24, 6, k)), 44); }
+  ARC.S.mesh.visible = true; ARC.draw(L, Math.floor(t * 30)); drawSparks(t, L); ARC.light.intensity *= 0.05;   // arcs light the yard, never wash it out
+  if (L.length) H.flash(t, t, 0.035 * Math.min(2, L.length), 5, "#cfe0ff");
+  // framing: down the main bus from the west end, so every portal, string and conductor stands whole in frame as the cloud lands
+  if (t < S.short) { const k = ease(prog(t, S.drift, S.short)); look(V(lerp(-134, -124, k), lerp(11, 12, k), lerp(5, 3, k)), V(0, lerp(26, 18, k), -1), 52); }
+  else if (t < S.off) { const k = prog(t, S.short, S.off); look(V(lerp(-132, -127, k), lerp(10, 11, k), lerp(3, 2, k)), V(-30, 16, -0.5), 52); }
+  else if (t < S.used) { const k = prog(t, S.off, S.used); look(V(lerp(-20, -24, k), lerp(52, 55, k), lerp(150, 160, k)), V(28, 12, -520), 46); }   // high: the whole station and both stacks, the yard whole below it
+  else if (t < S.cobweb) { const k = ease(prog(t, S.used, S.cobweb)); look(V(lerp(9.85, 10.1, k), lerp(0.62, 0.8, k), lerp(29.45, 29.6, k)), V(7.2, lerp(0.04, 0.1, k), 28.05), 40); }   // along the line of empty cans on the gravel, all whole in frame
   else if (t < S.sweep) { const k = ease(prog(t, S.cobweb, S.sweep)); look(V(lerp(16, 12, k), lerp(1.4, 1.2, k), lerp(16, 12, k)), V(-14, lerp(15, 18, k), -6), 46); }
   if (morning) morningShots(t);
   H.callout("yd", t, fr("short", 0.15), S.off, V(0, 19, 0), 540, 300);
