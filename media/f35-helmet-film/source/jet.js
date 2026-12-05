@@ -7,14 +7,14 @@
 // right-hand side-stick, left-hand throttle.
 import { THREE, H, RoundedBoxGeometry } from "./kit/hd.js";
 import { GLTFLoader } from "./kit/lib/jsm/loaders/GLTFLoader.js";
-import { NOISE } from "./world.js";
+import { NOISE, tex } from "./world.js";
 const { V } = H;
 export const WIN = { r: new THREE.Vector4(0, 0, 0, 0), k: { value: 0 }, cut: { value: 0 }, xr: { value: 0 } };
 const uWin = { value: WIN.r };
 // shared shader hook: local position/normal varyings, canopy zone, window discard + a green "dimension edge" glow.
 // The skin is double-sided: from inside, the hull is a dark lining (no see-through gaps); above the sill, ahead of the
 // canopy rear, the inside is the windscreen/canopy, so it is open.
-function hook(mat, { canopy = false, glass = false, tub = false } = {}) {
+function hook(mat, { canopy = false, glass = false, tub = false, grit = null } = {}) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uWin, uWinK: WIN.k, uCut: WIN.cut });
     sh.vertexShader = "varying vec3 vLoc; varying vec3 vNo;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vLoc = position; vNo = normal;");
@@ -29,12 +29,16 @@ function hook(mat, { canopy = false, glass = false, tub = false } = {}) {
           ${glass ? "if (cs < 0.5) discard;" : "if (cs > 0.5 || (cz > 0.5 && abs(vLoc.x / 0.062) < 9.6)) { if (uCut > 0.5 || cs > 0.5) discard; }"}
           ${glass ? "" : "{ vec3 m = vLoc / 0.062; float rear = -12.5 - 2.5 * min(abs(m.x), 6.0) / 6.0; if (!gl_FrontFacing && m.y > -2.0 && m.z < rear) discard; }"} }` : ""}
       float we = 1e5; if (uWinK > 0.0) { we = winEdge(); ${tub ? "" : ""} if (we < 0.0) discard; }`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      ${grit ? `{ vec3 q = vLoc * ${grit[1].toFixed(1)}; normal = normalize(normal + ${grit[0].toFixed(3)} * (vec3(nz(q), nz(q + 17.3), nz(q + 31.7)) - 0.5)); }` : ""}`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+      ${grit ? `roughnessFactor = clamp(roughnessFactor * (0.8 + 0.45 * nz(vLoc * ${(grit[1] * 0.05).toFixed(1)})), 0.05, 1.0);` : ""}`)
       .replace("#include <color_fragment>", `#include <color_fragment>
       if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.075, 0.08, 0.085);`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
       if (uWinK > 0.0) totalEmissiveRadiance += vec3(0.25, 1.0, 0.45) * 3.0 * uWinK * (1.0 - smoothstep(0.0, 7.0, we));`);
   };
-  mat.customProgramCacheKey = () => `f35|${canopy}|${glass}|${tub}`;
+  mat.customProgramCacheKey = () => `f35|${canopy}|${glass}|${tub}|${grit}`;
   return mat;
 }
 export const skinMat = (envMap, { hook: hk = {}, ...o } = {}) => hook(new THREE.MeshPhysicalMaterial({ color: 0x5d6368, roughness: 0.46, metalness: 0.22, clearcoat: 0.35, clearcoatRoughness: 0.4, envMap, envMapIntensity: 0.9, side: THREE.DoubleSide, ...o }), hk);
@@ -74,49 +78,142 @@ export async function makeJet(env) {
 // =====================================================================================================================
 const canvasTex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); draw(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData = { c, g, draw }; return t; };
 export function makeCockpit(env) {
+  // v3: a detailed F-35A cockpit (real layout: 20 × 8 in panoramic touchscreen under a bare glare shield, no HUD; right
+  // side-stick on an arm-rest console, left throttle; Martin-Baker US16E seat with headbox, harness and yellow-black
+  // firing handle; ribbed, riveted tub walls with cable runs; anti-slip floor). Every surface has micro-detail (grit
+  // bump + roughness variation in local space) so nothing reads as a flat polygon; every part is "opened" by the visor window.
   const C = new THREE.Group();
-  const dark = hook(new THREE.MeshPhysicalMaterial({ color: 0x24282c, roughness: 0.75, metalness: 0.1, envMap: env, envMapIntensity: 0.4 }), { tub: true });
-  const grey = hook(new THREE.MeshPhysicalMaterial({ color: 0x3c4248, roughness: 0.6, metalness: 0.15, envMap: env, envMapIntensity: 0.5 }), { tub: true });
-  const black = hook(new THREE.MeshPhysicalMaterial({ color: 0x0b0c0d, roughness: 0.4, metalness: 0.2, envMap: env, envMapIntensity: 0.6 }), { tub: true });
-  const box = (w, h, d, m, x, y, z, r = 0.015) => { const b = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; C.add(b); return b; };
-  // tub: floor, side walls up to the sill, rear bulkhead, sill rails
-  box(1.18, 0.04, 2.3, dark, 0, -0.56, -2.0, 0.01);
-  for (const s of [-1, 1]) { box(0.04, 1.12, 2.3, dark, s * 0.6, 0.0, -2.0, 0.01); box(0.1, 0.05, 2.35, black, s * 0.63, 0.6, -2.0, 0.02);
-    // side consoles with switch rows
-    const con = box(0.17, 0.08, 1.5, grey, s * 0.5, 0.02, -2.2, 0.02);
-    for (let i = 0; i < 9; i++) box(0.12, 0.012, 0.09, black, s * 0.5, 0.068, -2.85 + i * 0.15, 0.004);
+  const M = (o, g = null) => hook(new THREE.MeshPhysicalMaterial({ envMap: env, ...o }), { tub: true, grit: g });
+  const paint = M({ color: 0x2c3036, roughness: 0.62, metalness: 0.15, envMapIntensity: 0.55 }, [0.06, 900]);
+  const dark = M({ color: 0x1e2125, roughness: 0.7, metalness: 0.1, envMapIntensity: 0.45 }, [0.08, 700]);
+  const grey = M({ color: 0x40464d, roughness: 0.55, metalness: 0.2, envMapIntensity: 0.6 }, [0.05, 900]);
+  const black = M({ color: 0x0c0d0f, roughness: 0.42, metalness: 0.2, envMapIntensity: 0.7 }, [0.04, 1200]);
+  const rubber = M({ color: 0x141516, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.3 }, [0.35, 260]);
+  const metal = M({ color: 0x9aa1a8, roughness: 0.28, metalness: 0.9, envMapIntensity: 1.1 }, [0.03, 1500]);
+  const leather = M({ color: 0x18191a, roughness: 0.6, metalness: 0.0, sheen: 0.4, sheenColor: new THREE.Color(0x303234), envMapIntensity: 0.5 }, [0.18, 500]);
+  const fabN = tex("kit/ph/denim_fabric/denim_fabric_nor_gl_1k.jpg"); fabN.repeat.set(3, 3);
+  const fabric = hook(new THREE.MeshPhysicalMaterial({ color: 0x4a5340, roughness: 0.92, sheen: 0.6, sheenColor: new THREE.Color(0x6d7860), normalMap: fabN, normalScale: new THREE.Vector2(0.8, 0.8), envMap: env, envMapIntensity: 0.25 }), { tub: true });
+  const webN = tex("kit/ph/denim_fabric/denim_fabric_nor_gl_1k.jpg"); webN.repeat.set(1, 18);
+  const web = hook(new THREE.MeshPhysicalMaterial({ color: 0x3d4434, roughness: 0.85, sheen: 0.5, sheenColor: new THREE.Color(0x5a6450), normalMap: webN, envMap: env, envMapIntensity: 0.25, side: THREE.DoubleSide }), { tub: true });
+  const stripes = canvasTex(256, 32, (g, w, h) => { g.fillStyle = "#e9c21c"; g.fillRect(0, 0, w, h); g.fillStyle = "#111"; for (let x = -h; x < w; x += 28) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 14, h); g.lineTo(x + 14 + h, 0); g.lineTo(x + h, 0); g.fill(); } });
+  stripes.wrapS = THREE.RepeatWrapping; stripes.repeat.set(3, 1);
+  const yb = hook(new THREE.MeshPhysicalMaterial({ map: stripes, roughness: 0.45, clearcoat: 0.6, envMap: env, envMapIntensity: 0.6 }), { tub: true });
+  const lamp = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c), toneMapped: false });
+  const box = (w, h, d, m, x, y, z, r = 0.006, P = C) => { const b = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; P.add(b); return b; };
+  const cyl = (r0, r1, h, m, x, y, z, seg = 24, P = C) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); c.position.set(x, y, z); c.castShadow = true; P.add(c); return c; };
+
+  // ---- tub: floor + anti-slip mats, front footwell bulkhead + kick panel, rear bulkhead
+  box(1.18, 0.04, 2.3, paint, 0, -0.56, -2.0, 0.01);
+  for (const s of [-1, 1]) box(0.36, 0.012, 0.9, rubber, s * 0.19, -0.535, -2.35, 0.004);
+  box(1.18, 0.62, 0.05, paint, 0, -0.27, -3.17, 0.01);
+  const kick = box(1.1, 0.05, 0.5, dark, 0, -0.33, -2.95, 0.01); kick.rotation.x = 0.55;
+  box(1.18, 1.2, 0.05, paint, 0, 0.05, -0.9, 0.01);
+  for (let i = 0; i < 3; i++) box(0.9 - i * 0.12, 0.06, 0.02, dark, 0, -0.35 + i * 0.32, -0.93, 0.008);          // bulkhead stiffeners
+  // ---- side walls: skin, vertical frames, two stringers, rivet lines, cable runs with clamps, sill rails + canopy hooks
+  const RIV = []; const riv = (x, y, z) => RIV.push(new THREE.Vector3(x, y, z));
+  for (const s of [-1, 1]) {
+    box(0.04, 1.12, 2.3, paint, s * 0.6, 0.0, -2.0, 0.01);
+    for (const z of [-3.0, -2.55, -2.1, -1.65, -1.2]) { box(0.035, 1.08, 0.028, grey, s * 0.57, 0.0, z, 0.006); for (let y = -0.5; y < 0.55; y += 0.06) riv(s * 0.552, y, z); }
+    for (const y of [-0.22, 0.3]) { box(0.03, 0.03, 2.25, grey, s * 0.572, y, -2.0, 0.006); for (let z = -3.1; z < -0.95; z += 0.07) riv(s * 0.556, y + 0.016, z); }
+    box(0.11, 0.05, 2.35, metal, s * 0.63, 0.6, -2.0, 0.012);                                        // sill rail
+    for (let z = -2.9; z < -1.0; z += 0.42) { const h = box(0.03, 0.035, 0.05, metal, s * 0.6, 0.64, z, 0.006); }   // canopy hooks
+    for (const y of [-0.36, 0.44]) { const pts = []; for (let i = 0; i <= 12; i++) { const z = -3.1 + i * 0.18; pts.push(new THREE.Vector3(s * 0.56, y + Math.sin(i * 1.3) * 0.008, z)); }
+      const cb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.012, 10), black); cb.castShadow = true; C.add(cb);
+      const cb2 = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => p.clone().add(new THREE.Vector3(-s * 0.004, 0.02, 0)))), 80, 0.007, 8), dark); C.add(cb2);
+      for (let z = -3.0; z < -1.0; z += 0.3) { const cl = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.004, 6, 16), metal); cl.position.set(s * 0.56, y + 0.008, z); cl.rotation.y = Math.PI / 2; C.add(cl); } }
   }
-  box(1.18, 1.2, 0.05, dark, 0, 0.05, -0.9, 0.01);
-  box(1.18, 0.62, 0.05, dark, 0, -0.27, -3.17, 0.01);                                      // footwell bulkhead under the panel
-  const kick = box(1.1, 0.05, 0.5, dark, 0, -0.33, -2.95, 0.01); kick.rotation.x = 0.55;   // sloped kick panel / rudder-pedal well
-  for (const s of [-1, 1]) { const ch = box(0.05, 0.5, 0.42, grey, s * 0.575, 0.0, -2.98, 0.01); ch.rotation.x = -0.28; }  // panel side cheeks
-  // instrument panel + the panoramic cockpit display (two 10 × 8 in halves = one 20 × 8 in touchscreen)
+  const rivM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0035, 8, 6), metal, RIV.length); RIV.forEach((p, i) => rivM.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p.x, p.y, p.z))); C.add(rivM);
+
+  // ---- side consoles: solid to the floor (no gaps), dzus-fastened panels with knobs, guarded toggles, lit legends
+  const CONS = [];
+  for (const s of [-1, 1]) {
+    box(0.2, 0.5, 1.5, dark, s * 0.49, -0.19, -2.2, 0.01);                                             // console body (fills to the floor)
+    box(0.2, 0.012, 1.5, black, s * 0.49, 0.062, -2.2, 0.004);                                          // top deck
+    for (let i = 0; i < 6; i++) { const z = -2.86 + i * 0.25, P = new THREE.Group(); P.position.set(s * 0.49, 0.07, z); C.add(P); CONS.push(P);
+      box(0.17, 0.008, 0.21, black, 0, 0, 0, 0.003, P);
+      for (const [dx, dz] of [[-0.075, -0.095], [0.075, -0.095], [-0.075, 0.095], [0.075, 0.095]]) cyl(0.004, 0.004, 0.004, metal, dx, 0.005, dz, 10, P);   // dzus fasteners
+      if ((i + (s > 0 ? 1 : 0)) % 2 === 0) { for (let k = 0; k < 3; k++) { const kn = cyl(0.011, 0.012, 0.016, black, -0.045 + k * 0.045, 0.012, -0.03, 20, P); cyl(0.0015, 0.0015, 0.018, lamp(0xdddddd), -0.045 + k * 0.045, 0.013, -0.037, 6, P).rotation.x = Math.PI / 2; }
+        for (let k = 0; k < 4; k++) box(0.03, 0.002, 0.008, lamp(k % 2 ? 0x9ef7b4 : 0xe8e0c8), -0.05 + k * 0.034, 0.006, 0.06, 0.001, P); }
+      else { for (let k = 0; k < 4; k++) { const x = -0.06 + k * 0.04; cyl(0.006, 0.007, 0.006, metal, x, 0.006, 0.0, 12, P); const lv = cyl(0.0018, 0.0025, 0.022, metal, x, 0.018, -0.004, 8, P); lv.rotation.x = -0.35;
+          if (k % 2 === 0) { const gd = box(0.022, 0.016, 0.03, M({ color: 0x9a2020, roughness: 0.5 }), x, 0.014, 0.0, 0.003, P); gd.material.transparent = false; } }
+        box(0.14, 0.002, 0.012, lamp(0xe8e0c8), 0, 0.006, 0.05, 0.001, P); }
+    }
+  }
+  // right arm-rest behind the stick (padded), left throttle quadrant slot
+  box(0.14, 0.05, 0.36, leather, 0.48, 0.1, -1.98, 0.02); box(0.03, 0.01, 0.3, black, -0.44, 0.068, -2.22, 0.004);
+
+  // ---- instrument panel: housing, the 20 × 8 in panoramic display (bezel, keys, glass), standby display, gear handle
   const panel = box(1.12, 0.42, 0.08, black, 0, 0.02, -3.06, 0.02); panel.rotation.x = -0.28;
+  const PG = new THREE.Group(); PG.position.set(0, 0.05, -3.012); PG.rotation.x = -0.28; C.add(PG);
+  box(0.56, 0.25, 0.016, grey, 0, 0, -0.006, 0.012, PG);                                                // bezel
+  for (let i = 0; i < 14; i++) box(0.026, 0.012, 0.008, black, -0.247 + i * 0.038, -0.113, 0.004, 0.003, PG);   // bezel keys
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) box(0.01, 0.022, 0.008, black, s * 0.272, -0.06 + i * 0.04, 0.004, 0.003, PG);
   const PCD = canvasTex(1024, 410, () => {}); const pcd = new THREE.Mesh(new THREE.PlaneGeometry(0.508, 0.203), new THREE.MeshBasicMaterial({ map: PCD, toneMapped: false }));
-  pcd.position.set(0, 0.05, -3.012); pcd.rotation.x = -0.28; C.add(pcd);
-  // glare shield (no HUD glass on it!)
-  const gs = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.34, 32, 1, false, -Math.PI / 2 - 0.8, 1.6), black); gs.rotation.x = Math.PI / 2; gs.scale.set(1, 1, 0.32); gs.position.set(0, 0.18, -3.12); C.add(gs);
-  // side-stick (right), throttle (left)
+  pcd.position.set(0, 0.012, 0.0035); PG.add(pcd);   // in front of the bezel face
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.508, 0.203), new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.05, metalness: 0, clearcoat: 1, transparent: true, opacity: 0.18, envMap: env, envMapIntensity: 1.2, depthWrite: false }));
+  gl.position.set(0, 0.0003, 0.0012); pcd.add(gl);                                                       // the touchscreen glass: real reflections
+  const ISFD = canvasTex(256, 256, (g, w, h) => { g.fillStyle = "#1b4f8c"; g.fillRect(0, 0, w, h / 2); g.fillStyle = "#6b4a2a"; g.fillRect(0, h / 2, w, h / 2); g.strokeStyle = "#fff"; g.lineWidth = 4; g.beginPath(); g.moveTo(40, h / 2); g.lineTo(w - 40, h / 2); g.stroke(); g.fillStyle = "#ffd400"; g.fillRect(w / 2 - 40, h / 2 - 3, 80, 6); });
+  const isfd = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.075), new THREE.MeshBasicMaterial({ map: ISFD, toneMapped: false })); isfd.position.set(0, -0.14, -2.995); isfd.rotation.x = -0.28; C.add(isfd);
+  { const g = new THREE.Group(); g.position.set(-0.4, -0.12, -2.99); g.rotation.x = -0.28; C.add(g); box(0.07, 0.1, 0.012, grey, 0, 0, 0, 0.004, g);   // landing-gear handle (wheel knob)
+    const st = cyl(0.006, 0.006, 0.06, metal, 0, 0.0, 0.03, 10, g); st.rotation.x = Math.PI / 2; const wh = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.006, 10, 24), M({ color: 0xd8d8d0, roughness: 0.4 })); wh.position.set(0, 0, 0.062); g.add(wh);
+    box(0.036, 0.006, 0.006, lamp(0x31d36a), -0.0, 0.04, 0.008, 0.002, g); }
+  // ---- glare shield (no HUD!): leather-covered cowl with a stitched trim
+  const gs = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.6, 64, 1, false, -Math.PI / 2 - 0.8, 1.6), leather); gs.rotation.x = Math.PI / 2; gs.scale.set(1, 1, 0.4); gs.position.set(0, 0.2, -3.25); C.add(gs);
+  const trim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.008, 8, 80, 1.6), black); trim.rotation.set(Math.PI / 2, 0, -Math.PI / 2 - 0.8 + Math.PI); trim.scale.set(1, 1, 0.4); trim.position.set(0, 0.2, -2.95); C.add(trim);
+
+  // ---- side-stick (right) on its console: boot, sculpted grip (lathe), hat switches, trigger, pinky switch
   const stick = new THREE.Group(); stick.position.set(0.44, 0.06, -2.3); C.add(stick);
-  { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.11, 16), black); b.position.y = 0.055; stick.add(b);
-    const gr = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.08, 8, 16), black); gr.position.set(0, 0.14, 0); gr.rotation.x = -0.15; stick.add(gr);
-    const tr = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 8), new THREE.MeshStandardMaterial({ color: 0xb02020 })); tr.position.set(0, 0.2, -0.02); stick.add(tr); }
+  { const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.034, 0.05, 20, 6), rubber); boot.position.y = 0.025; stick.add(boot);
+    const prof = []; for (let i = 0; i <= 20; i++) { const u = i / 20; prof.push(new THREE.Vector2(0.018 + 0.012 * Math.sin(Math.PI * u) - 0.006 * u + (u > 0.85 ? -0.02 * (u - 0.85) / 0.15 : 0), 0.04 + 0.13 * u)); }
+    const gr = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), black); gr.scale.set(1.0, 1, 1.25); gr.rotation.x = -0.12; stick.add(gr);
+    for (const [x, y, z, r] of [[0, 0.172, -0.01, 0.006], [0.012, 0.16, 0.012, 0.005], [-0.014, 0.165, 0.006, 0.004]]) cyl(r, r, 0.008, grey, x, y, z, 12, stick);
+    const trg = box(0.012, 0.03, 0.012, grey, 0, 0.13, -0.035, 0.004, stick); trg.rotation.x = 0.4; box(0.01, 0.012, 0.01, grey, 0.02, 0.07, -0.02, 0.003, stick); }
+  // ---- throttle (left): quadrant, sculpted grip with switches
   const thr = new THREE.Group(); thr.position.set(-0.44, 0.06, -2.22); C.add(thr);
-  { const b = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.1, 0.07, 3, 0.012), black); b.position.y = 0.05; thr.add(b); const h = new THREE.Mesh(new RoundedBoxGeometry(0.07, 0.06, 0.12, 3, 0.02), black); h.position.set(0.01, 0.12, -0.02); thr.add(h); }
-  // rudder pedals
-  for (const s of [-1, 1]) { const p = box(0.1, 0.16, 0.025, grey, s * 0.16, -0.42, -2.7, 0.01); p.rotation.x = -0.35; }
-  // the ejection seat: bucket, cushions, headbox with the canopy breakers, side rails, yellow-black firing handle
-  const SEAT = new THREE.Group(); SEAT.position.set(0, 0, -1.72); SEAT.rotation.x = 0.3; C.add(SEAT);   // ~17° recline (top toward the tail)
-  const sb = (w, h, d, m, x, y, z, r = 0.02) => { const b = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; SEAT.add(b); return b; };
-  const cush = new THREE.MeshPhysicalMaterial({ color: 0x3e4636, roughness: 0.9, sheen: 0.5, sheenColor: new THREE.Color(0x667055), envMap: env, envMapIntensity: 0.3 });
-  sb(0.5, 0.75, 0.08, black, 0, 0.32, 0.04); sb(0.44, 0.62, 0.06, cush, 0, 0.3, -0.03, 0.03);            // back + cushion
-  sb(0.5, 0.1, 0.5, black, 0, -0.08, -0.24); sb(0.44, 0.06, 0.44, cush, 0, -0.01, -0.26, 0.03);           // pan + cushion
-  sb(0.4, 0.34, 0.2, grey, 0, 0.88, 0.02, 0.04);                                                          // headbox
-  for (const s of [-1, 1]) { sb(0.04, 1.2, 0.08, grey, s * 0.27, 0.42, 0.06); sb(0.03, 0.1, 0.03, black, s * 0.08, 1.08, -0.02); }     // rails + canopy breakers
-  const yb = new THREE.MeshStandardMaterial({ color: 0xe7c21a, roughness: 0.5 }); const hd = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 24, Math.PI), yb); hd.position.set(0, 0.02, -0.5); hd.rotation.x = -1.2; SEAT.add(hd);
+  { box(0.05, 0.1, 0.07, black, 0, 0.05, 0, 0.012, thr); const h = box(0.07, 0.06, 0.12, black, 0.01, 0.12, -0.02, 0.025, thr);
+    for (const [x, y, z] of [[0.04, 0.14, -0.05], [0.04, 0.125, -0.02], [0.03, 0.155, -0.075], [-0.015, 0.155, -0.04]]) cyl(0.005, 0.005, 0.008, grey, x, y, z, 10, thr).rotation.z = Math.PI / 2;
+    box(0.014, 0.012, 0.03, grey, 0.01, 0.155, 0.02, 0.004, thr); }
+  // ---- rudder pedals: ridged plates on arms
+  for (const s of [-1, 1]) { const pg = new THREE.Group(); pg.position.set(s * 0.16, -0.42, -2.7); pg.rotation.x = -0.35; C.add(pg);
+    box(0.1, 0.16, 0.022, grey, 0, 0, 0, 0.01, pg); for (let i = 0; i < 6; i++) box(0.09, 0.006, 0.006, rubber, 0, -0.065 + i * 0.026, 0.013, 0.002, pg);
+    const arm = cyl(0.008, 0.008, 0.22, metal, 0, -0.05, -0.1, 10, pg); arm.rotation.x = 1.1; }
+
+  // ---- the ejection seat (US16E): bucket + side panels, survival kit, quilted cushions, headbox (parachute pack,
+  //      canopy breakers, drogue gun), guide rails with rollers, firing handle, oxygen/comm block, harness anchors
+  const SEAT = new THREE.Group(); SEAT.position.set(0, 0, -1.72); SEAT.rotation.x = 0.3; C.add(SEAT);
+  const sb = (w, h, d, m, x, y, z, r = 0.02) => box(w, h, d, m, x, y, z, r, SEAT);
+  sb(0.5, 0.75, 0.08, black, 0, 0.32, 0.04);                                                            // back structure
+  for (let i = 0; i < 4; i++) sb(0.44, 0.145, 0.06, fabric, 0, 0.06 + i * 0.152, -0.03, 0.03);           // quilted back cushion
+  sb(0.3, 0.12, 0.05, fabric, 0, 0.1, -0.07, 0.03);                                                     // lumbar pad
+  sb(0.5, 0.12, 0.5, black, 0, -0.09, -0.24);                                                           // seat pan / survival kit
+  for (let i = 0; i < 3; i++) sb(0.44, 0.06, 0.142, fabric, 0, -0.01, -0.1 - i * 0.145, 0.025);           // quilted seat cushion
+  for (const s of [-1, 1]) { sb(0.025, 0.2, 0.52, grey, s * 0.262, -0.02, -0.24, 0.008);                   // bucket sides
+    const rl = sb(0.04, 1.2, 0.07, metal, s * 0.27, 0.42, 0.08, 0.008); for (let i = 0; i < 4; i++) { const ro = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 20), black); ro.rotation.z = Math.PI / 2; ro.position.set(s * 0.295, 0.0 + i * 0.3, 0.1); SEAT.add(ro); }
+    sb(0.03, 0.1, 0.03, black, s * 0.08, 1.08, -0.02, 0.006); }                                          // canopy breakers
+  sb(0.42, 0.36, 0.22, fabric, 0, 0.88, 0.02, 0.05); sb(0.44, 0.06, 0.24, grey, 0, 1.06, 0.02, 0.02);   // headbox (parachute) + cap
+  const dg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 20), metal); dg.position.set(0.24, 0.85, 0.06); SEAT.add(dg);   // drogue gun
+  const warn = canvasTex(128, 112, (g) => { g.fillStyle = "#e9c21c"; g.beginPath(); g.moveTo(64, 4); g.lineTo(124, 108); g.lineTo(4, 108); g.fill(); g.fillStyle = "#111"; g.font = "bold 18px sans-serif"; g.textAlign = "center"; g.fillText("DANGER", 64, 90); });
+  for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.044), new THREE.MeshBasicMaterial({ map: warn, transparent: true })); w.position.set(s * 0.12, 0.98, -0.092); w.rotation.y = Math.PI; SEAT.add(w); }
+  const hd = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 12, 32, Math.PI), yb); hd.position.set(0, 0.02, -0.5); hd.rotation.x = -1.2; SEAT.add(hd);
+  sb(0.08, 0.05, 0.1, black, -0.27, 0.05, -0.2, 0.01); const oxy = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 16), lamp(0x3dbb5a)); oxy.position.set(-0.27, 0.085, -0.2); SEAT.add(oxy);
   // magnetic transmitter (the head tracker source) under the headbox
   const XMIT = new THREE.Mesh(new RoundedBoxGeometry(0.08, 0.06, 0.08, 2, 0.01), new THREE.MeshStandardMaterial({ color: 0x8a8f95, metalness: 0.6, roughness: 0.4 })); XMIT.position.set(0, 0.7, 0.1); SEAT.add(XMIT);
-  return { C, PCD, pcd, stick, thr, SEAT, XMIT, mats: { dark, grey, black } };
+  // ---- harness: shoulder straps headbox → over the shoulders → buckle, lap belt; rebuilt each pose from the pilot's bones
+  const STRAPS = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.BufferGeometry(), web); m.castShadow = true; SEAT.add(m); STRAPS.push(m); }
+  const buckle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 32), metal); SEAT.add(buckle);
+  const ribbon = (pts, w, up) => { const cur = new THREE.CatmullRomCurve3(pts), n = 40, P = [], I = [];
+    for (let i = 0; i <= n; i++) { const p = cur.getPointAt(i / n), tg = cur.getTangentAt(i / n), sd = new THREE.Vector3().crossVectors(tg, up).normalize().multiplyScalar(w / 2);
+      P.push(p.x - sd.x, p.y - sd.y, p.z - sd.z, p.x + sd.x, p.y + sd.y, p.z + sd.z); if (i < n) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(P.map((_, k) => (k % 3 === 0 ? (Math.floor(k / 3) % 2) : 0)).slice(0, (P.length / 3) * 2), 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
+  function harness(P) {   // P = the pilot (world bone positions) → straps in SEAT space
+    SEAT.updateMatrixWorld(true); const L = (n) => SEAT.worldToLocal(P.wpos(n)); const fwd = new THREE.Vector3(0, 0, -1);
+    const lc = L("Bip01 L Clavicle"), rc = L("Bip01 R Clavicle"), ch = L("Bip01 Spine2"), pel = L("Bip01 Pelvis"), lt = L("Bip01 L Thigh"), rt = L("Bip01 R Thigh");
+    const bk = pel.clone().add(new THREE.Vector3(0, 0.02, -0.16)); buckle.position.copy(bk); buckle.rotation.x = Math.PI / 2 - 0.3;
+    [lc, rc].forEach((c, i) => { const s = i ? 1 : -1; const top = new THREE.Vector3(s * 0.07, 0.72, 0.0), over = c.clone().add(new THREE.Vector3(s * 0.02, 0.09, -0.02)), front = c.clone().add(new THREE.Vector3(s * 0.01, -0.02, -0.12));
+      const mid = ch.clone().add(new THREE.Vector3(s * 0.07, -0.08, -0.15)); STRAPS[i].geometry.dispose(); STRAPS[i].geometry = ribbon([top, over, front, mid, bk.clone().add(new THREE.Vector3(s * 0.02, 0.03, 0))], 0.045, new THREE.Vector3(0, 0, 1)); });
+    [lt, rt].forEach((th, i) => { const s = i ? 1 : -1; const a = new THREE.Vector3(s * 0.25, -0.02, -0.12), b = th.clone().add(new THREE.Vector3(s * 0.05, 0.05, -0.12));
+      STRAPS[2 + i].geometry.dispose(); STRAPS[2 + i].geometry = ribbon([a, a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, 0.03, -0.03)), b, bk.clone().add(new THREE.Vector3(s * 0.03, -0.01, 0))], 0.05, new THREE.Vector3(0, 1, 0)); }); }
+  return { C, PCD, pcd, stick, thr, SEAT, XMIT, harness, mats: { dark, grey, black, paint, metal } };
 }
 
 // the panoramic display: a moving map (left), the jet's systems + a radar picture (right)

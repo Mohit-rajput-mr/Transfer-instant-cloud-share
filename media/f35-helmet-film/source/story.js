@@ -24,7 +24,7 @@ PIL.WR.position.set(0, 0.03, -1.95); PIL.WR.rotation.x = 0.3;
 const HIP = V(0, 0.03, -1.95);
 const CW = (x, y, z) => CK.C.localToWorld(V(x, y, z));                  // cockpit/jet metres → world
 const STICK = V(0.44, 0.17, -2.31), THR = V(-0.44, 0.17, -2.22), PED = [V(-0.16, -0.36, -2.64), V(0.16, -0.36, -2.64)];
-function seat(o = {}) { JET.updateMatrixWorld(true); PIL.sit({ stick: CW(...STICK.toArray()), thr: CW(...THR.toArray()), pedL: CW(...PED[0].toArray()), pedR: CW(...PED[1].toArray()), ...o }); }
+function seat(o = {}) { JET.updateMatrixWorld(true); PIL.sit({ stick: CW(...STICK.toArray()), thr: CW(...THR.toArray()), pedL: CW(...PED[0].toArray()), pedR: CW(...PED[1].toArray()), ...o }); PIL.WR.updateMatrixWorld(true); CK.harness(PIL.P); }
 const helmetW = () => PIL.HELM.HM.getWorldPosition(V());
 const eyeW = () => PIL.HELM.HM.localToWorld(V(0, -0.035, 0.07));         // between the eyes (helmet frame: +z = face)
 const gazeW = (d = 10) => PIL.HELM.HM.localToWorld(V(0, -0.035, 0.07 + d));
@@ -102,7 +102,7 @@ const STU = new THREE.Group(); scene.add(STU); STU.position.set(0, -2000, 0);
 const stuFloor = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.MeshPhysicalMaterial({ color: 0x0b0d10, roughness: 0.35, clearcoat: 0.6, envMap: ENV, envMapIntensity: 0.15 })); stuFloor.rotation.x = -Math.PI / 2; stuFloor.receiveShadow = true; STU.add(stuFloor);
 const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.05, 64), new THREE.MeshPhysicalMaterial({ color: 0x15181c, roughness: 0.3, metalness: 0.6, clearcoat: 0.8, envMap: ENV, envMapIntensity: 0.5 })); ped.position.y = 0.525; ped.castShadow = ped.receiveShadow = true; STU.add(ped);
 const pedRing = new THREE.Mesh(new THREE.TorusGeometry(0.325, 0.006, 8, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 1.4, 0.7), toneMapped: false })); pedRing.rotation.x = Math.PI / 2; pedRing.position.y = 1.052; STU.add(pedRing);
-const SH2 = await makeHelmet(ENV); STU.add(SH2.HM); SH2.HM.position.set(0, 1.21, 0); SH2.MK.visible = false;
+const SH2 = await makeHelmet(null); /* no envMap → hd.js studio reflections, not the desert */ STU.add(SH2.HM); SH2.HM.position.set(0, 1.21, 0); SH2.MK.visible = false;
 const spot = new THREE.SpotLight(0xfff2e6, 40, 8, 0.45, 0.6, 1.5); spot.position.set(1.2, 3.2, 1.4); spot.target = SH2.HM; spot.castShadow = true; STU.add(spot);
 // head-scan rig: laser rings + the scanned mesh (wireframe clone of the head clipped at the ring)
 const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.6, 0.6), toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -260,7 +260,7 @@ H.frame("", async (t) => {
     else { const u = t - at("why"); JET.rotation.z = 0.35 * Math.sin(u * 0.7) + 0.15; JET.updateMatrixWorld(true); look(V(-9 + u * 1.2, 3.2, -26 + u * 4), V(0, 0, -1.5), 34); terrainFollow(t); sunLight(V(0, 0, 0), 12); }
   } else if (t < at("scan")) { // LAG: the picture must keep up with the head (slowed down to be seen)
     show({ canopy: false }); const hp = helmetW(); H.key.intensity = 2.6;
-    move(t, at("keep"), at("scan"), [J(0.55, 1.3, -0.85), J(0, 0.6, -2.6), 56], [J(0.45, 1.25, -1.0), J(0, 0.6, -2.65), 56], 0.01);
+    move(t, at("keep"), at("scan"), [J(0.42, 1.5, -1.05), J(0, 0.55, -2.9), 66], [J(0.38, 1.46, -1.2), J(0, 0.55, -2.95), 66], 0.01);
     lagPanel(t); terrainFollow(t);
     hudShow("lagtag", win(t, fr("lag", 0.05), at("predict"))); hudShow("newtag", win(t, fr("predict", 0.05), at("scan"))); hudShow("slow", win(t, at("lag"), at("scan")));
     if (t > at("predict")) callout("imu", t, fr("predict", 0.2), at("scan"), PIL.HELM.SENS.getWorldPosition(V()), 760, 1220);
@@ -288,11 +288,13 @@ const beamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.5, 0
 const BEAMS = [-1, 1].map(() => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.014, 1, 24, 1, true), beamMat); m.renderOrder = 9; scene.add(m); return m; });
 function beams(t, k) { beamMat.opacity = 0.22 * k; BEAMS.forEach((b, i) => { const s = i ? 1 : -1; const a = PIL.HELM.HM.localToWorld(V(s * 0.142, 0.012, 0.1)), z = PIL.HELM.HM.localToWorld(V(s * 0.035, -0.02, 0.17));
   const d = z.clone().sub(a); b.position.copy(a).addScaledVector(d, 0.5); b.scale.set(1, d.length(), 1); b.quaternion.setFromUnitVectors(V(0, -1, 0), d.normalize()); b.visible = k > 0; }); }
-const PANEL = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.48), new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uK: { value: 0 }, uSm: { value: 0 }, uRock: { value: WORLD.GU.uRock.value }, uOff: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+// the helmet picture = a LIVE render: a camera at his eyes looking where the picture is drawn (40° × 30°), the real desert in IR
+const IRRT = new THREE.WebGLRenderTarget(640, 480, { type: THREE.HalfFloatType }); const IRCAM = new THREE.PerspectiveCamera(30, 4 / 3, 0.5, 40000);
+const PANEL = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.48), new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uK: { value: 0 }, uSm: { value: 0 }, uRock: { value: IRRT.texture }, uOff: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `uniform float uT, uK, uSm, uOff; uniform sampler2D uRock; varying vec2 vU; void main(){ vec3 acc = vec3(0.0);
-    for (int i = 0; i < 6; i++) { float o = float(i) * uSm * 0.04; vec2 q = vec2(vU.x * 1.3 + uOff + o, vU.y - uT * 0.6); acc += texture2D(uRock, q * 0.8).rgb; } acc /= 6.0;
-    float th = dot(acc, vec3(0.4)); vec3 c = vec3(0.03, 0.08, 0.04) + vec3(0.45, 1.2, 0.6) * th; float e = step(0.02, vU.x) * step(vU.x, 0.98) * step(0.03, vU.y) * step(vU.y, 0.97);
+    for (int i = 0; i < 6; i++) { float o = float(i) * uSm * 0.03; acc += texture2D(uRock, vec2(clamp(vU.x + o, 0.0, 1.0), vU.y)).rgb; } acc /= 6.0;   // smear = the lag
+    float scan = 0.94 + 0.06 * sin(vU.y * 480.0); vec3 c = acc * scan * 1.15; float e = step(0.02, vU.x) * step(vU.x, 0.98) * step(0.03, vU.y) * step(vU.y, 0.97);
     c = mix(vec3(0.4, 1.4, 0.7), c, e); gl_FragColor = vec4(c, uK * 0.92); }` }));
 PANEL.renderOrder = 9; scene.add(PANEL); PANEL.visible = false;
 let lagState = { a: 0, t: -1 };
@@ -302,6 +304,12 @@ function lagPanel(t) { // the picture panel follows the head direction: lagged (
   const yl = headYaw(t - lag), pl = 0; u.uSm.value = early && t > at("lag") ? Math.abs(headYaw(t) - headYaw(t - 0.1)) * 0.08 : 0; u.uOff.value = -yl * 0.01;
   const hp = helmetW(); const q = JET.getWorldQuaternion(new THREE.Quaternion());
   const dir = V(0, 0, -1).applyAxisAngle(V(0, 1, 0), yl * D).applyQuaternion(q); PANEL.position.copy(hp).addScaledVector(dir, 0.62).add(V(0, -0.02, 0)); PANEL.lookAt(hp);
+  // render what the DAS sees in that direction (10° below the horizon line), in infrared, into the picture
+  const e = eyeW(); IRCAM.position.copy(e); IRCAM.lookAt(e.clone().add(dir.clone().applyAxisAngle(V(1, 0, 0).applyQuaternion(q), -10 * D).multiplyScalar(100)));
+  const vis = [JET.visible, PANEL.visible, HOLO.visible, STU.visible]; JET.visible = PANEL.visible = HOLO.visible = STU.visible = false;
+  const G = WORLD.GU, ir = [G.uIR.value, G.uIRall.value, WORLD.SKY.uIR.value]; G.uIR.value = 1; G.uIRall.value = 1; WORLD.SKY.uIR.value = 1;
+  H.r.setRenderTarget(IRRT); H.r.render(scene, IRCAM); H.r.setRenderTarget(null);
+  [JET.visible, PANEL.visible, HOLO.visible, STU.visible] = vis; [G.uIR.value, G.uIRall.value, WORLD.SKY.uIR.value] = ir;
 }
 function scanHead(t) { // the pilot (helmet off) in the studio; two laser rings sweep up and down; the scanned mesh is left behind
   PIL.WR.visible = true; PIL.HELM.HM.visible = false; const W = PIL.WR;   STU.add(W); W.position.set(0, 0.85, 0); W.rotation.set(0, 0, 0); PIL.sit({ yaw: Math.sin(t * 0.4) * 6, pitch: 0 }); W.updateMatrixWorld(true);

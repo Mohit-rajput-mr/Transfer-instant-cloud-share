@@ -42,7 +42,7 @@ if GROUP:
         lo_, hi_ = comp_bbox(k); ct = (lo_ + hi_) / 2; return ct[0] > GROUP.get("junk_x", 9) and ct[1] < GROUP.get("junk_y", 9)
     groups["parts"] = [k for k in order if k not in taken and not side_junk(k)]
 for g, ks in groups.items(): print(g, len(ks), int(sum(cnt[k] for k in ks)))
-def normals(Pp, Fp, crease=40):
+def normals(Pp, Fp, crease=float(__import__("os").environ.get("CREASE", "40"))):
     a, b, cc = Pp[Fp[:, 0]], Pp[Fp[:, 1]], Pp[Fp[:, 2]]; fn = np.cross(b - a, cc - a); fu = fn / np.maximum(np.linalg.norm(fn, axis=1), 1e-15)[:, None]
     vn = np.zeros_like(Pp); [np.add.at(vn, Fp[:, k], fn) for k in range(3)]; vn /= np.maximum(np.linalg.norm(vn, axis=1), 1e-15)[:, None]
     CN = np.stack([np.where(((vn[Fp[:, k]] * fu).sum(1) > np.cos(np.radians(crease)))[:, None], vn[Fp[:, k]], fu) for k in range(3)], 1)

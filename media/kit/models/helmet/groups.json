@@ -1,1 +1,1 @@
-{"shell_idx": [1, 2, 9], "mask_idx": [], "cover_idx": [5], "drop_idx": [0, 3, 4, 7, 15], "mask_at": [0, 0, 0], "junk_x": 0.09, "junk_y": 0.06}
+{"shell_idx": [3, 4, 17], "mask_idx": [], "cover_idx": [10], "drop_idx": [1, 2, 13, 24, 43], "mask_at": [0, 0, 0], "junk_x": 0.09, "junk_y": 0.06}

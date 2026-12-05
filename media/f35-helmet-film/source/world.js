@@ -46,7 +46,12 @@ export function makeWorld(scene) {
 
   // ---------- environment for reflections: the same rotated sky, prefiltered once ----------
   const envScene = new THREE.Scene(); const envSky = new THREE.Mesh(new THREE.SphereGeometry(100, 64, 32), skyMat.clone()); envSky.material.uniforms = SKY; envScene.add(envSky);
-  const env = { tex: null, ready: async () => { await Promise.all(TEXP); const pm = new THREE.PMREMGenerator(H.r); env.tex = pm.fromScene(envScene, 0, 0.1, 1000).texture; return env.tex; } };
+  // v3: reflections of the REAL outside — a cube capture of this world (desert below, sky + sun above) from the jet's
+  // altitude, prefiltered once. Visor, canopy and metal now mirror the ground instead of a sky-only dome.
+  const env = { tex: null, ready: async () => { await Promise.all(TEXP); const pm = new THREE.PMREMGenerator(H.r);
+    const crt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }); const cc = new THREE.CubeCamera(1, 40000, crt);
+    cc.position.set(0, 0, 0); scene.add(cc); cc.updateMatrixWorld(true); cc.update(H.r, scene); scene.remove(cc);
+    env.tex = pm.fromCubemap(crt.texture).texture; return env.tex; } };
 
   // ---------- terrain: polar grid around the camera (dense near, coarse far) ----------
   const NR = 240, NA = 320, pos = [], idx = [];

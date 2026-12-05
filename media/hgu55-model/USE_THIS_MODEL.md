@@ -1,7 +1,7 @@
 # Pilot helmet (HGU-55/P shell) — USE THIS MODEL
 
 Source: Printables model 475861 "HGU-55/P" by Daniel, **CC BY-SA** — credit "HGU-55/P helmet by Daniel (Printables), CC BY-SA";
-derivatives must stay CC BY-SA. Built by `media/kit/models/helmet/build_helmet.py` (meshoptimizer 0.12, rotated so the face is +z,
+derivatives must stay CC BY-SA. Built by `media/kit/models/helmet/build_helmet.py` (meshoptimizer 0.4 (v3; CREASE=60 smooth normals), rotated so the face is +z,
 scaled by a sphere fit of the dome to r = 0.14 m, split into connected components; `groups.json` picks the parts).
 
 ## File (media/kit/models/helmet/)

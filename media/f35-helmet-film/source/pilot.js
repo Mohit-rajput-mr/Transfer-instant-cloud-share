@@ -34,13 +34,29 @@ export async function makeHelmet(env) {
   const innerM = new THREE.MeshBasicMaterial({ map: vt, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   const inner = new THREE.Mesh(visorG, innerM); inner.position.copy(visor.position); inner.scale.setScalar(0.995); HM.add(inner);
   // visor guard / rail along the top edge of the visor
-  const rail = new THREE.Mesh(new THREE.TorusGeometry(0.163, 0.009, 8, 64, 2.2), partM); rail.rotation.set(Math.PI / 2 - 0.25, 0, Math.PI / 2 - 1.1 + Math.PI); rail.position.set(0, 0.035, 0.004); rail.scale.set(1, 1.12, 1); HM.add(rail);
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(0.163, 0.009, 20, 160, 2.2), partM); rail.rotation.set(Math.PI / 2 - 0.25, 0, Math.PI / 2 - 1.1 + Math.PI); rail.position.set(0, 0.035, 0.004); rail.scale.set(1, 1.12, 1); HM.add(rail);
   // brow night-vision camera, projector housings at the temples, tracker sensor on top
-  const camH = new THREE.Group(); camH.position.set(0, 0.1, 0.112); camH.rotation.x = 0.35; HM.add(camH);
-  { const b = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.034, 0.05, 3, 0.012), shellM); camH.add(b);
-    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.012, 24), new THREE.MeshPhysicalMaterial({ color: 0x050505, roughness: 0.02, metalness: 0.5, envMap: env, envMapIntensity: 2, clearcoat: 1 })); l.rotation.x = Math.PI / 2; l.position.z = 0.027; camH.add(l); }
-  const PROJ = [-1, 1].map((s) => { const p = new THREE.Mesh(new RoundedBoxGeometry(0.035, 0.05, 0.11, 3, 0.014), shellM); p.position.set(s * 0.142, 0.012, 0.045); p.rotation.y = s * 0.28; HM.add(p); return p; });
-  const SENS = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.012, 0.05, 2, 0.005), partM); SENS.position.set(0, 0.148, -0.02); HM.add(SENS);
+  // v3: every fitting is a smooth moulded shape (lathe / ellipsoid), not a box
+  const glassM = new THREE.MeshPhysicalMaterial({ color: 0x020203, roughness: 0.02, metalness: 0.2, envMap: env, envMapIntensity: 2.2, clearcoat: 1, clearcoatRoughness: 0.02, iridescence: 0.6, iridescenceIOR: 1.6 });
+  const ringM = new THREE.MeshPhysicalMaterial({ color: 0x6b7178, roughness: 0.28, metalness: 0.9, envMap: env, envMapIntensity: 1.2 });
+  const pod = (rx, ry, rz) => { const g = new THREE.SphereGeometry(1, 48, 32); g.scale(rx, ry, rz); return g; };
+  // night-vision camera (ISIE-11 class): a streamlined pod on the brow, lens + bright bezel ring + window gasket
+  const camH = new THREE.Group(); camH.position.set(0, 0.112, 0.1); camH.rotation.x = 0.42; HM.add(camH);
+  { const prof = []; for (let i = 0; i <= 24; i++) { const u = i / 24; prof.push(new THREE.Vector2(0.0001 + 0.021 * Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 0.6 * (1 - 0.25 * u), -0.03 + 0.062 * u)); }
+    const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), shellM); body.rotation.x = Math.PI / 2; body.scale.set(1.25, 1, 0.8); camH.add(body);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0125, 0.0022, 16, 48), ringM); ring.position.z = 0.03; camH.add(ring);
+    const lens = new THREE.Mesh(new THREE.SphereGeometry(0.0118, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), glassM); lens.rotation.x = Math.PI / 2; lens.scale.set(1, 1, 0.35); lens.position.z = 0.03; camH.add(lens);
+    const foot = new THREE.Mesh(pod(0.03, 0.008, 0.04), partM); foot.position.set(0, -0.012, -0.01); camH.add(foot); }
+  // projector housings at the temples: long smooth pods following the shell, a seam + a small vent grille
+  const PROJ = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.141, 0.014, 0.04); p.rotation.y = s * 0.3; HM.add(p);
+    const b = new THREE.Mesh(pod(0.02, 0.026, 0.062), shellM); b.castShadow = true; p.add(b);
+    const seam = new THREE.Mesh(new THREE.TorusGeometry(0.0205, 0.0012, 8, 48), partM); seam.rotation.y = Math.PI / 2; seam.scale.set(1, 1.27, 1); seam.position.z = 0.0; p.add(seam);
+    for (let i = 0; i < 5; i++) { const v = new THREE.Mesh(new THREE.CapsuleGeometry(0.0016, 0.022, 4, 8), partM); v.rotation.x = Math.PI / 2; v.position.set(s * 0.0195, -0.012 + i * 0.006, -0.025); p.add(v); }
+    return p; });
+  // head-tracker sensor: a low flush dome on the crown
+  const SENS = new THREE.Mesh(pod(0.024, 0.007, 0.03), partM); SENS.position.set(0, 0.149, -0.02); HM.add(SENS);
+  // visor pivot bosses
+  for (const s of [-1, 1]) { const bo = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.012, 40), ringM); bo.rotation.z = Math.PI / 2; bo.position.set(s * 0.157, 0.0, 0.0); HM.add(bo); }
   // oxygen mask: hard shell (nose bridge narrow, chin wide), rubber face seal, exhalation valve, bayonet straps, hose
   const MK = new THREE.Group(); MK.position.set(0, -0.1, 0.122); MK.rotation.x = -0.12; HM.add(MK);
   const mg = new THREE.SphereGeometry(0.06, 40, 28); { const p = mg.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
