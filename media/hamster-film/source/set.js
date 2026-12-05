@@ -37,12 +37,14 @@ export const OUTLET = V(0, OUTLET_Y, 0);   // centre of the plate; upper recepta
   const floorM = phMat("wood_floor", { rep: 3, res: "2k" }); floorM.roughness = 0.9;
   const fl = sh(new THREE.Mesh(new THREE.PlaneGeometry(8, 8), floorM), false, true); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0, 4); OUT.add(fl);
   const wallM = phMat("painted_plaster_wall", { rep: 3, ns: 0.5 }); wallM.color.set(0x9db8d0);
-  const wall = sh(new THREE.Mesh(new THREE.PlaneGeometry(8, 3), wallM), false, true); wall.position.set(0, 1.5, 0); OUT.add(wall);
+  const wall = sh(new THREE.Mesh(new THREE.PlaneGeometry(8, 3), wallM), false, true); wall.position.set(0, 1.5, 0); OUT.add(wall); OUT.userData.wall = wall;
   const sideW = sh(new THREE.Mesh(new THREE.PlaneGeometry(8, 3), wallM), false, true); sideW.position.set(-1.6, 1.5, 4); sideW.rotation.y = Math.PI / 2; OUT.add(sideW);
+  const sideE = sh(new THREE.Mesh(new THREE.PlaneGeometry(8, 3), wallM), false, true); sideE.position.set(2.2, 1.5, 2); sideE.rotation.y = -Math.PI / 2; OUT.add(sideE);   // the room is closed on every side
+  const backW = sh(new THREE.Mesh(new THREE.PlaneGeometry(8, 3), wallM), false, true); backW.position.set(0, 1.5, 4.5); backW.rotation.y = Math.PI; OUT.add(backW);
   // skirting board: 12 cm, ogee top (lathe profile extruded)
   const prof = new THREE.Shape(); prof.moveTo(0, 0); prof.lineTo(0.016, 0); prof.lineTo(0.016, 0.1); prof.bezierCurveTo(0.016, 0.115, 0.006, 0.11, 0.006, 0.12); prof.lineTo(0, 0.12); prof.lineTo(0, 0);
   const skM = new THREE.MeshPhysicalMaterial({ color: 0xf2f0ea, roughness: 0.35, clearcoat: 0.4 });
-  const sk = sh(new THREE.Mesh(new THREE.ExtrudeGeometry(prof, { depth: 8, bevelEnabled: false }), skM)); sk.rotation.y = Math.PI / 2; sk.position.set(-4, 0, 0.0); OUT.add(sk);
+  const sk = sh(new THREE.Mesh(new THREE.ExtrudeGeometry(prof, { depth: 8, bevelEnabled: false }), skM)); sk.rotation.y = Math.PI / 2; sk.position.set(-4, 0, 0.0); OUT.add(sk); OUT.userData.sk = sk;
   // NEMA 5-15R duplex: plate 69.85 × 114.3 mm, 6 mm proud, bevelled; two receptacle faces (the "D" shape), slots cut through
   const plate = new THREE.Shape(); { const w = 2.75 * INCH / 2, h = 4.5 * INCH / 2, r = 0.004; plate.moveTo(-w + r, -h); plate.lineTo(w - r, -h); plate.quadraticCurveTo(w, -h, w, -h + r); plate.lineTo(w, h - r); plate.quadraticCurveTo(w, h, w - r, h); plate.lineTo(-w + r, h); plate.quadraticCurveTo(-w, h, -w, h - r); plate.lineTo(-w, -h + r); plate.quadraticCurveTo(-w, -h, -w + r, -h); }
   const faceShape = (cy) => { const s = new THREE.Path(); const w = 0.0175, h = 0.0165; s.moveTo(-w, cy - h); s.lineTo(w, cy - h); s.lineTo(w, cy + h * 0.55); s.absarc(0, cy + h * 0.55, w, 0, Math.PI, false); s.lineTo(-w, cy - h); return s; };
@@ -92,8 +94,41 @@ export function cableTo(p0, p1, sag = 0.25, glowAt = -1) {
 export const RO = V(0, 0, -40);
 export const ROOM = new THREE.Group(); ROOM.position.copy(RO); H.scene.add(ROOM);
 export const RW = 2.6, RD0 = -2.2, RD1 = 2.2, RH = 3.0;   // half width, back wall z, front (open) z, height
-export const PRONG = V(RW, 1.75, -0.55);                  // where the plug's blades come through the right wall (room-local)
+export const PRONG = V(-RW, 1.75, -0.55);                 // where the plug's blades come through the LEFT wall (the outlet side, as the reference) (room-local)
 export const R = {};                                       // room parts the story animates
+
+// ======================================================================= THE CUTAWAY (reference 0.4–2.7 s)
+// The outside wall is cut open just right of the socket: its section shows plaster skin, a timber beam, rubble stone and brick,
+// and in it the tiny room, scale 1:k, its LEFT wall right behind the socket (so the plug's blades are the blades we see inside).
+// The room itself lives at RO at full size; story.js renders it through CUT.win (a portal) with a camera mapped by k.
+export const CUT = { k: 40 };
+{
+  const k = CUT.k, c = V(0, OUTLET_Y + 0.0194, -0.008).sub(V(PRONG.z - RD1, PRONG.y - RH / 2, -PRONG.x).divideScalar(k)); CUT.c = c;
+  const X0 = -0.7, X1 = c.x, Z1 = -1.6, wz0 = c.z + RW / k, wz1 = c.z - RW / k, wy0 = c.y - RH / 2 / k, wy1 = c.y + RH / 2 / k;
+  Object.assign(CUT, { wz0, wz1, wy0, wy1 });
+  // the wall and skirting stop at the cut
+  // after the opening the wall is whole again (the cut is the opening's device; later outside shots see an ordinary room)
+  const wallFull = OUT.userData.wall.clone(), skFull = OUT.userData.sk.clone(); wallFull.visible = skFull.visible = false; OUT.add(wallFull, skFull);
+  CUT.parts = []; CUT.setOpen = (o) => { for (const p of CUT.parts) p.visible = o; OUT.userData.wall.visible = OUT.userData.sk.visible = o; wallFull.visible = skFull.visible = !o; };
+  const wall = OUT.userData.wall, L = 4 + X1; wall.geometry = new THREE.PlaneGeometry(L, 3); const uv = wall.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * L / 8);
+  wall.position.x = (X1 - 4) / 2; OUT.userData.sk.scale.z = L / 8;
+  const band = (name, y0, y1, z0, z1, tile, col = 0xffffff, ns = 1) => { if (y1 - y0 < 1e-4 || z0 - z1 < 1e-4) return;
+    const m = phMat(name, { rep: (z0 - z1) / tile, repY: (y1 - y0) / tile, ns }); m.color.set(col);
+    const b = sh(new THREE.Mesh(new THREE.BoxGeometry(X1 - X0, y1 - y0, z0 - z1), m)); b.position.set((X0 + X1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); OUT.add(b); CUT.parts.push(b); return b; };
+  // plaster skin (the painted wall seen in section) the full height, then the layers
+  band("painted_plaster_wall", 0, 3, 0, wz0, 0.05, 0x9db8d0, 0.5);
+  const up = [["wood_table_001", 0.022, 0.12, 0xffffff], ["rough_block_wall", 0.016, 0.06, 0x9a9aa0], ["red_brick_03", 0.05, 0.09, 0xffffff], ["rough_block_wall", 0.012, 0.06, 0x9a9aa0], ["wood_table_001", 0.03, 0.12, 0xffffff]];
+  let y = wy1; for (const [n, h, tl, col] of up) { band(n, y, y + h, wz0, Z1, tl, col); y += h; } band("red_brick_03", y, 3, wz0, Z1, 0.09);
+  const dn = [["wood_table_001", 0.026, 0.12, 0xffffff], ["rough_block_wall", 0.016, 0.06, 0x9a9aa0], ["red_brick_03", 0.05, 0.09, 0xffffff], ["rough_block_wall", 0.012, 0.06, 0x9a9aa0]];
+  y = wy0; for (const [n, h, tl, col] of dn) { band(n, y - h, y, wz0, Z1, tl, col); y -= h; } band("red_brick_03", 0, y, wz0, Z1, 0.09);
+  band("wood_table_001", wy0, wy1, wz1 - 0.012, Z1, 0.12);   // a timber post beyond the room
+  band("rough_block_wall", wy0, wy1, wz1, wz1 - 0.012, 0.06, 0x9a9aa0);
+  // the window into the room (its material is the portal, set by story.js)
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(wz0 - wz1, wy1 - wy0), new THREE.MeshBasicMaterial({ color: 0x000000 })); win.rotation.y = Math.PI / 2; win.position.set(X1 + 0.0002, c.y, c.z); OUT.add(win); CUT.win = win; CUT.parts.push(win);
+  // a soft lamp from the camera side so the section reads (the sun-key comes from his left, behind the cut)
+  const sp = new THREE.SpotLight(0xfff0dc, 2.2, 0, 0.55, 0.8, 2); sp.position.set(1.1, 0.95, 0.7); sp.target.position.set(0.0, 0.32, -0.03); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -0.0004; sp.shadow.camera.near = 0.3; sp.shadow.camera.far = 4;
+  OUT.add(sp, sp.target); CUT.lamp = sp;
+}
 {
   const tiles = phMat("blue_floor_tiles_01", { rep: 3.2 }); tiles.roughness = 1;
   const fl = sh(new THREE.Mesh(new THREE.PlaneGeometry(2 * RW, RD1 - RD0), tiles), false, true); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0, (RD0 + RD1) / 2); ROOM.add(fl);
@@ -225,7 +260,7 @@ export const PIPE = {};
 {
   const t = GEN.c.clone().add(GEN.terminal);
   // a pipefitter's path: straight runs joined by bends of radius 0.12 m
-  const pts = [t, V(t.x, 1.0, t.z), V(RW - 0.12, 1.0, t.z), V(RW - 0.12, 1.0, RD0 + 0.12), V(RW - 0.12, 2.6, RD0 + 0.12), V(RW - 0.12, 2.6, PRONG.z), V(RW - 0.12, PRONG.y, PRONG.z), V(RW - 0.06, PRONG.y, PRONG.z)].filter((p, i, a) => i === 0 || p.distanceTo(a[i - 1]) > 1e-3);
+  const pts = [t, V(t.x, 1.0, t.z), V(t.x, 1.0, RD0 + 0.12), V(t.x, 2.6, RD0 + 0.12), V(-RW + 0.12, 2.6, RD0 + 0.12), V(-RW + 0.12, 2.6, PRONG.z), V(-RW + 0.12, PRONG.y, PRONG.z), V(-RW + 0.06, PRONG.y, PRONG.z)].filter((p, i, a) => i === 0 || p.distanceTo(a[i - 1]) > 1e-3);
   const curve = new THREE.CurvePath(); let cur = pts[0].clone();
   for (let i = 1; i < pts.length; i++) { const p = pts[i]; if (i < pts.length - 1) { const din = p.clone().sub(pts[i - 1]).normalize(), dout = pts[i + 1].clone().sub(p).normalize(); const r = Math.min(0.12, p.distanceTo(pts[i - 1]) / 2, pts[i + 1].distanceTo(p) / 2);
       const a1 = p.clone().addScaledVector(din, -r), a2 = p.clone().addScaledVector(dout, r); if (cur.distanceTo(a1) > 1e-4) curve.add(new THREE.LineCurve3(cur.clone(), a1)); curve.add(new THREE.QuadraticBezierCurve3(a1, p.clone(), a2)); cur = a2; }
@@ -244,10 +279,10 @@ export const PIPE = {};
       gl_FragColor = vec4(vec3(0.3, 0.75, 1.5) * (0.08 + 0.75 * band) * flick, 1.0) * head * step(0.001, uK); }` });
   const glow = new THREE.Mesh(new THREE.TubeGeometry(curve, 400, 0.033, 10), pm); glow.renderOrder = 5; ROOM.add(glow); PIPE.glow = glow;
 }
-// the plug's blades coming through the right wall (they ARE the charger's prongs, seen from inside), with brass contacts
+// the plug's blades coming through the left wall (they ARE the charger's prongs, seen from inside), with brass contacts
 export const BLADES = new THREE.Group(); ROOM.add(BLADES);
 {
-  BLADES.position.copy(PRONG);
+  BLADES.position.copy(PRONG); BLADES.rotation.y = Math.PI;   // they point +x, out of the left wall
   const m = H.metal(0xd8d4cc, 0.25);
   for (const z of [-0.09, 0.09]) { const b = sh(new THREE.Mesh(new RoundedBoxGeometry(0.75, 0.32, 0.05, 3, 0.012), m)); b.position.set(-0.375, 0, z); b.rotation.x = Math.PI / 2; BLADES.add(b);
     const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.06, 24), new THREE.MeshStandardMaterial({ color: 0x111111 })); hole.position.set(-0.55, 0, z); hole.rotation.x = Math.PI / 2; BLADES.add(hole); }

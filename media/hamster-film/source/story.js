@@ -1,7 +1,7 @@
 // THE HAMSTER IN THE WALL — story. Times come from the voice (vo/lines.json) and the physics (the whip's cracks).
 import { THREE, H, RoundedBoxGeometry } from "./kit/hd.js";
 import { loadAvatar } from "./kit/humans.js";
-import { OUT, OUTLET, CHG, cableTo, CABLE, RO, ROOM, R, RL, WHEEL, GEN, BELT, PIPE, BLADES, PRONG, RUG, RW, loadRoomProps, TEXP } from "./set.js";
+import { OUT, OUTLET, CHG, cableTo, CABLE, RO, ROOM, R, RL, WHEEL, GEN, BELT, PIPE, BLADES, PRONG, RUG, RW, RD1, RH, CUT, loadRoomProps, TEXP } from "./set.js";
 import { grip } from "./cowboy.js";
 import { CB, T, setTimes, setLineTimes, placeInChair, cowboyAt, buildWhip, HTEXP } from "./cowboy.js";
 import { loadHamster } from "./hamster.js";
@@ -101,7 +101,7 @@ function machinesAt(t) {
   PIPE.t.value = t; PIPE.speed.value = 0.6 + om * 0.5;
   PIPE.k.value = smooth(clamp((t - K.pipe0) / 1.4)) + (t > K.out0 ? 1 : 0) * 0;
   // the blades (inside the room) appear with the punch; plaster debris flies
-  const pk = clamp((t - K.punch) / 0.07); BLADES.visible = t > K.punch - 0.02; BLADES.position.copy(PRONG).add(V(0.38 * (1 - pk), 0, 0));
+  const pk = clamp((t - K.plug) / 0.07); BLADES.visible = t > K.plug - 0.02; BLADES.position.copy(PRONG).add(V(-0.38 * (1 - pk), 0, 0));   // in with the plug (as the reference)
   // alarm clock rings (the shake of a bell clock's hammer, ≈ 18 Hz)
   if (R.clock) { const ring = win(t, K.punch + 0.04, K.punch + 0.95, 0.02, 0.15); R.clock.rotation.set(Math.sin(t * 113) * 0.06 * ring, 0.5 + Math.sin(t * 71) * 0.08 * ring, Math.sin(t * 97) * 0.05 * ring); R.clock.position.y = R.clockY + Math.abs(Math.sin(t * 113)) * 0.012 * ring; }
 }
@@ -117,9 +117,9 @@ function puff(t, t0, origin, n, spread, size, i0, tint = 0xd8dcd8, life = 1.4, d
     s.position.copy(origin).addScaledVector(d, spread * k); s.position.y += a * 0.08; s.scale.setScalar(size * (0.4 + k)); s.material.opacity = 0.55 * (1 - a / life); s.material.color.set(tint); }
 }
 const chunkG = new THREE.DodecahedronGeometry(0.02, 0); const CHUNKS = new THREE.InstancedMesh(chunkG, new THREE.MeshStandardMaterial({ color: 0xb8cdd6, roughness: 1 }), 40); CHUNKS.castShadow = true; H.scene.add(CHUNKS); CHUNKS.visible = false;
-function debris(t) { const a = t - K.punch; CHUNKS.visible = a > 0 && a < 3; if (!CHUNKS.visible) return; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
-  for (let i = 0; i < 40; i++) { const v = V(-(1.2 + rr(i) * 2.2), 0.4 + rr(i + 9) * 1.8, (rr(i + 3) - 0.5) * 2.2), s = 0.5 + rr(i + 5) * 1.4;
-    const p0 = W(RW - 0.02, PRONG.y + (rr(i + 7) - 0.5) * 0.3, PRONG.z + (rr(i + 8) - 0.5) * 0.3); let tt = a, p = p0.clone().addScaledVector(v, tt); p.y -= 4.9 * tt * tt;
+function debris(t) { const a = t - K.plug; CHUNKS.visible = a > 0 && a < 3; if (!CHUNKS.visible) return; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  for (let i = 0; i < 40; i++) { const v = V((1.2 + rr(i) * 2.2), 0.4 + rr(i + 9) * 1.8, (rr(i + 3) - 0.5) * 2.2), s = 0.5 + rr(i + 5) * 1.4;
+    const p0 = W(-RW + 0.02, PRONG.y + (rr(i + 7) - 0.5) * 0.3, PRONG.z + (rr(i + 8) - 0.5) * 0.3); let tt = a, p = p0.clone().addScaledVector(v, tt); p.y -= 4.9 * tt * tt;
     if (p.y < 0.02 * s) { const tl = (v.y + Math.sqrt(v.y * v.y + 2 * 9.8 * (p0.y - 0.02 * s))) / 9.8; p = p0.clone().addScaledVector(v, tl); p.y = 0.02 * s; const slide = Math.min(a - tl, 0.25); p.x += v.x * slide * 0.3; p.z += v.z * slide * 0.3; }
     q.setFromEuler(new THREE.Euler(a * 9 * rr(i + 1), a * 7 * rr(i + 2), 0)); m4.compose(p, q, V(s, s * 0.6, s)); CHUNKS.setMatrixAt(i, m4); }
   CHUNKS.instanceMatrix.needsUpdate = true; }
@@ -165,12 +165,66 @@ const cableGlowM = new THREE.ShaderMaterial({ transparent: true, depthWrite: fal
 let CGLOW = null;
 
 // ---------------------------------------------------------------- the man outside (Rocketbox Male_Adult_16, crouch idle mocap)
-const MANP = V(0.2, 0, 0.5), MANYAW = -2.62;
-const chgAt = (t) => { const k = smooth(clamp((t - 0.2) / (K.plug - 0.2))); const p0 = V(0.05, OUTLET.y - 0.012, 0.13), p1 = V(0, OUTLET.y + 0.0194 + 0.006, -0.009);
+const MANP = V(0.36, 0, 0.62), MANYAW = -1.75;   // on the camera side, off frame left: the side camera sees only his arm (as the reference)
+const chgAt = (t) => { const k = smooth(clamp((t - 0.2) / (K.plug - 0.2))); const p0 = V(0.025, OUTLET.y - 0.004, 0.07), p1 = V(0, OUTLET.y + 0.0194 + 0.006, -0.009);
   const p = p0.clone().lerp(p1, k); p.z = lerp(p0.z, p1.z, smooth(clamp((t - 0.2) / (K.plug - 0.2)))) ; if (t > K.plug) p.copy(p1).add(V(0, 0, -0.0005 * Math.exp(-(t - K.plug) * 30))); return p; };
 let PHONE = { p: V(), q: new THREE.Quaternion(), eye: V() };
 const phoneAt = () => PHONE;
 const dbgN2 = (k, d) => { const e = window.DBG?.find((x) => x.startsWith(k + ",")); return e ? +e.slice(k.length + 1) : d; };
+// hand measurements (world): finger line, palm normal (the side the fingers curl to), fingertips, pinch point
+const tipOf = (P, sd, f) => { const a = P.wpos(`Bip01 ${sd} Finger${f}1`), b = P.wpos(`Bip01 ${sd} Finger${f}2`); return b.clone().addScaledVector(b.clone().sub(a), 0.9); };
+const fingerTips = (P) => ({ i: tipOf(P, "R", 1), m: tipOf(P, "R", 2), th: tipOf(P, "R", 0) });
+const pinchPoint = (P) => { const f = fingerTips(P); return f.i.clone().add(f.m).multiplyScalar(0.5).lerp(f.th, 0.5); };
+let PALMSIGN = 0;
+function handFrame(P) {
+  const h = P.wpos("Bip01 R Hand"), F = P.wpos("Bip01 R Finger2").sub(h).normalize(), L = P.wpos("Bip01 R Finger1").sub(P.wpos("Bip01 R Finger4")).normalize();
+  const N = F.clone().cross(L).normalize();
+  if (!PALMSIGN) { const t0 = tipOf(P, "R", 2); grip(P, "R", 0.8); const t1 = tipOf(P, "R", 2); grip(P, "R", -0.8); PALMSIGN = Math.sign(t1.sub(t0).dot(N)) || 1; }
+  N.multiplyScalar(PALMSIGN); N.addScaledVector(F, -N.dot(F)).normalize(); return { F, N };
+}
+// the grasp: finger line Fd, palm normal Nd, finger curl gk, thumb curl tk (solved by optimiseGrip against the charger's faces)
+let GRIP = { fx: 0.392, fy: 0.71, nx: -0.37, ny: -0.735, nz: 0.824, gk: 0.746, tk: -2.047 };   // optimiseGrip result (DBG=opt): fingers over the top, thumb under
+function poseHand(P, c, body, g, rel = 0) {
+  const pinchAt = body.clone().add(V(0, 0, 0.004));
+  const Fd = V(g.fx, g.fy, -1).normalize(), Nd = V(g.nx, g.ny, g.nz); Nd.addScaledVector(Fd, -Nd.dot(Fd)).normalize();
+  const GK = g.gk * (1 - rel); P.thumbK = g.tk;
+  let hT = pinchAt.clone().addScaledVector(Fd, -0.1), pin;
+  for (let it = 0; it < 4; it++) {
+    P.ik("R", "arm", hT.clone().lerp(c.clone().add(V(0.3, 0.12, 0.38)), rel), V(1, -0.3, 0.5));
+    const hb = P.bones["Bip01 R Hand"]; P.root.updateMatrixWorld(true);
+    const fr = handFrame(P), wq = hb.getWorldQuaternion(new THREE.Quaternion());
+    const Ld = Nd.clone().cross(Fd).normalize(), Mcur = new THREE.Matrix4().makeBasis(fr.F, fr.N.clone().cross(fr.F).normalize(), fr.N), Mdes = new THREE.Matrix4().makeBasis(Fd, Ld, Nd);
+    const rq = new THREE.Quaternion().setFromRotationMatrix(Mdes.multiply(Mcur.transpose()));
+    const nq = new THREE.Quaternion().slerpQuaternions(wq, rq.multiply(wq), 1 - rel), pq = hb.parent.getWorldQuaternion(new THREE.Quaternion()); hb.quaternion.copy(pq.invert().multiply(nq)); P.root.updateMatrixWorld(true);
+    grip(P, "R", GK); pin = pinchPoint(P);
+    if (rel > 0 || it === 3) break;
+    grip(P, "R", -GK); hT.add(pinchAt.clone().sub(pin));
+  }
+  return pin;
+}
+// cost of a grasp: index + middle tips resting ON the top face, thumb tip UNDER the bottom face (the reference's pinch),
+// and no finger joint inside the charger (4 × 4 × 3 cm, + 6 mm of finger flesh)
+const SNAP = [];
+function graspCost(P, c, body, g) {
+  for (const [b, q] of SNAP) b.quaternion.copy(q); P.root.updateMatrixWorld(true);
+  poseHand(P, c, body, g); const f = fingerTips(P), rel = (p) => p.clone().sub(body);
+  const i = rel(f.i), m = rel(f.m), th = rel(f.th);
+  let e = (i.y - 0.027) ** 2 + (m.y - 0.027) ** 2 + (th.y + 0.027) ** 2 + 0.5 * (i.z - 0.0) ** 2 + 0.5 * (m.z - 0.0) ** 2 + 0.5 * (th.z - 0.004) ** 2 + 0.3 * (i.x ** 2 + th.x ** 2) + 0.3 * m.x ** 2;
+  for (const f_ of [0, 1, 2, 3, 4]) for (const j of ["", "1", "2"]) { const b = P.bones[`Bip01 R Finger${f_}${j}`]; if (!b) continue; const p = rel(P.wpos(`Bip01 R Finger${f_}${j}`));
+    const d = Math.min(0.026 - Math.abs(p.x), 0.026 - Math.abs(p.y), 0.021 - Math.abs(p.z - 0.0)); if (d > 0) e += 4 * d * d; }
+  if (g.log) console.log("COST", JSON.stringify({ i: i.toArray().map((v) => +v.toFixed(3)), m: m.toArray().map((v) => +v.toFixed(3)), th: th.toArray().map((v) => +v.toFixed(3)), e }));
+  grip(P, "R", -g.gk); return e;
+}
+function optimiseGrip(P, c, body) {
+  const keys = ["fx", "fy", "nx", "ny", "nz", "gk", "tk"], rng = { fx: [-1, 1], fy: [-1, 0.6], nx: [-1, 1], ny: [-1, 1], nz: [-1, 1], gk: [0.1, 1.2], tk: [-3, 2] };
+  SNAP.length = 0; for (const b of Object.values(P.bones)) SNAP.push([b, b.quaternion.clone()]);
+  let best = { ...GRIP }, bc = graspCost(P, c, body, best); let seed = 1; const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let n = 0; n < 600; n++) { const g = Object.fromEntries(keys.map((k) => [k, rng[k][0] + R() * (rng[k][1] - rng[k][0])])); const e = graspCost(P, c, body, g); if (e < bc) { bc = e; best = g; } }
+  for (let s = 0.2; s > 0.005; s *= 0.7) for (let r = 0; r < 3; r++) for (const k of keys) for (const d of [-s, s]) { const g = { ...best, [k]: best[k] + d }; const e = graspCost(P, c, body, g); if (e < bc) { bc = e; best = g; } }
+  graspCost(P, c, body, { ...best, log: 1 });
+  for (const [b, q] of SNAP) b.quaternion.copy(q); P.root.updateMatrixWorld(true);
+  GRIP = best; console.log("OPTGRIP", JSON.stringify(Object.fromEntries(Object.entries(best).map(([k, v]) => [k, +v.toFixed(3)]))), "cost", bc.toExponential(2));
+}
 function manAt(t) {
   const P = MAN; P.root.visible = true; P.root.position.copy(MANP); P.root.rotation.set(0, MANYAW, 0); P.play([[CROUCH, t, 1]]);
   // the crouch clip keeps the standing pelvis height: drop the whole body until the lowest foot touches the floor
@@ -182,21 +236,16 @@ function manAt(t) {
   for (const [b, a] of [["Bip01 Spine1", 0.32], ["Bip01 Spine2", 0.22], ["Bip01 Neck", -0.25]]) P.bones[b].rotateZ(a * (1 - 0.85 * settle));
   P.root.updateMatrixWorld(true);
   const c = chgAt(t); CHG.position.copy(c);
-  // right hand on the charger (fingers around its back), elbow out
+  // right hand on the charger: a fingertip pinch at its back half (index + middle on top, thumb under), as the reference.
+  // The hand is posed from MEASURED bone positions (finger line, palm normal, real fingertip pinch point), not guessed axes,
+  // so the fingers close on the charger's faces instead of passing through it.
   const rel = smooth(clamp((t - (K.plug + 0.04)) / 0.24));   // once it clicks in, the hand lets go and drops back
-  const FDX = window.DBG?.find((x) => x.startsWith("hfd,")); const FD = FDX ? V(...FDX.slice(4).split(":").map(Number)).normalize() : V(-0.3, -0.15, -0.94).normalize();   // fingers toward the wall, wrapped round the charger from his side, pushing it in   // along the wall while far, into it as it seats   // fingers into the wall from his side: thumb and fingers pinch the charger's flanks
-  const dbgN = (k, d) => { const e = window.DBG?.find((x) => x.startsWith(k + ",")); return e ? +e.slice(k.length + 1) : d; }, HOFF = dbgN("hoff", 0.1), HGRIP = dbgN("hgrip", 0.7); P.gripAxis = "y"; P.gripSign = 1;   // this rig curls its fingers about local Y { const g = window.DBG?.find((x) => x.startsWith("gax,")); if (g) { const [ax, sg] = g.slice(4).split(":"); P.gripAxis = ax; P.gripSign = +sg; } }
-  const hT = c.clone().addScaledVector(FD, -HOFF).add(V(0.008, -0.005, 0)).lerp(c.clone().add(V(0.3, 0.12, 0.38)), rel);   // lets go straight back, then away
-  P.ik("R", "arm", hT, V(1, -0.3, 0.5));
-  { const hb = P.bones["Bip01 R Hand"]; P.root.updateMatrixWorld(true); const wq = hb.getWorldQuaternion(new THREE.Quaternion());
-    const cur = V(1, 0, 0).applyQuaternion(wq), want = cur.clone().lerp(FD, 1 - rel).normalize();
-    const nq = new THREE.Quaternion().setFromAxisAngle(want, (window.DBG?.find((d) => d.startsWith("hroll,")) ? +window.DBG.find((d) => d.startsWith("hroll,")).slice(6) : HROLL) * (1 - rel)).multiply(new THREE.Quaternion().setFromUnitVectors(cur, want)).multiply(wq);
-    const pq = hb.parent.getWorldQuaternion(new THREE.Quaternion()); hb.quaternion.copy(pq.invert().multiply(nq)); P.root.updateMatrixWorld(true);
-    grip(P, "R", HGRIP * (1 - rel));
-    // while it travels the charger rides in his fingers (if the arm can't quite reach, the charger follows the hand, not the path)
-    const inHand = P.wpos("Bip01 R Hand").addScaledVector(FD, HOFF).sub(V(0.008, -0.005, 0));
-    c.lerp(inHand, t < K.plug ? 1 : 0); CHG.position.copy(c); }   // rides in his fingers until it clicks in, then stays in the socket
-  if (window.DBG) { const sh = P.wpos("Bip01 R UpperArm"); console.log("HAND miss", t.toFixed(2), P.wpos("Bip01 R Hand").distanceTo(hT).toFixed(3), "sh", sh.toArray().map((v) => v.toFixed(2)), "d", sh.distanceTo(hT).toFixed(2), "arm", (P.wpos("Bip01 R Forearm").distanceTo(sh) + P.wpos("Bip01 R Forearm").distanceTo(P.wpos("Bip01 R Hand"))).toFixed(2)); }
+  const body = c.clone().add(V(0, 0, 0.031));
+  P.gripAxis = "y"; P.gripSign = 1;   // this rig curls its fingers about local Y
+  if (window.DBG?.includes("opt") && !window.__opt) { window.__opt = 1; optimiseGrip(P, c, body); }
+  poseHand(P, c, body, GRIP, rel);
+  if (window.DBG) { const f = fingerTips(P); console.log("GRIP", t.toFixed(2), "idx-thumb", f.i.distanceTo(f.th).toFixed(4), "idxTip-body", f.i.clone().sub(body).toArray().map((v) => v.toFixed(3)), "thTip-body", f.th.clone().sub(body).toArray().map((v) => v.toFixed(3))); }
+  CHG.position.copy(c);   // the hand reaches the charger's path exactly (pinch solved), so the charger keeps its path
   // the phone in his left hand: in front of his chest, screen up toward his eyes; raised for the POV shots
   P.root.updateMatrixWorld(true); const head = P.wpos("Bip01 Head"), rq = P.root.getWorldQuaternion(new THREE.Quaternion());
   const raise = smooth(clamp((t - (K.phone0 - 0.5)) / 0.5)) * (1 - 0) ;
@@ -207,7 +256,7 @@ function manAt(t) {
   if (window.DBG) console.log("PHONE", t.toFixed(2), pp.toArray().map((v) => v.toFixed(2)), "head", head.toArray().map((v) => v.toFixed(2)));
   const ph = PHONE; PH.position.copy(ph.p); PH.quaternion.copy(ph.q);
   P.ik("L", "arm", ph.p.clone().add(V(dbgN2("phx", -0.045), dbgN2("phy", -0.045), -0.025).applyQuaternion(ph.q)), V(1, -0.6, -0.2));   // held round its lower half: palm behind, fingers and thumb on the edges
-  { const sv = [P.gripAxis, P.gripSign]; P.gripAxis = "y"; P.gripSign = 1; grip(P, "L", 0.55); [P.gripAxis, P.gripSign] = sv; }
+  { const sv = [P.gripAxis, P.gripSign, P.thumbK]; P.gripAxis = "y"; P.gripSign = 1; P.thumbK = 1; grip(P, "L", 0.55); [P.gripAxis, P.gripSign, P.thumbK] = sv; }
   const port = V(0, -0.0738, 0).applyQuaternion(ph.q).add(ph.p);
   if (t < K.plug + 0.1 || !CABLE.mesh) cableTo(c.clone().add(V(0, -0.006, 0.046)), port, 0.55);
   else { cableTo(c.clone().add(V(0, -0.006, 0.046)), port, 0.55); const g = new THREE.TubeGeometry(CABLE.curve, 160, 0.0034, 8, false);
@@ -222,6 +271,54 @@ function lightOutside() { H.key.intensity = 3.4; H.key.position.set(-3.0, 4.2, 2
 function lightRoom() { H.key.intensity = 0.35; H.key.position.copy(RO).add(V(2, 6, 5)); H.key.target.position.copy(RO); Object.assign(H.key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 15 }); H.key.shadow.camera.updateProjectionMatrix();
   H.hemi.intensity = 0.22; H.rimA.intensity = 0.25; H.rimB.intensity = 0.2; H.envK.value = 0.55; for (const l of Object.values(RL)) l.visible = true; }
 
+// ---------------------------------------------------------------- the cutaway opening (reference 0.2–2.7 s)
+// The hand pushes the plug in from screen-left; the wall is cut open right of the socket and the tiny room sleeps in its section.
+// The room is rendered through CUT.win with a camera mapped by the cut's scale k (same view, k× the distance), so the portal is
+// exact; once the window fills the frame the camera simply IS that room camera and flies on into the room — one continuous shot.
+const PK = CUT.k, RC = W(0, RH / 2, RD1), QROT = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -Math.PI / 2);
+const o2r = (p) => { const d = p.clone().sub(CUT.c); return RC.clone().add(V(-d.z, d.y, d.x).multiplyScalar(PK)); };   // outside → room (world)
+const r2o = (p) => { const d = p.clone().sub(RC).divideScalar(PK); return CUT.c.clone().add(V(d.z, d.y, -d.x)); };
+const PRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }); { const v = H.r.getDrawingBufferSize(new THREE.Vector2()); PRT.setSize(v.x, v.y); }
+CUT.win.material = new THREE.ShaderMaterial({ uniforms: { tMap: { value: PRT.texture }, uRes: { value: new THREE.Vector2(PRT.width, PRT.height) } },
+  vertexShader: `void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D tMap; uniform vec2 uRes; void main(){ gl_FragColor = texture2D(tMap, gl_FragCoord.xy / uRes); }` });
+const PCAM = new THREE.PerspectiveCamera(40, 1, 0.05, 400), CLIP = [new THREE.Plane(V(0, 0, -1), RO.z + RD1 + 0.002)];   // nothing in front of the opening
+const fwC = V(Math.sin(0.45), 0, Math.cos(0.45)), CHAIRP = W(-1.25, 0, -1.25);
+const S4P0 = CHAIRP.clone().addScaledVector(fwC, 3.15).add(V(0.05, 1.5, 0)), S4T0 = CHAIRP.clone().addScaledVector(fwC, 0.25).add(V(0, 0.78, 0));
+K.dive0 = K.plug + 0.55; K.open1 = K.punch + 0.15;
+const OPA = [V(0.44, 0.352, 0.13), V(0.0, 0.335, 0.07), 40], OPB = [V(0.42, 0.345, 0.075), V(0.0, 0.335, 0.035), 40], OPB2 = [V(0.40, 0.343, 0.07), V(0.0, 0.335, 0.03), 40];
+const OPC = [V(0.4, 0.336, -0.035), V(0.0, 0.333, -0.075), 40];
+const pose = (A, B, k) => [A[0].clone().lerp(B[0], k), A[1].clone().lerp(B[1], k), lerp(A[2], B[2], k)];
+/** the opening camera at t: { p, tg, fov, room } — room: p/tg are in the room (world) and the window fills the frame */
+function openCam(t) {
+  if (t < K.dive0) { const P = t < 0.6 ? pose(OPA, OPB, smooth(clamp(t / 0.6))) : t < K.plug + 0.1 ? pose(OPB, OPB2, prog(t, 0.6, K.plug + 0.1)) : pose(OPB2, OPC, smooth(prog(t, K.plug + 0.1, K.dive0)));
+    return { p: P[0], tg: P[1], fov: P[2], room: false }; }
+  const u = prog(t, K.dive0, K.open1), e = u * u * (3 - 2 * u) * 0.35 + u * 0.65, a = 5.5, f = (Math.exp(-a * e) - Math.exp(-a)) / (1 - Math.exp(-a));   // distance shrinks exponentially: a steady push in
+  const S = o2r(OPC[0]), St = o2r(OPC[1]); const p = S4P0.clone().lerp(S, f), tg = S4T0.clone().lerp(St, 1 - smooth(u)), fov = lerp(40, 46, smooth(u));
+  // does the window fill the frame? (all four frustum corners land inside the room's open front)
+  PCAM.position.copy(p); PCAM.lookAt(tg); PCAM.fov = fov; PCAM.aspect = H.cam.aspect; PCAM.updateProjectionMatrix(); PCAM.updateMatrixWorld(true);
+  let inside = p.z - RO.z < RD1;
+  if (!inside) { inside = true; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const d = V(x, y, 0.5).unproject(PCAM).sub(p); const s = (RO.z + RD1 - p.z) / d.z; const q = p.clone().addScaledVector(d, s);
+    if (!(s > 0 && Math.abs(q.x - RO.x) < RW && q.y - RO.y > 0 && q.y - RO.y < RH)) inside = false; } }
+  return inside ? { p, tg, fov, room: true } : { p: r2o(p), tg: r2o(tg), fov, room: false };
+}
+for (let tt = K.dive0; tt < K.open1; tt += 0.005) if (openCam(tt).room) { K.dive1 = tt; break; }
+/** draw the room into the portal (the room at story time st, its lights), seen from the outside camera mapped into the room */
+function portal(st) {
+  const vis = [OUT.visible, MAN.root.visible, PH.visible]; OUT.visible = MAN.root.visible = PH.visible = false; ROOM.visible = CB.root.visible = HAM.group.visible = CB.hat.visible = true;
+  roomAt(st);
+  H.cam.updateMatrixWorld(true); PCAM.position.copy(o2r(H.cam.position)); PCAM.quaternion.copy(QROT).multiply(H.cam.quaternion); PCAM.fov = H.cam.fov; PCAM.aspect = H.cam.aspect; PCAM.updateProjectionMatrix();
+  H.r.clippingPlanes = CLIP; H.r.setRenderTarget(PRT); H.r.clear(); H.r.render(H.scene, PCAM); H.r.setRenderTarget(null); H.r.clippingPlanes = [];
+  [OUT.visible, MAN.root.visible, PH.visible] = vis; ROOM.visible = CB.root.visible = HAM.group.visible = CB.hat.visible = false; WHIP.mesh.visible = WHIP.handle.visible = false;
+  for (const s of PUFFS) s.visible = false; CHUNKS.visible = false; lightOutside();
+}
+function roomAt(st) {
+  lightRoom(); const heel = cowboyAt(st); WHIP.update(st, () => heel); hamsterAt(st); machinesAt(st); debris(st);
+  puff(st, K.plug, W(-RW + 0.05, PRONG.y, PRONG.z), 10, 0.5, 0.35, 0, 0xc4d4da, 1.6, V(1, 0, 0));
+  if (st > K.crack1 - 0.01 && st < K.crack1 + 1.2) puff(st, K.crack1, CR1.p, 4, 0.1, 0.12, 10, 0xffffff, 0.6);
+  if (st > K.crack2 - 0.01 && st < K.crack2 + 1.2) puff(st, K.crack2, CR2.p, 4, 0.1, 0.12, 14, 0xffffff, 0.6);
+}
+
 // ---------------------------------------------------------------- callouts
 H.callouts({ gen: ["Dynamo", "#ffb347", "magnets spin inside copper coils"], cur: ["Current", "#5fd3ff", "≈ 5 V to your phone"] });
 const dof = (focus, ap = 0.0009, mx = 0.012) => { H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = focus; H.bokeh.uniforms.aperture.value = ap; H.bokeh.uniforms.maxblur.value = mx; };
@@ -234,44 +331,28 @@ window.FADEIN = 0.25;
   const om = []; for (let t = 0; t < 29.4; t += 0.05) om.push(+wheelOmega(t).toFixed(3));
   console.log("SFXT", JSON.stringify({ K, T, SLOWK, cracks: WHIP.cracks.map((c) => +c.t.toFixed(3)), steps, om, omDt: 0.05, wheelR: WHEEL.r, beltR: [BELT.r1, BELT.r2] })); }
 H.frame("Now you know", async (t) => {
-  const st = storyT(t);
+  const st = storyT(t); H.r.clippingPlanes = [];
   const inRoom = (t >= K.dive1 && t < K.out0 + 0.25) || (t >= K.faster - 0.08 && t < K.ping - 0.05);
   MAN.root.visible = OUT.visible = PH.visible = !inRoom; ROOM.visible = CB.root.visible = HAM.group.visible = inRoom; CB.hat.visible = inRoom;
   for (const s of PUFFS) s.visible = false; ARCS.forEach((a) => (a.visible = false));
-  if (inRoom) {
-    lightRoom(); const heel = cowboyAt(st); WHIP.update(st, () => heel); hamsterAt(st); machinesAt(st); debris(st);
-    puff(st, K.punch, W(RW - 0.05, PRONG.y, PRONG.z), 10, 0.5, 0.35, 0, 0xc4d4da, 1.6, V(-1, 0, 0));
-    if (st > K.crack1 - 0.01 && st < K.crack1 + 1.2) puff(st, K.crack1, CR1.p, 4, 0.1, 0.12, 10, 0xffffff, 0.6);
-    if (st > K.crack2 - 0.01 && st < K.crack2 + 1.2) puff(st, K.crack2, CR2.p, 4, 0.1, 0.12, 14, 0xffffff, 0.6);
-  } else { lightOutside(); WHIP.mesh.visible = WHIP.handle.visible = false; manAt(t); }
+  if (inRoom) roomAt(st);
+  else { lightOutside(); WHIP.mesh.visible = WHIP.handle.visible = false; manAt(t); }
+  CUT.setOpen(t < K.open1); CUT.lamp.visible = t < K.open1;
   GEN.xray.value = 0; GEN.inner.forEach((o) => (o.visible = false)); GEN.castM.depthWrite = true;
   CG.k.value = 0; CG.t.value = t;
 
   // Cameras follow the reference film's framing (owner, v2): one dollhouse view into the open-fronted room, full-body cowboy at a
   // constant ~3.3 m, the hamster followed low from behind, the wheel and dynamo in medium shots, the phone held in hand. No face close-ups.
-  const fwC = V(Math.sin(0.45), 0, Math.cos(0.45));
-  // ======== S1 outside: close on the hand pushing the charger into the socket (side-front, socket height)
-  if (t < K.dive0) {
-    { const k = smooth(clamp(t / K.plug)); H.look(V(-0.2, OUTLET.y + 0.07, 0.3).lerp(S1B, k), CHG.position.clone().lerp(V(0.02, OUTLET.y + 0.012, 0.02), 0.35 + 0.65 * k), lerp(42, 40, k)); }   // the charger is in frame from the first frame   // from his left: the hand is behind the charger, fingers on its flanks
-    if (t > K.plug) H.look(S1B, V(0.02, OUTLET.y + 0.012, 0.02), 40);
-    dof(camFocus(OUTLET), 0.0009, 0.008);
-  }
-  // ======== S2 the dive: straight at the charger, into the gap between it and the plate → black
-  else if (t < K.dive1) {
-    const k = prog(t, K.dive0, K.dive1), e = k * k * k;
-    const tgt = V(0.026, OUTLET.y + 0.0194, 0.002);
-    const p = S1B.clone().lerp(tgt.clone().add(V(0.004, 0.0, 0.006)), e);
-    H.look(p, tgt.clone().add(V(-0.01, 0, -0.05)).lerp(tgt, 1 - e), lerp(40, 70, e)); H.cam.rotateZ(e * 1.2);
-    H.trail.enabled = true; H.trailSteps = 3; H.flash(t, K.dive1, 1.0, 9, "#000"); MAN.root.visible = false;   // his arm would cross the lens
-  }
-  // ======== S3 reveal: from outside the cut-open wall into the room (brick edge below), the blades punch in at the right
-  else if (t < K.punch + 0.15) {
-    H.move(t, K.dive1, K.punch + 0.15, [W(1.25, 2.0, 4.6), W(1.7, 1.25, -0.7), 50], [W(0.95, 1.75, 3.4), W(1.8, 1.35, -0.6), 50]);
-    H.flash(t, K.dive1, 1.0, 6, "#000");
+  // ======== S1–S3 one shot (as the reference): the hand pushes the plug in from the left, the cut wall with the sleeping room on
+  // the right; the blades click through its left wall; the camera pans to the room and flies in to the cowboy
+  if (t < K.open1) {
+    const o = openCam(t); H.look(o.p, o.tg, o.fov);
+    if (o.room) H.r.clippingPlanes = CLIP;   // (reset after the frame) the slab lip in front of the opening is not in the shot
+    else { portal(st); if (t < K.dive0) dof(camFocus(V(0.0, 0.335, lerp(0.04, -0.06, prog(t, K.plug, K.dive0)))), 0.0008, 0.006); }
   }
   // ======== S4 the cowboy wakes and stands: front, full body, ~3.3 m (as the reference)
   else if (t < K.crack1 - 1.05) {
-    const c = W(-1.25, 0, -1.25), up = smooth(clamp((t - T.standA) / (T.standB - T.standA)));
+    const c = CHAIRP, up = smooth(clamp((t - T.standA) / (T.standB - T.standA)));
     const p0 = c.clone().addScaledVector(fwC, 3.15).add(V(0.05, 1.5, 0)), p1 = c.clone().addScaledVector(fwC, 3.35).add(V(0.1, 1.6, 0));
     H.look(p0.lerp(p1, up), c.clone().addScaledVector(fwC, 0.25).add(V(0, lerp(0.78, 1.0, up), 0)), 46); dof(camFocus(c), 0.0005, 0.006);
   }
@@ -311,20 +392,20 @@ H.frame("Now you know", async (t) => {
   // ======== S11 the current races up the copper pipe to the blades
   else if (t < K.out0) {
     const k = prog(t, K.pipe0, K.out0), u = 0.22 + 0.78 * clamp(smooth(k) * 1.15, 0, 1); const p = PIPE.curve.getPointAt(u).add(RO);
-    const cp = W(lerp(RW - 1.75, RW - 1.5, smooth(k)), lerp(1.3, 1.55, smooth(k)), lerp(0.5, 0.3, smooth(k))); H.look(cp, p.clone().lerp(W(PRONG.x, PRONG.y, PRONG.z), 0.35), 48); dof(camFocus(p), 0.0007, 0.008);
-    if (k > 0.75) arc(2, W(RW - 0.08, PRONG.y + 0.05, PRONG.z - 0.12), W(RW - 0.3, PRONG.y, PRONG.z - 0.09), t, 0.05, 0.004);
+    const cp = W(lerp(-RW + 1.75, -RW + 1.5, smooth(k)), lerp(1.3, 1.55, smooth(k)), lerp(0.5, 0.3, smooth(k))); H.look(cp, p.clone().lerp(W(PRONG.x, PRONG.y, PRONG.z), 0.35), 48); dof(camFocus(p), 0.0007, 0.008);
+    if (k > 0.75) arc(2, W(-RW + 0.08, PRONG.y + 0.05, PRONG.z - 0.12), W(-RW + 0.3, PRONG.y, PRONG.z - 0.09), t, 0.05, 0.004);
   }
   // ======== S12 into the blades: the camera corkscrews through the wall
   else if (t < K.out0 + 0.25) {
-    const k = prog(t, K.out0, K.out0 + 0.25); const p = W(RW - 0.6 + k * 0.5, PRONG.y, PRONG.z + 0.09);
-    H.look(p, W(RW + 1, PRONG.y, PRONG.z + 0.09), 70); H.cam.rotateZ(k * Math.PI); H.flash(t, K.out0 + 0.25, 1, 8, "#fff"); H.trail.enabled = true; H.trailSteps = 3;
+    const k = prog(t, K.out0, K.out0 + 0.25); const p = W(-RW + 0.6 - k * 0.5, PRONG.y, PRONG.z + 0.09);
+    H.look(p, W(-RW - 1, PRONG.y, PRONG.z + 0.09), 70); H.cam.rotateZ(k * Math.PI); H.flash(t, K.out0 + 0.25, 1, 8, "#fff"); H.trail.enabled = true; H.trailSteps = 3;
   }
   // ======== S13 outside again: low on the floor, the pulse runs out of the charger and along the cable toward the kneeling man
   else if (t < K.phone0) {
     const k = prog(t, K.out0 + 0.25, K.phone0); CG.k.value = 0.02 + smooth(k) * 1.0;
     const cp = CABLE.curve ? CABLE.curve.getPointAt(clamp(CG.k.value, 0, 1)) : OUTLET.clone();
     const roll = Math.PI * (1 - smooth(clamp(k / 0.35)));
-    H.look(V(-0.5, 0.46, 0.62).lerp(V(-0.42, 0.55, 0.75), smooth(k)), cp.clone().lerp(V(0.05, 0.4, 0.2), 0.5), 44); H.cam.rotateZ(roll); H.flash(t, K.out0 + 0.25, 1, 6, "#fff");
+    H.look(V(-0.62, 0.48, 0.8).lerp(V(-0.52, 0.56, 0.92), smooth(k)), cp.clone().lerp(V(0.15, 0.42, 0.35), 0.5), 42);   // from in front of him: socket, cable, the kneeling man H.cam.rotateZ(roll); H.flash(t, K.out0 + 0.25, 1, 6, "#fff");
     dof(camFocus(cp), 0.0012, 0.012);
   }
   // ======== S14 the phone held in his hand, front on (hand and fingers in frame): 25 % … still 25 %

@@ -88,12 +88,13 @@ snore = filt(noise(n), 70, 500) * flutter * inh * 0.22 + filt(noise(n), 300, 250
 place(snore, K["dive1"])
 
 # ---------- S4: the blades punch through the plaster (T.punch), debris, the alarm clock rings, he jolts awake ----------
-p = T["punch"]
-place(reverb(filt(noise(int(0.5 * SR)), 30, 3000) * env(int(0.5 * SR), 0.001, 0.07), 0.6, 0.4) * 0.9, p)
-place(filt(noise(int(0.8 * SR)), 800, 7000) * env(int(0.8 * SR), 0.002, 0.15) * 0.25, p + 0.01, pan=0.5)   # plaster crunch
-for i in range(40):   # chunks hitting the floor (story.js debris: thrown at the punch, ~0.3–0.9 s to land)
+p = K["plug"]   # v2 (as the reference): the blades break through the room's left wall the moment the plug clicks in
+place(reverb(filt(noise(int(0.5 * SR)), 30, 3000) * env(int(0.5 * SR), 0.001, 0.07), 0.6, 0.4) * 0.45, p + 0.02)
+place(filt(noise(int(0.8 * SR)), 800, 7000) * env(int(0.8 * SR), 0.002, 0.15) * 0.14, p + 0.03, pan=0.5)   # plaster crunch, small (through the wall)
+for i in range(40):   # chunks hitting the floor (story.js debris: thrown at the plug, ~0.3–0.9 s to land)
     place(mx(clank(900 + 1600 * rng.random(), 0.06, 0.03 + 0.04 * rng.random()), filt(noise(int(0.05 * SR)), 500, 5000) * env(int(0.05 * SR), 0.0005, 0.008) * 0.05),
-          p + 0.3 + 0.6 * rng.random() ** 1.5, pan=0.3 + 0.5 * rng.random())
+          p + 0.3 + 0.6 * rng.random() ** 1.5, g=0.4, pan=0.3 + 0.5 * rng.random())   # small chunks, heard through the wall
+p = T["punch"]
 a, b = p + 0.04, p + 0.95   # machinesAt(): the bell clock rings (hammer ≈ 18 Hz)
 for t0 in np.arange(a, b, 1 / 18): place(mx(clank(2350, 0.12, 0.05), clank(2870, 0.1, 0.03)), t0, pan=-0.6)
 place(filt(noise(int(0.25 * SR)), 300, 3000) * env(int(0.25 * SR), 0.01, 0.07) * 0.12, T["jolt"])       # a sharp breath in
