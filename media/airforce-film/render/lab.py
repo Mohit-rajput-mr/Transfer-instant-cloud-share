@@ -215,9 +215,9 @@ class Lab:
         self.into = [self.P("sphere", "iw", self.emat("iw", (0.56, 0.88, 1.0), 30), (0, 0, 0), (1, 1, 1), parent=g, r=0.07) for _ in range(14)]
 
     def update_shield(self, t):
-        jo = lerp(0.0, 0.9, smooth((t - 43.0) / 0.8)) * (0.35 if t > 44.4 else 1.0)
-        self.jacketN.inputs["Alpha"].default_value = max(0.001, jo); self.jacket.hide_render = t <= 43.0; self.braid.hide_render = t <= 43.8
-        pe = (t - 45.4) / 3.4; N = len(self.cpath)
+        jo = lerp(0.0, 0.9, smooth((t - 44.0) / 0.8)) * (0.35 if t > 45.2 else 1.0)
+        self.jacketN.inputs["Alpha"].default_value = max(0.001, jo); self.jacket.hide_render = t <= 44.0; self.braid.hide_render = t <= 44.6
+        pe = (t - 45.4) / 2.8; N = len(self.cpath)
         for i, m in enumerate(self.rings):
             u = clamp(pe * 1.3 - i * 0.045); on = pe > 0 and 0 < u < 1; m.hide_render = not on
             if on:

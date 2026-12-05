@@ -80,6 +80,18 @@ def set_latch(k):
     for d, a in dogs:
         rr = lerp(0.46, 0.22, k); d.location = (math.cos(a) * rr, math.sin(a) * rr, -0.12); d.hide_render = k < 0.01
 set_latch(0)
+# ---- technical callout: translucent cyan plate + bright outline over the real door footprint (1.24 x 0.95 m)
+hl_m = bpy.data.materials.new("hl"); hl_m.use_nodes = True; _n = hl_m.node_tree.nodes; _l = hl_m.node_tree.links; _n.clear()
+_em = _n.new("ShaderNodeEmission"); _em.inputs["Color"].default_value = (0.25, 0.85, 1.0, 1); _tr = _n.new("ShaderNodeBsdfTransparent"); _mx = _n.new("ShaderNodeMixShader"); _o = _n.new("ShaderNodeOutputMaterial")
+_l.new(_tr.outputs[0], _mx.inputs[1]); _l.new(_em.outputs[0], _mx.inputs[2]); _l.new(_mx.outputs[0], _o.inputs["Surface"])
+HLP = prim("cube", "hlplate", hl_m, (0, 0, 0.045), (1.4, 1.1, 0.002), parent=rec)
+hl2 = bpy.data.materials.new("hl2"); hl2.use_nodes = True; _n2 = hl2.node_tree.nodes; _n2.clear(); _e2 = _n2.new("ShaderNodeEmission"); _e2.inputs["Color"].default_value = (0.35, 0.95, 1.0, 1); _o2 = _n2.new("ShaderNodeOutputMaterial"); hl2.node_tree.links.new(_e2.outputs[0], _o2.inputs[0])
+HLO = [prim("cube", "hlo", hl2, (0, 0.55 * s_, 0.047), (1.46, 0.045, 0.004), parent=rec) for s_ in (1, -1)] + [prim("cube", "hlo", hl2, (0.72 * s_, 0, 0.047), (0.045, 1.14, 0.004), parent=rec) for s_ in (1, -1)]
+def set_hl(a):
+    on = a > 0.01
+    for o in [HLP] + HLO: o.hide_render = not on
+    _em.inputs["Strength"].default_value = 3.0 * a; _mx.inputs["Fac"].default_value = 0.5 * a; _e2.inputs["Strength"].default_value = 9.0 * a
+set_hl(0)
 # ---- boom on tanker 1 / 2: pivot under the tail, telescoping tube, ruddevators (V-tail) ----
 def make_boom(tank, tag):
     # tail underside position by ray cast from below
@@ -106,6 +118,22 @@ bm1 = make_boom(kcn, "1"); bm2 = make_boom(kc2n, "2")
 tip1 = bpy.data.objects.new("tip1", None); sc.collection.objects.link(tip1); tip1.parent = bm1["inner"]; tip1.location = (-6.9, 0, 0)
 tip2 = bpy.data.objects.new("tip2", None); sc.collection.objects.link(tip2); tip2.parent = bm2["inner"]; tip2.location = (-6.9, 0, 0)
 print("boom built")
+# ---- fuel flow: amber bands travelling down the boom (real line speed 900 gal/min through a 6 in line = 3.1 m/s, shown 3x so it crosses the 15 m boom in ~1.6 s) + a glowing receptacle ring
+fl = bpy.data.materials.new("flow"); fl.use_nodes = True; _fn = fl.node_tree.nodes; _fn.clear(); FLE = _fn.new("ShaderNodeEmission"); FLE.inputs["Color"].default_value = (1.0, 0.55, 0.08, 1); FLE.inputs["Strength"].default_value = 8.0; _fo = _fn.new("ShaderNodeOutputMaterial"); fl.node_tree.links.new(FLE.outputs[0], _fo.inputs[0])
+FLOW_N, FLOW_SP, FLOW_V, FLOW_T0, FLOW_T1 = 22, 0.8, 9.5, 72.65, 80.6
+FLOW = [prim("cyl", "flowband", fl, (0, 0, 0), (1, 1, 1), (0, math.pi / 2, 0), parent=bm1["arm"], r=0.27, d=0.4) for _ in range(FLOW_N)]
+RGLOW = prim("torus", "rglow", fl, (0, 0, 0.03), (1, 1, 1), parent=rec, r=0.44, r2=0.045)
+def set_flow(t, ext=0.6):
+    on = FLOW_T0 <= t < FLOW_T1; L = 6 + ext * 4.2 + 6.4 + 0.5
+    for i, o in enumerate(FLOW):
+        d = FLOW_V * (t - FLOW_T0) - i * FLOW_SP
+        if on and d >= 0: d = d % (FLOW_N * FLOW_SP)
+        show = on and d >= 0 and d <= L
+        o.hide_render = not show
+        if show:
+            x = -0.5 - d; k = 1.0 if x > -9.0 else 0.6; o.location = (x, 0, 0); o.scale = (k, k, 1)
+    RGLOW.hide_render = not (on and t > FLOW_T0 + 0.3)
+    FLE.inputs["Strength"].default_value = 8.0 * (0.8 + 0.2 * math.sin(t * 18))
 
 # ---- x-ray look for the 238-miles shot: swap the livery for a glowing fresnel material, add glowing wire runs
 BG_STR = bg.inputs["Strength"].default_value
@@ -341,14 +369,22 @@ def dock_af(tanker, bm, tip, ext, tpos):
     tanker.location = tpos; tanker.rotation_euler = (0, math.radians(1.0), 0)
     boom_pose(bm, BOOM_DOWN, ext, 0.0); bpy.context.view_layer.update()
     return None
-def formation(t, rel_free=Vector((0, 0, 0)), ext=0.6, two=False):
+def formation(t, rel_free=Vector((0, 0, 0)), ext=0.6, two=False, down=None, rud=0.0):
     tpos = fly_pos(t, 1800.0, 4300.0)
     kcn.rotation_euler = (0, math.radians(1.0), 0); kcn.location = tpos
-    boom_pose(bm1, BOOM_DOWN, ext, 0.0); bpy.context.view_layer.update()
+    boom_pose(bm1, BOOM_DOWN, 0.6, 0.0); bpy.context.view_layer.update()   # dock point = tip of the fully lowered, extended boom
     dock = tip1.matrix_world.translation.copy() - NOSE_TOP
+    boom_pose(bm1, BOOM_DOWN if down is None else down, ext, rud)
     afn.location = dock + rel_free + Vector((wob(t, 0.12, 0.9), wob(t, 0.1, 0.7), wob(t, 0.07, 1.3)))
     afn.rotation_euler = (math.radians(wob(t, 0.12, 0.8)), math.radians(0.8), math.radians(wob(t, 0.08, 0.5)))
     return tpos
+def fuel_level(t):  # tank drains while "a war can outlast a tank of fuel"; the 7,800 mi globe is a cut-away; empty on "these tanks run dry"
+    if t < 56.05: return 1 - 0.55 * smooth((t - 54.0) / 2.0)
+    if t < 58.35: return 0.45
+    return 0.45 * (1 - smooth((t - 58.35) / 0.9))
+def hl_amount(t):  # callout on the real door: "door on the nose" and "that is what the small door is for"
+    def w(a, b, f=0.3): return clamp((t - a) / f) * clamp((b - t) / f)
+    return max(w(0.8, 4.8), w(60.3, 61.9))
 def _shot_pose(t):
     """returns True when frame belongs to lane A."""
     global LABELS; LABELS = {}
@@ -356,7 +392,7 @@ def _shot_pose(t):
     ph = fly_pos(t)
     IN_SPACE[0] = False; IN_LAB[0] = False
     if t < 4.85:  # S1 the small door on the nose
-        k = t / 4.85; vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(smooth((t - 2.6) / 1.6) * 0.5); set_latch(0)
+        k = clamp(t / 2.4); vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(0); set_latch(0)
         cam_look(ph + Vector((lerp(95, 33, smooth(k)), lerp(-88, -15, smooth(k)), lerp(22, 7, smooth(k)))), ph + Vector((lerp(2, 24.5, smooth(k)), 0, lerp(2, 0.4, smooth(k)))), lerp(32, 24, smooth(k)))
         emit("door", rpos())
     elif t < 8.7:  # S2 wide, the day that never came
@@ -365,8 +401,8 @@ def _shot_pose(t):
     elif 8.7 <= t < 11.8:  # S3 missiles rise (America under attack)
         k = (t - 8.7) / 3.1; IN_SPACE[0] = True; vis(False, False, False, False); SPC.show(True); space_clear(); SPC.set_sun(25, -50); SPC.set_lights(1.0)
         for i, m in enumerate(MISS):
-            sm_ = clamp((t - 8.9 - i * 0.18) / 2.6); SPC.arc_set(m, sm_)
-            if sm_ >= 1: set_flash_obj(SPC.flashes[i], sll(*MEND[i], 5), 55, 40 * clamp(1 - (t - 8.9 - i * 0.18 - 2.6) * 1.2))
+            sm_ = clamp((t - 8.9 - i * 0.15) / 2.0); SPC.arc_set(m, sm_)
+            if sm_ >= 1: set_flash_obj(SPC.flashes[i], sll(*MEND[i], 5), 55, 40 * clamp(1 - (t - 8.9 - i * 0.15 - 2.0) * 1.2))
         cam_look(sunit(sll(28, -62 - 14 * k)) * (ER + 15000 - 3000 * k), sunit(sll(42, -96)) * ER * 0.97, 40)
     elif 24.9 <= t < 28.9:  # S8 a blast high above the Earth: the pulse leaves it
         k = (t - 24.9) / 4.0; IN_SPACE[0] = True; vis(False, False, False, False); SPC.show(True); space_clear(); SPC.set_sun(22, -60); SPC.set_lights(0.6)
@@ -406,12 +442,12 @@ def _shot_pose(t):
         emit("rd", cl(-9, 1.0, -0.8))
     elif 53.15 <= t < 56.05 or 58.35 <= t < 59.75:  # S14 fuel tank draining with real slosh / empty
         dry = t >= 58.35; k = ((t - 58.35) / 1.4) if dry else ((t - 53.15) / 2.9); IN_LAB[0] = True; vis(False, False, False, False); lab_set(["floor", "tank", "lights_tank"])
-        level = 0.02 if dry else 1 - smooth((t - 55.2) / 3.7); LAB.update_tank(t, level, 58.35 if dry else 53.15 - 1.0)
+        level = max(0.02, fuel_level(t)); LAB.update_tank(t, level, 58.35 if dry else 53.15 - 1.0)
         if dry: cam_look(cl(-5.0, 3.0, 8.4), cl(0, 0.6, 0), 40); emit("dry", cl(0, 1.3, 0))
         else: cam_look(cl(lerp(-9.5, -6.5, smooth(k)), lerp(3.6, 3.0, smooth(k)), lerp(9.8, 8.6, smooth(k))), cl(0, 0.8, 0), 40); emit("g", cl(0, 2.1, 0))
     elif 82.05 <= t < 89.85:  # S21 meals, doctor, operating table
         IN_LAB[0] = True; vis(False, False, False, False); lab_set(["room", "lights_room"])
-        meals = round(2000 * smooth((t - 85.2) / 1.5)); LAB.place_meals(round(2000 * smooth((t - 82.2) / 2.6) * 0.4) if t < 85.0 else meals); LAB.fold(smooth((t - 87.7) / 1.5))
+        LAB.place_meals(round(2000 * smooth((t - 82.3) / 3.3))); LAB.fold(smooth((t - 88.2) / 1.1))
         seg = 0 if t < 85.2 else (1 if t < 87.2 else 2)
         if seg == 0:
             u = smooth((t - 82.05) / 3.2); cam_look(cl(lerp(1.0, 5.5, u), 2.4, 4.6), cl(lerp(3, 5.5, u), -0.2, -0.8), 44)
@@ -436,7 +472,7 @@ def _shot_pose(t):
             cam_look(Vector((lerp(-30, -75, smooth(k)), lerp(-16, -48, smooth(k)), lerp(GZ + 1.6, GZ + 4.0, smooth(k)))), Vector((lerp(-12, -4, k), -2, lerp(GZ + 4.5, GZ + 6.0, k))), 38)
     elif 39.1 <= t < 42.9:  # S11 238 miles of wire: x-ray of the real airframe
         k = (t - 39.1) / 3.8; vis(True, False, False, False); afn.location = (0, 0, 0); afn.rotation_euler = (0, 0, 0); set_door(0); set_latch(0)
-        set_xray(True); wires_on(clamp((t - 39.4) / 3.0)); an = lerp(-0.85, -0.25, smooth(k))
+        set_xray(True); wires_on(clamp((t - 39.3) / 1.8)); an = lerp(-0.85, -0.25, smooth(k))
         cam_look(Vector((math.cos(an) * 215 - 40, math.sin(an) * 215, lerp(52, 30, smooth(k)))), Vector((0, 0, 0)), 34)
     elif 22.8 <= t < 24.9:  # S7 in the air a bigger problem
         k = (t - 22.8) / 2.1; vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(0); set_latch(0)
@@ -448,24 +484,24 @@ def _shot_pose(t):
         emit("door2", rp)
     elif 62.05 <= t < 65.15:  # S16 plane closes in behind a tanker
         k = (t - 62.05) / 3.1; e = smooth(k); vis(True, True, False, True); set_door(smooth((t - 62.3) / 0.9)); set_latch(0)
-        tp = formation(t, Vector((lerp(-34, -6, e), lerp(-5, 0, e), lerp(-3, 0, e))), 0.0 + 0.6 * smooth((t - 63.5) / 1.5))
+        tp = formation(t, Vector((lerp(-34, -6, e), lerp(-5, 0, e), lerp(-3, 0, e))), 0.0, down=0.12)
         cam_look(tp + Vector((lerp(-10, -50, smooth(k)), lerp(-95, -70, smooth(k)), lerp(30, 14, smooth(k)))), tp + Vector((lerp(-30, -42, smooth(k)), 0, -8)), 40)
         emit("tn", tp + Vector((5, 0, 5)))
     elif 65.15 <= t < 68.05:  # S17 pipe with two small wings
         k = (t - 65.15) / 2.9; vis(True, True, False, True); set_door(1.0); set_latch(0)
-        tp = formation(t, Vector((-6, 0, 0)), lerp(0.0, 0.6, smooth((t - 66.0) / 1.5)))
+        tp = formation(t, Vector((-6, 0, 0)), lerp(0.0, 0.6, smooth((t - 66.0) / 1.5)), down=lerp(0.12, BOOM_DOWN, smooth((t - 65.25) / 1.1)))
         tipw = tpos_(tip1)
         cam_look(tipw + Vector((lerp(-9, -5, smooth(k)), lerp(-11, -7, smooth(k)), lerp(4, 2.5, smooth(k)))), tipw + Vector((-2, 0, 1)), 34)
         emit("rv", tpos_(bm1["rud"][0]))
     elif 68.05 <= t < 71.6:  # S18 operator flies the pipe into the socket
         k = (t - 68.05) / 3.55; e = smooth((t - 68.9) / 2.3); vis(True, True, False, True); set_door(1.0); set_latch(0)
-        tp = formation(t, Vector((lerp(-4.5, 0, e), lerp(0.3, 0, e), lerp(0.3, 0, e))), 0.6)
+        tp = formation(t, Vector((lerp(-4.5, 0, e), lerp(0.3, 0, e), lerp(0.3, 0, e))), 0.6, rud=0.1 * math.sin(t * 3.1))
         tipw = tpos_(tip1)
         cam_look(tipw + Vector((lerp(-16, -9, smooth(k)), lerp(-10, -8, smooth(k)), lerp(-4, 3.5, smooth(k)))), tipw + Vector((2, 0, 1)), 34)
         emit("op", tp + Vector((-0.5 * 41.5 + 6, 0, -1.8)))
     elif 71.6 <= t < 75.75:  # S19 latches grab, fuel pours in
         k = (t - 71.6) / 4.15; vis(True, True, False, True); set_door(1.0); set_latch(smooth((t - 71.7) / 0.5))
-        tp = formation(t, Vector((0, 0, 0)), 0.6); rp = rpos()
+        tp = formation(t, Vector((0, 0, 0)), 0.6, rud=0.05 * math.sin(t * 2.3)); rp = rpos()
         cam_look(rp + Vector((lerp(-6, -3.5, smooth(k)), lerp(-7, -4.5, smooth(k)), lerp(3.5, 1.8, smooth(k)))), rp + Vector((-1.2, 0, 0.6)), 32)
         emit("lt", rp)
     elif 75.75 <= t < 82.05:  # S20 second tanker takes its place
@@ -500,6 +536,7 @@ def apply_env(t):
 def shot_pose(t):
     SPC.show(False); space_clear()
     r = _shot_pose(t)
+    set_hl(hl_amount(t) if r else 0.0); set_flow(t)
     CLOUDS.hide_render = IN_SPACE[0] or IN_LAB[0] or (11.7 <= t < 22.8) or (39.1 <= t < 42.9) or not CLOUDS_ON
     if not IN_LAB[0]: lab_set(None)
     sc.world = SPC.world if IN_SPACE[0] else (LAB.world if IN_LAB[0] else sky_world)

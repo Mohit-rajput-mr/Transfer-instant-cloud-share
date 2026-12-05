@@ -85,7 +85,7 @@ shot(24.9, 28.95, (t, k) => {
   U.burst.value.copy(ll(38, -98)); U.rad.value = Math.max(0, e - 0.8) * 7.5; U.ring.value = clamp((e - 0.8) * 2) * clamp(1 - Math.max(0, e - 3) * 0.6); U.tm.value = t;
   // HUD: the real waveform draws while "electromagnetic pulse" is said
   const wa = win(t, 27.4, 29.3, 0.3, 0.4); drawWave(wa, clamp((t - 27.7) / 0.9)); stat("EMP E1 · 50,000 V/m<small>peak in 5 billionths of a second</small>", win(t, 27.7, 29.0, 0.3, 0.3));
-  label("burst", "Burst · 400 km up<small>line of sight to ground: 2,200 km radius</small>", BURST, win(t, 26.0, 28.0, 0.3, 0.3), { dy: -26 });
+  label("burst", "Burst · 400 km up<small>line of sight to ground: 2,200 km radius</small>", BURST, win(t, 25.6, 28.0, 0.3, 0.3), { dy: -26 });
 });
 // S9  28.9 - 34.6: 1962, Honolulu 1,445 km from the burst
 const JOHNSTON = ll(16.7, -169.5), HON = ll(21.3, -157.9), BURST62 = ll(16.7, -169.5, 400);
@@ -117,7 +117,7 @@ shot(0, 4.85, (t, k) => {
   const wn = plane.localToWorld(V(36, 0, 0)); const rp = rec.world();
   const a = lerp(0, 1, sm(k * 1.6));
   const cp = V(lerp(70, 40, sm(k)), lerp(4318, 4306, sm(k)), lerp(40, 7, sm(k))); cam.position.copy(cp); cam.lookAt(V(lerp(0, 30, sm(k)), lerp(4304, 4304.5, sm(k)), 0)); cam.fov = lerp(34, 26, sm(k)); cam.updateProjectionMatrix();
-  label("door", "<b>Refuelling door</b><small>no airliner has one</small>", rp, win(t, 3.1, 4.9, 0.3, 0.3), { dy: -30 });
+  label("door", t < 3.1 ? "<b>Refuelling door</b>" : "<b>Refuelling door</b><small>no airliner has one</small>", rp, win(t, 0.9, 4.9, 0.3, 0.3), { dy: -30 });
 });
 // S2 4.85 - 8.85: a single day, a day that has never come
 shot(4.85, 8.85, (t, k) => {
@@ -144,10 +144,10 @@ const _sv2 = spaceView; spaceView = function (on) { INT.visible = false; TK.visi
 shot(49.5, 53.15, (t, k) => {
   intView(); room.fold(0); room.place(0);
   cam.position.set(lerp(-3.5, -7.5, sm(k)), lerp(3.4, 2.6, sm(k)), lerp(1.2, 3.0, sm(k))); cam.lookAt(V(-9.4, 0.2, -0.3)); cam.fov = 44; cam.updateProjectionMatrix();
-  label("rd", "<b>Radios alive</b><small>satcom · HF · secure voice</small>", V(-9, 1.0, -0.8), win(t, 49.8, 52.3, 0.3, 0.4), { dy: -20 });
+  label("rd", "<b>Radios alive</b><small>satcom · HF · secure voice</small>", V(-9, 1.0, -0.8), win(t, 49.7, 52.3, 0.3, 0.4), { dy: -20 });
 });
 // S14: fuel tank draining (real slosh), range arc on the globe in between
-const fuelLevel = (t) => 1 - sm((t - 55.2) / 3.7);
+const fuelLevel = (t) => (t < 56.05 ? 1 - 0.55 * sm((t - 54.0) / 2.0) : t < 58.35 ? 0.45 : 0.45 * (1 - sm((t - 58.35) / 0.9)));
 const route = (() => { const a = ll(38.9, -77.0).normalize(); const th = (75 * Math.PI) / 180, d = 12550 / 6371, la = (38.9 * Math.PI) / 180, lo = (-77 * Math.PI) / 180; const la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(th)); const lo2 = lo + Math.atan2(Math.sin(th) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(la2)); return missileLike([38.9, -77.0], [(la2 * 180) / Math.PI, (lo2 * 180) / Math.PI], 12); })();
 function missileLike(from, to, apogeeKm) { const a = ll(from[0], from[1]).normalize(), b = ll(to[0], to[1]).normalize(), om = Math.acos(a.dot(b)), N = 240, pts = []; for (let i = 0; i <= N; i++) { const s = i / N, k = Math.sin(om); const p = a.clone().multiplyScalar(Math.sin((1 - s) * om) / k).add(b.clone().multiplyScalar(Math.sin(s * om) / k)); p.multiplyScalar(R + 1.2 + (apogeeKm / 100) * 4 * s * (1 - s)); pts.push(p); } const geo = new THREE.BufferGeometry().setFromPoints(pts); const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x3dff8c, toneMapped: false })); line.frustumCulled = false; geo.setDrawRange(0, 0); const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); SP.add(line, head); return { pts, N, set(s) { const n = Math.floor(clamp(s) * N); geo.setDrawRange(0, n + 1); head.position.copy(pts[n]); line.visible = head.visible = s > 0; }, end: pts[N] }; }
 shot(53.15, 56.05, (t, k) => {
@@ -162,8 +162,8 @@ shot(56.05, 58.35, (t, k) => {
   stat("7,800 mi<small>12,550 km without refuelling</small>", win(t, 56.1, 58.3, 0.3, 0.3));
 });
 shot(58.35, 59.75, (t, k) => {
-  tkView(); tk.update(t, 0.02, 0); route.set(0);
-  cam.position.set(-3.2, 2.3, 6.0); cam.lookAt(V(0, 0.5, 0)); cam.fov = 40; cam.updateProjectionMatrix(); stat("0 gal<small>tanks dry</small>", 1);
+  tkView(); tk.update(t, Math.max(0.02, fuelLevel(t)), 0); route.set(0);
+  cam.position.set(-3.2, 2.3, 6.0); cam.lookAt(V(0, 0.5, 0)); cam.fov = 40; cam.updateProjectionMatrix(); { const gl = Math.round(53600 * fuelLevel(t)); stat(gl > 0 ? gl.toLocaleString("en-US") + " gal<small>fuel left</small>" : "0 gal<small>tanks dry</small>", 1); }
   label("dry", "<b style='color:#ff5a5a'>EMPTY</b>", V(0, 1.3, 0), win(t, 58.7, 59.7, 0.2, 0.2), { dy: 0 });
 });
 // ---------------- air: door, tanker, boom, contact ----------------
@@ -197,7 +197,7 @@ shot(65.15, 68.05, (t, k) => {
 shot(68.05, 71.6, (t, k) => {
   const e = sm((t - 68.9) / 2.3); const d = hold(); formation(t, V(lerp(d.x - 4.5, d.x, e), lerp(d.y + 0.3, d.y, e), lerp(d.z + 0.3, d.z, e)), { ext: 0.55 }); rec.open(1);
   const tp = bm.tipWorld(); cam.position.set(tp.x + lerp(-16, -9, sm(k)), tp.y + lerp(-4, 3.5, sm(k)), tp.z + lerp(9, 8, sm(k))); cam.lookAt(tp.clone().add(V(2, 1, 0))); cam.fov = 34; cam.updateProjectionMatrix();
-  label("op", "<b>Boom operator</b><small>lying in the tail, flying the pipe</small>", tanker.localToWorld(V(-0.45 * 41.5 + 6, -1.6, 0)), win(t, 68.3, 70.4, 0.3, 0.3), { dy: -14 });
+  label("op", "<b>Boom operator</b><small>lying in the tail, flying the pipe</small>", tanker.localToWorld(V(-0.45 * 41.5 + 6, -1.6, 0)), win(t, 68.1, 70.5, 0.3, 0.3), { dy: -14 });
 });
 shot(71.6, 75.75, (t, k) => {
   const d = hold(); formation(t, d, { latch: sm((t - 71.7) / 0.5), flow: t > 72.6 }); rec.open(1);
@@ -217,13 +217,13 @@ shot(75.75, 82.05, (t, k) => {
 });
 // S21 82.05 - 89.8: what no tanker can bring: meals, a doctor, the operating table
 shot(82.05, 89.85, (t, k) => {
-  intView(); const meals = Math.round(2000 * sm((t - 85.2) / 1.5)); room.place(t < 85.0 ? Math.round(2000 * sm((t - 82.2) / 2.6) * 0.4) : meals); const a = sm((t - 87.7) / 1.5); room.fold(a);
+  intView(); const meals = Math.round(2000 * sm((t - 82.3) / 3.3)); room.place(meals); const a = sm((t - 88.2) / 1.1); room.fold(a);
   const seg = t < 85.2 ? 0 : t < 87.2 ? 1 : 2;
   if (seg === 0) { cam.position.set(lerp(1.0, 5.5, sm((t - 82.05) / 3.2)), 2.4, 4.6); cam.lookAt(V(lerp(3, 5.5, sm((t - 82.05) / 3.2)), -0.2, -0.8)); }
   else if (seg === 1) { cam.position.set(lerp(1.0, -2.6, sm((t - 85.2) / 2.0)), 3.6, 4.2); cam.lookAt(V(lerp(3.5, -3, sm((t - 85.2) / 2.0)), 0, -1.2)); }
   else { cam.position.set(lerp(-5.5, -1.2, sm((t - 87.2) / 2.6)), lerp(2.4, 3.0, sm((t - 87.2) / 2.6)), lerp(3.2, 2.4, sm((t - 87.2) / 2.6))); cam.lookAt(V(-2.6, -0.3, -2.1)); }
   cam.fov = 44; cam.updateProjectionMatrix();
-  stat(meals.toLocaleString("en-US") + " meals", win(t, 85.3, 86.8, 0.3, 0.4) * (t > 85.2 ? 1 : 0));
+  stat(meals.toLocaleString("en-US") + " meals", win(t, 83.2, 86.9, 0.3, 0.4));
   label("dr", "<b>Doctor</b><small>medical suite on board</small>", room.doc.localToWorld(V(0, 2.0, 0)), win(t, 86.6, 88.0, 0.3, 0.3), { dy: -4 });
   label("ot", "<b>Operating table</b><small>folds out of the wall</small>", V(-2.6, 0.6, -1.9), win(t, 87.9, 89.8, 0.3, 0.3), { dy: -20 });
 });
@@ -274,7 +274,7 @@ shot(11.7, 15.15, (t, k) => {
 shot(15.15, 20.25, (t, k) => {
   groundView(t); const o = sm((t - 17.6) / 0.9), e = sm((t - 18.4) / 1.5); stair.set(o, e); crewAt(t);
   cam.position.set(lerp(-44, -36, sm(k)), lerp(1.3, 2.0, sm(k)), lerp(22, 15, sm(k))); cam.lookAt(V(-17, lerp(1.6, 2.4, sm(k)), 0)); cam.fov = lerp(34, 40, sm(k)); cam.updateProjectionMatrix();
-  label("stair", "<b>Built-in airstair</b><small>no truck, no gate</small>", stair.g.localToWorld(V(-3, 0.5, 0)), win(t, 18.3, 20.2, 0.3, 0.3), { dy: -22 });
+  label("stair", "<b>Built-in airstair</b><small>no truck, no gate</small>", stair.g.localToWorld(V(-3, 0.5, 0)), win(t, 18.1, 20.2, 0.3, 0.3), { dy: -22 });
 });
 shot(20.25, 22.95, (t, k) => {
   groundView(t); stair.set(1, 1); crewAt(t);
@@ -323,7 +323,7 @@ shot(39.1, 42.9, (t, k) => {
   xplane.rotation.y = lerp(-0.5, 0.25, sm(k)); XR.rotation.y = 0; const g0 = clamp((t - 39.4) / 3.0);
   wiresX.forEach((m, i) => { m.geometry.setDrawRange(0, Math.floor(clamp(g0 * 1.6 - (i % 11) * 0.03) * 720)); });
   cam.position.set(lerp(-40, -25, sm(k)), lerp(28, 20, sm(k)), lerp(205, 170, sm(k))); cam.lookAt(V(0, 2, 0)); cam.fov = 34; cam.updateProjectionMatrix();
-  const mi = Math.round(238 * sm(clamp((t - 40.1) / 2.0))); stat(mi + " mi <small>" + Math.round(mi * 1.609344) + " km of wire · about twice a normal 747</small>", win(t, 39.5, 42.8, 0.3, 0.3));
+  const mi = Math.round(238 * sm(clamp((t - 39.3) / 1.0))); stat(mi + " mi <small>" + Math.round(mi * 1.609344) + " km of wire · about twice a normal 747</small>", win(t, 39.5, 42.8, 0.3, 0.3));
 });
 // S12 42.9 - 49.4: the metal jacket; the pulse runs on the braid, into the airframe, never reaching the copper
 const cabCurve = cableCurve([[-8, 0.8, 0], [-3, 0.85, 0.3], [2, 0.8, -0.2], [7, 0.8, 0]]);
@@ -345,7 +345,7 @@ shot(42.9, 49.5, (t, k) => {
   bolt.material.emissive = new THREE.Color(0x66ddff); bolt.material.emissiveIntensity = clamp((pe - 0.55) * 2) * 1.2;
   braid.material.emissive = new THREE.Color(0x3bb7ff); braid.material.emissiveIntensity = pe > 0 && pe < 1.4 ? 0.7 : 0;
   cam.position.set(lerp(-5.5, 3.5, sm(k)), lerp(2.6, 2.0, sm(k)), lerp(4.8, 4.6, sm(k))); cam.lookAt(V(lerp(-2, 5.8, sm(k)), 0.8, 0)); cam.fov = 40; cam.updateProjectionMatrix();
-  label("j", "<b>Metal jacket</b><small>braided shield around the wires</small>", V(-3, 1.45, 0.4), win(t, 43.4, 45.2, 0.3, 0.3), { dy: -10 });
+  label("j", "<b>Metal jacket</b><small>braided shield around the wires</small>", V(-3, 1.45, 0.4), win(t, 44.1, 45.4, 0.3, 0.3), { dy: -10 });
   label("cu", "<b>Copper</b><small>untouched · pulse never reaches it</small>", V(3.0, 0.8, 0), win(t, 47.9, 49.4, 0.3, 0.3), { dy: -34 });
   label("af", "<b>Airframe</b><small>pulse is led into the metal skin</small>", V(8.1, 3.5, 0), win(t, 46.6, 48.4, 0.3, 0.3), { dy: -10 });
 });
