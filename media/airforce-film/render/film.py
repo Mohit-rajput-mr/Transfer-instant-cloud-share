@@ -1,0 +1,374 @@
+# Lane A: every shot with an aircraft, path-traced with Cycles. Usage: blender-python film.py <fromFrame> <toFrame> <outDir> [spp] [scale]
+import sys, os, math, json, time
+sys.path.insert(0, os.path.dirname(__file__))
+from lib import *
+import bpy
+from mathutils import Vector, Matrix, Euler
+FPS = 30; V0 = 230.0  # cruise ground speed, m/s (about Mach 0.8 at altitude)
+smooth = lambda x: (lambda c: c * c * (3 - 2 * c))(min(1, max(0, x)))
+lerp = lambda a, b, k: a + (b - a) * k
+clamp = lambda x, a=0, b=1: min(b, max(a, x))
+
+def hide_tree(root, h):
+    root.hide_render = h
+    for o in root.children_recursive: o.hide_render = h
+
+def mat(name, color, rough=0.5, metal=0.0, coat=0.0, emit=None, spec=0.5):
+    m = bpy.data.materials.new(name); m.use_nodes = True; p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = (*color, 1); p.inputs["Roughness"].default_value = rough; p.inputs["Metallic"].default_value = metal
+    p.inputs["Coat Weight"].default_value = coat
+    if emit: p.inputs["Emission Color"].default_value = (*emit[:3], 1); p.inputs["Emission Strength"].default_value = emit[3]
+    return m
+
+def prim(kind, name, mt, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), parent=None, **kw):
+    if kind == "cyl": bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=kw.get("r", 1), depth=kw.get("d", 1))
+    elif kind == "cube": bpy.ops.mesh.primitive_cube_add(size=1)
+    elif kind == "sphere": bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=kw.get("r", 1))
+    elif kind == "cone": bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=kw.get("r", 1), radius2=kw.get("r2", 0), depth=kw.get("d", 1))
+    elif kind == "plane": bpy.ops.mesh.primitive_plane_add(size=kw.get("s", 1))
+    elif kind == "torus": bpy.ops.mesh.primitive_torus_add(major_radius=kw.get("r", 1), minor_radius=kw.get("r2", 0.1), major_segments=64, minor_segments=16)
+    o = bpy.context.object; o.name = name; o.location = loc; o.scale = scale; o.rotation_euler = rot
+    if kind in ("cyl", "sphere", "torus"): bpy.ops.object.shade_smooth()
+    o.data.materials.append(mt)
+    if parent: o.parent = parent
+    return o
+
+def surface(root_objs, origin, direction):
+    dg = bpy.context.evaluated_depsgraph_get(); r = bpy.context.scene.ray_cast(dg, Vector(origin), Vector(direction))
+    return r  # (hit, location, normal, index, object, matrix)
+
+# ---------------------------------------------------------------- build
+sc = reset(); W_, H_ = 720, 1280
+SPP = int(sys.argv[4]) if len(sys.argv) > 4 else 32; SCALE = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0
+setup_render(sc, int(W_ * SCALE), int(H_ * SCALE), SPP); sc.view_settings.exposure = -1.5
+sky, bg = make_sky(sc, 32, 215)
+ter = terrain(size=80000, n=420, base=-150)
+af, af_m = load_glb("af1.glb", M["af1_len"]); kc, kc_m = load_glb("kc135.glb", M["kc135_len"]); kc2, kc2_m = load_glb("kc135.glb", M["kc135_len"])
+def node(n, root):
+    e = bpy.data.objects.new(n, None); sc.collection.objects.link(e); root.parent = e; return e
+afn = node("afn", af); kcn = node("kcn", kc); kc2n = node("kc2n", kc2)
+# real livery stays; add a subtle clearcoat to the paint and a glass look to the windows
+for o in af_m + kc_m + kc2_m:
+    for sl in o.material_slots:
+        p = sl.material.node_tree.nodes.get("Principled BSDF") if sl.material and sl.material.use_nodes else None
+        if p: p.inputs["Coat Weight"].default_value = 0.5; p.inputs["Coat Roughness"].default_value = 0.08
+
+# ---- measure the real model on its skin (ray casts): nose-top height for the receptacle, fuselage underside, etc.
+bpy.context.view_layer.update()
+RX = 24.5
+hit = surface(af_m, (RX, 0, 40), (0, 0, -1)); NOSE_TOP = hit[1] if hit[0] else Vector((RX, 0, 4)); NOSE_N = hit[2] if hit[0] else Vector((0, 0, 1))
+print("receptacle surface point", NOSE_TOP, "normal", NOSE_N)
+BELLY = surface(af_m, (-8, 0, -40), (0, 0, 1)); BELLY_Z = BELLY[1].z if BELLY[0] else -5.0
+print("belly z at x=-8:", BELLY_Z)
+# ---- receptacle (hinged door over a funnel + latches) ----
+white = mat("door_white", (0.86, 0.87, 0.9), 0.35, 0, 0.4); dark = mat("recess", (0.02, 0.02, 0.025), 0.8); alu = mat("alu", (0.75, 0.77, 0.8), 0.25, 1.0); gold = mat("gold", (0.8, 0.6, 0.1), 0.3, 1.0)
+rec = bpy.data.objects.new("receptacle", None); sc.collection.objects.link(rec); rec.parent = afn; rec.location = NOSE_TOP + Vector((0, 0, 0.02))
+rec.rotation_euler = (0, math.atan2(NOSE_N.x, NOSE_N.z), 0)
+axis = bpy.data.objects.new("axis", None); sc.collection.objects.link(axis); axis.parent = rec; axis.rotation_euler = (0, math.radians(0), 0)
+prim("cyl", "recess", dark, (0, 0, -0.18), (1, 1, 1), parent=axis, r=0.42, d=0.36)
+prim("cone", "funnel", alu, (0, 0, -0.18), (1, 1, 1), (math.pi, 0, 0), parent=axis, r=0.4, r2=0.14, d=0.34)
+prim("torus", "ring", alu, (0, 0, 0.0), (1, 1, 1), parent=rec, r=0.42, r2=0.03)
+hinge = bpy.data.objects.new("hinge", None); sc.collection.objects.link(hinge); hinge.parent = rec; hinge.location = (0.62, 0, 0.01)
+door = prim("cube", "door", white, (-0.62, 0, 0.012), (1.24, 0.95, 0.03), parent=hinge)
+gap = prim("cube", "gap", dark, (0, 0, -0.005), (1.3, 1.01, 0.01), parent=rec)
+dogs = []
+for i in range(3):
+    a = i * 2.094 + 0.5; d = prim("cube", f"dog{i}", gold, (math.cos(a) * 0.42, math.sin(a) * 0.42, -0.12), (0.16, 0.1, 0.07), (0, 0, a), parent=axis); dogs.append((d, a))
+def set_door(a): hinge.rotation_euler = (0, -a * 1.3, 0)
+def set_latch(k):
+    for d, a in dogs:
+        rr = lerp(0.46, 0.22, k); d.location = (math.cos(a) * rr, math.sin(a) * rr, -0.12); d.hide_render = k < 0.01
+set_latch(0)
+# ---- boom on tanker 1 / 2: pivot under the tail, telescoping tube, ruddevators (V-tail) ----
+def make_boom(tank, tag):
+    # tail underside position by ray cast from below
+    tx = -0.5 * M["kc135_len"] + 5.5
+    hit = surface(kc_m, (tx + 0, 0, 0 - 40), (0, 0, 1)); zb = (hit[1].z - 0) if hit[0] else -1.8
+    pv = bpy.data.objects.new("boompiv" + tag, None); sc.collection.objects.link(pv); pv.parent = tank; pv.location = (tx, 0, zb + 0.15)
+    arm = bpy.data.objects.new("boomarm" + tag, None); sc.collection.objects.link(arm); arm.parent = pv
+    paintw = mat("boompaint" + tag, (0.82, 0.84, 0.87), 0.38, 0, 0.5)
+    prim("cyl", "outer" + tag, paintw, (-4.5, 0, 0), (1, 1, 1), (0, math.pi / 2, 0), parent=arm, r=0.24, d=9)
+    for x in (-1.6, -6.8): prim("cyl", "band", mat("band", (0.78, 0.55, 0.08), 0.5), (x, 0, 0), (1, 1, 1), (0, math.pi / 2, 0), parent=arm, r=0.25, d=0.16)
+    inner = bpy.data.objects.new("inner" + tag, None); sc.collection.objects.link(inner); inner.parent = arm; inner.location = (-6, 0, 0)
+    prim("cyl", "innertube", alu, (-3.2, 0, 0), (1, 1, 1), (0, math.pi / 2, 0), parent=inner, r=0.125, d=6.4)
+    prim("cone", "nozzle", alu, (-6.5, 0, 0), (1, 1, 1), (0, -math.pi / 2, 0), parent=inner, r=0.13, r2=0.07, d=0.45)
+    rud = []
+    for s in (1, -1):
+        p = bpy.data.objects.new("rud", None); sc.collection.objects.link(p); p.parent = arm; p.location = (-8.3, 0, 0)
+        prim("cube", "ruddev", paintw, (0, 0, 0), (1.05, 0.04, 1.8), (0, 0, 0), parent=p).location = (0, 0.9 * s, 0)
+        p.rotation_euler = (s * 0.72, 0, 0); rud.append(p)
+    return {"pv": pv, "arm": arm, "inner": inner, "rud": rud}
+def boom_pose(b, down, ext, rud=0.0):  # arm points backward (-x) and down by `down` rad; ext 0..1 telescopes
+    b["arm"].rotation_euler = (0, math.pi - down if False else -down, 0); b["inner"].location = (-6 - ext * 4.2, 0, 0)
+    for i, p in enumerate(b["rud"]): p.rotation_euler = ((1 if i == 0 else -1) * (0.72 + rud), 0, 0)
+bm1 = make_boom(kcn, "1"); bm2 = make_boom(kc2n, "2")
+tip1 = bpy.data.objects.new("tip1", None); sc.collection.objects.link(tip1); tip1.parent = bm1["inner"]; tip1.location = (-6.9, 0, 0)
+tip2 = bpy.data.objects.new("tip2", None); sc.collection.objects.link(tip2); tip2.parent = bm2["inner"]; tip2.location = (-6.9, 0, 0)
+print("boom built")
+
+# ---------------------------------------------------------------- ground set: gear, belly airstair, apron, people
+import numpy as np
+GZ = BELLY_Z - 3.4                       # apron level (747 belly clearance ~3.4 m over the main gear)
+rubber = mat("rubber", (0.015, 0.015, 0.017), 0.85); steel = mat("gearsteel", (0.55, 0.56, 0.6), 0.35, 1.0); rim = mat("rim", (0.7, 0.72, 0.75), 0.3, 1.0)
+gear = bpy.data.objects.new("gear", None); sc.collection.objects.link(gear); gear.parent = afn
+def wheel(x, y, tag):
+    w = prim("cyl", "tire" + tag, rubber, (x, y, GZ + 0.56), (1, 1, 1), (math.pi / 2, 0, 0), parent=gear, r=0.56, d=0.42)
+    prim("cyl", "hub" + tag, rim, (x, y + (0.215 if y > 0 else -0.215), GZ + 0.56), (1, 1, 1), (math.pi / 2, 0, 0), parent=gear, r=0.3, d=0.04)
+def strut(x, y, top_z, r=0.17):
+    prim("cyl", "strut", steel, (x, y, (top_z + GZ + 1.1) / 2), (1, 1, 1), parent=gear, r=r, d=top_z - (GZ + 1.1))
+def skin_z(x, y):
+    h = surface(af_m, (x, y, GZ + 1.0), (0, 0, 1)); return h[1].z if h[0] else BELLY_Z + 0.5
+for i, (x, y) in enumerate([(23.0, -0.55), (23.0, 0.55)]): wheel(x, y, f"n{i}")
+strut(23.0, 0.0, skin_z(23.0, 0.0), 0.15)
+def bogie(x, y, tag):
+    for a, dx in enumerate((-0.8, 0.8)):
+        for b, dy in enumerate((-0.58, 0.58)): wheel(x + dx, y + dy, f"{tag}{a}{b}")
+    prim("cube", "bogiebeam", steel, (x, y, GZ + 0.56 + 0.55), (2.1, 0.3, 0.22), parent=gear)
+    strut(x, y, skin_z(x, y) + 0.3, 0.22)
+for sy in (-1, 1): bogie(-2.0, 5.6 * sy, f"w{sy}"); bogie(-5.6, 2.2 * sy, f"b{sy}")
+# ---- belly airstair: a leaf hinged at the belly, treads kept level by a parallelogram link
+STX = -14.0; STH = GZ + 4.0; ST_A = math.radians(35); ST_L = 4.0 / math.sin(ST_A)
+stairhinge = bpy.data.objects.new("stairhinge", None); sc.collection.objects.link(stairhinge); stairhinge.parent = afn; stairhinge.location = (STX, -1.0, STH)
+grey = mat("stairgrey", (0.62, 0.66, 0.72), 0.35, 0.3, 0.3); tread = mat("tread", (0.06, 0.06, 0.07), 0.9); chrome = mat("chrome", (0.8, 0.82, 0.85), 0.15, 1.0)
+for sx in (-0.78, 0.78): prim("cube", "stringer", grey, (sx, -ST_L / 2, -0.06), (0.07, ST_L, 0.2), parent=stairhinge)
+for sx in (-0.78, 0.78): prim("cyl", "rail", chrome, (sx, -ST_L / 2, 0.92), (1, 1, 1), (math.pi / 2, 0, 0), parent=stairhinge, r=0.025, d=ST_L)
+steps = []
+NSTEP = 13
+for i in range(NSTEP):
+    s_ = 0.35 + i * (ST_L - 0.5) / (NSTEP - 1)
+    pv = bpy.data.objects.new("stp", None); sc.collection.objects.link(pv); pv.parent = stairhinge; pv.location = (0, -s_, 0)
+    prim("cube", "tread", tread, (0, 0, 0), (1.5, 0.3, 0.05), parent=pv); steps.append(pv)
+    for sx in (-0.78, 0.78): prim("cyl", "post", chrome, (sx, 0, 0.45), (1, 1, 1), parent=pv, r=0.02, d=0.9) if i % 3 == 0 else None
+doorhole = prim("cube", "belly_door", mat("hole", (0.01, 0.01, 0.012), 0.9), (STX, -0.9, STH + 0.05), (1.7, 1.5, 0.06), parent=afn)
+def set_stair(o, e):
+    """o: door opens (0..1), e: leaf unfolds (0..1)"""
+    a = lerp(-math.pi / 2, ST_A, e); stairhinge.rotation_euler = (a, 0, 0)
+    for pv in steps: pv.rotation_euler = (-a, 0, 0)
+    doorhole.hide_render = o < 0.02; hide_tree(stairhinge, e < 0.03)
+    if e >= 0.03: doorhole.hide_render = False
+set_stair(0, 0)
+# ---- apron, horizon, people
+HAZEC = (0.62, 0.72, 0.86, 1)
+def conc_mat():
+    m = bpy.data.materials.new("concrete"); m.use_nodes = True; nt = m.node_tree; n = nt.nodes; l = nt.links
+    p = n["Principled BSDF"]; tc = n.new("ShaderNodeTexCoord"); br = n.new("ShaderNodeTexBrick"); br.inputs["Scale"].default_value = 1.0
+    br.inputs["Color1"].default_value = (0.27, 0.27, 0.265, 1); br.inputs["Color2"].default_value = (0.235, 0.235, 0.23, 1); br.inputs["Mortar"].default_value = (0.16, 0.16, 0.16, 1)
+    br.inputs["Mortar Size"].default_value = 0.012; br.inputs["Brick Width"].default_value = 7.5; br.inputs["Row Height"].default_value = 7.5; br.offset = 0.0; br.squash = 1.0
+    mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (0.1, 0.1, 0.1); l.new(tc.outputs["Object"], mp.inputs["Vector"]); l.new(mp.outputs["Vector"], br.inputs["Vector"])
+    ns = n.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 0.8; ns.inputs["Detail"].default_value = 8; l.new(tc.outputs["Object"], ns.inputs["Vector"])
+    mx = n.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs["Factor"].default_value = 0.35; l.new(br.outputs["Color"], mx.inputs["A"]); l.new(ns.outputs["Color"], mx.inputs["B"])
+    l.new(mx.outputs["Result"], p.inputs["Base Color"]); p.inputs["Roughness"].default_value = 0.88
+    bump = n.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.15; l.new(ns.outputs["Fac"], bump.inputs["Height"]); l.new(bump.outputs["Normal"], p.inputs["Normal"])
+    return m
+ground_set = bpy.data.objects.new("ground_set", None); sc.collection.objects.link(ground_set)
+ap = prim("plane", "apron", conc_mat(), (0, 0, GZ), (1, 1, 1), parent=ground_set, s=1); ap.scale = (900, 700, 1)
+grass = prim("plane", "grass", mat("grass", (0.20, 0.27, 0.12), 0.95), (0, 0, GZ - 0.05), (1, 1, 1), parent=ground_set, s=1); grass.scale = (60000, 60000, 1)
+yl = mat("yellow", (0.8, 0.62, 0.05), 0.7); prim("cube", "leadin", yl, (0, 0, GZ + 0.01), (1, 1, 1), parent=ground_set).scale = (260, 0.25, 0.01)
+prim("cube", "leadin2", yl, (0, 0, GZ + 0.01), (1, 1, 1), parent=ground_set).scale = (0.25, 260, 0.01)
+# tree line: a ring of ragged hedgerow silhouettes at ~1.4 km
+def treeline():
+    rng = np.random.default_rng(4); N = 720; R = 1500.0; vs = []; fs = []
+    h = np.zeros(N)
+    for o, a in ((1, 14), (2, 7), (4, 4), (8, 2.5), (16, 1.5)): h += a * np.sin(np.arange(N) * 2 * np.pi * o / N + rng.uniform(0, 6.28))
+    h = 22 + h + rng.normal(0, 1.4, N)
+    for i in range(N):
+        a = 2 * np.pi * i / N; c, s_ = np.cos(a), np.sin(a); vs += [(R * c, R * s_, GZ), (R * c, R * s_, GZ + max(h[i], 6))]
+    for i in range(N): j = (i + 1) % N; fs.append((2 * i, 2 * j, 2 * j + 1, 2 * i + 1))
+    me = bpy.data.meshes.new("trees"); me.from_pydata(vs, [], fs); me.update(); ob = bpy.data.objects.new("treeline", me); sc.collection.objects.link(ob); ob.parent = ground_set
+    ob.data.materials.append(mat("treemat", (0.16, 0.24, 0.17), 0.95)); return ob
+treeline()
+hangar = prim("cube", "hangar", mat("hangarmat", (0.55, 0.57, 0.6), 0.6), (260, -330, GZ + 14), (1, 1, 1), parent=ground_set); hangar.scale = (120, 55, 28)
+prim("cube", "hangardoor", mat("hdoor", (0.1, 0.11, 0.13), 0.7), (260, -302.6, GZ + 10), (1, 1, 1), parent=ground_set).scale = (96, 0.4, 20)
+def person(tag, suit=(0.02, 0.02, 0.025), h=1.78, shirt=(0.8, 0.8, 0.82), skin=(0.56, 0.42, 0.34)):
+    root = bpy.data.objects.new("pp" + tag, None); sc.collection.objects.link(root); root.parent = ground_set
+    su = mat("suit" + tag, suit, 0.7); sk = mat("skin" + tag, skin, 0.55); k = h / 1.78
+    prim("cube", "torso", su, (0, 0, 1.15 * k), (0.2 * k, 0.4 * k, 0.6 * k), parent=root); prim("sphere", "head", sk, (0, 0, 1.6 * k), (0.9, 0.78, 1.05), parent=root, r=0.11 * k)
+    prim("sphere", "hair", mat("hair" + tag, (0.04, 0.03, 0.03), 0.8), (-0.02 * k, 0, 1.64 * k), (0.9, 0.8, 0.9), parent=root, r=0.112 * k)
+    legs, arms = [], []
+    for sgn in (-1, 1):
+        lp = bpy.data.objects.new("lp", None); sc.collection.objects.link(lp); lp.parent = root; lp.location = (0, 0.1 * k * sgn, 0.85 * k)
+        prim("cyl", "leg", su, (0, 0, -0.42 * k), (1, 1, 1), parent=lp, r=0.07 * k, d=0.84 * k); prim("cube", "shoe", mat("shoe", (0.02, 0.02, 0.02), 0.5), (0.07 * k, 0, -0.84 * k), (0.28 * k, 0.1 * k, 0.07 * k), parent=lp); legs.append(lp)
+        ap_ = bpy.data.objects.new("ap", None); sc.collection.objects.link(ap_); ap_.parent = root; ap_.location = (0, 0.23 * k * sgn, 1.42 * k)
+        prim("cyl", "arm", su, (0, 0, -0.29 * k), (1, 1, 1), parent=ap_, r=0.05 * k, d=0.58 * k); prim("sphere", "hand", sk, (0, 0, -0.6 * k), (1, 1, 1), parent=ap_, r=0.045 * k); arms.append(ap_)
+    root["legs"] = 0; return {"root": root, "legs": legs, "arms": arms}
+CREW = []
+for i in range(9):
+    p = person(str(i), suit=[(0.02, 0.02, 0.025), (0.05, 0.06, 0.09), (0.12, 0.13, 0.14)][i % 3], h=[1.75, 1.82, 1.7, 1.78][i % 4], skin=[(0.56, 0.42, 0.34), (0.75, 0.58, 0.48), (0.35, 0.24, 0.19)][i % 3]); CREW.append(p)
+def place_crew(t, t0, t1):
+    """people run from the gate side to the foot of the stairs, queue, then climb the leaf one by one"""
+    base = Vector((STX - 0.1, -1.0 - ST_L * math.cos(ST_A) - 0.3, GZ)); top = Vector((STX - 0.1, -1.0 - 0.2, STH + 0.9))
+    n = len(CREW)
+    for i, p in enumerate(CREW):
+        st = Vector((-58 - 7 * (i % 3), -78 - 5 * (i // 3) + 3 * (i % 2), GZ)); d0 = t0 + 0.18 * i
+        qs = base + Vector((-1.1 * (i // 3) - 0.9, -0.55 * (i % 3) + 0.4, 0))      # spot in the queue
+        u = clamp((t - d0) / (t1 - 2.2 - d0)); run = st.lerp(qs, u)
+        tc = 20.5 + 0.55 * i; c = clamp((t - tc) / 2.6)
+        if c > 0: pos = qs.lerp(base + Vector((0.3, 0, 0)), clamp(c * 3)) if c < 0.33 else base.lerp(top, (c - 0.33) / 0.67) + Vector((0.3, 0, 0))
+        else: pos = run
+        moving = (0 < u < 1) or (0 < c < 1); ph = (t - d0) * 7.4 + i * 1.3
+        tgt = (top - base) if c > 0.33 else (qs - st)
+        ang = math.atan2(tgt.y, tgt.x) if c <= 0 or c < 0.33 else math.atan2(-1.0, 0.0) + math.pi / 2 * 0 + (math.pi / 2)
+        if c > 0.33: ang = math.pi / 2 + math.pi  # facing +y toward the door? (stairs rise toward +y)
+        p["root"].location = pos; p["root"].rotation_euler = (0, 0, math.atan2(1.0, 0.0) if c > 0.33 else math.atan2(tgt.y, tgt.x))
+        for j, lp in enumerate(p["legs"]): lp.rotation_euler = (0, (math.sin(ph + j * math.pi) * 0.7) if moving else 0, 0)
+        for j, ap_ in enumerate(p["arms"]): ap_.rotation_euler = (0, (-math.sin(ph + j * math.pi) * 0.8) if moving else 0, 0)
+        p["root"].hide_render = (t < d0) or c >= 1.0
+def hide_ground(h):
+    hide_tree(ground_set, h); hide_tree(gear, h); hide_tree(stairhinge, h or stairhinge.hide_render); doorhole.hide_render = True if h else doorhole.hide_render
+hide_ground(True)
+print("ground set built; GZ=", GZ)
+
+# ---------------------------------------------------------------- shots
+def cam_look(loc, tgt, fov_v=40, roll=0.0):
+    cam = camera(sc, loc, tgt, 18 / math.tan(math.radians(fov_v) / 2), roll); return cam
+def fly_pos(t, y=1800.0, z=4750.0): return Vector((-9500.0 + V0 * t, y, z))
+def wob(t, a, f, ph=0.0): return a * math.sin(t * f + ph)
+def af_attitude(t, amp=1.0):
+    afn.rotation_euler = (math.radians(wob(t, 0.5, 0.7) * amp), math.radians(1.2 + wob(t, 0.25, 0.9)), math.radians(wob(t, 0.3, 0.45) * amp))
+def show(af_=True, k1=False, k2=False, terr=True):
+    af.hide_render = not af_
+    for o in [kc, kc2]: pass
+    kc.hide_render = not k1; kc2.hide_render = not k2
+    for b, on in ((bm1, k1), (bm2, k2)):
+        for o in b["pv"].children_recursive: o.hide_render = not on
+    ter.hide_render = not terr
+    for o in af.children_recursive: o.hide_render = not af_ or (o.name.startswith("recess") and False)
+def vis(af_=True, k1=False, k2=False, terr=True):
+    hide_tree(afn, not af_); hide_tree(kcn, not k1); hide_tree(kc2n, not k2); hide_tree(bm1["pv"], not k1); hide_tree(bm2["pv"], not k2); ter.hide_render = not terr
+    for o in [rec] + rec.children_recursive: o.hide_render = not af_
+    hide_ground(True); hide_tree(gear, True); hide_tree(stairhinge, True); doorhole.hide_render = True
+def rpos():
+    bpy.context.view_layer.update(); return rec.matrix_world.translation.copy().copy()
+def tpos_(o):
+    bpy.context.view_layer.update(); return o.matrix_world.translation.copy()
+LABELS = {}
+def emit(id, point): LABELS[id] = point
+
+BOOM_DOWN = math.radians(40)
+def dock_af(tanker, bm, tip, ext, tpos):
+    tanker.location = tpos; tanker.rotation_euler = (0, math.radians(1.0), 0)
+    boom_pose(bm, BOOM_DOWN, ext, 0.0); bpy.context.view_layer.update()
+    return None
+def formation(t, rel_free=Vector((0, 0, 0)), ext=0.6, two=False):
+    tpos = fly_pos(t, 1800.0, 4300.0)
+    kcn.rotation_euler = (0, math.radians(1.0), 0); kcn.location = tpos
+    boom_pose(bm1, BOOM_DOWN, ext, 0.0); bpy.context.view_layer.update()
+    dock = tip1.matrix_world.translation.copy() - NOSE_TOP
+    afn.location = dock + rel_free + Vector((wob(t, 0.12, 0.9), wob(t, 0.1, 0.7), wob(t, 0.07, 1.3)))
+    afn.rotation_euler = (math.radians(wob(t, 0.12, 0.8)), math.radians(0.8), math.radians(wob(t, 0.08, 0.5)))
+    return tpos
+def shot_pose(t):
+    """returns True when frame belongs to lane A."""
+    global LABELS; LABELS = {}
+    ph = fly_pos(t)
+    if t < 4.85:  # S1 the small door on the nose
+        k = t / 4.85; vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(smooth((t - 2.6) / 1.6) * 0.5); set_latch(0)
+        cam_look(ph + Vector((lerp(95, 33, smooth(k)), lerp(-88, -15, smooth(k)), lerp(22, 7, smooth(k)))), ph + Vector((lerp(2, 24.5, smooth(k)), 0, lerp(2, 0.4, smooth(k)))), lerp(32, 24, smooth(k)))
+        emit("door", rpos())
+    elif t < 8.7:  # S2 wide, the day that never came
+        k = (t - 4.85) / 3.85; vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(0); set_latch(0)
+        cam_look(ph + Vector((lerp(-10, -150, smooth(k)), lerp(-120, -190, smooth(k)), lerp(18, 60, smooth(k)))), ph + Vector((0, 0, 2)), 32)
+    elif 11.7 <= t < 22.8:  # ground: the president has minutes; own stairs unfold; nothing borrowed
+        vis(True, False, False, False); hide_tree(ground_set, False); hide_tree(gear, False); afn.location = (0, 0, 0); afn.rotation_euler = (0, 0, 0); set_door(0); set_latch(0)
+        o = smooth((t - 17.6) / 0.9); e = smooth((t - 18.4) / 1.6) if t < 20.25 else 1.0
+        set_stair(o, e); place_crew(t, 12.0, 20.4); stairs_up = e
+        if t < 15.15:
+            k = (t - 11.7) / 3.45
+            cam_look(Vector((lerp(-92, -66, smooth(k)), lerp(-58, -42, smooth(k)), GZ + 1.7)), Vector((lerp(-14, -16, k), lerp(-8, -6, k), GZ + 4.5)), 38)
+        elif t < 20.25:
+            k = (t - 15.15) / 5.1
+            cam_look(Vector((lerp(-40, -31, smooth(k)), lerp(-26, -19, smooth(k)), lerp(GZ + 1.4, GZ + 2.2, smooth(k)))), Vector((-13.5, lerp(-4, -3, k), lerp(GZ + 3.6, GZ + 3.9, k))), lerp(40, 36, smooth(k)))
+            emit("stair", Vector((STX, -1.0 - 3 * math.cos(ST_A), STH - 3 * math.sin(ST_A))))
+        else:
+            k = (t - 20.25) / 2.55
+            cam_look(Vector((lerp(-30, -75, smooth(k)), lerp(-16, -48, smooth(k)), lerp(GZ + 1.6, GZ + 4.0, smooth(k)))), Vector((lerp(-12, -4, k), -2, lerp(GZ + 4.5, GZ + 6.0, k))), 38)
+    elif 22.8 <= t < 24.9:  # S7 in the air a bigger problem
+        k = (t - 22.8) / 2.1; vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(0); set_latch(0)
+        cam_look(ph + Vector((lerp(-70, -40, smooth(k)), lerp(-85, -55, smooth(k)), lerp(2, 6, smooth(k)))), ph + Vector((8, 0, 2)), 38)
+    elif 59.75 <= t < 62.05:  # S15 the small door is for
+        k = (t - 59.75) / 2.3; vis(True, False, False, True); afn.location = ph; af_attitude(t, 0.5); set_door(smooth((t - 61.2) / 0.8) * 0.2); set_latch(0)
+        rp = rpos()
+        cam_look(ph + NOSE_TOP + Vector((lerp(10, 5, smooth(k)), lerp(-9, -3.5, smooth(k)), lerp(6, 2.4, smooth(k)))), ph + NOSE_TOP, 34)
+        emit("door2", rp)
+    elif 62.05 <= t < 65.15:  # S16 plane closes in behind a tanker
+        k = (t - 62.05) / 3.1; e = smooth(k); vis(True, True, False, True); set_door(smooth((t - 62.3) / 0.9)); set_latch(0)
+        tp = formation(t, Vector((lerp(-34, -6, e), lerp(-5, 0, e), lerp(-3, 0, e))), 0.0 + 0.6 * smooth((t - 63.5) / 1.5))
+        cam_look(tp + Vector((lerp(-10, -50, smooth(k)), lerp(-95, -70, smooth(k)), lerp(30, 14, smooth(k)))), tp + Vector((lerp(-30, -42, smooth(k)), 0, -8)), 40)
+        emit("tn", tp + Vector((5, 0, 5)))
+    elif 65.15 <= t < 68.05:  # S17 pipe with two small wings
+        k = (t - 65.15) / 2.9; vis(True, True, False, True); set_door(1.0); set_latch(0)
+        tp = formation(t, Vector((-6, 0, 0)), lerp(0.0, 0.6, smooth((t - 66.0) / 1.5)))
+        tipw = tpos_(tip1)
+        cam_look(tipw + Vector((lerp(-9, -5, smooth(k)), lerp(-11, -7, smooth(k)), lerp(4, 2.5, smooth(k)))), tipw + Vector((-2, 0, 1)), 34)
+        emit("rv", tpos_(bm1["rud"][0]))
+    elif 68.05 <= t < 71.6:  # S18 operator flies the pipe into the socket
+        k = (t - 68.05) / 3.55; e = smooth((t - 68.9) / 2.3); vis(True, True, False, True); set_door(1.0); set_latch(0)
+        tp = formation(t, Vector((lerp(-4.5, 0, e), lerp(0.3, 0, e), lerp(0.3, 0, e))), 0.6)
+        tipw = tpos_(tip1)
+        cam_look(tipw + Vector((lerp(-16, -9, smooth(k)), lerp(-10, -8, smooth(k)), lerp(-4, 3.5, smooth(k)))), tipw + Vector((2, 0, 1)), 34)
+        emit("op", tp + Vector((-0.5 * 41.5 + 6, 0, -1.8)))
+    elif 71.6 <= t < 75.75:  # S19 latches grab, fuel pours in
+        k = (t - 71.6) / 4.15; vis(True, True, False, True); set_door(1.0); set_latch(smooth((t - 71.7) / 0.5))
+        tp = formation(t, Vector((0, 0, 0)), 0.6); rp = rpos()
+        cam_look(rp + Vector((lerp(-6, -3.5, smooth(k)), lerp(-7, -4.5, smooth(k)), lerp(3.5, 1.8, smooth(k)))), rp + Vector((-1.2, 0, 0.6)), 32)
+        emit("lt", rp)
+    elif 75.75 <= t < 82.05:  # S20 second tanker takes its place
+        k = (t - 75.75) / 6.3; sw = smooth((t - 80.5) / 1.5); vis(True, True, sw > 0.02, True); set_door(1.0); set_latch(1.0)
+        tp = formation(t, Vector((0, 0, 0)), 0.6)
+        kcn.location = tp + Vector((lerp(0, 80, sw), lerp(0, -45, sw), lerp(0, 25, sw))); boom_pose(bm1, lerp(BOOM_DOWN, 0.15, sw), lerp(0.6, 0, sw))
+        kc2n.location = tp + Vector((lerp(-150, 0, sw), lerp(70, 0, sw), lerp(-10, 0, sw))); kc2n.rotation_euler = (0, math.radians(1.0), 0); boom_pose(bm2, BOOM_DOWN, 0.6)
+        cam_look(tp + Vector((lerp(-60, -30, smooth(k * 1.3)), lerp(-70, -62, smooth(k * 1.3)), lerp(18, 16, smooth(k * 1.3)))), tp + Vector((-45, 0, 0)), 40)
+    elif 89.85 <= t < 97.25:  # S22 it never has to land (golden hour)
+        k = (t - 89.85) / 7.4; vis(True, True, False, True); set_door(1.0); set_latch(1.0)
+        tp = formation(t, Vector((0, 0, 0)), 0.6); an = lerp(-0.6, 0.9, smooth(k)); c = tp + Vector((-25, 0, 0))
+        cam_look(c + Vector((math.cos(an) * 120, -math.sin(an) * 130, lerp(6, 36, smooth(k)))), c, 32)
+        emit("yr", c + Vector((0, 0, 8)))
+    elif 97.25 <= t < 99.3:  # S23 but just in case...
+        k = (t - 97.25) / 2.05; vis(True, False, False, True); afn.location = ph; af_attitude(t, 0.4); set_door(smooth((t - 97.9) / 1.0) * 0.8); set_latch(0)
+        rp = rpos()
+        cam_look(ph + NOSE_TOP + Vector((lerp(8, 4.5, smooth(k)), lerp(-6, -2.5, smooth(k)), lerp(3.6, 1.8, smooth(k)))), ph + NOSE_TOP, 30)
+    else: return False
+    return True
+
+def env_for(t):
+    if 11.7 <= t < 22.8: return 9.0, 205.0, -1.7        # dawn on the apron
+    if 89.85 <= t < 97.25: return 5.5, 250.0, -1.0      # golden hour
+    return 32.0, 215.0, -2.0
+def apply_env(t):
+    e, r, x = env_for(t); sky.sun_elevation = math.radians(e); sky.sun_rotation = math.radians(r); sc.view_settings.exposure = x
+
+def render_range(a, b, outdir):
+    os.makedirs(outdir, exist_ok=True); os.makedirs(outdir + "_meta", exist_ok=True)
+    ci, cn = [int(x) for x in os.environ.get("CHUNK", "0/1").split("/")]; n_done = 0; t_start = time.time()
+    A_RANGES = [(0, 8.7), (11.7, 24.9), (59.75, 82.05), (89.85, 99.3)]
+    frames = [f for f in range(a, b) if any(x * FPS <= f < y * FPS for x, y in A_RANGES)]
+    frames = frames[ci::cn]
+    print("FRAMES", len(frames), flush=True)
+    for f in frames:
+        p = os.path.join(outdir, "%05d.png" % f)
+        if os.path.exists(p): continue
+        t = f / FPS
+        if not shot_pose(t): continue
+        apply_env(t)
+        sc.cycles.seed = f; bpy.context.view_layer.update()
+        cam = sc.camera; meta = {}
+        from bpy_extras.object_utils import world_to_camera_view
+        for k_, pt in LABELS.items():
+            v = world_to_camera_view(sc, cam, Vector(pt)); meta[k_] = [v.x, 1 - v.y, v.z]
+        json.dump(meta, open(os.path.join(outdir + "_meta", "%05d.json" % f), "w"))
+        sc.render.filepath = p; bpy.ops.render.render(write_still=True)
+        n_done += 1; print("FRAME", f, "done", n_done, "of", len(frames), "avg s/frame", round((time.time() - t_start) / n_done, 1), flush=True)
+
+if __name__ == "__main__":
+    a, b, out = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+    ft = [float(x) for x in os.environ.get("STILLS", "").split(",") if x]
+    if ft:
+        os.makedirs(out, exist_ok=True)
+        for t in ft:
+            f = round(t * FPS); p = os.path.join(out, "%05d.png" % f)
+            if shot_pose(t):
+                if os.environ.get('DBG'):
+                    c = kcn.location + Vector((-40, -150, 25)); cam_look(c, kcn.location + Vector((-40, 0, -5)), 40)
+                apply_env(t)
+                sc.cycles.seed = f; bpy.context.view_layer.update(); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
+    else: render_range(a, b, out)

@@ -1,0 +1,52 @@
+# Render farm for the Air Force One film (Lane A: every aircraft shot, Blender Cycles path tracing).
+# Start it by changing media/airforce-film/render/farm.json and pushing (or run it by hand: workflow_dispatch).
+name: airforce-render
+on:
+  push:
+    paths: ["media/airforce-film/render/farm.json"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: |
+          n=$(jq .jobs media/airforce-film/render/farm.json)
+          echo "matrix=$(jq -nc --argjson n $n '{chunk: [range(0;$n)]}')" >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Blender (bpy) on Python 3.11
+        run: |
+          pip install -q uv
+          uv python install 3.11
+          uv venv -q --python 3.11 /tmp/bpyenv
+          uv pip install -q --python /tmp/bpyenv/bin/python bpy numpy
+      - name: Render this chunk
+        run: |
+          F=media/airforce-film/render/farm.json
+          export CHUNK="${{ matrix.chunk }}/$(jq .jobs $F)"
+          cd media/airforce-film/render
+          /tmp/bpyenv/bin/python film.py $(jq .from farm.json) $(jq .to farm.json) /tmp/out $(jq .spp farm.json) $(jq .scale farm.json) 2>&1 | grep -E "FRAME|FRAMES|rror|Traceback" | tail -n 400
+      - name: Pack
+        run: |
+          mkdir -p /tmp/pack && cd /tmp && tar -cf /tmp/pack/chunk.tar out out_meta
+          ls -la /tmp/pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: laneA-${{ matrix.chunk }}
+          path: /tmp/pack/chunk.tar
+          compression-level: 0
+          retention-days: 7

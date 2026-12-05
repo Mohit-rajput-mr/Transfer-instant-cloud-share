@@ -1,0 +1,21 @@
+@font-face { font-family: "D"; src: url(kit/fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: "M"; src: url(kit/fonts/jetbrains.woff2) format("woff2"); font-weight: 100 900; }
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:720px; height:1280px; overflow:hidden; background:#000; color:#fff; }
+canvas#gl { position:absolute; left:0; top:0; width:720px; height:1280px; }
+#hud, #sub, #endc, #fade { position:absolute; pointer-events:none; }
+#hud { inset:0; z-index:20; }
+#sub { left:24px; right:24px; top:790px; text-align:center; font:800 47px/1.15 "D"; color:#fff; -webkit-text-stroke:2px #000; paint-order:stroke fill; text-shadow:0 3px 8px rgba(0,0,0,.6); z-index:40; }
+.lab { position:absolute; transform:translate(-50%,-100%); padding:9px 15px; border-radius:11px; background:rgba(8,12,18,.84); border:1.5px solid rgba(255,255,255,.28); font:700 22px/1.15 "M"; letter-spacing:.05em; text-transform:uppercase; color:#eaf0f5; white-space:nowrap; opacity:0; }
+.lab b { color:#3dff8c; font-weight:700; }
+.lab small { display:block; font-size:15px; color:#9fb0c0; letter-spacing:.04em; text-transform:none; margin-top:3px; }
+.stat { position:absolute; left:0; right:0; top:96px; text-align:center; font:800 46px/1 "M"; -webkit-text-stroke:2px #000; paint-order:stroke fill; opacity:0; }
+.stat small { display:block; font:700 17px/1.2 "M"; -webkit-text-stroke:1px #000; margin-top:8px; letter-spacing:.04em; }
+.line { position:absolute; height:2px; background:rgba(255,255,255,.7); transform-origin:0 50%; opacity:0; }
+#endc { inset:0; opacity:0; background:radial-gradient(120% 80% at 50% 40%,#0d1220,#000 70%); text-align:center; z-index:50; }
+#endc .em { position:absolute; left:50%; top:347px; width:200px; margin-left:-100px; }
+#endc .lg { position:absolute; left:60px; top:587px; width:600px; }
+#endc .url { position:absolute; left:50%; top:707px; transform:translateX(-50%); padding:16px 31px; border-radius:999px; border:2px solid rgba(255,255,255,.45); font:600 31px/1 "M"; letter-spacing:.06em; white-space:nowrap; }
+#endc .try { position:absolute; left:0; right:0; top:807px; font:700 21px/1 "M"; letter-spacing:.14em; text-transform:uppercase; color:#3dff8c; }
+#fade { inset:0; background:#000; opacity:1; z-index:60; }
+#endc .tie { position:absolute; left:0; right:0; top:880px; font:600 19px/1.3 "M"; letter-spacing:.06em; color:#b9c6d4; }
