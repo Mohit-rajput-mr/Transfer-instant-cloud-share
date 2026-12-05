@@ -496,9 +496,11 @@ def _shot_pose(t):
     elif 68.05 <= t < 71.6:  # S18 operator flies the pipe into the socket
         k = (t - 68.05) / 3.55; e = smooth((t - 68.9) / 2.3); vis(True, True, False, True); set_door(1.0); set_latch(0)
         tp = formation(t, Vector((lerp(-4.5, 0, e), lerp(0.3, 0, e), lerp(0.3, 0, e))), 0.6, rud=0.1 * math.sin(t * 3.1))
-        tipw = tpos_(tip1)
-        cam_look(tipw + Vector((lerp(-16, -9, smooth(k)), lerp(-10, -8, smooth(k)), lerp(-4, 3.5, smooth(k)))), tipw + Vector((2, 0, 1)), 34)
-        emit("op", tp + Vector((-0.5 * 41.5 + 6, 0, -1.8)))
+        tipw = tpos_(tip1); pvw = tpos_(bm1["pv"]); mid = (pvw + DOCK_TIP[0]) * 0.5; u = smooth((t - 69.8) / 1.4)
+        # wide side view first (tanker tail, operator station, whole boom), then in on the nozzle as it seats
+        cw = mid + Vector((0, -40, 3)); tw = mid + Vector((-3, 0, -1.5)); cc = tipw + Vector((lerp(-9, -8, k), lerp(-8, -7, k), lerp(3.5, 2.5, k))); tc = tipw + Vector((2, 0, 1))
+        cam_look(cw.lerp(cc, u), tw.lerp(tc, u), lerp(36, 34, u))
+        emit("op", pvw + Vector((4.5, 0, -0.4)))  # boom operator's station: underside of the aft fuselage, just forward of the boom hinge
     elif 71.6 <= t < 75.75:  # S19 latches grab, fuel pours in
         k = (t - 71.6) / 4.15; vis(True, True, False, True); set_door(1.0); set_latch(smooth((t - 71.7) / 0.5))
         tp = formation(t, Vector((0, 0, 0)), 0.6, rud=0.05 * math.sin(t * 2.3)); rp = rpos()

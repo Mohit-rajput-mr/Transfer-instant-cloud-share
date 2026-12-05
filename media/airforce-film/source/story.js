@@ -353,7 +353,7 @@ window.DURATION = 102; window.ready = true;
 window.render = (t) => {
   subtitles(t); clearHud(); wave.style.opacity = 0; bars.style.opacity = 0; GOLD = false;
   const s = SHOTS.find((s) => t >= s.a && t < s.b) || SHOTS[SHOTS.length - 1];
-  s.f(Math.min(t, 99.19), (t - s.a) / (s.b - s.a)); r.render(scene, cam);
+  s.f(Math.min(t, 99.19), (t - s.a) / (s.b - s.a)); if (!window.__META) r.render(scene, cam); // Blender frames (Lane A) bring their own picture: only the HUD is drawn
   const fadeIn = clamp(1 - t / 0.4), fadeOut = clamp((t - 98.45) / 0.55); const end = clamp((t - 99.1) / 0.6);
   $("fade").style.opacity = String(Math.max(fadeIn, end > 0 ? 1 : fadeOut)); $("endc").style.opacity = String(end); if (end > 0) $("sub").textContent = ""; else if (t > 98.5) $("sub").textContent = "";
 };

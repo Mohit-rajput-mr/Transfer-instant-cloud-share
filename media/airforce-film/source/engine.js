@@ -116,7 +116,8 @@ export function label(id, html, worldPos, a, o = {}) {
   if (a <= 0.001) { el.style.opacity = 0; return; }
   const m = window.__META && window.__META[id]; const v = m ? { x: 0, y: 0, z: m[2] > 0 ? 0 : 2 } : worldPos.clone().project(cam); const x = m ? m[0] * W + (o.dx || 0) : (v.x * 0.5 + 0.5) * W + (o.dx || 0), y = m ? m[1] * H + (o.dy || 0) : (-v.y * 0.5 + 0.5) * H + (o.dy || 0);
   if (v.z > 1) { el.style.opacity = 0; return; }
-  el.style.left = x + "px"; el.style.top = y + "px"; el.style.opacity = a;
+  const hw = el.offsetWidth / 2 + 14; const cx = Math.min(Math.max(x, hw), W - hw), cy = Math.min(Math.max(y, 190), H - 330); // keep every label fully on screen (subtitles live below)
+  el.style.left = cx + "px"; el.style.top = cy + "px"; el.style.opacity = a;
 }
 let statEl; export function stat(html, a) { if (!statEl) { statEl = document.createElement("div"); statEl.className = "stat"; hudEl.appendChild(statEl); } statEl.innerHTML = html; statEl.style.opacity = a; }
 export function clearHud() { for (const k in labs) labs[k].style.opacity = 0; if (statEl) statEl.style.opacity = 0; }
