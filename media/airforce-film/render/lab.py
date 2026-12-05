@@ -276,27 +276,9 @@ class Lab:
         for p in me.polygons: p.use_smooth = False
     # ------------------------------------------------------------------ interior room
     def human(self, name, parent, suit, shirt, hair, skin, sit=False, h=1.78):
-        mt = self.mat; root = bpy.data.objects.new(name, None); self.sc.collection.objects.link(root); root.parent = parent
-        su = mt(name + "suit", suit, 0.62, 0.0, 0.0); sh = mt(name + "shirt", shirt, 0.7); sk = mt(name + "skin", skin, 0.5); hr = mt(name + "hair", hair, 0.6); k = h / 1.78
-        def smoothed(o, lvl=2):
-            md = o.modifiers.new("sub", "SUBSURF"); md.levels = lvl; md.render_levels = lvl; return o
-        hipz = 0.95 * k if not sit else 0.52 * k
-        tor = self.P("cube", "torso", su, (0, 0, hipz + 0.32 * k), (0.2 * k, 0.4 * k, 0.6 * k), parent=root); bv = tor.modifiers.new("bv", "BEVEL"); bv.width = 0.06; bv.segments = 3; smoothed(tor, 1)
-        self.P("cube", "shirt", sh, (0.105 * k, 0, hipz + 0.52 * k), (0.02 * k, 0.12 * k, 0.28 * k), parent=root)
-        nk = self.P("cyl", "neck", sk, (0, 0, hipz + 0.66 * k), (1, 1, 1), parent=root, r=0.05 * k, d=0.1 * k)
-        hd = self.P("sphere", "head", sk, (0, 0, hipz + 0.8 * k), (0.88, 0.78, 1.05), parent=root, r=0.11 * k)
-        self.P("sphere", "hair", hr, (-0.02 * k, 0, hipz + 0.835 * k), (0.9, 0.82, 0.92), parent=root, r=0.113 * k)
-        for sgn in (-1, 1):
-            if sit:
-                self.P("cyl", "thigh", su, (0.22 * k, 0.1 * k * sgn, hipz), (1, 1, 1), (0, math.pi / 2, 0), parent=root, r=0.075 * k, d=0.44 * k)
-                self.P("cyl", "shin", su, (0.44 * k, 0.1 * k * sgn, hipz - 0.22 * k), (1, 1, 1), parent=root, r=0.065 * k, d=0.44 * k)
-                self.P("cube", "shoe", mt("shoe", (0.02, 0.02, 0.02), 0.5), (0.52 * k, 0.1 * k * sgn, hipz - 0.46 * k), (0.28 * k, 0.1 * k, 0.07 * k), parent=root)
-            else:
-                self.P("cyl", "leg", su, (0, 0.1 * k * sgn, hipz - 0.45 * k), (1, 1, 1), parent=root, r=0.075 * k, d=0.9 * k)
-                self.P("cube", "shoe", mt("shoe", (0.02, 0.02, 0.02), 0.5), (0.07 * k, 0.1 * k * sgn, hipz - 0.92 * k), (0.28 * k, 0.1 * k, 0.07 * k), parent=root)
-            ar = self.P("cyl", "arm", su, (0.12 * k if sit else 0, 0.25 * k * sgn, hipz + 0.52 * k - (0.26 if not sit else 0.0) * k), (1, 1, 1), (0, (math.radians(70) if sit else 0), 0), parent=root, r=0.05 * k, d=0.56 * k)
-            self.P("sphere", "hand", sk, (0.3 * k if sit else 0, 0.25 * k * sgn, hipz + 0.28 * k if sit else hipz - 0.02 * k), (1, 1, 1), parent=root, r=0.045 * k)
-        return root
+        import human as HM
+        H = HM.build(self.prim, self.mat, self.sc, parent, name, suit=suit, shirt=shirt, hair=hair, skin=skin, h=h)
+        HM.pose(H, "sit" if sit else "stand"); return H["root"]
 
     def _room(self):
         mt = self.mat; g = self.root["room"]; FL = -0.9

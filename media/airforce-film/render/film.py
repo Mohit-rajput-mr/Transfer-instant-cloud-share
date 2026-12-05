@@ -219,40 +219,27 @@ def treeline():
 treeline()
 hangar = prim("cube", "hangar", mat("hangarmat", (0.55, 0.57, 0.6), 0.6), (260, -330, GZ + 14), (1, 1, 1), parent=ground_set); hangar.scale = (120, 55, 28)
 prim("cube", "hangardoor", mat("hdoor", (0.1, 0.11, 0.13), 0.7), (260, -302.6, GZ + 10), (1, 1, 1), parent=ground_set).scale = (96, 0.4, 20)
-def person(tag, suit=(0.02, 0.02, 0.025), h=1.78, shirt=(0.8, 0.8, 0.82), skin=(0.56, 0.42, 0.34)):
-    root = bpy.data.objects.new("pp" + tag, None); sc.collection.objects.link(root); root.parent = ground_set
-    su = mat("suit" + tag, suit, 0.7); sk = mat("skin" + tag, skin, 0.55); k = h / 1.78
-    prim("cube", "torso", su, (0, 0, 1.15 * k), (0.2 * k, 0.4 * k, 0.6 * k), parent=root); prim("sphere", "head", sk, (0, 0, 1.6 * k), (0.9, 0.78, 1.05), parent=root, r=0.11 * k)
-    prim("sphere", "hair", mat("hair" + tag, (0.04, 0.03, 0.03), 0.8), (-0.02 * k, 0, 1.64 * k), (0.9, 0.8, 0.9), parent=root, r=0.112 * k)
-    legs, arms = [], []
-    for sgn in (-1, 1):
-        lp = bpy.data.objects.new("lp", None); sc.collection.objects.link(lp); lp.parent = root; lp.location = (0, 0.1 * k * sgn, 0.85 * k)
-        prim("cyl", "leg", su, (0, 0, -0.42 * k), (1, 1, 1), parent=lp, r=0.07 * k, d=0.84 * k); prim("cube", "shoe", mat("shoe", (0.02, 0.02, 0.02), 0.5), (0.07 * k, 0, -0.84 * k), (0.28 * k, 0.1 * k, 0.07 * k), parent=lp); legs.append(lp)
-        ap_ = bpy.data.objects.new("ap", None); sc.collection.objects.link(ap_); ap_.parent = root; ap_.location = (0, 0.23 * k * sgn, 1.42 * k)
-        prim("cyl", "arm", su, (0, 0, -0.29 * k), (1, 1, 1), parent=ap_, r=0.05 * k, d=0.58 * k); prim("sphere", "hand", sk, (0, 0, -0.6 * k), (1, 1, 1), parent=ap_, r=0.045 * k); arms.append(ap_)
-    root["legs"] = 0; return {"root": root, "legs": legs, "arms": arms}
+import human as HM
 CREW = []
+_SU = [(0.02, 0.02, 0.025), (0.05, 0.06, 0.09), (0.11, 0.12, 0.13)]; _SK = [(0.58, 0.4, 0.3), (0.76, 0.58, 0.47), (0.3, 0.19, 0.14), (0.66, 0.48, 0.38)]; _HR = [(0.05, 0.035, 0.03), (0.02, 0.02, 0.02), (0.3, 0.2, 0.1), (0.12, 0.08, 0.05)]
 for i in range(9):
-    p = person(str(i), suit=[(0.02, 0.02, 0.025), (0.05, 0.06, 0.09), (0.12, 0.13, 0.14)][i % 3], h=[1.75, 1.82, 1.7, 1.78][i % 4], skin=[(0.56, 0.42, 0.34), (0.75, 0.58, 0.48), (0.35, 0.24, 0.19)][i % 3]); CREW.append(p)
+    H = HM.build(prim, mat, sc, ground_set, "crew%d" % i, suit=_SU[i % 3], shirt=(0.88, 0.89, 0.92), hair=_HR[i % 4], skin=_SK[i % 4], h=[1.75, 1.82, 1.7, 1.78][i % 4], tie=[(0.5, 0.05, 0.05), (0.05, 0.1, 0.3), None][i % 3]); CREW.append(H)
 def place_crew(t, t0, t1):
     """people run from the gate side to the foot of the stairs, queue, then climb the leaf one by one"""
     base = Vector((STX - 0.1, -1.0 - ST_L * math.cos(ST_A) - 0.3, GZ)); top = Vector((STX - 0.1, -1.0 - 0.2, STH + 0.9))
-    n = len(CREW)
-    for i, p in enumerate(CREW):
+    for i, H in enumerate(CREW):
         st = Vector((-58 - 7 * (i % 3), -78 - 5 * (i // 3) + 3 * (i % 2), GZ)); d0 = t0 + 0.18 * i
-        qs = base + Vector((-1.1 * (i // 3) - 0.9, -0.55 * (i % 3) + 0.4, 0))      # spot in the queue
-        u = clamp((t - d0) / (t1 - 2.2 - d0)); run = st.lerp(qs, u)
-        tc = 20.5 + 0.55 * i; c = clamp((t - tc) / 2.6)
-        if c > 0: pos = qs.lerp(base + Vector((0.3, 0, 0)), clamp(c * 3)) if c < 0.33 else base.lerp(top, (c - 0.33) / 0.67) + Vector((0.3, 0, 0))
-        else: pos = run
-        moving = (0 < u < 1) or (0 < c < 1); ph = (t - d0) * 7.4 + i * 1.3
-        tgt = (top - base) if c > 0.33 else (qs - st)
-        ang = math.atan2(tgt.y, tgt.x) if c <= 0 or c < 0.33 else math.atan2(-1.0, 0.0) + math.pi / 2 * 0 + (math.pi / 2)
-        if c > 0.33: ang = math.pi / 2 + math.pi  # facing +y toward the door? (stairs rise toward +y)
-        p["root"].location = pos; p["root"].rotation_euler = (0, 0, math.atan2(1.0, 0.0) if c > 0.33 else math.atan2(tgt.y, tgt.x))
-        for j, lp in enumerate(p["legs"]): lp.rotation_euler = (0, (math.sin(ph + j * math.pi) * 0.7) if moving else 0, 0)
-        for j, ap_ in enumerate(p["arms"]): ap_.rotation_euler = (0, (-math.sin(ph + j * math.pi) * 0.8) if moving else 0, 0)
-        p["root"].hide_render = (t < d0) or c >= 1.0
+        qs = base + Vector((-1.1 * (i // 3) - 0.9, -0.55 * (i % 3) + 0.4, 0))
+        u = clamp((t - d0) / (t1 - 2.2 - d0)); tc = 20.5 + 0.55 * i; c = clamp((t - tc) / 2.6)
+        run = st.lerp(qs, u)
+        if c > 0:
+            if c < 0.33: pos = qs.lerp(base + Vector((0.3, 0, 0)), clamp(c * 3)); kind = "run"; tgt = base - qs
+            else: pos = base.lerp(top, (c - 0.33) / 0.67) + Vector((0.3, 0, 0)); kind = "climb"; tgt = Vector((0, 1, 0))
+        else:
+            pos = run; kind = "run" if 0 < u < 1 else "stand"; tgt = qs - st if u < 1 else Vector((0.3, 0.6, 0))
+        ph = (t - d0) * (8.2 if kind == "run" else 5.5) + i * 1.3
+        HM.pose(H, kind, ph); H["root"].location = pos; H["root"].rotation_euler = (0, 0, math.atan2(tgt.y, tgt.x) if kind != "climb" else math.pi / 2)
+        hide_tree(H["root"], (t < d0) or c >= 1.0)
 def hide_ground(h):
     hide_tree(ground_set, h); hide_tree(gear, h); hide_tree(stairhinge, h or stairhinge.hide_render); doorhole.hide_render = True if h else doorhole.hide_render
 hide_ground(True)
