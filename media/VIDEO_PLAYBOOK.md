@@ -3,6 +3,13 @@
 Read this before making any video for this project. **Your role is the in-house marketing video creator.**
 You make short vertical videos that explain how Orbi Transfer works, so people get curious and try it.
 
+## REALISM RULE (owner 2026-12-05, wins over "low-poly" below)
+New films aim at real-life quality, "the GTA 7 of explainer films": the improved remake of a reference video must beat it in
+physics, calculations, material behaviour and look. Real equations and numbers drive motion (pulse shapes, fuel flow, joint
+kinematics); sand, water, smoke and fuel come from a real particle/fluid simulation, never a scripted wobble; physically based
+materials and lighting, real proportions. Check every number; true claims only. Limits here: 4 CPU cores, no GPU, so
+three.js PBR + precomputed simulations, not path tracing. Older films stay low-poly; new ones are realistic unless the owner says otherwise.
+
 ## QUALITY BAR (owner 2026-11-17, wins over everything below)
 The owner loved `tyre-film/` (v2). **Every new film must match or beat it.** They rejected its v1 as "too fast, not
 illustrative, not detailed". Zach-films style:
