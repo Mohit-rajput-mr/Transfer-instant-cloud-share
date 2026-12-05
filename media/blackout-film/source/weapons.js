@@ -91,16 +91,19 @@ export function makeBomblet() {
   const cap = new THREE.Mesh(lathe([[0, 0.0], [0.031, 0.0], [0.032, 0.006], [0.0, 0.01]], 32), ALU); cap.position.y = 0.08; g.add(cap);
   // parachute: 8-gore canopy (domed, scalloped hem) on 8 lines to the bottom of the can
   const chute = new THREE.Group(); g.add(chute);
-  const cg = new THREE.SphereGeometry(0.18, 48, 14, 0, TAU, 0, 1.15); { const p = cg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const a = Math.atan2(z, x); const k = 1 - 0.07 * Math.abs(Math.sin(a * 4)); p.setXYZ(i, x * k, y, z * k); } cg.computeVertexNormals(); }
+  const cg = new THREE.SphereGeometry(0.18, 96, 22, 0, TAU, 0.09, 1.06); { const p = cg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const a = Math.atan2(z, x); const g = Math.abs(Math.sin(a * 4)); const h = Math.sqrt(x * x + z * z) / 0.165;
+    // each gore billows out between two suspension lines; the hem is pulled in a little at every line
+    const k = 1 + 0.055 * Math.pow(g, 0.7) * Math.min(1, h * 1.4); p.setXYZ(i, x * k, y + 0.012 * g * h * h, z * k); } cg.computeVertexNormals(); }
   const canopy = new THREE.Mesh(cg, CLOTH); canopy.position.y = 0.32; chute.add(canopy);
   const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xdedad0, transparent: true, opacity: 0.8 })); chute.add(lines);
-  { const pts = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; pts.push(0, 0.08, 0, Math.cos(a) * 0.165 * 0.93, 0.32 + 0.075, Math.sin(a) * 0.165 * 0.93); } lines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); }
+  { const pts = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; pts.push(0, 0.08, 0, Math.cos(a) * 0.165, 0.32 + 0.0735, Math.sin(a) * 0.165); } lines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return { g, can, cap, chute, canopy };
 }
 /** one fibre reel: a tiny spool wound with dark carbon filament */
-export function reelGeo() { return new THREE.CylinderGeometry(0.011, 0.011, 0.028, 12); }
-export const REELM = FIBRE;
+export function reelGeo() { // a flanged bobbin: two thin rims and the wound filament between them
+  return lathe([[0.003, -0.014], [0.011, -0.014], [0.011, -0.0125], [0.0098, -0.0118], [0.0098, 0.0118], [0.011, 0.0125], [0.011, 0.014], [0.003, 0.014], [0.003, -0.014]], 24); }
+export const REELM = new THREE.MeshStandardMaterial({ color: 0x80878f, roughness: 0.55, metalness: 0.3 });
 
 // ---------- F-117A ----------
 const RAM = new THREE.MeshPhysicalMaterial({ color: 0x2b2d31, roughness: 0.5, metalness: 0.25, clearcoat: 0.35, clearcoatRoughness: 0.4, flatShading: true });

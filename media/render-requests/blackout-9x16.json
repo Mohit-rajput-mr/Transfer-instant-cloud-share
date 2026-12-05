@@ -1,1 +1,11 @@
-{"film": "media/blackout-film/source", "out": "media/blackout-film/OrbiTransfer-blackout-bomb-9x16.mp4", "shards": 40, "rs": 1.0, "ar": "port", "fps": 30, "from": 0, "to": 0, "note": "blackout bomb v2: lighter night, hardware lit neutral (true colours)"}
+{
+  "film": "media/blackout-film/source",
+  "out": "media/blackout-film/OrbiTransfer-blackout-bomb-9x16.mp4",
+  "shards": 40,
+  "rs": 1.0,
+  "ar": "port",
+  "fps": 30,
+  "from": 0,
+  "to": 0,
+  "note": "blackout bomb v2: lighter night, neutral light; chute deploys from the can, cutaway shows the 147 spools, end cap pops and they pour out"
+}

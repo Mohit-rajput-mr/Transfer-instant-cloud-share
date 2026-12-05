@@ -34,7 +34,21 @@ const NSP = 147;
 const SPI = new THREE.InstancedMesh(W.reelGeo(), W.REELM, NSP * 4); SPI.frustumCulled = false; scene.add(SPI);
 const AIRT = new T.Strands(NSP * 4, 40, { color: 0x9aa3ad, width: 1.25, glint: 1.2 }); scene.add(AIRT.mesh);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), ONE = V(1, 1, 1);
-const hideAll = () => { BOMB.g.visible = false; for (const j of JETS) j.visible = false; if (typeof BOMBS2 !== 'undefined') for (const b of BOMBS2) b.g.visible = false; BL.g.visible = false; BLI.count = 0; CHI.count = 0; CHC.count = 0; SPI.count = 0; AIRT.mesh.visible = false;
+// the hero bomblet: an open-bottom shell (the end cap closes it), a dark liner, and a cutaway plane that slices
+// away the half facing the camera so the packed spools inside can be seen before they are blown out
+const ALUM = BL.can.material, ALUG = BL.can.geometry;
+const CUT = new THREE.Plane(V(1, 0, 0), 1e3);
+const HERO = ALUM.clone(); HERO.clippingPlanes = [CUT]; HERO.clipShadows = true;
+BL.can.geometry = new THREE.LatheGeometry([[0.03, -0.085], [0.033, -0.08], [0.033, 0.075], [0.03, 0.08], [0.0, 0.08]].map(([r, y]) => new THREE.Vector2(r, y)), 64);
+BL.can.material = HERO; blCap.material = HERO; BL.cap.material = HERO;
+BL.g.traverse((o) => { if (o.isMesh && o !== BL.can && o !== BL.cap && o !== BL.canopy && o.material !== HERO) { o.material = o.material.clone(); o.material.clippingPlanes = [CUT]; } });
+const LINER = new THREE.Mesh(new THREE.CylinderGeometry(0.0322, 0.0322, 0.162, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0xa4aab2, roughness: 0.5, metalness: 0.25, side: THREE.BackSide, clippingPlanes: [CUT] }));
+LINER.position.y = -0.003; BL.g.add(LINER);
+// 147 spools packed 19 to a layer (1 + 6 + 12), 8 layers; the bottom layer leaves first
+const SPS = 0.6, SPH = 0.017, SLIDE = 0.283;
+const SLOT = Array.from({ length: NSP }, (_, j) => { const L = Math.floor(j / 19), q = j % 19; const r = q === 0 ? 0 : q < 7 ? 0.0135 : 0.0252, a = q < 7 ? (q - 1) * TAU / 6 : (q - 7) * TAU / 12 + TAU / 24;
+  return { L, p: V(Math.cos(a) * r, -0.075 + L * SPH, Math.sin(a) * r) }; });
+const hideAll = () => { BOMB.g.visible = false; for (const j of JETS) j.visible = false; if (typeof BOMBS2 !== 'undefined') for (const b of BOMBS2) b.g.visible = false; BL.g.visible = false; CUT.constant = 1e3; BLI.count = 0; CHI.count = 0; CHC.count = 0; SPI.count = 0; AIRT.mesh.visible = false;
   A.AIR.visible = false; A.SKY.visible = false; Y.YARD.visible = false; C.hide(); YT.mesh.visible = false; GT.mesh.visible = false; ARC.S.mesh.visible = false; ARC.light.intensity = 0; CANS.count = 0; if (typeof COB !== 'undefined') COB.mesh.visible = false; SPARK.count = 0; };
 
 // ---------- overlays ----------
@@ -149,35 +163,49 @@ const CROWD = Array.from({ length: NC }, (_, i) => ({ o: V((hash(i * 1.1) - 0.5)
 function chutePose(t, g, ph = 0) { const sw = Math.sin(t * 1.7 + ph) * 0.12, sw2 = Math.cos(t * 1.3 + ph) * 0.09; g.rotation.set(sw, t * 0.35 + ph, sw2); }
 // spool trajectories (deterministic, closed form), threads = the path each spool has travelled, drifting slowly
 const SPOOLS = Array.from({ length: NSP * 4 }, (_, i) => { const g = Math.floor(i / NSP), j = i % NSP; const a = hash(i * 1.37) * TAU, c = 0.35 + 0.6 * hash(i * 2.11);
-  return { g, v: V(Math.cos(a) * c * 9, -6 - 8 * hash(i * 3.3), Math.sin(a) * c * 9), t0: hash(i * 4.4) * 0.55, k: 1.1 + 0.6 * hash(i * 5.5), ph: hash(i * 6.6) * 100 }; });
+  return { g, j, v: V(Math.cos(a) * c * 9, -6 - 8 * hash(i * 3.3), Math.sin(a) * c * 9), t0: g ? hash(i * 4.4) * 0.55 : 0.04 + (0.015 + SLOT[j].L * SPH) / SLIDE + hash(i * 4.4) * 0.012, k: 1.1 + 0.6 * hash(i * 5.5), ph: hash(i * 6.6) * 100 }; });
 const GOFF = [V(0, 0, 0), V(38, 14, -60), V(-55, -6, -90), V(70, 20, -150)];
-function spoolPos(b, tau, base) { return base.clone().add(dragPos(b.v.clone().add(V6), b.k, V(0, -9.81, 0), tau)); }
+// the hero group leaves slowly at first (it can be followed coming out of the can), then catches up with the full path
+function spoolPos(b, tau, base) { const w = b.g ? 1 : 0.22 + 0.78 * smooth(clamp(tau / 1.3)); return base.clone().addScaledVector(V6, tau).add(dragPos(b.v.clone().add(V6), b.k, V(0, -9.81, 0), tau).addScaledVector(V6, -tau).multiplyScalar(w)); }
+function slotOff(b, tg) { const p = SLOT[b.j].p; const a = -(tg * 0.35); return V(p.x * Math.cos(a) - p.z * Math.sin(a), 0, p.x * Math.sin(a) + p.z * Math.cos(a)); }
 function drawSpools(t, tPopG, groups = 4) {
   AIRT.mesh.visible = true; SPI.count = NSP * groups; AIRT.u.uL.value.set(-0.3, 0.2, -1).normalize();
   for (let i = 0; i < NSP * 4; i++) { const b = SPOOLS[i]; if (b.g >= groups) { AIRT.hide(i); continue; }
-    const tg = tPopG + b.g * 0.35 + b.t0; const tau = t - tg; const base = blAt(tg).add(GOFF[b.g]).add(V(0, -0.09, 0));
-    if (tau <= 0) { AIRT.hide(i); SPI.setMatrixAt(i, _m.makeScale(0, 0, 0)); continue; }
+    const tg = tPopG + b.g * 0.35 + b.t0; const tau = t - tg; const base = blAt(tg).add(GOFF[b.g]).add(V(0, -0.09, 0)); if (!b.g) base.add(slotOff(b, tg));
+    if (tau <= 0) { AIRT.hide(i); if (b.g || !BL.g.visible) { SPI.setMatrixAt(i, _m.makeScale(0, 0, 0)); continue; }
+      // still in the can: the stack slides down and out of the open end
+      const lp = SLOT[b.j].p.clone(); lp.y -= Math.max(0, t - tPopG - 0.04) * SLIDE; SPI.setMatrixAt(i, _m.compose(lp.applyMatrix4(BL.g.matrixWorld), BL.g.quaternion, V(SPS, SPS, SPS))); continue; }
     const pts = []; const M = AIRT.m;
     for (let k = 0; k < M; k++) { const s = k / (M - 1); const tk = tau * s;   // s = 0: still at the bomblet, s = 1: the spool
       const p = spoolPos(b, tk, base); const age = tau - tk; p.y -= age * 0.8; p.x += vn1(b.ph + age * 0.9 + s * 3) * age * 1.6; p.z += vn1(b.ph * 1.3 + age * 0.8 + s * 2.5) * age * 1.6; pts.push(p); }
     // the start of every thread rides down with the bomblet
     const bb = blAt(t).add(GOFF[b.g]).add(V(0, -0.09, 0)); for (let k = 0; k < 4; k++) pts[k].lerp(bb, (4 - k) / 4);
     AIRT.set(i, pts, (u) => 0.85 * Math.min(1, u * 8));
-    _q.setFromEuler(_e.set(tau * 7 + b.ph, tau * 3, tau * 5)); SPI.setMatrixAt(i, _m.compose(pts[M - 1], _q, ONE)); }
+    const sp = b.g ? 1 : smooth(clamp(tau / 0.5)); _q.setFromEuler(_e.set((tau * 7 + b.ph) * sp, tau * 3 * sp, tau * 5 * sp)); SPI.setMatrixAt(i, _m.compose(pts[M - 1], _q, V(SPS, SPS, SPS))); }
   AIRT.commit(); SPI.instanceMatrix.needsUpdate = true;
 }
 function shotChute(t) {
   const bp = blAt(t); BL.g.visible = true; BL.g.position.copy(bp); chutePose(t, BL.g);
-  const pop = prog(t, tPop, tPop + 0.25); blCap.position.set(0, -0.087 - out(pop) * 0.06 - Math.max(0, t - tPop - 0.25) * 2.5, 0); blCap.rotation.x = pop * 2.2; blCap.visible = t < tPop + 1.5;
-  blHole.visible = t > tPop;
+  // 1) the top cap flicks off and the packed canopy streams out of the can, then blooms open
+  const tD = S.chute + 0.12, ck = prog(t, tD, tD + 0.45);
+  BL.cap.visible = t < tD + 0.45; BL.cap.position.set(0.05 * out(ck), 0.08 + 0.16 * out(ck), -0.03 * out(ck)); BL.cap.rotation.set(ck * 2.6, 0, ck * 1.4);
+  const lk = smooth(prog(t, tD + 0.03, tD + 0.42)), sk = prog(t, tD + 0.3, tD + 1.05);
+  const l = lerp(0.1, 1, lk), sw = lerp(0.09, 1, sk > 0 ? back(sk) : 0) * (1 + 0.035 * Math.sin((t - tD) * 11) * Math.exp(-Math.max(0, t - tD - 1.05) * 2.5) * (sk > 0.5 ? 1 : 0));
+  BL.chute.visible = t > tD + 0.02; BL.chute.scale.set(sw, l, sw); BL.chute.position.y = 0.08 * (1 - l); BL.canopy.rotation.y = (1 - sk) * 0.6;
+  // 2) the end cap is blown off, the stack of spools slides out of the open end
+  const pop = prog(t, tPop, tPop + 0.14); blCap.position.set(0.05 * out(pop) + Math.max(0, t - tPop - 0.14) * 0.25, -0.087 - out(pop) * 0.09 - Math.max(0, t - tPop - 0.14) * 1.2, 0); blCap.rotation.set(pop * 2.4 + Math.max(0, t - tPop - 0.14) * 6, 0, pop * 0.8); blCap.visible = t < tPop + 1.2;
+  blHole.visible = false;
   CHI.count = CHC.count = NC; CROWD.forEach((c, i) => { const p = bp.clone().add(c.o).add(V(0, Math.sin(t * 0.3 + c.ph) * 0.5, 0)); const g = new THREE.Object3D(); g.position.copy(p); chutePose(t, g, c.ph); g.updateMatrix();
     CHC.setMatrixAt(i, g.matrix); _m.copy(g.matrix).multiply(new THREE.Matrix4().makeTranslation(0, 0.32, 0)); CHI.setMatrixAt(i, _m); });
   CHI.instanceMatrix.needsUpdate = CHC.instanceMatrix.needsUpdate = true;
-  if (t < S.spools) { const k = prog(t, S.chute, S.spools); const a = lerp(0.3, 1.3, k); look(bp.clone().add(V(Math.cos(a) * 0.95, lerp(0.02, -0.12, k), Math.sin(a) * 0.95)), bp.clone().add(V(0, lerp(0.17, 0.05, k), 0)), 40); }
+  if (t < S.spools) { const k = prog(t, S.chute, S.spools); const a = lerp(0.3, 1.3, k), z = smooth(prog(t, tPop - 1.5, tPop - 0.7)); const d = lerp(0.95, 0.62, z); look(bp.clone().add(V(Math.cos(a) * d, lerp(lerp(0.02, -0.12, k), -0.05, z), Math.sin(a) * d)), bp.clone().add(V(0, lerp(lerp(0.17, 0.05, k), -0.07, z), 0)), 40); }
   else if (t < S.km) { const k = ease(prog(t, S.spools, S.km)); look(bp.clone().add(V(lerp(1.4, 4.0, k), lerp(-0.6, -5.5, k), lerp(1.2, 3.2, k))), bp.clone().add(V(0, lerp(-0.6, -9, k), 0)), lerp(42, 55, k)); }
   else { // ride down with the spools: long threads streaming up out of frame
     const k = prog(t, S.km, S.drift); const c = spoolPos(SPOOLS[5], t - tPop - SPOOLS[5].t0, blAt(tPop + SPOOLS[5].t0)); look(c.clone().add(V(6, lerp(3, 6, k), 9)), c.clone().add(V(-1, lerp(5, 2, k), -4)), 48); }
-  if (t > tPop - 0.05) drawSpools(t, tPop, t > S.spools + 1 ? 4 : 1);
+  // 3) cutaway: the half of the can facing the camera is sliced away a moment before the pop, so the spools are seen leaving
+  BL.g.updateMatrixWorld(true); const nT = H.cam.position.clone().sub(bp).setY(0).normalize(); const rv = t < S.spools ? smooth(prog(t, tPop - 1.05, tPop - 0.55)) : 0;
+  CUT.normal.copy(nT).negate(); CUT.constant = nT.dot(bp) + lerp(0.05, -0.002, rv); if (rv <= 0) CUT.constant = 1e3;
+  if (t > tPop - 1.1) drawSpools(t, tPop, t > S.spools + 1 ? 4 : 1);
   airLight(); BL.g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   H.callout("bl", t, fr("chute", 0.1), tPop - 0.1, bp.clone(), 300, 360);
   H.callout("spl", t, fr("spools", 0.35), end("spools") + 0.1, bp.clone().add(V(0, -2, 0)), 720, 380);
@@ -190,7 +218,7 @@ function shotChute(t) {
 const YT = new T.Strands(420, 26, { color: 0x8d949c, width: 1.3, glint: 1.4 }); scene.add(YT.mesh);
 const GT = new T.Strands(90, 22, { color: 0x8d949c, width: 1.3, glint: 1.4 }); scene.add(GT.mesh);
 const ARC = new T.Arcs(16); scene.add(ARC.S.mesh);
-const CANS = new THREE.InstancedMesh(BL.can.geometry, BL.can.material, 40); CANS.frustumCulled = false; scene.add(CANS);
+const CANS = new THREE.InstancedMesh(ALUG, ALUM, 40); CANS.frustumCulled = false; scene.add(CANS);
 const SPARK = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false }), 400); SPARK.frustumCulled = false; scene.add(SPARK);
 // the cloud of thread: 260 strands, 26 points × 0.7 m (18 m of each visible), falling slowly with the wind
 const T9 = S.drift - 1.0;

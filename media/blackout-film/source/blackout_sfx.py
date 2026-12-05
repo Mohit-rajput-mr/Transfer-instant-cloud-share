@@ -83,6 +83,10 @@ for i in range(18): place(filt(noise(int(0.12 * SR)), 300, 2500) * env(int(0.12 
 # ---------- the bomblet: cloth flutter, the cap pops, the spools buzz out ----------
 fl = filt(noise(N), 150, 1200) * (0.6 + 0.4 * np.sin(2 * np.pi * 7 * T)) * 0.05 * gate(S["chute"], S["drift"], 0.2)
 out += np.stack([fl] * 2)
+# the chute deploys (story.js shotChute: tD = chute + 0.12): top cap tick, the canopy streams out, then snaps full
+tD = S["chute"] + 0.12
+place(clank(3100, 0.08, 0.06), tD); place(whoosh(0.42, 400, 6000, 0.1), tD + 0.02)
+place(filt(noise(int(0.18 * SR)), 60, 900) * env(int(0.18 * SR), 0.004, 0.05) * 0.4, tD + 0.62)
 place(clank(2200, 0.15, 0.12), tPop); place(filt(noise(int(0.1 * SR)), 800, 6000) * env(int(0.1 * SR), 0.0005, 0.01) * 0.35, tPop)
 for i in range(60):
     t0 = tPop + 0.05 + rng.random() * 1.8; d = 0.25 + rng.random() * 0.4; n = int(d * SR); tt = np.arange(n) / SR
