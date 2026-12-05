@@ -93,7 +93,7 @@ export function makeWorld(scene) {
         bool inWin = uWinK > 0.0 && gl_FragCoord.x > uWin.x && gl_FragCoord.x < uWin.z && gl_FragCoord.y > uWin.y && gl_FragCoord.y < uWin.w;
         float ir = max(uIRall, inWin ? uWinK : 0.0) * uIR;
         if (ir > 0.0) { float th = dot(lin(base), vec3(0.4, 0.4, 0.2)) * (0.35 + 1.3 * sun) + slope * 0.08 + uHot;
-          th = pow(clamp(th * 1.6, 0.0, 1.0), 0.8) * (1.0 - hz * 0.7);
+          th = smoothstep(0.08, 0.95, pow(clamp(th * 1.6, 0.0, 1.0), 0.8)) * (1.0 - hz * 0.6);   // more contrast: rock ridges white-hot, shade dark
           float scan = 0.96 + 0.04 * sin(gl_FragCoord.y * 1.6);  vec3 g = vec3(0.02, 0.06, 0.03) + vec3(0.45, 1.25, 0.6) * th * scan;
           col = mix(col, g, ir); }
         gl_FragColor = vec4(col, 1.0); }` });

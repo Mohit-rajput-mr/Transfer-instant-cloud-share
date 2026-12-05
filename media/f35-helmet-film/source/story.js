@@ -65,7 +65,9 @@ const GH = { uK: { value: 0 }, uCol: { value: new THREE.Color(0.55, 1.0, 0.72) }
 const ghostMat = new THREE.ShaderMaterial({ uniforms: GH, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
   vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
   fragmentShader: `uniform float uK, uT; uniform vec3 uCol; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-    float e = pow(f, 7.0) * 0.9 + pow(f, 2.0) * 0.04 + 0.006; e *= smoothstep(0.25, 1.2, length(cameraPosition - vW)); float scan = 0.85 + 0.15 * sin(vW.y * 90.0 - uT * 4.0);
+    float rim = pow(f, 9.0) * 0.55;                                           // silhouettes of round parts (canopy, helmet, intakes)
+    float crease = clamp(length(fwidth(normalize(vN))) * 4.0 - 0.2, 0.0, 1.0) * 0.45;   // hard edges = clean wireframe-like lines
+    float e = max(rim, crease) + 0.003; e *= smoothstep(0.2, 0.9, length(cameraPosition - vW)); float scan = 0.85 + 0.15 * sin(vW.y * 90.0 - uT * 4.0);
     gl_FragColor = vec4(uCol * e * scan * uK, 1.0); }` });
 const GHOSTS = [];
 { const src = []; JET.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.name !== "canopy" && !(o.material && o.material.isShaderMaterial) && o.geometry.attributes.normal) { for (let p = o; p; p = p.parent) if (p === PIL.WR) return; src.push(o); } });
@@ -73,8 +75,8 @@ const GHOSTS = [];
 dissolvable(JET, [PIL.WR]);
 // dissolve + ghost + IR in one call: r = ring radius (m) from c, g = ghost strength, ir = infrared amount (world + sky)
 function vanish(c, r, g, ir = 0) { WIN.disC.value.copy(c); WIN.dis.value = r; GH.uK.value = g; GHOSTS.forEach((m) => (m.visible = g > 0.001));
-  if (ir > 0) { WORLD.GU.uIR.value = 1; WORLD.GU.uIRall.value = ir; WORLD.SKY.uIR.value = ir; H.grade.uniforms.uVig.value = 0.3 + 0.4 * ir; hudShow("irview", ir); }
-  PIL.P.mats.body.emissive.setRGB(0.3, 0.62, 0.4).multiplyScalar(ir * 0.2); }   // white-hot: the pilot's body glows in the thermal picture
+  if (ir > 0) { WORLD.GU.uIR.value = 1; WORLD.GU.uIRall.value = ir; WORLD.SKY.uIR.value = ir; H.grade.uniforms.uVig.value = 0.3 + 0.12 * ir; hudShow("irview", ir); }
+  PIL.P.mats.body.emissive.setRGB(0.3, 0.62, 0.4).multiplyScalar(ir * 0.14); }   // white-hot: the pilot's body glows in the thermal picture
 // the six DAS camera cones (2 up, 2 down, 2 sides) — light cones with a soft gradient
 DAS.forEach((d) => { d.glow = new THREE.Mesh(new THREE.RingGeometry(0.155, 0.19, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.6, 0.7), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   d.glow.position.z = 0.02; d.glow.visible = false; d.mesh.add(d.glow); });
@@ -202,7 +204,7 @@ H.frame("", async (t) => {
     if (t < fr("hook", 0.3)) { seat({ yaw: 0, pitch: 0 }); move(t, 0, fr("hook", 0.3), [J(0.35, 1.55, 0.4), J(0, 0.7, -16), 52], [J(0.3, 1.6, 0.1), J(0, 0.5, -16), 50], 0.05); shake(t, 0.004); }
     else { seat({ yaw: 0, pitch: Math.min(pitch, 0) });
       move(t, fr("hook", 0.3), at("tail"), [J(0.3, 1.62, 0.1), J(0, 0.2, -5.5), 50], [J(0.55, 2.3, 0.9), J(0, -0.4, -3.2), 54], 0.03);
-      const k = ease(prog(t, fr("hook", 0.4), fr("hook", 0.92))); vanish(CW(...HIP.toArray()), k * 24, smooth(prog(t, fr("hook", 0.45), fr("hook", 0.8))) * 0.9); }
+      const k = ease(prog(t, fr("hook", 0.4), fr("hook", 0.92))); vanish(CW(...HIP.toArray()), k * 24, smooth(prog(t, fr("hook", 0.45), fr("hook", 0.8))) * 0.75); }
     terrainFollow(t);
   } else if (t < at("nohud")) { // TAIL: he turns to look over his shoulder… then HIS view: full-frame infrared, the jet a ghost
     const pov = fr("tail", 0.34);
@@ -273,7 +275,7 @@ H.frame("", async (t) => {
       vanish(CW(0, -0.42, -2.6), k * 26, 0.65 * smooth(prog(t, fr("down", 0.32), fr("down", 0.6))), ir); }
     else { // third person: the pilot sits in the open over the IR desert, the jet a ghost around him
       move(t, at("desert"), at("symb"), [J(1.5, 1.9, -0.6), J(0, -0.4, -2.4), 48], [J(1.2, 1.7, -1.4), J(0, -0.45, -2.5), 46], 0.03);
-      vanish(CW(...HIP.toArray()), 40, 0.6, 1); H.grade.uniforms.uVig.value = 0.45; }
+      vanish(CW(...HIP.toArray()), 40, 0.6, 1); }
     terrainFollow(t);
   } else if (t < at("keep")) { // SYMBOLOGY wherever he looks; then the flyby: no HUD needed
     if (t < at("why")) { const e = eyeW(); PIL.HELM.HM.visible = false; PIL.P.mats.head.visible = false; look(e, gazeW(10), 62); camRange(0.02, 40000); setWin(0, 0, 1080, 1920, 0);
