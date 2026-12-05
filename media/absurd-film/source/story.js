@@ -27,6 +27,7 @@ const expr = (t, keys) => { let cur = keys[0][1]; for (let i = 0; i < keys.lengt
 function reach(P, sd, tgt, k, pole) { if (k <= 0) return; const cur = P.wpos(`Bip01 ${sd} Hand`); P.ik(sd, "arm", cur.lerp(tgt, k), pole); }
 const hide = () => { for (const P of [HERO, NB, DOC]) P.root.visible = false; for (const o of [S.CLIPPER.g, TROUT.g, S.MIRROR.g, S.TRAY.g, S.GLINT]) o.visible = false; S.SPARK.count = 0; S.HAIR.count = 0; };
 const dent = { now: false };  // hero dressed as the dentist (sweep done + mirror)
+const T1 = 3.15, TB0 = 0.45, TB1 = 2.35;   // S1a ends; the time-lapse build runs TB0 → TB1
 
 // clipper passes over the scalp: point + outward normal in world, from the head's rest frame
 const HEAD0 = V(0, 1.587, 0.008);
@@ -50,7 +51,7 @@ function placeClipper(t) { const sv = shaveState(t), pass = Math.min(2, Math.flo
 
 // ---------- shots ----------
 H.frame("Now you know", (t) => {
-  W.U.uTime.value = t; W.steamAt(t + 30); hide();
+  W.U.uTime.value = t; hide();
   const indoor = (t >= at("mistake") && t < at("fish")) || (t >= at("whisper") + 0.6 && t < at("horse")); W.LAWN.visible = !indoor; S.CLINIC.pl.intensity = t >= at("task") && t < at("horse") ? 3.5 : 9;
   K.SHAVE.value = t < at("shave") ? 0 : shaveState(t);
   const T8 = at("now") + 0.15;
@@ -60,17 +61,21 @@ H.frame("Now you know", (t) => {
   const nbWave = (tt, f) => K.pose(NB, NY, -0.62, [[C.N.wave, tt * 1.0, 1]], f);
 
   // S1a — backyard: the neighbour waves over the fence; cooling towers puff behind him
-  if (t < 2.25) {
-    K.pose(HERO, HY, K.yawTo(HY, NY), [[C.H.idle, t + 2, 1]], expr(t, [[0, EXPR.blank], [1.2, { ...EXPR.worry, lookX: 0.2 }]]));
+  // the towers go up as a time-lapse (lifts of fresh concrete, the slip-form scaffold riding the edge), then puff
+  W.buildTowers(t > TB1 ? 1e3 : t < TB0 ? 0 : t < TB1 ? Math.ceil(lerp(0, 40.5, smooth((t - TB0) / (TB1 - TB0)) ** 0.85) / 1.7) * 1.7 : 1e3, t < TB1 ? 0 : 1);
+  W.steamAt(t + 30, t < T1 ? smooth(clamp((t - TB1 - 0.05) / 0.5)) : 1);
+  if (t < T1) {
+    K.pose(HERO, HY, K.yawTo(HY, NY), [[C.H.idle, t + 2, 1]], expr(t, [[0, EXPR.blank], [1.6, { ...EXPR.worry, lookY: 0.6, lookX: 0.2 }]]));
+    K.headTurn(HERO, 0.05, -0.18 * smooth(clamp((t - 1.0) / 0.8)));
     nbWave(t + 0.4, mix(EXPR.grin, { blink: blink(t, [1.1]) }, 0.5)); face(NB, { blink: blink(t, [1.1]) });
-    H.move(t, 0, 2.25, [V(5.75, 1.5, -9.2), V(12.5, 4.6, -22), 48], [V(5.9, 1.52, -9.55), V(12.5, 4.9, -22), 44]); W.sunFocus(V(6, 1, -11), 10);
+    H.move(t, 0, T1, [V(4.4, 1.75, -5.5), V(20.7, 7.5, -52.8), 58], [V(4.5, 1.75, -5.9), V(20.7, 8, -52.8), 56]); W.sunFocus(V(7, 1, -11), 10);
     return; }
   // S1b — his face: blank, then the slow look up at the towers
-  if (t < at("shave")) { const tt = t - 2.25;
-    K.pose(HERO, HY, K.yawTo(HY, NY), [[C.H.idle, t + 2, 1]], expr(t, [[2.25, { ...EXPR.blank, lookX: 0.1 }], [3.0, { ...EXPR.worry, lookY: 0.9, lookX: 0.35, blink: blink(t, [2.7]) }]]));
-    K.headTurn(HERO, 0.1, -0.12 * smooth(clamp((t - 2.8) / 0.6)));
+  if (t < at("shave")) { const tt = t - T1;
+    K.pose(HERO, HY, K.yawTo(HY, NY), [[C.H.idle, t + 2, 1]], expr(t, [[T1, { ...EXPR.worry, lookX: 0.1 }], [T1 + 0.4, { ...EXPR.shock, jaw: 0.35, lookY: 0.9, lookX: 0.35, blink: blink(t, [T1 + 0.7]) }]]));
+    K.headTurn(HERO, 0.1, -0.18);
     const hp = HERO.wpos("Bip01 Head"); const f = V(Math.sin(HERO.root.rotation.y), 0, Math.cos(HERO.root.rotation.y)); const sd = V(f.z, 0, -f.x);
-    H.move(t, 2.25, at("shave"), [hp.clone().addScaledVector(f, 1.1).addScaledVector(sd, -0.28).add(V(0, 0.06, 0)), hp.clone().add(V(0, 0.1, 0)), 32], [hp.clone().addScaledVector(f, 0.88).addScaledVector(sd, -0.22).add(V(0, 0.04, 0)), hp.clone().add(V(0, 0.11, 0)), 30]);
+    H.move(t, T1, at("shave"), [hp.clone().addScaledVector(f, 1.1).addScaledVector(sd, -0.28).add(V(0, 0.06, 0)), hp.clone().add(V(0, 0.1, 0)), 32], [hp.clone().addScaledVector(f, 0.88).addScaledVector(sd, -0.22).add(V(0, 0.04, 0)), hp.clone().add(V(0, 0.11, 0)), 30]);
     W.sunFocus(hp, 4); return; }
   // S2 — the shave: the clipper buzzes in, three passes, clippings fly; bald, a shine, two blinks
   if (t < at("mistake")) {
@@ -81,7 +86,7 @@ H.frame("Now you know", (t) => {
     const hp = HERO.wpos("Bip01 Head"); const f = V(Math.sin(HERO.root.rotation.y), 0, Math.cos(HERO.root.rotation.y)); const sd = V(f.z, 0, -f.x);
     H.move(t, at("shave"), at("mistake"), [hp.clone().addScaledVector(f, 0.85).addScaledVector(sd, -0.42).add(V(0, 0.16, 0)), hp.clone().add(V(0, 0.1, 0)), 34], [hp.clone().addScaledVector(f, 0.72).addScaledVector(sd, -0.36).add(V(0, 0.12, 0)), hp.clone().add(V(0, 0.09, 0)), 33]);
     // the shine on the fresh scalp
-    const tg = T_SH[1] + 0.35; if (t > tg && t < tg + 0.5) { S.GLINT.visible = true; const g = scalp(0.15, 1); S.GLINT.position.copy(g.p).addScaledVector(g.n, 0.01); const k = Math.sin(Math.PI * (t - tg) / 0.5); S.GLINT.scale.setScalar(0.09 * k); S.GLINT.material.rotation = (t - tg) * 3; }
+    const tg = T_SH[1] + 0.35; if (false) { S.GLINT.visible = true; const g = scalp(0.15, 1); S.GLINT.position.copy(g.p).addScaledVector(g.n, 0.01); const k = Math.sin(Math.PI * (t - tg) / 0.5); S.GLINT.scale.setScalar(0.09 * k); S.GLINT.material.rotation = (t - tg) * 3; }
     W.sunFocus(hp, 4); return; }
   // S3 — teal studio: "This is a mistake." arms snap into an X, head shakes
   if (t < at("fish")) { const P = V(SO.x, 0.006, 0.4); const ta = at("mistake") + 0.1;
@@ -101,15 +106,15 @@ H.frame("Now you know", (t) => {
     K.headTurn(HERO, -0.25 * smooth(clamp((t - t0 - 2.3) / 0.3)), 0.32 * (1 - smooth(clamp((t - t0 - 2.3) / 0.3))));
     // left hand works the door (top edge), then the flag
     const dTop = W.MBOX.door.localToWorld(V(0, 0.17, 0.02)); const fl = W.MBOX.flag.localToWorld(V(0, 0.02, 0.15));
-    reach(HERO, "L", flag > 0 || t > t0 + 2.0 ? fl : dTop.add(V(0, 0.03, 0.04)), kf(t, [[t0 + 0.1, 0], [t0 + 0.3, 1], [t0 + 0.6, 1], [t0 + 0.8, 0], [t0 + 1.6, 0], [t0 + 1.75, 1], [t0 + 2.45, 1], [t0 + 2.65, 0]]), K.dir(HERO, 0.6, 0.8, -0.2));
+    reach(HERO, "L", flag > 0 || t > t0 + 2.0 ? fl : dTop.add(V(0, 0.03, 0.04)), kf(t, [[t0 + 0.1, 0], [t0 + 0.3, 1], [t0 + 0.6, 1], [t0 + 0.8, 0], [t0 + 1.6, 0], [t0 + 1.75, 1], [t0 + 2.45, 1], [t0 + 2.65, 0]]), K.dir(HERO, 0.5, -0.7, -0.3));
     // right hand carries the trout in
     const mouth = W.MBOX.mouth.clone(); const ins = kf(t, [[t0 + 0.7, 0], [t0 + 1.4, 1]]);
-    const hold = K.local(HERO, -0.2, 1.1, 0.42), tg = mouth.clone().add(V(0, 0.02, 0.18 - ins * 0.25));
+    const hold = K.local(HERO, -0.3, 1.3, 0.38), tg = mouth.clone().add(V(0, 0.02, 0.18 - ins * 0.25));
     reach(HERO, "R", ins > 0 ? hold.clone().lerp(tg, Math.min(1, ins * 1.2)) : hold, kf(t, [[t0, 0.85], [t0 + 1.5, 1], [t0 + 1.75, 0]]), K.dir(HERO, -0.6, -0.7, 0.1)); K.grip(HERO, "R", 0.75);
     TROUT.g.visible = t < t0 + 2.2;
     if (t < t0 + 1.45) { K.inHand(HERO, "R", TROUT.g, V(0.08, 0.0, 0.02), new THREE.Euler(0, 0, Math.PI / 2)); const wig = Math.sin(t * 22) * 0.25 * (1 - ins); TROUT.g.rotateY(wig); TROUT.g.lookAt(TROUT.g.position.clone().add(V(0, 0, -1))); TROUT.g.rotateZ(Math.PI / 2 + wig * 0.4); TROUT.g.rotateY(wig); }
     else { TROUT.g.position.copy(mouth).add(V(0, -0.02, -0.26)); TROUT.g.rotation.set(0, Math.PI, Math.PI / 2); }
-    H.move(t, t0, at("walk"), [V(MB.x + 1.35, 1.5, MB.z - 1.55), V(MB.x - 0.15, 1.2, MB.z + 0.4), 40], [V(MB.x + 1.15, 1.48, MB.z - 1.35), V(MB.x - 0.15, 1.2, MB.z + 0.4), 38]);
+    H.move(t, t0, at("walk"), [V(MB.x + 1.95, 1.6, MB.z - 0.45), V(MB.x - 0.1, 1.22, MB.z + 0.35), 44], [V(MB.x + 1.7, 1.58, MB.z - 0.3), V(MB.x - 0.1, 1.24, MB.z + 0.35), 42]);
     W.sunFocus(MB, 5); return; }
   // S5 — walking backwards down the street towards the dentist
   const tw = at("walk"), tWb = tw + 1.6;

@@ -68,15 +68,15 @@ export const MIRROR = (() => {
 // ---------- trout: the Printables replica, painted like a live trout (olive back, pale spots, silver-pink belly) ----------
 export async function loadTrout() {
   const s = (await glb("kit/models/trout/trout.glb")).scene;
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12, sheen: 0.4, sheenColor: new THREE.Color(0xc8d8e0) });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.2, sheen: 0.3, sheenColor: new THREE.Color(0xc8d8e0) });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vO;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvO = position;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vO;\n" + NOISE).replace("#include <color_fragment>", `#include <color_fragment>
       float up = smoothstep(0.07, 0.15, vO.y);              // back
-      vec3 belly = vec3(0.86, 0.84, 0.80), flank = vec3(0.55, 0.58, 0.52), back = vec3(0.22, 0.26, 0.18);
+      vec3 belly = vec3(0.92, 0.9, 0.86), flank = vec3(0.72, 0.74, 0.66), back = vec3(0.28, 0.33, 0.16);
       vec3 c = mix(belly, flank, smoothstep(0.04, 0.09, vO.y)); c = mix(c, back, up);
-      c = mix(c, vec3(0.78, 0.45, 0.42), 0.35 * smoothstep(0.05, 0.08, vO.y) * (1.0 - smoothstep(0.08, 0.11, vO.y)));   // pink lateral band
-      float sp = smoothstep(0.62, 0.7, vn(vO * vec3(160.0, 160.0, 120.0))); c = mix(c, vec3(0.92, 0.86, 0.62), sp * smoothstep(0.06, 0.12, vO.y) * 0.8);
+      c = mix(c, vec3(0.86, 0.42, 0.42), 0.6 * smoothstep(0.05, 0.08, vO.y) * (1.0 - smoothstep(0.08, 0.11, vO.y)));   // pink lateral band
+      float sp = smoothstep(0.62, 0.7, vn(vO * vec3(160.0, 160.0, 120.0))); c = mix(c, vec3(0.08, 0.08, 0.06), sp * smoothstep(0.06, 0.12, vO.y) * 0.85);   // black spots
       float dk = smoothstep(0.66, 0.74, vn(vO * 220.0 + 7.0)); c = mix(c, back * 0.5, dk * up * 0.6);
       diffuseColor.rgb = c;`);
   };

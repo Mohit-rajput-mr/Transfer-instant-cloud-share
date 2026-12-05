@@ -32,19 +32,37 @@ export const SWEEPK = { value: 0 };  // glow on the line
 {
   const m = HERO.mats.head; const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => { prev(sh, r); sh.uniforms.uShave = SHAVE;
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vB;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvB = vec3(position.x, position.z, -position.y) * 0.01;");
+    // the hair on this head is modelled as volume (a raised cap): once a strip is shaved, its vertices are pulled onto a smooth
+    // skull ellipsoid so the bald head is round and clean, not a skin-coloured haircut
+    const SK = `uniform float uShave;
+      float hairM(vec3 b, float soft) { float back = smoothstep(0.0, -0.035, b.z); float hl = mix(1.725, 1.555, back);
+        float side = smoothstep(0.058, 0.072, abs(b.x)) * (1.0 - back); hl = mix(hl, 1.64, side);
+        float ear = smoothstep(0.079, 0.083, abs(b.x)) * step(b.y, 1.69);
+        return smoothstep(hl - soft, hl + soft, b.y) * (1.0 - ear); }
+      float shaved(vec3 b) { float u = clamp((0.95 - atan((b.z - 0.02) / 0.10, (b.y - 1.66) / 0.15)) / 2.6, 0.0, 1.0);
+        float strip = abs(b.x) < 0.028 ? 0.0 : (b.x > 0.0 ? 1.0 : 2.0); return smoothstep(u - 0.04, u + 0.04, uShave - strip); }
+      const vec3 SKC = vec3(0.0, 1.66, 0.02); const vec3 SKR = vec3(0.089, 0.128, 0.097);
+      vec3 skullP(vec3 b) { vec3 d = (b - SKC) / SKR; return SKC + SKR * d / max(length(d), 1e-4); }
+      vec3 skullN(vec3 b) { vec3 d = (b - SKC) / SKR; return normalize(d / SKR); }`;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vB;\n" + SK)
+      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
+        { vec3 b0 = vec3(position.x, position.z, -position.y) * 0.01; float m = hairM(b0, 0.04) * shaved(b0) * smoothstep(SKC.y - 0.07, SKC.y, b0.y);
+          vec3 nB = skullN(b0); objectNormal = normalize(mix(objectNormal, vec3(nB.x, -nB.z, nB.y), m)); }`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>
+        vB = vec3(position.x, position.z, -position.y) * 0.01;
+        { float m = hairM(vB, 0.04) * shaved(vB) * smoothstep(SKC.y - 0.07, SKC.y, vB.y); vec3 sp = mix(vB, skullP(vB), m); transformed = vec3(sp.x, -sp.z, sp.y) * 100.0; }`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vB; uniform float uShave;").replace("#include <dithering_fragment>", `#include <dithering_fragment>
       // scalp: everything above the hairline (lower at the back, at the temples), not the ears
       float back = smoothstep(0.0, -0.035, vB.z); float hl = mix(1.725, 1.555, back);
       float side = smoothstep(0.058, 0.072, abs(vB.x)) * (1.0 - back); hl = mix(hl, 1.64, side);
       float ear = smoothstep(0.079, 0.083, abs(vB.x)) * step(vB.y, 1.69);
-      float hair = smoothstep(hl - 0.006, hl + 0.006, vB.y) * (1.0 - ear);
+      float hair = smoothstep(hl - 0.03, hl + 0.012, vB.y) * (1.0 - ear);
       // clipper passes: pass 0 = middle strip, 1 = left (+x), 2 = right; each runs front (u = 0) to back (u = 1)
       float u = clamp((0.95 - atan((vB.z - 0.02) / 0.10, (vB.y - 1.66) / 0.15)) / 2.6, 0.0, 1.0);
       float strip = abs(vB.x) < 0.028 ? 0.0 : (vB.x > 0.0 ? 1.0 : 2.0);
       float done = smoothstep(u - 0.04, u + 0.04, uShave - strip);
       float m = hair * done;
-      vec3 skin = vec3(0.60, 0.36, 0.27) * (0.85 + 0.3 * dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2)));
+      vec3 skin = vec3(0.55, 0.33, 0.245) * (0.85 + 0.3 * dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2)));
       float st = fract(sin(dot(floor(vB * 2600.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
       vec3 bald = skin * (1.0 - 0.16 * step(0.82, st));
       gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb / max(diffuseColor.rgb, vec3(0.02)) * bald * 1.04, m);`); };

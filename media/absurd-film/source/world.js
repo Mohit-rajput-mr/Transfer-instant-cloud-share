@@ -180,11 +180,25 @@ fenceRun(V(FENCE_X + 0.1, 0, -24), V(24, 0, -24));
 // ---------- cooling towers (hyperboloid shells, real proportions: base Ø ≈ 0.8 × height, throat at ~80 %) ----------
 const concM = pbr("concrete_wall_008", 6, 4, { color: 0xc4c8ca, roughness: 0.95 });
 // weathering: dark rain streaks running down from the rim, a darker band at the top, lighter towards the base
-concM.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOP = position;");
-  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;\n" + NOISE).replace("#include <color_fragment>", `#include <color_fragment>
-    { float a = atan(vOP.z, vOP.x); float h = vOP.y; float streak = smoothstep(0.55, 0.8, vn(vec3(a * 40.0, h * 0.08, 1.0))) * smoothstep(8.0, 30.0, h);
-      float top = smoothstep(27.0, 33.0, h); diffuseColor.rgb *= (1.0 - 0.28 * streak) * (1.0 - 0.25 * top) * (0.92 + 0.12 * vn(vOP * 0.3)); }`); };
+// BUILD = the time-lapse construction height (world metres): concrete above it does not exist yet; the last lift below the
+// edge is fresh (darker, wet) concrete; the weathering only shows once the tower is finished (BUILDW 0 → 1)
+export const BUILD = { value: 1e3 }, BUILDW = { value: 1 };
+concM.onBeforeCompile = (sh) => { sh.uniforms.uBuild = BUILD; sh.uniforms.uBuildW = BUILDW;
+  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP; varying float vWy;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOP = position; vWy = (modelMatrix * vec4(position, 1.0)).y;");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP; varying float vWy; uniform float uBuild, uBuildW;\n" + NOISE).replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vWy > uBuild) discard;").replace("#include <color_fragment>", `#include <color_fragment>
+    { float a = atan(vOP.z, vOP.x); float h = vOP.y; float streak = smoothstep(0.55, 0.8, vn(vec3(a * 40.0, h * 0.08, 1.0))) * smoothstep(8.0, 30.0, h) * uBuildW;
+      float top = smoothstep(27.0, 33.0, h) * uBuildW; diffuseColor.rgb *= (1.0 - 0.28 * streak) * (1.0 - 0.25 * top) * (0.92 + 0.12 * vn(vOP * 0.3));
+      float wet = 1.0 - smoothstep(0.0, 1.6, uBuild - vWy); diffuseColor.rgb *= 1.0 - 0.38 * wet; }`); };
 export const TOWERS = [];
+const SCAFM = (() => { const c = document.createElement("canvas"); c.width = 256; c.height = 64; const x = c.getContext("2d");
+  x.strokeStyle = "#c8a23a"; x.lineWidth = 3; x.strokeRect(0, 4, 256, 2); x.strokeRect(0, 30, 256, 2); x.strokeRect(0, 58, 256, 4);
+  x.strokeStyle = "#5d646b"; x.lineWidth = 3; for (let i = 0; i <= 256; i += 16) { x.beginPath(); x.moveTo(i, 4); x.lineTo(i, 62); x.stroke(); x.beginPath(); x.moveTo(i, 62); x.lineTo(i + 16, 4); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.set(24, 1); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.4, transparent: false, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4 }); })();
+/** time-lapse build: h = world height of the pour (both towers rise together); scaffolds ride the edge */
+export function buildTowers(h, weather = 1) { BUILD.value = h; BUILDW.value = weather;
+  for (const T of TOWERS) { const on = h > 0.5 && h < T.top - 0.05; T.scaf.visible = on; if (!on) continue;
+    const r = T.rAt(h) + 0.35; T.scaf.scale.set(r, 1, r); T.scaf.position.y = h - 0.2; } }
 function tower(x, z, H0 = 42) {
   const pts = []; const rb = H0 * 0.40, rt = H0 * 0.27, rth = H0 * 0.245, yth = H0 * 0.78;
   for (let i = 0; i <= 40; i++) { const y = (i / 40) * H0; let r;
@@ -197,12 +211,15 @@ function tower(x, z, H0 = 42) {
   const n = 44; const colG = new THREE.CylinderGeometry(0.28, 0.28, 3.1, 8);
   for (let i = 0; i < n; i++) { const a = (i / n) * TAU; for (const s of [-1, 1]) { const c = mesh(colG, concM, V(Math.cos(a) * rb * 0.98, 1.1, Math.sin(a) * rb * 0.98), g); c.rotation.set(0, -a, s * 0.55); } }
   mesh(new THREE.CylinderGeometry(rb * 1.02, rb * 1.02, 0.4, 96), concM, V(0, 0.2, 0), g);
-  const T = { g, x, z, top: H0 + 2.2, rt }; TOWERS.push(T); return T;
+  // slip-form scaffold: a steel deck ring with a railing lattice, riding the top edge while the shell is poured
+  const scaf = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.6, 96, 1, true), SCAFM); g.add(scaf); scaf.visible = false;
+  const rAt = (y) => { const yy = clamp(y - 2.2, 0, H0); const p = pts[Math.min(40, Math.round(yy / H0 * 40))]; return p.x; };
+  const T = { g, x, z, top: H0 + 2.2, rt, H0, scaf, rAt }; TOWERS.push(T); return T;
 }
-tower(20, -46, 32); tower(38, -60, 36);
+tower(24, -84, 34); tower(46, -100, 38);   // far back in his (absurdly long) garden, so both stand whole in the frame
 
 // ---------- steam: round puffs that rise, grow and drift (instanced, lumpy, lit by the sun) ----------
-const puffG = new THREE.IcosahedronGeometry(1, 3);
+const puffG = new THREE.IcosahedronGeometry(1, 5);
 const puffM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, depthWrite: false });
 puffM.onBeforeCompile = (sh) => {
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + NOISE + "\nattribute float aSeed; varying float vA;")
@@ -210,22 +227,22 @@ puffM.onBeforeCompile = (sh) => {
       transformed *= 1.0 + 0.22 * (fbm(position * 1.6 + aSeed * 7.0) - 0.5) * 2.0; vA = aSeed;`);
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vA;")
     .replace("#include <dithering_fragment>", `#include <dithering_fragment>
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.86, 0.9, 0.96), 0.25); gl_FragColor.a = fract(vA * 10.0);`);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.86, 0.9, 0.96), 0.3); gl_FragColor.a = fract(vA * 10.0) * pow(abs(normal.z), 1.6);   // soft, feathered edges (no hard silhouette)`);
 };
 // alpha per instance packed in aSeed's fraction × 10 → we write seeds as k + alpha/10
 export const STEAM = new THREE.InstancedMesh(puffG, puffM, 160); STEAM.frustumCulled = false; scene.add(STEAM);
 const seeds = new Float32Array(160); STEAM.geometry.setAttribute("aSeed", new THREE.InstancedBufferAttribute(seeds, 1));
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion();
 /** steam at time t: 80 puffs per tower, each born at the rim, rising ~2.2 m/s, growing, drifting with the wind */
-export function steamAt(t) {
-  let i = 0;
+export function steamAt(t, k = 1) {
+  let i = 0; const kk = k;
   for (const T of TOWERS) for (let k = 0; k < 80; k++, i++) {
     const life = 16, age = ((t + k * life / 80 + T.x) % life + life) % life, u = age / life;
     const a = hash(k * 3.3 + T.x) * TAU, r0 = T.rt * 0.55 * Math.sqrt(hash(k * 1.7));
     const p = V(T.x + Math.cos(a) * r0 + u * 26, T.top + age * 2.0 - u * u * 6, T.z + Math.sin(a) * r0 - u * 8);
-    const s = (T.rt * 0.42) * (0.6 + 2.4 * u) * (0.75 + 0.5 * hash(k));
+    const s = (T.rt * 0.36) * (0.5 + 1.8 * u) * (0.75 + 0.5 * hash(k));
     _m.compose(p, _q.setFromEuler(new THREE.Euler(k, k * 2, 0)), V(s, s * 0.92, s)); STEAM.setMatrixAt(i, _m);
-    const al = clamp(u / 0.06) * (1 - clamp((u - 0.55) / 0.45)) * 0.92;
+    const al = clamp(u / 0.06) * (1 - clamp((u - 0.4) / 0.5)) * 0.7 * kk;
     seeds[i] = Math.floor(hash(k * 9.1) * 50) + Math.min(0.099, al / 10);
   }
   STEAM.instanceMatrix.needsUpdate = true; STEAM.geometry.attributes.aSeed.needsUpdate = true;

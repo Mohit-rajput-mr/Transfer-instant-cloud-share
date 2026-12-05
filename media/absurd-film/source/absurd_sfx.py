@@ -37,6 +37,7 @@ def chirp(f0, f1, d, g=0.1):
 # ---------- story times (copied from story.js) ----------
 T_SH = [at("shave") + 0.35, end("shave") + 0.05]; tg = T_SH[1] + 0.35
 ta = at("mistake") + 0.1
+TB0, TB1, T1 = 0.45, 2.35, 3.15   # story.js: time-lapse build, S1a end
 t0 = at("fish")
 tw = at("walk"); tWb = tw + 1.6
 tqH = end("whisper") + 0.1
@@ -47,7 +48,7 @@ OUT = [(0, at("mistake")), (at("fish"), at("whisper") + 0.6), (th, at("end"))]  
 
 # ---------- ambience outdoors: birds, a far tower roar (low, steady) + steam hiss; indoors: room tone ----------
 g_out = sum(gate(a, b, 0.05) for a, b in OUT)
-roar = filt(noise(N), 30, 160) * 0.05 + filt(noise(N), 1500, 6000) * 0.008
+roar = (filt(noise(N), 30, 160) * 0.05 + filt(noise(N), 1500, 6000) * 0.008) * clamp((T - 2.35) / 0.6)   # the towers only roar once built
 out += np.stack([roar * g_out] * 2)
 t = 0.4
 while t < DUR:
@@ -58,7 +59,16 @@ while t < DUR:
 room = filt(noise(N), 80, 900) * 0.006; out += np.stack([room * (1 - g_out)] * 2)
 
 # ---------- S1b: a tiny nervous gulp as he blinks ----------
-place(mixs(chirp(420, 180, 0.12, 0.12), tone(160, 0.1, 0.002, 0.03, 0.08)), 2.62)
+place(mixs(chirp(420, 180, 0.12, 0.12), tone(160, 0.1, 0.002, 0.03, 0.08)), T1 + 0.55)
+
+# ---------- S1a: the time-lapse build — sped-up site noise: a rising rumble, ratchet clanks on every concrete lift ----------
+
+n = int((TB1 - TB0) * SR); tt = np.arange(n) / SR; k = tt / tt[-1]
+place(filt(noise(n), 40, 400) * np.sin(np.pi * k) ** 0.6 * (0.6 + 0.4 * k) * 0.22 + chirp(180, 900, TB1 - TB0, 0.03), TB0)   # fast-forward rumble + rising whirr
+for i in range(24):   # one clank per lift (story.js: 40.5 m in 1.7 m lifts)
+    tc = TB0 + (TB1 - TB0) * (i / 24) ** 1.1
+    place(mixs(tone(900 + 300 * rng.random(), 0.12, 0.001, 0.03, 0.06), filt(noise(int(0.05 * SR)), 1200, 7000) * env(int(0.05 * SR), 0.001, 0.01) * 0.12), tc, pan=rng.uniform(-0.5, 0.5))
+place(mixs(tone(110, 0.6, 0.002, 0.2, 0.2), filt(noise(int(0.5 * SR)), 50, 600) * env(int(0.5 * SR), 0.002, 0.12) * 0.25), TB1)   # the finished "thunk"
 
 # ---------- S2: the clipper ----------
 place(whoosh(0.35, 600, 5000, 0.12), T_SH[0] - 0.35, pan=0.5)
@@ -70,7 +80,7 @@ ph = np.cumsum(f) / SR; saw = 2 * (ph % 1) - 1
 buzz = filt(saw, 90, 3500) * 0.18 + filt(np.sign(np.sin(2 * np.pi * ph * 2)), 200, 2500) * 0.05
 crunch = filt(noise(N), 2500, 9000) * 0.11 * load * (0.6 + 0.4 * np.abs(np.sin(np.pi * T * 9)))
 out += np.stack([(buzz * g + crunch) * 1.0] * 2)
-place(mixs(bell(2637, 0.9, 0.13), bell(3951, 0.7, 0.06)), tg)                         # the shine
+# (no shine bell: the owner found the scalp glint odd — removed with the sprite)                         # the shine
 for c in [T_SH[1] + 0.62]: place(tone(1700, 0.06, 0.001, 0.02, 0.05), c)          # blink 'tick'
 
 # ---------- S3: arms snap into the X (cloth whip), head shakes, the wrong-answer buzzer ----------
@@ -126,13 +136,17 @@ place(chirp(520, 430, 0.5, 0.05), T8 + 1.3, pan=0.4)
 place(filt(noise(int(0.4 * SR)), 2000, 9000) * np.sin(np.linspace(0, np.pi, int(0.4 * SR))) ** 2 * 0.05, at("task") + 0.05)
 
 # ---------- S10: suspense — a low swelling drone from the roof reveal, the horse snorts as it turns, a final hit ----------
-n = int((at("end") - tb) * SR); tt = np.arange(n) / SR; k = tt / tt[-1]
+TF = tturn + 1.2   # the FAAAH: the horse has turned and stares at us
+n = int((TF - tb) * SR); tt = np.arange(n) / SR; k = tt / tt[-1]
 drone = (np.sin(2 * np.pi * 55 * tt) + 0.5 * np.sin(2 * np.pi * 58.3 * tt) + 0.3 * np.sin(2 * np.pi * 110.5 * tt)) * k ** 1.5 * 0.08
 strings = sum(np.sin(2 * np.pi * f * tt + np.sin(2 * np.pi * 5 * tt) * 0.02 * f / 100) for f in (622, 659, 698)) * 0.012 * k ** 2
 place(drone + strings, tb)
 n = int(0.45 * SR); tt = np.arange(n) / SR; snort = filt(noise(n), 200, 1800) * (np.sin(np.pi * tt / 0.45) ** 0.5) * (1 + 0.6 * np.sin(2 * np.pi * 28 * tt)) * 0.12
 place(snort, tturn + 0.4, pan=0.2)
-place(brass(55, 1.6, 0.22) + filt(noise(int(1.6 * SR)), 30, 200) * env(int(1.6 * SR), 0.002, 0.4) * 0.3, at("end") - 0.25)
+import soundfile as sf
+fa, fsr = sf.read("sfx/faah.wav"); fa = fa.mean(1) if fa.ndim > 1 else fa; assert fsr == SR
+fa = fa[: int(2.9 * SR)] * np.minimum(1, (2.9 - np.arange(int(min(len(fa), 2.9 * SR))) / SR) / 0.15)   # trim the silent tail, fade
+pk = np.abs(out).max(); place(fa * pk * 1.05 / np.abs(fa).max(), TF)   # owner's "long faah" (funny ending sting), as loud as the loudest sfx
 
 out = np.nan_to_num(out); peak = np.abs(out).max(); out *= 0.92 / max(peak, 1e-6)
 with wave.open("extra.wav", "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(out.T, -1, 1) * 32767).astype("<i2").tobytes())
