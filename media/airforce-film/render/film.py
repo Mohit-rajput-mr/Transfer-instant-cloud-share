@@ -90,7 +90,7 @@ HLO = [prim("cube", "hlo", hl2, (0, 0.55 * s_, 0.047), (1.46, 0.045, 0.004), par
 def set_hl(a):
     on = a > 0.01
     for o in [HLP] + HLO: o.hide_render = not on
-    _em.inputs["Strength"].default_value = 3.0 * a; _mx.inputs["Fac"].default_value = 0.5 * a; _e2.inputs["Strength"].default_value = 9.0 * a
+    _em.inputs["Strength"].default_value = 14.0 * a; _mx.inputs["Fac"].default_value = 0.6 * a; _e2.inputs["Strength"].default_value = 60.0 * a
 set_hl(0)
 # ---- boom on tanker 1 / 2: pivot under the tail, telescoping tube, ruddevators (V-tail) ----
 def make_boom(tank, tag):
@@ -364,7 +364,7 @@ def tpos_(o):
 LABELS = {}
 def emit(id, point): LABELS[id] = point
 
-BOOM_DOWN = math.radians(40)
+BOOM_DOWN = math.radians(40); DOCK_TIP = [Vector((0, 0, 0))]
 def dock_af(tanker, bm, tip, ext, tpos):
     tanker.location = tpos; tanker.rotation_euler = (0, math.radians(1.0), 0)
     boom_pose(bm, BOOM_DOWN, ext, 0.0); bpy.context.view_layer.update()
@@ -373,7 +373,7 @@ def formation(t, rel_free=Vector((0, 0, 0)), ext=0.6, two=False, down=None, rud=
     tpos = fly_pos(t, 1800.0, 4300.0)
     kcn.rotation_euler = (0, math.radians(1.0), 0); kcn.location = tpos
     boom_pose(bm1, BOOM_DOWN, 0.6, 0.0); bpy.context.view_layer.update()   # dock point = tip of the fully lowered, extended boom
-    dock = tip1.matrix_world.translation.copy() - NOSE_TOP
+    dock = tip1.matrix_world.translation.copy() - NOSE_TOP; DOCK_TIP[0] = dock + NOSE_TOP
     boom_pose(bm1, BOOM_DOWN if down is None else down, ext, rud)
     afn.location = dock + rel_free + Vector((wob(t, 0.12, 0.9), wob(t, 0.1, 0.7), wob(t, 0.07, 1.3)))
     afn.rotation_euler = (math.radians(wob(t, 0.12, 0.8)), math.radians(0.8), math.radians(wob(t, 0.08, 0.5)))
@@ -392,8 +392,8 @@ def _shot_pose(t):
     ph = fly_pos(t)
     IN_SPACE[0] = False; IN_LAB[0] = False
     if t < 4.85:  # S1 the small door on the nose
-        k = clamp(t / 2.4); vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(0); set_latch(0)
-        cam_look(ph + Vector((lerp(95, 33, smooth(k)), lerp(-88, -15, smooth(k)), lerp(22, 7, smooth(k)))), ph + Vector((lerp(2, 24.5, smooth(k)), 0, lerp(2, 0.4, smooth(k)))), lerp(32, 24, smooth(k)))
+        k = clamp(t / 1.6); vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(0); set_latch(0)
+        cam_look(ph + Vector((lerp(62, 33, smooth(k)), lerp(-56, -15, smooth(k)), lerp(16, 7, smooth(k)))), ph + Vector((lerp(14, 24.5, smooth(k)), 0, lerp(1.4, 0.4, smooth(k)))), lerp(30, 24, smooth(k)))
         emit("door", rpos())
     elif t < 8.7:  # S2 wide, the day that never came
         k = (t - 4.85) / 3.85; vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(0); set_latch(0)
@@ -490,8 +490,8 @@ def _shot_pose(t):
     elif 65.15 <= t < 68.05:  # S17 pipe with two small wings
         k = (t - 65.15) / 2.9; vis(True, True, False, True); set_door(1.0); set_latch(0)
         tp = formation(t, Vector((-6, 0, 0)), lerp(0.0, 0.6, smooth((t - 66.0) / 1.5)), down=lerp(0.12, BOOM_DOWN, smooth((t - 65.25) / 1.1)))
-        tipw = tpos_(tip1)
-        cam_look(tipw + Vector((lerp(-9, -5, smooth(k)), lerp(-11, -7, smooth(k)), lerp(4, 2.5, smooth(k)))), tipw + Vector((-2, 0, 1)), 34)
+        pvw = tpos_(bm1["pv"]); mid = (pvw + DOCK_TIP[0]) * 0.5
+        cam_look(mid + Vector((lerp(6, 0, smooth(k)), lerp(-52, -40, smooth(k)), lerp(8, 3, smooth(k)))), mid + Vector((lerp(-1, -3, smooth(k)), 0, -1.5)), 36)
         emit("rv", tpos_(bm1["rud"][0]))
     elif 68.05 <= t < 71.6:  # S18 operator flies the pipe into the socket
         k = (t - 68.05) / 3.55; e = smooth((t - 68.9) / 2.3); vis(True, True, False, True); set_door(1.0); set_latch(0)
@@ -575,6 +575,8 @@ if __name__ == "__main__":
             if shot_pose(t):
                 if os.environ.get('DBG'):
                     c = kcn.location + Vector((-40, -150, 25)); cam_look(c, kcn.location + Vector((-40, 0, -5)), 40)
+                if os.environ.get('DBGREC'):
+                    ox, oy, oz, fv = [float(x) for x in os.environ['DBGREC'].split(',')]; rp_ = rpos(); cam_look(rp_ + Vector((ox, oy, oz)), rp_, fv)
                 apply_env(t)
                 sc.cycles.seed = f; bpy.context.view_layer.update(); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
     else: render_range(a, b, out)
