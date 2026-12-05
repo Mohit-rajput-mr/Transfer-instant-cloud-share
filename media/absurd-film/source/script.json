@@ -1,0 +1,68 @@
+[
+ {
+  "key": "plant",
+  "text": "If your neighbor builds a nuclear power plant in his garden,",
+  "emo": 1.0,
+  "gap": 0.25
+ },
+ {
+  "key": "shave",
+  "text": "most people will immediately shave their head.",
+  "emo": 1.0,
+  "gap": 1.0
+ },
+ {
+  "key": "mistake",
+  "text": "This is a mistake.",
+  "emo": 0.95,
+  "gap": 0.5
+ },
+ {
+  "key": "fish",
+  "text": "Instead, put a fish inside your mailbox,",
+  "emo": 1.0,
+  "gap": 0.35
+ },
+ {
+  "key": "walk",
+  "text": "and walk backwards to the nearest dentist,",
+  "emo": 1.0,
+  "gap": 0.2
+ },
+ {
+  "key": "whisper",
+  "text": "whispering the word Tuesday.",
+  "emo": 0.9,
+  "gap": 1.0
+ },
+ {
+  "key": "back",
+  "text": "If the dentist whispers back,",
+  "emo": 1.0,
+  "gap": 0.9
+ },
+ {
+  "key": "now",
+  "text": "you are now the dentist.",
+  "emo": 1.05,
+  "gap": 1.1
+ },
+ {
+  "key": "task",
+  "text": "Your first task as the dentist",
+  "emo": 1.0,
+  "gap": 0.2
+ },
+ {
+  "key": "horse",
+  "text": "is to find out why your neighbor has a horse on his house.",
+  "emo": 1.0,
+  "gap": 1.8
+ },
+ {
+  "key": "end",
+  "text": "Orbi Transfer dot com. Now you know.",
+  "emo": 1.0,
+  "gap": 0.5
+ }
+]

@@ -43,7 +43,7 @@ export async function loadAvatar(dir, { name } = {}) {
   const mk = (k, extra = {}) => list.tex[k] && new THREE.MeshPhysicalMaterial({ map: tex(base + list.tex[k] + "_color.jpg", true), normalMap: tex(base + list.tex[k] + "_normal.png"),
     roughnessMap: tex(base + list.tex[k] + "_specular.jpg"), roughness: 1, sheen: 0.3, sheenRoughness: 0.7, sheenColor: new THREE.Color(k === "head" ? 0xffc8b0 : 0x8899aa), ...extra });
   const mats = { body: mk("body"), head: mk("head"), helmet: mk("helmet", { sheen: 0, clearcoat: 0.6, clearcoatRoughness: 0.3 }) };
-  if (list.tex.opacity) mats.opacity = new THREE.MeshStandardMaterial({ map: tex(base + list.tex.opacity + ".png", true), side: THREE.DoubleSide, roughness: 0.8 });
+  if (list.tex.opacity) mats.opacity = new THREE.MeshStandardMaterial({ map: tex(base + list.tex.opacity + ".png", true), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });   // hair cards / lashes: cut out by the png alpha
   for (const m of Object.values(mats)) if (m && m.roughnessMap) m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness; { vec4 sp = texture2D(roughnessMap, vRoughnessMapUv); roughnessFactor = mix(0.93, 0.36, sp.g); }`); };
   const meshes = [], bones = {};
   obj.traverse((o) => {

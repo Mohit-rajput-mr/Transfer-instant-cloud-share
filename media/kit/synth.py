@@ -224,6 +224,9 @@ pres = lowpass(np.abs(vo) > 0.02, int(0.25 * SR)).astype(float)
 pres = np.clip(lowpass(pres, int(0.15 * SR)) * 3, 0, 1)
 duck = 1 - 0.62 * pres
 music *= duck
+# MUSIC_OFF="a:b,c:d" — windows (s) where the bed drops out (e.g. a suspense beat carried by the sound design alone)
+for w_ in filter(None, _os.environ.get("MUSIC_OFF", "").split(",")):
+    a_, b_ = map(float, w_.split(":")); music *= 1 - np.clip((t - a_) / 0.3, 0, 1) * np.clip((b_ - t) / 0.3, 0, 1)
 sfx *= 1 - 0.25 * pres
 
 mix = music * 0.9 + sfx

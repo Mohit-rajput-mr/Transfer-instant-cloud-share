@@ -1,0 +1,72 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "plant",
+   "text": "If your neighbor builds a nuclear power plant in his garden,",
+   "dur": 3.58,
+   "at": 0.3
+  },
+  {
+   "key": "shave",
+   "text": "most people will immediately shave their head.",
+   "dur": 2.021,
+   "at": 4.13
+  },
+  {
+   "key": "mistake",
+   "text": "This is a mistake.",
+   "dur": 1.318,
+   "at": 7.15
+  },
+  {
+   "key": "fish",
+   "text": "Instead, put a fish inside your mailbox,",
+   "dur": 2.439,
+   "at": 8.97
+  },
+  {
+   "key": "walk",
+   "text": "and walk backwards to the nearest dentist,",
+   "dur": 2.879,
+   "at": 11.76
+  },
+  {
+   "key": "whisper",
+   "text": "whispering the word Tuesday.",
+   "dur": 1.771,
+   "at": 14.84
+  },
+  {
+   "key": "back",
+   "text": "If the dentist whispers back,",
+   "dur": 1.547,
+   "at": 17.61
+  },
+  {
+   "key": "now",
+   "text": "you are now the dentist.",
+   "dur": 2.621,
+   "at": 20.05
+  },
+  {
+   "key": "task",
+   "text": "Your first task as the dentist",
+   "dur": 1.998,
+   "at": 23.77
+  },
+  {
+   "key": "horse",
+   "text": "is to find out why your neighbor has a horse on his house.",
+   "dur": 3.047,
+   "at": 25.97
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "dur": 2.868,
+   "at": 30.82
+  }
+ ],
+ "duration": 35.99
+}

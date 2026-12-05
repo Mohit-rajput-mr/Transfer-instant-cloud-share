@@ -6,15 +6,18 @@ import { FBXLoader } from "./lib/jsm/loaders/FBXLoader.js";
 const texL = new THREE.TextureLoader();
 const T = (u, srgb) => { const t = texL.load(u); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = true; return t; };
 
-export async function loadRocketbox(dir, code, { facial = false } = {}) {
+export async function loadRocketbox(dir, code, { facial = false, file = "Male_Adult_16", opacity = false } = {}) {
+  // file = the avatar's FBX base name (e.g. "Male_Adult_12"); facial = its _facial.fbx (face bones: jaw, lips, lids, brows);
+  // opacity = it has an _opacity_color.png (hair cards / lashes, alpha-tested)
   const base = `kit/models/${dir}/`;
-  const fbx = await new Promise((ok, no) => new FBXLoader().load(base + (facial ? `${dir.includes("male16") ? "Male_Adult_16" : dir}_facial.fbx` : "Male_Adult_16.fbx"), ok, undefined, no));
+  const fbx = await new Promise((ok, no) => new FBXLoader().load(base + file + (facial ? "_facial.fbx" : ".fbx"), ok, undefined, no));
   const mats = {
     body: new THREE.MeshPhysicalMaterial({ map: T(base + `${code}_body_color.jpg`, true), normalMap: T(base + `${code}_body_normal.png`), roughnessMap: T(base + `${code}_body_specular.jpg`), roughness: 1, sheen: 0.25, sheenRoughness: 0.8, sheenColor: new THREE.Color(0x8899bb) }),
     head: new THREE.MeshPhysicalMaterial({ map: T(base + `${code}_head_color.jpg`, true), normalMap: T(base + `${code}_head_normal.png`), roughnessMap: T(base + `${code}_head_specular.jpg`), roughness: 1, sheen: 0.3, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffc8b0) }),
   };
+  if (opacity) mats.opacity = new THREE.MeshStandardMaterial({ map: T(base + `${code}_opacity_color.png`, true), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 });
   // specular map is bright where shiny → invert it into roughness
-  for (const m of Object.values(mats)) m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness; { vec4 sp = texture2D(roughnessMap, vRoughnessMapUv); roughnessFactor = mix(0.92, 0.38, sp.g); }`); };
+  for (const m of [mats.body, mats.head]) m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness; { vec4 sp = texture2D(roughnessMap, vRoughnessMapUv); roughnessFactor = mix(0.92, 0.38, sp.g); }`); };
   // x-ray glass: dark blue, transparent in the middle, bright rim (fresnel) — the classic medical-visualisation look
   const glass = new THREE.MeshStandardMaterial({ color: 0x1a4c80, roughness: 0.2, transparent: true, depthWrite: false, side: THREE.FrontSide });
   glass.userData.k = { value: 0 };
@@ -25,7 +28,7 @@ export async function loadRocketbox(dir, code, { facial = false } = {}) {
     if (o.isBone) bones[o.name] = o;
     if (o.isMesh) { meshes.push(o); o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
       const ms = Array.isArray(o.material) ? o.material : [o.material];
-      const nm = ms.map((m) => (/head|face|eye|lash|teeth/i.test(m.name + o.name) ? mats.head : mats.body));
+      const nm = ms.map((m) => (mats.opacity && /opacity|hair|lash|brow/i.test(m.name) ? mats.opacity : /head|face|eye|lash|teeth/i.test(m.name + o.name) ? mats.head : mats.body));
       o.material = Array.isArray(o.material) ? nm : nm[0];
       o.userData.matNames = ms.map((m) => m.name); o.userData.solid = o.material; }
   });
