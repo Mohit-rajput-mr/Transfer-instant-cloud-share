@@ -369,9 +369,9 @@ H.frame("Now you know", async (t) => {
   // the right; the blades click through its left wall; the camera pans to the room and flies in to the cowboy
   if (t < K.open1) {
     const o = openCam(t); H.look(o.p, o.tg, o.fov);
-    if (o.room) H.r.clippingPlanes = CLIP;   // (reset after the frame) the slab lip in front of the opening is not in the shot
+    // (no global clip plane once the camera is inside: it would also clip the post-processing quads → black frames)
     const cu = window.DBG?.find((d) => d.startsWith("cu,")); if (cu) { const az = +cu.slice(3), b = CHG.position.clone().add(V(0, 0, 0.05)); H.look(b.clone().add(V(Math.sin(az) * 0.22, 0.04, Math.cos(az) * 0.22)), b, 40); }   // debug: grasp close-up from azimuth az
-    else { portal(st); if (t < K.dive0) dof(camFocus(V(0.0, 0.335, lerp(0.04, -0.06, prog(t, K.plug, K.dive0)))), 0.0008, 0.006); }
+    if (!o.room) { portal(st); if (t < K.dive0) dof(camFocus(V(0.0, 0.335, lerp(0.04, -0.06, prog(t, K.plug, K.dive0)))), 0.0008, 0.006); }
   }
   // ======== S4 the cowboy wakes and stands: front, full body, ~3.3 m (as the reference)
   else if (t < K.crack1 - 1.05) {

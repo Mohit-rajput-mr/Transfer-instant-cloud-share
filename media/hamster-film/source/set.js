@@ -150,7 +150,7 @@ export const CUT = { k: 40 };
 }
 // props (Poly Haven CC0)
 export async function loadRoomProps() {
-  const chair = await phModel("ArmChair_01"); chair.scale.setScalar(1.25); chair.position.set(-1.25, 0, -1.25); chair.rotation.y = 0.45; ROOM.add(chair); R.chair = chair;
+  const chair = await phModel("ArmChair_01"); chair.scale.setScalar(1.05); chair.position.set(-1.25, 0, -1.25); chair.rotation.y = 0.45; ROOM.add(chair); R.chair = chair;
   const crate = await phModel("wooden_crate_01", 0.6); crate.position.set(-2.1, 0, -1.55); crate.rotation.y = 0.2; ROOM.add(crate); R.crate = crate;
   const cb = new THREE.Box3().setFromObject(crate);
   const clock = await phModel("alarm_clock_01", 0.24); clock.position.set(-2.1, cb.max.y - RO.y, -1.45 - RO.z + RO.z); clock.position.y = cb.max.y; clock.rotation.y = 0.5; ROOM.add(clock); R.clock = clock;
