@@ -296,7 +296,7 @@ def formation(t, rel_free=Vector((0, 0, 0)), ext=0.6, two=False):
     afn.location = dock + rel_free + Vector((wob(t, 0.12, 0.9), wob(t, 0.1, 0.7), wob(t, 0.07, 1.3)))
     afn.rotation_euler = (math.radians(wob(t, 0.12, 0.8)), math.radians(0.8), math.radians(wob(t, 0.08, 0.5)))
     return tpos
-def shot_pose(t):
+def _shot_pose(t):
     """returns True when frame belongs to lane A."""
     global LABELS; LABELS = {}
     set_xray(False); wires_off()
@@ -361,7 +361,7 @@ def shot_pose(t):
         tp = formation(t, Vector((0, 0, 0)), 0.6)
         kcn.location = tp + Vector((lerp(0, 80, sw), lerp(0, -45, sw), lerp(0, 25, sw))); boom_pose(bm1, lerp(BOOM_DOWN, 0.15, sw), lerp(0.6, 0, sw))
         kc2n.location = tp + Vector((lerp(-150, 0, sw), lerp(70, 0, sw), lerp(-10, 0, sw))); kc2n.rotation_euler = (0, math.radians(1.0), 0); boom_pose(bm2, BOOM_DOWN, 0.6)
-        cam_look(tp + Vector((lerp(-60, -30, smooth(k * 1.3)), lerp(-70, -62, smooth(k * 1.3)), lerp(18, 16, smooth(k * 1.3)))), tp + Vector((-45, 0, 0)), 40)
+        cam_look(tp + Vector((lerp(-70, -20, smooth(k)), lerp(-125, -105, smooth(k)), lerp(28, 22, smooth(k)))), tp + Vector((-32, 0, 10)), 44)
     elif 89.85 <= t < 97.25:  # S22 it never has to land (golden hour)
         k = (t - 89.85) / 7.4; vis(True, True, False, True); set_door(1.0); set_latch(1.0)
         tp = formation(t, Vector((0, 0, 0)), 0.6); an = lerp(-0.6, 0.9, smooth(k)); c = tp + Vector((-25, 0, 0))
@@ -382,6 +382,11 @@ def env_for(t):
 def apply_env(t):
     bg.inputs["Strength"].default_value = 0.0 if 39.1 <= t < 42.9 else BG_STR
     e, r, x = env_for(t); sky.sun_elevation = math.radians(e); sky.sun_rotation = math.radians(r); sc.view_settings.exposure = x
+
+def shot_pose(t):
+    r = _shot_pose(t)
+    if not (39.1 <= t < 42.9): wires_off()
+    return r
 
 def render_range(a, b, outdir):
     os.makedirs(outdir, exist_ok=True); os.makedirs(outdir + "_meta", exist_ok=True)
