@@ -41,8 +41,9 @@ def surface(root_objs, origin, direction):
 sc = reset(); W_, H_ = 720, 1280
 SPP = int(sys.argv[4]) if len(sys.argv) > 4 else 32; SCALE = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0
 setup_render(sc, int(W_ * SCALE), int(H_ * SCALE), SPP); sc.view_settings.exposure = -1.5
+sc.cycles.transparent_max_bounces = 40
 sky, bg = make_sky(sc, 32, 215)
-ter = terrain(size=80000, n=420, base=-150)
+ter = terrain(size=80000, n=420, base=-150, peak=(16000, 14000))
 af, af_m = load_glb("af1.glb", M["af1_len"]); kc, kc_m = load_glb("kc135.glb", M["kc135_len"]); kc2, kc2_m = load_glb("kc135.glb", M["kc135_len"])
 def node(n, root):
     e = bpy.data.objects.new(n, None); sc.collection.objects.link(e); root.parent = e; return e
@@ -283,7 +284,37 @@ def space_clear():
     SPC.arc_set(ROUTE, 0)
     for f in SPC.flashes + [SPC.flash, SPC.shell, DOT_J, DOT_H]: f.hide_render = True
     SPC.ring.hide_render = True; SPC.set_dark(0, 0, 0); SPC.set_lights(1.0); SPC.set_moon(0, 0, 0.0)
-IN_SPACE = [False]; IN_LAB = [False]
+
+# ---- cloud deck: 12 stacked alpha slices of one 3-D noise field (cheap pseudo-volume cumulus), sunlit tops, darker bases
+CLOUD_PARTS = []
+def make_clouds():
+    m = bpy.data.materials.new("cloudslice"); m.use_nodes = True; nt = m.node_tree; n = nt.nodes; l = nt.links; n.clear(); out = n.new("ShaderNodeOutputMaterial")
+    geo = n.new("ShaderNodeNewGeometry"); mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / 3200.0, 1 / 3200.0, 1 / 700.0); l.new(geo.outputs["Position"], mp.inputs["Vector"])
+    nz = n.new("ShaderNodeTexNoise"); nz.noise_dimensions = "3D"; nz.inputs["Scale"].default_value = 1.0; nz.inputs["Detail"].default_value = 9; nz.inputs["Roughness"].default_value = 0.66; l.new(mp.outputs[0], nz.inputs["Vector"])
+    sep = n.new("ShaderNodeSeparateXYZ"); l.new(geo.outputs["Position"], sep.inputs[0])
+    hz = n.new("ShaderNodeMapRange"); hz.inputs["From Min"].default_value = 2000; hz.inputs["From Max"].default_value = 2700; hz.inputs["To Min"].default_value = 0.0; hz.inputs["To Max"].default_value = 1.0; hz.clamp = True; l.new(sep.outputs[2], hz.inputs["Value"])
+    pr = n.new("ShaderNodeMath"); pr.operation = "SINE"; pm = n.new("ShaderNodeMath"); pm.operation = "MULTIPLY"; pm.inputs[1].default_value = 3.14159; l.new(hz.outputs[0], pm.inputs[0]); l.new(pm.outputs[0], pr.inputs[0])
+    prp = n.new("ShaderNodeMath"); prp.operation = "POWER"; prp.inputs[1].default_value = 0.7; l.new(pr.outputs[0], prp.inputs[0])
+    dn = n.new("ShaderNodeMath"); dn.operation = "MULTIPLY"; l.new(nz.outputs["Fac"], dn.inputs[0]); l.new(prp.outputs[0], dn.inputs[1])
+    al = n.new("ShaderNodeMapRange"); al.inputs["From Min"].default_value = 0.36; al.inputs["From Max"].default_value = 0.5; al.clamp = True; l.new(dn.outputs[0], al.inputs["Value"])
+    sc2 = n.new("ShaderNodeMath"); sc2.operation = "MULTIPLY"; sc2.inputs[1].default_value = 0.34; l.new(al.outputs[0], sc2.inputs[0])
+    df = n.new("ShaderNodeBsdfDiffuse"); l.new(hz.outputs[0], n.new("ShaderNodeMapRange").inputs[0]) if False else None
+    col = n.new("ShaderNodeMapRange"); col.data_type = "FLOAT"; col.inputs["To Min"].default_value = 0.62; col.inputs["To Max"].default_value = 1.0; l.new(hz.outputs[0], col.inputs["Value"])
+    mixc = n.new("ShaderNodeCombineColor"); l.new(col.outputs[0], mixc.inputs[0]); l.new(col.outputs[0], mixc.inputs[1]); l.new(col.outputs[0], mixc.inputs[2]); l.new(mixc.outputs[0], df.inputs["Color"])
+    tr = n.new("ShaderNodeBsdfTransparent"); mx = n.new("ShaderNodeMixShader"); l.new(sc2.outputs[0], mx.inputs["Fac"]); l.new(tr.outputs[0], mx.inputs[1]); l.new(df.outputs[0], mx.inputs[2]); l.new(mx.outputs[0], out.inputs["Surface"])
+    for i in range(12):
+        bpy.ops.mesh.primitive_plane_add(size=1); ob = bpy.context.object; ob.name = "cloudslice%d" % i; ob.location = (0, 0, 2000 + i * 60); ob.scale = (60000, 60000, 1); ob.data.materials.append(m); ob.visible_shadow = False
+        CLOUD_PARTS.append(ob)
+class _CL:
+    def __init__(self): self._h = True
+    @property
+    def hide_render(self): return self._h
+    @hide_render.setter
+    def hide_render(self, v):
+        self._h = v
+        for o in CLOUD_PARTS: o.hide_render = v
+make_clouds(); CLOUDS = _CL(); CLOUDS.hide_render = True
+IN_SPACE = [False]; IN_LAB = [False]; CLOUDS_ON = os.environ.get('CLOUDS', '1') == '1'
 from lab import Lab, c as cl
 LAB = Lab(sc, mat, prim, hide_tree)
 _lab_state = [None]
@@ -474,7 +505,7 @@ def env_for(t):
     if 39.1 <= t < 42.9: return 32.0, 215.0, 0.0
     if 11.7 <= t < 22.8: return 9.0, 205.0, -1.7        # dawn on the apron
     if 89.85 <= t < 97.25: return 5.5, 250.0, -1.0      # golden hour
-    return 32.0, 215.0, -2.0
+    return 32.0, 215.0, -2.35
 def apply_env(t):
     bg.inputs["Strength"].default_value = 0.0 if 39.1 <= t < 42.9 else BG_STR
     e, r, x = env_for(t); sky.sun_elevation = math.radians(e); sky.sun_rotation = math.radians(r); sc.view_settings.exposure = x
@@ -482,6 +513,7 @@ def apply_env(t):
 def shot_pose(t):
     SPC.show(False); space_clear()
     r = _shot_pose(t)
+    CLOUDS.hide_render = IN_SPACE[0] or IN_LAB[0] or (11.7 <= t < 22.8) or (39.1 <= t < 42.9) or not CLOUDS_ON
     if not IN_LAB[0]: lab_set(None)
     sc.world = SPC.world if IN_SPACE[0] else (LAB.world if IN_LAB[0] else sky_world)
     if not (39.1 <= t < 42.9): wires_off()
