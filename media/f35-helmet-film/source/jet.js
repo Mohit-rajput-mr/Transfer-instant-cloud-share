@@ -11,7 +11,9 @@ import { NOISE } from "./world.js";
 const { V } = H;
 export const WIN = { r: new THREE.Vector4(0, 0, 0, 0), k: { value: 0 }, cut: { value: 0 }, xr: { value: 0 } };
 const uWin = { value: WIN.r };
-// shared shader hook: local position/normal varyings, canopy zone, window discard + a green "dimension edge" glow
+// shared shader hook: local position/normal varyings, canopy zone, window discard + a green "dimension edge" glow.
+// The skin is double-sided: from inside, the hull is a dark lining (no see-through gaps); above the sill, ahead of the
+// canopy rear, the inside is the windscreen/canopy, so it is open.
 function hook(mat, { canopy = false, glass = false, tub = false } = {}) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uWin, uWinK: WIN.k, uCut: WIN.cut });
@@ -24,15 +26,18 @@ function hook(mat, { canopy = false, glass = false, tub = false } = {}) {
       float winEdge(){ vec2 f = gl_FragCoord.xy; vec2 d = max(vec2(uWin.x - f.x, uWin.y - f.y), vec2(f.x - uWin.z, f.y - uWin.w)); return max(d.x, d.y); }
       ` + sh.fragmentShader.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
       ${canopy ? `{ float cz = canopyZone(vLoc), cs = canopySkin(vLoc, vNo);
-          ${glass ? "if (cs < 0.5) discard;" : "if (cs > 0.5 || (cz > 0.5 && abs(vLoc.x / 0.062) < 9.6)) { if (uCut > 0.5 || cs > 0.5) discard; }"} }` : ""}
+          ${glass ? "if (cs < 0.5) discard;" : "if (cs > 0.5 || (cz > 0.5 && abs(vLoc.x / 0.062) < 9.6)) { if (uCut > 0.5 || cs > 0.5) discard; }"}
+          ${glass ? "" : "{ vec3 m = vLoc / 0.062; float rear = -12.5 - 2.5 * min(abs(m.x), 6.0) / 6.0; if (!gl_FrontFacing && m.y > -2.0 && m.z < rear) discard; }"} }` : ""}
       float we = 1e5; if (uWinK > 0.0) { we = winEdge(); ${tub ? "" : ""} if (we < 0.0) discard; }`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+      if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.075, 0.08, 0.085);`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
       if (uWinK > 0.0) totalEmissiveRadiance += vec3(0.25, 1.0, 0.45) * 3.0 * uWinK * (1.0 - smoothstep(0.0, 7.0, we));`);
   };
   mat.customProgramCacheKey = () => `f35|${canopy}|${glass}|${tub}`;
   return mat;
 }
-export const skinMat = (envMap, { hook: hk = {}, ...o } = {}) => hook(new THREE.MeshPhysicalMaterial({ color: 0x5d6368, roughness: 0.46, metalness: 0.22, clearcoat: 0.35, clearcoatRoughness: 0.4, envMap, envMapIntensity: 0.9, ...o }), hk);
+export const skinMat = (envMap, { hook: hk = {}, ...o } = {}) => hook(new THREE.MeshPhysicalMaterial({ color: 0x5d6368, roughness: 0.46, metalness: 0.22, clearcoat: 0.35, clearcoatRoughness: 0.4, envMap, envMapIntensity: 0.9, side: THREE.DoubleSide, ...o }), hk);
 
 export async function makeJet(env) {
   const JET = new THREE.Group();
@@ -82,6 +87,9 @@ export function makeCockpit(env) {
     for (let i = 0; i < 9; i++) box(0.12, 0.012, 0.09, black, s * 0.5, 0.068, -2.85 + i * 0.15, 0.004);
   }
   box(1.18, 1.2, 0.05, dark, 0, 0.05, -0.9, 0.01);
+  box(1.18, 0.62, 0.05, dark, 0, -0.27, -3.17, 0.01);                                      // footwell bulkhead under the panel
+  const kick = box(1.1, 0.05, 0.5, dark, 0, -0.33, -2.95, 0.01); kick.rotation.x = 0.55;   // sloped kick panel / rudder-pedal well
+  for (const s of [-1, 1]) { const ch = box(0.05, 0.5, 0.42, grey, s * 0.575, 0.0, -2.98, 0.01); ch.rotation.x = -0.28; }  // panel side cheeks
   // instrument panel + the panoramic cockpit display (two 10 × 8 in halves = one 20 × 8 in touchscreen)
   const panel = box(1.12, 0.42, 0.08, black, 0, 0.02, -3.06, 0.02); panel.rotation.x = -0.28;
   const PCD = canvasTex(1024, 410, () => {}); const pcd = new THREE.Mesh(new THREE.PlaneGeometry(0.508, 0.203), new THREE.MeshBasicMaterial({ map: PCD, toneMapped: false }));
