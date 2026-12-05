@@ -80,7 +80,7 @@ export function makeBomb() {
 }
 
 // ---------- BLU-114/B submunition ----------
-const ALU = new THREE.MeshPhysicalMaterial({ color: 0xb9bec4, roughness: 0.32, metalness: 0.95, clearcoat: 0.3 });
+const ALU = new THREE.MeshPhysicalMaterial({ color: 0xc8cdd2, roughness: 0.38, metalness: 0.55, clearcoat: 0.3 });
 const CLOTH = new THREE.MeshPhysicalMaterial({ color: 0xf6f6f2, roughness: 0.85, sheen: 0.6, sheenColor: new THREE.Color(0xffffff), side: THREE.DoubleSide });
 const FIBRE = new THREE.MeshStandardMaterial({ color: 0x2c2e33, roughness: 0.4, metalness: 0.6 });
 export function makeBomblet() {

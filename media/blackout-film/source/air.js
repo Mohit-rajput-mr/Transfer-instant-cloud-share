@@ -25,7 +25,7 @@ export const SKY = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE
   vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
   fragmentShader: `varying vec3 vD; uniform float uDark; ${NOISE}
   void main(){ vec3 d = normalize(vD); float h = d.y;
-    vec3 zen = vec3(0.004, 0.009, 0.03), mid = vec3(0.02, 0.06, 0.2), rim = vec3(0.16, 0.36, 0.75);
+    vec3 zen = vec3(0.025, 0.05, 0.13), mid = vec3(0.08, 0.16, 0.38), rim = vec3(0.32, 0.52, 0.88);
     vec3 c = mix(mid, zen, smoothstep(0.0, 0.55, h));
     c = mix(c, rim, pow(1.0 - clamp(abs(h + 0.035) * 6.0, 0.0, 1.0), 3.0) * 0.9);
     c += vec3(0.25, 0.12, 0.05) * pow(1.0 - clamp(abs(h + 0.06) * 9.0, 0.0, 1.0), 4.0) * 0.35 * (1.0 - uDark);
@@ -79,7 +79,7 @@ export const GROUND = new THREE.Mesh(new THREE.PlaneGeometry(GW * 3, GD * 3, 1, 
     float flick = step(0.5, hh(vec3(floor(vW.xz / 3000.0), floor(uTime * 12.0)))) * (1.0 - wave) * step(0.001, uOutT) * step(nearest / 70000.0 - 0.25, uOutT);
     col *= 1.0 - uOut * hit * max(wave, flick * 0.6);
     // the land: faint moonlight, river Danube / Sava darker
-    vec3 land = vec3(0.010, 0.013, 0.02) * (0.7 + 0.6 * fbm(vec3(vW.xz * 0.00015, 0.0)));
+    vec3 land = vec3(0.03, 0.036, 0.05) * (0.7 + 0.6 * fbm(vec3(vW.xz * 0.00015, 0.0)));
     gl_FragColor = vec4(land + col, 1.0); }` }));
 GROUND.rotation.x = -Math.PI / 2; GROUND.position.set(g0.x + GW / 2, 0, g0.z + GD / 2); AIR.add(GROUND);
 
@@ -99,7 +99,7 @@ const cM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog:
       vec2 uv = (vW.xz - uB.xy) / uB.zw; vec3 m = lin(texture2D(tN, vec2(uv.x, 1.0 - uv.y)).rgb);
       float L = dot(m, vec3(0.33, 0.45, 0.22)) * (1.0 - uOut * 0.7);
       float under = smoothstep(0.55, 0.0, vUv.y + (n - 0.5) * 0.4);          // the belly of each puff, lit by the street lights
-      vec3 moon = vec3(0.05, 0.07, 0.13) * (0.6 + 0.8 * n), glow = vec3(1.0, 0.55, 0.3) * (0.04 + L * 3.5);
+      vec3 moon = vec3(0.17, 0.2, 0.28) * (0.6 + 0.8 * n), glow = vec3(1.0, 0.55, 0.3) * (0.04 + L * 3.5);
       vec3 c = moon + glow * under;
       gl_FragColor = vec4(c, a * vC.z); }` });
 export const CLOUDS = new THREE.InstancedMesh(cG, cM, CN); CLOUDS.frustumCulled = false; CLOUDS.renderOrder = 2; AIR.add(CLOUDS);

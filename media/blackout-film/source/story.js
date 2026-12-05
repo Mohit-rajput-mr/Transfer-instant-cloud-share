@@ -50,10 +50,12 @@ H.hudEl("km", `<div id="kmN" style="${css}">0 km</div><div style="font:700 34px/
 const P1 = V(-14000, 7400, 11000);                         // where we meet the falling bomb (west of Belgrade, toward Obrenovac)
 const V1 = V(-35, -150, 10);                                // its velocity (m/s)
 function airLight(cityK = 1) {
-  const k = H.key; k.color.set(0x9fb4e8); k.intensity = 2.4; k.position.set(H.cam.position.x + 300, H.cam.position.y + 600, H.cam.position.z - 200); k.target.position.copy(H.cam.position); k.castShadow = false;
-  H.hemi.color.set(0x2a3a62); H.hemi.groundColor.set(0x3a2a1e); H.hemi.intensity = 0.3 * cityK + 0.2; H.envK.value = 0.5;
-  H.rimA.color.set(0x6f9cff); H.rimA.intensity = 0.8; H.rimA.position.set(-8, 5, -6);
-  H.rimB.color.set(0xffd2a0); H.rimB.intensity = 0.3 * cityK; H.rimB.position.set(3, -8, 2);
+  // owner 2026-12-05: night only slightly dark; the hardware (bomb, jets, bomblets, chutes) lit neutral, true colours as by day:
+  // a white key over the camera's shoulder (follows the camera, so every object is front-lit), neutral sky/ground fill, white rims
+  const k = H.key; k.color.set(0xffffff); k.intensity = 3.2; k.position.copy(H.cam.position).add(V(0.45, 0.75, 0.5).applyQuaternion(H.cam.quaternion).multiplyScalar(600)); k.target.position.copy(H.cam.position).add(V(0, 0, -20).applyQuaternion(H.cam.quaternion)); k.castShadow = false;
+  H.hemi.color.set(0xe4ebf4); H.hemi.groundColor.set(0x9c978e); H.hemi.intensity = 1.1; H.envK.value = 1.0;
+  H.rimA.color.set(0xf0f4ff); H.rimA.intensity = 1.0; H.rimA.position.set(-8, 5, -6);
+  H.rimB.color.set(0xffffff); H.rimB.intensity = 0.5; H.rimB.position.set(3, -8, 2);
   H.backdrop.visible = false; H.floor.visible = false; scene.fog = null; A.SKY.visible = true; A.AIR.visible = true;
   H.cam.near = 0.2; H.cam.far = 900000;
 }
@@ -90,7 +92,7 @@ function shotJets(t) {
   const k1 = prog(t, S.may, tb - 0.3);
   if (t < tb - 0.3) { const kk = lerp(3.4, 2.9, ease(k1)); look(lp.clone().add(V(30 * kk, -4 * kk + 14, 22 * kk - 12)), lp.clone().add(V(30, -4, 22)), 34); }
   else { const k = prog(t, tb - 0.3, S.map); look(lp.clone().add(V(lerp(-14, -10, k), lerp(7, 5, k), lerp(-17, -15, k))), lp.clone().add(V(lerp(1, 5, k), lerp(-2.5, -8, k), 0)), 44); }
-  airLight(0.7); if (t > tb - 0.3) { H.rimA.intensity = 1.6; H.rimA.position.set(-6, 8, -4); }
+  airLight(0.7); if (t > tb - 0.3) { H.rimA.intensity = 1.4; H.rimA.position.set(-6, 8, -4); }
   H.callout("jet", t, fr("may", 0.33), tb - 0.3, lp.clone(), 700, 420);
 }
 

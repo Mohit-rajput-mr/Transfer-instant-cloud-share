@@ -270,7 +270,7 @@ export const YSKY = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THRE
   fragmentShader: NOISE + `uniform sampler2D tA, tB; uniform float uMorning, uRotA, uRotB; varying vec3 vD;
     vec2 eq(vec3 d, float r){ return vec2((atan(d.z, d.x) + r) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5); }
     void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.002);
-      vec3 a = texture2D(tA, eq(vec3(d.x, y, d.z), uRotA)).rgb; a = a * vec3(0.16, 0.2, 0.34) + vec3(0.002, 0.004, 0.012);   // dusk → blue hour
+      vec3 a = texture2D(tA, eq(vec3(d.x, y, d.z), uRotA)).rgb; a = a * vec3(0.4, 0.46, 0.64) + vec3(0.01, 0.015, 0.03);   // dusk → blue hour (owner: only slightly dark)
       a += vec3(0.9, 0.95, 1.0) * smoothstep(0.985, 1.0, hh(floor(d * 900.0))) * smoothstep(0.08, 0.35, d.y) * 0.8;       // first stars
       vec3 b = texture2D(tB, eq(vec3(d.x, y, d.z), uRotB)).rgb * 1.05;
       gl_FragColor = vec4(mix(a, b, uMorning), 1.0); }` }));
@@ -288,9 +288,9 @@ export function yardFrame(t, { morning = 0, lit = 1 } = {}) {
   if (morning > 0.5) { k.color.set(0xffd6a6); k.intensity = 2.7; k.position.set(-60, 26, -300); k.target.position.set(0, 0, 0);
     hm.color.set(0x9fb9e0); hm.groundColor.set(0x5a4a38); hm.intensity = 0.9; H.envK.value = 0.55;
     scene.fog = new THREE.FogExp2(0xb8c2cc, 0.0016); }
-  else { k.color.set(0x8fa6d8); k.intensity = 0.35; k.position.set(80, 120, -160); k.target.position.set(0, 0, 0);
-    hm.color.set(0x2a3858); hm.groundColor.set(0x0c0b0a); hm.intensity = 0.35; H.envK.value = 0.18;
-    scene.fog = new THREE.FogExp2(0x0d1422, 0.0011); }
+  else { k.color.set(0xeef2fa); k.intensity = 1.7 * (0.55 + 0.45 * lit); k.position.set(90, 140, 170); k.target.position.set(0, 0, 0);   // neutral light from the camera side: steel, porcelain, plant read in true colours
+    hm.color.set(0x9aa8c4); hm.groundColor.set(0x47443e); hm.intensity = 0.95; H.envK.value = 0.6;
+    scene.fog = new THREE.FogExp2(0x2c3650, 0.0009); }
   k.castShadow = true; Object.assign(k.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 800 }); k.shadow.camera.updateProjectionMatrix(); k.shadow.bias = -0.0004; k.shadow.normalBias = 0.05;
   H.rimA.intensity = 0; H.rimB.intensity = 0; H.backdrop.visible = false; H.floor.visible = false;
 }
