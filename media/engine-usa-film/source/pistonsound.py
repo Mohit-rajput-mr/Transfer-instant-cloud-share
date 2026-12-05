@@ -29,10 +29,35 @@ ORDER = json.load(open(os.path.join(OUT, "part.json")))["order"] if os.path.exis
 # timbre shift (×): the bang's colour played this much higher (owner: "pitch too low, too compact"); the firing rate is untouched
 PITCH = {"single": 1.16, "jawa": 1.16, "vtwin": 1.12, "rotary": 1.14, "flat4": 1.12, "rotax": 1.14, "duke": 1.14, "i6d": 1.12, "radial7": 1.12, "vette": 1.12,
          "gt500": 1.12, "radial9": 1.11, "v12": 1.11, "v16": 1.11, "deltic": 1.11, "radial18": 1.11, "radial36": 1.1}   # big ones raised a touch (owner v9c)
+# VOICE (owner 2026-12-05: "every engine sounds the same — each needs its own pitch, its own bass, its own wind, its own tuning";
+# "no metal vibration"). One row per engine, set from how the real engine is built (sound-expert notes on each line):
+#   pitch = timbre × (firing rate untouched) · crack = sharpness of each bang's attack · air = combustion-noise rasp ·
+#   pipe = (Hz, gain) exhaust/intake resonance peak · bass = (amount, shelf Hz) · top = treble shelf · wind = (lo Hz, hi Hz, level) of the air
+#   the engine moves (intake roar, prop wash, turbo hiss, rotor wash) breathing with every bang.
+VOICE = {
+  "single":   dict(pitch=1.14, crack=1.0, air=1.0, pipe=(520, 0.5),  bass=(1.3, 180), top=0.35, wind=(300, 1500, 0.07)),   # 4-stroke thumper: punchy 'thump', short pipe
+  "jawa":     dict(pitch=1.30, crack=1.6, air=1.6, pipe=(1150, 0.9), bass=(0.8, 150), top=0.6,  wind=(1500, 6000, 0.07)),  # 2-stroke: expansion-chamber 'ring-ding', raspy, nasal
+  "vtwin":    dict(pitch=1.04, crack=0.75, air=0.8, pipe=(360, 0.8), bass=(1.8, 160), top=0.2,  wind=(200, 900, 0.06)),    # 45° Harley: deep loping 'potato', fat low pulses
+  "rotary":   dict(pitch=1.26, crack=1.4, air=1.4, pipe=(1500, 1.6), bass=(0.3, 200), top=1.1,  wind=(2000, 7000, 0.10)),  # 13B: buzzy high 'brap', no valvetrain clatter
+  "flat4":    dict(pitch=1.10, crack=1.2, air=1.1, pipe=(650, 0.5),  bass=(1.0, 170), top=0.45, wind=(90, 600, 0.16)),     # air-cooled Lycoming (R22): chattery, rotor wash
+  "rotax":    dict(pitch=1.20, crack=0.8, air=0.9, pipe=(820, 0.4),  bass=(0.8, 200), top=0.35, wind=(150, 900, 0.14)),    # 912: smooth geared hum, light prop
+  "duke":     dict(pitch=1.16, crack=1.0, air=1.1, pipe=(900, 1.4),  bass=(0.4, 190), top=0.8,  wind=(400, 2500, 0.08)),   # axial: even whirring pulse
+  "i6d":      dict(pitch=1.06, crack=1.6, air=1.3, pipe=(300, 0.5),  bass=(1.6, 150), top=0.6,  wind=(2500, 8000, 0.07)),  # Cummins: diesel clatter, gravel, turbo hiss
+  "radial7":  dict(pitch=1.10, crack=1.1, air=1.2, pipe=(460, 0.7),  bass=(2.0, 150), top=0.4,  wind=(120, 800, 0.16)),    # small radial: loping, short stacks, throaty
+  "vette":    dict(pitch=1.06, crack=0.8, air=0.9, pipe=(280, 0.7),  bass=(2.3, 140), top=0.25, wind=(250, 1200, 0.07)),   # cross-plane V8: deep burble, rumble
+  "gt500":    dict(pitch=1.10, crack=1.2, air=1.1, pipe=(420, 1.0), bass=(1.8, 150), top=0.7,  wind=(300, 1500, 0.08)),   # blown V8: harder, angrier mids + blower whine
+  "radial9":  dict(pitch=1.08, crack=1.0, air=1.2, pipe=(360, 0.6),  bass=(1.7, 140), top=0.4,  wind=(100, 700, 0.18)),    # Cyclone: rough powerful bark, prop wash
+  "v12":      dict(pitch=1.06, crack=0.7, air=1.0, pipe=(300, 0.8),  bass=(2.0, 130), top=0.25, wind=(100, 700, 0.1)),    # Merlin: smooth growl, supercharger, prop
+  "v16":      dict(pitch=1.00, crack=1.0, air=1.2, pipe=(180, 0.7),  bass=(2.6, 110), top=0.3,  wind=(180, 1600, 0.0)),    # EMD 2-stroke loco: slow deep chug (wind = TRAINFX)
+  "deltic":   dict(pitch=1.12, crack=1.2, air=1.4, pipe=(700, 0.8),  bass=(2.2, 120), top=0.5,  wind=(180, 1600, 0.0)),    # Deltic: the famous high howl of 18 opposed pistons
+  "radial18": dict(pitch=1.04, crack=0.9, air=1.1, pipe=(260, 0.8),  bass=(2.4, 120), top=0.18, wind=(90, 600, 0.1)),      # R-2800: deep thunderous roar
+  "radial36": dict(pitch=1.02, crack=0.8, air=1.1, pipe=(220, 0.8),  bass=(2.6, 110), top=0.12, wind=(80, 500, 0.1)),     # XR-7755: giant drone, 4 rows
+}
+PITCH = {k: v["pitch"] for k, v in VOICE.items()}
 BIG = {"i6d": 0.5, "radial7": 0.4, "radial9": 0.7, "v12": 0.75, "v16": 1.0, "deltic": 1.0, "radial18": 0.85, "radial36": 1.0}   # how heavy the body/hall is
 TRAINFX = float(os.environ.get("TRAINFX", 1))  # owner: rail clack + slight wind on the trains
-METAL = float(os.environ.get("METAL", 0.9))    # owner test: metal vibration level (0 = off)
-BOOST = float(os.environ.get("BOOST", 2))    # owner test: bass-boost the bang itself (0 = off)
+METAL = 0   # owner 2026-12-05: NO metal vibration, ever (it made every engine sound fake)
+BOOST = float(os.environ.get("BOOST", 1))    # global bass scale × each engine's VOICE bass (slight bass, owner)
 BASS = float(os.environ.get("BASS", 0))      # owner test: per-bang bass thump level (0 = off)
 STEADY = ("plane", "loco", "heli", "tank")   # rev up, then hold one rpm (they cruise; cars rev to the limiter)
 rng = np.random.default_rng(11)
@@ -52,7 +77,7 @@ def lpc(x, order):
     r[0] *= 1.001; a = linalg.solve_toeplitz(r[:order], -r[1:order + 1]); return np.concatenate([[1.0], a])
 
 
-DESIGNED = {"rotary": [(130, 60), (420, 160), (1350, 420), (2900, 900)], "duke": [(105, 45), (340, 130), (1100, 360), (2450, 780)]}
+DESIGNED = {"rotary": [(260, 140), (720, 260), (1600, 500), (3300, 1000)], "duke": [(180, 90), (520, 200), (1300, 420), (2700, 800)]}   # v10: raised (rotary = buzzy rasp, duke = whirring), the old 105–130 Hz peaks made both a dull boom
 
 
 def grain_bank(key):
@@ -64,7 +89,7 @@ def grain_bank(key):
         for f0, bw in DESIGNED[key]:
             rr = np.exp(-np.pi * bw / 16000); A = np.convolve(A, [1, -2 * rr * np.cos(2 * np.pi * f0 / 16000), rr * rr])
     bank = {}
-    for load_k, (tn, na) in ({"soft": (0.0035, 0.6), "hard": (0.006, 0.9)} if key == "rotary" else {"soft": (0.0014, 0.22), "hard": (0.0026, 0.5)}).items():
+    for load_k, (tn, na) in ({"soft": (0.0035, 0.6), "hard": (0.006, 0.9)} if key == "rotary" else {"soft": (0.0014, 0.22 * VOICE[key]["air"]), "hard": (0.0026, 0.5 * VOICE[key]["air"])}).items():
         vs = []
         for v in range(8):
             n = int(0.5 * 16000); t = np.arange(n) / 16000; ex = np.zeros(n); ex[0] = 1.0
@@ -75,7 +100,7 @@ def grain_bank(key):
             tt = np.arange(len(g)) / SR; g *= np.exp(-tt / (tau * (0.85 + 0.3 * rng.random()))); g *= np.minimum(1, (len(g) - np.arange(len(g))) / (0.02 * SR))
             g = signal.sosfilt(signal.butter(2, 25, "highpass", fs=SR, output="sos"), g)
             # sharper attack: the crack of the bang (high band) at the start of each pulse, so every piston is heard on its own
-            g = g + 1.1 * signal.sosfilt(signal.butter(2, 1200, "highpass", fs=SR, output="sos"), g) * np.exp(-tt / 0.0035)
+            g = g + 1.1 * VOICE[key]["crack"] * signal.sosfilt(signal.butter(2, 1200, "highpass", fs=SR, output="sos"), g) * np.exp(-tt / 0.0035)
             g /= np.sqrt(np.mean(g[:int(tau * SR)] ** 2)) + 1e-12; vs.append(g[: int(min(0.5, tau * 5) * SR)])
         bank[load_k] = vs
     return bank
@@ -223,7 +248,13 @@ def render(key, R, Lsec, bank):
         g2[:len(g)] *= 1; y[s:s + len(g)] += g * (0.8 + 0.4 * rng.random()) * lvl / (np.sqrt(np.mean(g ** 2)) + 1e-9) * 0.75
     y = y[:NS]
     # crisper top on every engine (owner: "too compact"): +3 dB shelf above ~1.8 kHz
-    y = y + 0.4 * signal.sosfilt(signal.butter(2, 1800, "highpass", fs=SR, output="sos"), y)
+    V = VOICE[key]; y = y + V["top"] * signal.sosfilt(signal.butter(2, 1800, "highpass", fs=SR, output="sos"), y)
+    pf, pg = V["pipe"]; y = y + pg * signal.sosfilt(signal.butter(2, [pf / 1.25, pf * 1.25], "bandpass", fs=SR, output="sos"), y)   # its own pipe resonance
+    wlo, whi, wl = V["wind"]
+    if wl > 0:   # its own air: breathes with every bang (envelope) and grows with rpm
+        lv0 = np.sqrt(np.mean(y ** 2)) + 1e-12; env = np.convolve(np.abs(y), np.ones(int(0.006 * SR)) / int(0.006 * SR), "same"); env /= env.max() + 1e-9
+        air = signal.sosfilt(signal.butter(2, [wlo, whi], "bandpass", fs=SR, output="sos"), rng.standard_normal(NS)) * (0.25 + 0.75 * np.clip(rpm / red, 0, 1)) * (0.55 + 0.45 * env)
+        y = y + air * lv0 / (np.sqrt(np.mean(air ** 2)) + 1e-12) * wl
     if TRAINFX and kind == "loco":                                              # owner: train sound + slight wind on both trains
         lvl2 = np.sqrt(np.mean(y[:NS] ** 2)) + 1e-12; v = np.clip(rpm / red, 0, 1); fx = np.zeros(NS)
         Lc = int(0.05 * SR); tc = np.arange(Lc) / SR
@@ -245,9 +276,8 @@ def render(key, R, Lsec, bank):
         wind *= lvl2 / (np.sqrt(np.mean(wind ** 2)) + 1e-12) * 0.22
         y[:NS] += (fx + wind) * TRAINFX
     if BOOST:                                                                   # owner: "bass-boosted piston, same pitch" — the bang's own low end lifted
-        lo = signal.sosfilt(signal.butter(2, 220, "lowpass", fs=SR, output="sos"), y); lv = np.sqrt(np.mean(lo ** 2)) + 1e-12
-        tr = 1.8 if kind == "loco" else 1.0                                      # owner: trains get even more
-        y = y + BOOST * tr * (0.45 * lo + 0.5 * np.tanh(lo / lv * 0.7) * lv)    # low shelf below ~220 Hz (linear + a little saturation for punch)
+        ba, bf = VOICE[key]["bass"]; lo = signal.sosfilt(signal.butter(2, bf, "lowpass", fs=SR, output="sos"), y); lv = np.sqrt(np.mean(lo ** 2)) + 1e-12
+        y = y + BOOST * ba * (0.45 * lo + 0.5 * np.tanh(lo / lv * 0.7) * lv)   # each engine's own bass shelf (linear + a little saturation for punch)
     if METAL and fire_ev:                                                       # owner: slight metal ring — one strike per piston bang, exactly on the bang
         tr = 2.0 if kind == "loco" else 1.0; lv = np.sqrt(np.mean(y ** 2)) + 1e-12; ring = np.zeros_like(y)
         modes = ((347, 1.0), (781, 0.8), (1297, 0.6), (2113, 0.4), (3170, 0.25)); jit = [fm * (0.97 + 0.06 * rng.random()) for fm, _ in modes]
@@ -290,7 +320,7 @@ def bulk(y, k, rpm):
     env = np.convolve(np.abs(y), np.ones(int(0.004 * SR)) / int(0.004 * SR), "same")
     rattle = signal.sosfilt(signal.butter(2, [280, 1400], "bandpass", fs=SR, output="sos"), rng.standard_normal(len(y))) * env
     rattle *= lvl / (np.sqrt(np.mean(rattle ** 2)) + 1e-9)
-    return y + k * (0.55 * body + 0.32 * hall + 0.09 * rattle)
+    return y + k * (0.55 * body + 0.28 * hall)   # owner 2026-12-05: no metal rattle
 
 
 def music(dur, revs):
