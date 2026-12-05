@@ -9,16 +9,17 @@ import { THREE, H, RoundedBoxGeometry } from "./kit/hd.js";
 import { GLTFLoader } from "./kit/lib/jsm/loaders/GLTFLoader.js";
 import { NOISE, tex } from "./world.js";
 const { V } = H;
-export const WIN = { r: new THREE.Vector4(0, 0, 0, 0), k: { value: 0 }, cut: { value: 0 }, xr: { value: 0 } };
+export const WIN = { r: new THREE.Vector4(0, 0, 0, 0), k: { value: 0 }, cut: { value: 0 }, xr: { value: 0 }, dis: { value: 0 }, disC: { value: new THREE.Vector3() } };
+// DISSOLVE: the jet melts away in a ring growing from the pilot (dis = ring radius, m; disC = its world centre), green burning edge
 const uWin = { value: WIN.r };
 // shared shader hook: local position/normal varyings, canopy zone, window discard + a green "dimension edge" glow.
 // The skin is double-sided: from inside, the hull is a dark lining (no see-through gaps); above the sill, ahead of the
 // canopy rear, the inside is the windscreen/canopy, so it is open.
 function hook(mat, { canopy = false, glass = false, tub = false, grit = null } = {}) {
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uWin, uWinK: WIN.k, uCut: WIN.cut });
-    sh.vertexShader = "varying vec3 vLoc; varying vec3 vNo;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vLoc = position; vNo = normal;");
-    sh.fragmentShader = `uniform vec4 uWin; uniform float uWinK, uCut; varying vec3 vLoc; varying vec3 vNo; ${NOISE}
+    Object.assign(sh.uniforms, { uWin, uWinK: WIN.k, uCut: WIN.cut, uDis: WIN.dis, uDisC: WIN.disC });
+    sh.vertexShader = "varying vec3 vLoc; varying vec3 vNo; varying vec3 vWp;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vLoc = position; vNo = normal;\n#ifdef USE_INSTANCING\n vWp = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;\n#else\n vWp = (modelMatrix * vec4(position, 1.0)).xyz;\n#endif");
+    sh.fragmentShader = `uniform vec4 uWin; uniform float uWinK, uCut, uDis; uniform vec3 uDisC; varying vec3 vLoc; varying vec3 vNo; varying vec3 vWp; ${NOISE}
       float canopyZone(vec3 p){ vec3 m = p / 0.062; float rear = -12.5 - 2.5 * min(abs(m.x), 6.0) / 6.0;
         return (m.z > -67.0 && m.z < rear && m.y > 3.0) ? 1.0 : 0.0; }
       float canopySkin(vec3 p, vec3 n){ vec3 m = p / 0.062; float sill = 6.0 + 4.0 * clamp((m.z + 66.0) / 20.0, 0.0, 1.0);
@@ -28,7 +29,8 @@ function hook(mat, { canopy = false, glass = false, tub = false, grit = null } =
       ${canopy ? `{ float cz = canopyZone(vLoc), cs = canopySkin(vLoc, vNo);
           ${glass ? "if (cs < 0.5) discard;" : "if (cs > 0.5 || (cz > 0.5 && abs(vLoc.x / 0.062) < 9.6)) { if (uCut > 0.5 || cs > 0.5) discard; }"}
           ${glass ? "" : "{ vec3 m = vLoc / 0.062; float rear = -12.5 - 2.5 * min(abs(m.x), 6.0) / 6.0; if (!gl_FrontFacing && m.y > -2.0 && m.z < rear) discard; }"} }` : ""}
-      float we = 1e5; if (uWinK > 0.0) { we = winEdge(); ${tub ? "" : ""} if (we < 0.0) discard; }`)
+      float we = 1e5; if (uWinK > 0.0) { we = winEdge(); ${tub ? "" : ""} if (we < 0.0) discard; }
+      float de = 1e5; if (uDis > 0.0) { de = length(vWp - uDisC) + (nz(vWp * 2.2) + 0.5 * nz(vWp * 7.0) - 0.75) * 1.1 - uDis; if (de < 0.0) discard; }`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       ${grit ? `{ vec3 q = vLoc * ${grit[1].toFixed(1)}; normal = normalize(normal + ${grit[0].toFixed(3)} * (vec3(nz(q), nz(q + 17.3), nz(q + 31.7)) - 0.5)); }` : ""}`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
@@ -36,11 +38,25 @@ function hook(mat, { canopy = false, glass = false, tub = false, grit = null } =
       .replace("#include <color_fragment>", `#include <color_fragment>
       if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.075, 0.08, 0.085);`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-      if (uWinK > 0.0) totalEmissiveRadiance += vec3(0.25, 1.0, 0.45) * 3.0 * uWinK * (1.0 - smoothstep(0.0, 7.0, we));`);
+      if (uWinK > 0.0) totalEmissiveRadiance += vec3(0.25, 1.0, 0.45) * 3.0 * uWinK * (1.0 - smoothstep(0.0, 7.0, we));
+      if (uDis > 0.0) totalEmissiveRadiance += vec3(0.3, 1.0, 0.5) * 2.2 * (1.0 - smoothstep(0.0, 0.18, de)) + vec3(1.0, 0.9, 0.6) * 1.6 * (1.0 - smoothstep(0.0, 0.04, de));`);
   };
-  mat.customProgramCacheKey = () => `f35|${canopy}|${glass}|${tub}|${grit}`;
+  mat.customProgramCacheKey = () => `f35|${canopy}|${glass}|${tub}|${grit}`; mat.userData.hk = true;
   return mat;
 }
+// the dissolve alone, for every other material under root (cockpit labels, screens, lamps, fabric…); skip = subtrees left alone
+export function dissolvable(root, skip = []) {
+  const seen = new Set();
+  root.traverse((o) => { if (skip.some((k) => k === o || (o.parent && isUnder(o, k)))) return; if (!o.isMesh) return;
+    for (const mat of [].concat(o.material)) { if (!mat || seen.has(mat) || mat.userData.hk || mat.isShaderMaterial) continue; seen.add(mat); mat.userData.hk = true;
+      const prev = mat.onBeforeCompile.bind(mat), key = mat.customProgramCacheKey.bind(mat);
+      mat.onBeforeCompile = (sh, r) => { prev(sh, r); Object.assign(sh.uniforms, { uDis: WIN.dis, uDisC: WIN.disC });
+        sh.vertexShader = "varying vec3 vWp;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n#ifdef USE_INSTANCING\n vWp = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;\n#else\n vWp = (modelMatrix * vec4(position, 1.0)).xyz;\n#endif");
+        sh.fragmentShader = `uniform float uDis; uniform vec3 uDisC; varying vec3 vWp; ${NOISE}\n` + sh.fragmentShader.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+          if (uDis > 0.0 && length(vWp - uDisC) + (nz(vWp * 2.2) + 0.5 * nz(vWp * 7.0) - 0.75) * 1.1 - uDis < 0.0) discard;`); };
+      mat.customProgramCacheKey = () => key() + "|dis"; mat.needsUpdate = true; } });
+}
+function isUnder(o, k) { for (let p = o; p; p = p.parent) if (p === k) return true; return false; }
 export const skinMat = (envMap, { hook: hk = {}, ...o } = {}) => hook(new THREE.MeshPhysicalMaterial({ color: 0x5d6368, roughness: 0.46, metalness: 0.22, clearcoat: 0.35, clearcoatRoughness: 0.4, envMap, envMapIntensity: 0.9, side: THREE.DoubleSide, ...o }), hk);
 
 export async function makeJet(env) {

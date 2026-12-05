@@ -7,7 +7,7 @@
 // Utah Test and Training Range. Not to scale where marked.
 import { THREE, H, RoundedBoxGeometry } from "./kit/hd.js";
 import { makeWorld, SUN, NOISE, TEXP, tex } from "./world.js";
-import { makeJet, makeCockpit, drawPCD, WIN } from "./jet.js";
+import { makeJet, makeCockpit, drawPCD, WIN, dissolvable } from "./jet.js";
 import { makePilot, makeHelmet } from "./pilot.js";
 const { V, clamp, ease, smooth, out, lerp, win, prog, at, fr, move, look, callout, callouts, title, hudEl, hudShow, flash } = H;
 const scene = H.scene, TAU = Math.PI * 2, D = Math.PI / 180;
@@ -59,6 +59,22 @@ const xrayMat = new THREE.ShaderMaterial({ uniforms: XR, transparent: true, dept
     gl_FragColor = vec4(uCol * (0.05 + f * 0.9 + sweep * 0.3) * scan * uK, 1.0); }` });
 const XJET = new THREE.Group(); HOLO.add(XJET);
 for (const n of ["nose", "body", "fins"]) { const m = new THREE.Mesh(parts[n].geometry, xrayMat); XJET.add(m); }
+// GHOST: what the helmet shows when the jet "vanishes" — the airframe + cockpit as faint x-ray edges over the world
+// (each part gets an additive fresnel twin; the real part burns away with the dissolve ring, the twin stays)
+const GH = { uK: { value: 0 }, uCol: { value: new THREE.Color(0.55, 1.0, 0.72) }, uT: XR.uT };
+const ghostMat = new THREE.ShaderMaterial({ uniforms: GH, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `uniform float uK, uT; uniform vec3 uCol; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+    float e = pow(f, 7.0) * 0.9 + pow(f, 2.0) * 0.04 + 0.006; e *= smoothstep(0.25, 1.2, length(cameraPosition - vW)); float scan = 0.85 + 0.15 * sin(vW.y * 90.0 - uT * 4.0);
+    gl_FragColor = vec4(uCol * e * scan * uK, 1.0); }` });
+const GHOSTS = [];
+{ const src = []; JET.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.name !== "canopy" && !(o.material && o.material.isShaderMaterial) && o.geometry.attributes.normal) { for (let p = o; p; p = p.parent) if (p === PIL.WR) return; src.push(o); } });
+  for (const o of src) { const g = new THREE.Mesh(o.geometry, ghostMat); g.renderOrder = 6; g.visible = false; g.frustumCulled = o.frustumCulled; o.add(g); GHOSTS.push(g); } }
+dissolvable(JET, [PIL.WR]);
+// dissolve + ghost + IR in one call: r = ring radius (m) from c, g = ghost strength, ir = infrared amount (world + sky)
+function vanish(c, r, g, ir = 0) { WIN.disC.value.copy(c); WIN.dis.value = r; GH.uK.value = g; GHOSTS.forEach((m) => (m.visible = g > 0.001));
+  if (ir > 0) { WORLD.GU.uIR.value = 1; WORLD.GU.uIRall.value = ir; WORLD.SKY.uIR.value = ir; H.grade.uniforms.uVig.value = 0.3 + 0.4 * ir; hudShow("irview", ir); }
+  PIL.P.mats.body.emissive.setRGB(0.3, 0.62, 0.4).multiplyScalar(ir * 0.2); }   // white-hot: the pilot's body glows in the thermal picture
 // the six DAS camera cones (2 up, 2 down, 2 sides) — light cones with a soft gradient
 DAS.forEach((d) => { d.glow = new THREE.Mesh(new THREE.RingGeometry(0.155, 0.19, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.6, 0.7), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   d.glow.position.z = 0.02; d.glow.visible = false; d.mesh.add(d.glow); });
@@ -132,6 +148,9 @@ hudEl("sym", `<svg width="1080" height="1920" viewBox="0 0 1080 1920" style="pos
   <g id="symLad"></g><g id="symTgt"><rect x="-46" y="-46" width="92" height="92"/><path d="M-60 0 h-30 M60 0 h30 M0 -60 v-30 M0 60 v30"/><text x="0" y="-104" text-anchor="middle" fill="#ffd166" stroke="none" font-size="30">TGT 4.2 NM</text></g></g></svg>`, { left: "0px", top: "0px" });
 hudEl("winframe", `<svg width="1080" height="1920" viewBox="0 0 1080 1920" style="position:absolute;left:0;top:0"><rect id="wfR" fill="none" stroke="#5dff9c" stroke-width="3" stroke-dasharray="18 10" style="filter:drop-shadow(0 0 8px rgba(61,255,140,.9))"/><text id="wfT" fill="#5dff9c" font-family="M" font-weight="700" font-size="30" letter-spacing="3">VISOR WINDOW · INFRARED</text></svg>`, { left: "0px", top: "0px" });
 
+hudEl("irview", `<svg width="1080" height="1920" viewBox="0 0 1080 1920" style="position:absolute;left:0;top:0"><g fill="none" stroke="#5dff9c" stroke-width="4" opacity=".85" style="filter:drop-shadow(0 0 8px rgba(61,255,140,.9))">
+  <path d="M90 420 v-70 h70 M990 420 v-70 h-70 M90 1500 v70 h70 M990 1500 v70 h-70"/><path d="M520 960 h40 M540 940 v40" stroke-width="3"/></g>
+  <text x="540" y="320" text-anchor="middle" fill="#5dff9c" font-family="M" font-weight="700" font-size="30" letter-spacing="4" style="filter:drop-shadow(0 0 6px rgba(0,0,0,.9))">HELMET VIEW · DAS INFRARED</text></svg>`, { left: "0px", top: "0px" });
 // screen-space window helper (pixels from the top-left like CSS; the shaders want GL pixels from the bottom-left × RS)
 const RS = H.r.getSize(new THREE.Vector2()).x / H.W;
 function setWin(x0, y0, x1, y1, k) {
@@ -170,7 +189,7 @@ window.HEAD = { headYaw, headPitch };
 // ========================================================================================================== THE FILM
 H.frame("", async (t) => {
   H.zoom = 1; H.bloom.strength = 0.35; H.grade.uniforms.uVig.value = 0.3; camRange(0.03, 40000); H.renderer = H.r;
-  XR.uT.value = t; HB.uT.value = t; FL.uT.value = t; SPH.uT.value = t; WIN.k.value = 0; WORLD.GU.uWinK.value = 0; WORLD.GU.uIRall.value = 0; WORLD.GU.uIR.value = 0; WORLD.GU.uHot.value = 0; WORLD.SKY.uIR.value = 0;
+  XR.uT.value = t; HB.uT.value = t; FL.uT.value = t; SPH.uT.value = t; WIN.k.value = 0; WORLD.GU.uWinK.value = 0; WORLD.GU.uIRall.value = 0; WORLD.GU.uIR.value = 0; WORLD.GU.uHot.value = 0; WORLD.SKY.uIR.value = 0; vanish(V(), 0, 0);
   JET.position.set(0, 0, 0); JET.rotation.set(0, 0, Math.sin(t * 0.6) * 0.03); PIL.HELM.innerM.opacity = 0; PIL.HELM.HM.visible = true; PIL.P.mats.head.visible = true; PIL.HELM.MK.visible = true; H.key.intensity = 3.2; H.hemi.intensity = 0.6; H.envK.value = 0.5;
   noz.visible = true; drawPCD(CK.PCD, t, 1); sunLight(); PANEL.visible = false; BEAMS.forEach((b) => (b.visible = false)); PIL.HELM.visorM.opacity = 0.9; spot.intensity = 0;
   if (PIL.WR.parent !== CK.C) CK.C.add(PIL.WR); PIL.WR.position.copy(HIP); PIL.WR.rotation.set(0.3, 0, 0);
@@ -178,16 +197,20 @@ H.frame("", async (t) => {
   seat({ yaw, pitch });
   show({});
 
-  if (t < at("tail")) { // HOOK: over the canopy, the desert racing; then behind the pilot, the floor opens onto the IR desert
-    if (t < fr("hook", 0.4)) { seat({ yaw: 0, pitch: 0 }); move(t, 0, fr("hook", 0.4), [J(0.35, 1.55, 0.4), J(0, 0.7, -16), 52], [J(0.25, 1.45, -0.2), J(0, 0.6, -16), 50], 0.05); shake(t, 0.004); }
-    else { const k = smooth(prog(t, fr("hook", 0.48), fr("hook", 0.85))); seat({ yaw: 0, pitch }); parts.canopy.visible = false;
-      move(t, fr("hook", 0.4), at("tail"), [J(0.46, 1.06, -1.55), J(-0.05, -0.6, -3.3), 64], [J(0.42, 1.02, -1.68), J(-0.05, -0.65, -3.4), 62], 0.03);
-      setWin(lerp(540, 150, k), lerp(1300, 900, k), lerp(540, 930, k), lerp(1300, 1700, k), k > 0.01 ? 1 : 0); hudShow("winframe", k * 0.9); }
+  if (t < at("tail")) { // HOOK: over his shoulder down the length of the jet; then the whole jet burns away around him
+    // (a ring growing from his seat) and he sits in the open over the desert — only a ghost of the airframe is left
+    if (t < fr("hook", 0.3)) { seat({ yaw: 0, pitch: 0 }); move(t, 0, fr("hook", 0.3), [J(0.35, 1.55, 0.4), J(0, 0.7, -16), 52], [J(0.3, 1.6, 0.1), J(0, 0.5, -16), 50], 0.05); shake(t, 0.004); }
+    else { seat({ yaw: 0, pitch: Math.min(pitch, 0) });
+      move(t, fr("hook", 0.3), at("tail"), [J(0.3, 1.62, 0.1), J(0, 0.2, -5.5), 50], [J(0.55, 2.3, 0.9), J(0, -0.4, -3.2), 54], 0.03);
+      const k = ease(prog(t, fr("hook", 0.4), fr("hook", 0.92))); vanish(CW(...HIP.toArray()), k * 24, smooth(prog(t, fr("hook", 0.45), fr("hook", 0.8))) * 0.9); }
     terrainFollow(t);
-  } else if (t < at("nohud")) { // TAIL: he looks back over his shoulder — the tail turns see-through
-    const k = smooth(prog(t, fr("tail", 0.35), fr("tail", 0.6))) * (1 - smooth(prog(t, fr("tail", 0.95), at("nohud"))));
-    parts.canopy.visible = false; move(t, at("tail"), at("nohud"), [J(-0.45, 1.25, -2.55), J(0.6, 0.6, 6), 58], [J(-0.4, 1.2, -2.7), J(0.7, 0.5, 6), 58], 0.03);
-    setWin(200, 700, 900, 1350, k > 0.01 ? 1 : 0); if (k <= 0.01) WIN.k.value = WORLD.GU.uWinK.value = 0; WORLD.SKY.uIR.value = 0; hudShow("winframe", k * 0.9); terrainFollow(t);
+  } else if (t < at("nohud")) { // TAIL: he turns to look over his shoulder… then HIS view: full-frame infrared, the jet a ghost
+    const pov = fr("tail", 0.34);
+    if (t < pov) { parts.canopy.visible = false; move(t, at("tail"), pov, [J(-0.45, 1.25, -2.55), J(0.6, 0.6, 6), 58], [J(-0.4, 1.2, -2.7), J(0.7, 0.5, 6), 58], 0.03); }
+    else { const e = eyeW(); PIL.WR.visible = false; const u = prog(t, pov, at("nohud"));
+      look(e, gazeW(10).lerp(J(1.6, 1.3, 7.5), 0.7), 74 - 6 * u); camRange(0.02, 40000);
+      const k = ease(prog(t, pov, pov + 0.55)); vanish(e, k * 30, 0.65 * smooth(prog(t, pov, pov + 0.4)), smooth(prog(t, pov, pov + 0.25)) * (1 - smooth(prog(t, fr("tail", 0.96), at("nohud"))))); }
+    terrainFollow(t);
   } else if (t < at("helmet")) { // NO HUD: the bare glare shield
     parts.canopy.visible = false;
     move(t, at("nohud"), at("helmet"), [J(0.18, 0.86, -1.85), J(0, 0.25, -3.2), 46], [J(0.12, 0.8, -2.15), J(0, 0.22, -3.2), 44], 0.02);
@@ -245,13 +268,13 @@ H.frame("", async (t) => {
     else move(t, at("fov"), at("down"), [PIL.HELM.HM.localToWorld(V(0.0, 0.05, 0.75)), hp, 28], [PIL.HELM.HM.localToWorld(V(0.0, 0.04, 0.62)), hp, 28], 0.01);
     beams(t, k); callout("proj", t, fr("proj", 0.2), at("fov"), PIL.HELM.PROJ[1].getWorldPosition(V()), 760, 560); callout("cam", t, fr("proj", 0.55), at("fov"), PIL.HELM.camH.getWorldPosition(V()), 300, 560);
     hudShow("fov", win(t, fr("fov", 0.05), at("down")));
-  } else if (t < at("symb")) { // LOOKING DOWN: the floor vanishes, the desert slides under his boots
-    const e = eyeW(); const k = smooth(prog(t, fr("down", 0.35), fr("down", 0.75)));
+  } else if (t < at("symb")) { // LOOKING DOWN: the floor burns away from his boots — full-frame infrared desert under him
+    const e = eyeW(); const k = ease(prog(t, fr("down", 0.3), fr("down", 0.85))), ir = smooth(prog(t, fr("down", 0.28), fr("down", 0.5)));
     if (t < at("desert")) { PIL.HELM.HM.visible = false; PIL.P.mats.head.visible = false; look(e, PIL.HELM.HM.localToWorld(V(0, -0.035, 0.07)).add(CW(0, -0.55, -2.55).sub(e).normalize()), 70); camRange(0.02, 40000);
-      setWin(lerp(540, 120, k), lerp(1150, 700, k), lerp(540, 960, k), lerp(1150, 1750, k), k > 0.01 ? 1 : 0); hudShow("winframe", k * 0.8); }
-    else { const u = t - at("desert"); // third person: the pilot floating over the IR desert inside the window
+      vanish(CW(0, -0.42, -2.6), k * 26, 0.65 * smooth(prog(t, fr("down", 0.32), fr("down", 0.6))), ir); }
+    else { // third person: the pilot sits in the open over the IR desert, the jet a ghost around him
       move(t, at("desert"), at("symb"), [J(1.5, 1.9, -0.6), J(0, -0.4, -2.4), 48], [J(1.2, 1.7, -1.4), J(0, -0.45, -2.5), 46], 0.03);
-      setWin(30, 330, 1050, 1640, 1); hudShow("winframe", 0.5); }
+      vanish(CW(...HIP.toArray()), 40, 0.6, 1); H.grade.uniforms.uVig.value = 0.45; }
     terrainFollow(t);
   } else if (t < at("keep")) { // SYMBOLOGY wherever he looks; then the flyby: no HUD needed
     if (t < at("why")) { const e = eyeW(); PIL.HELM.HM.visible = false; PIL.P.mats.head.visible = false; parts.canopy.visible = false; look(e, gazeW(10), 62); camRange(0.02, 40000); setWin(0, 0, 1080, 1920, 0);
@@ -275,7 +298,7 @@ H.frame("", async (t) => {
   } else { // LOOP: looking down again — the floor disappears → end card
     const e = eyeW(); const k = smooth(prog(t, fr("loop", 0.3), fr("loop", 0.8)));
     PIL.HELM.HM.visible = false; PIL.P.mats.head.visible = false; look(e, e.clone().add(CW(0, -0.55, -2.55).sub(e).normalize()), 70); camRange(0.02, 40000);
-    setWin(lerp(540, 60, k), lerp(1150, 500, k), lerp(540, 1020, k), lerp(1150, 1800, k), k > 0.01 ? 1 : 0); hudShow("winframe", k * 0.6); terrainFollow(t);
+    vanish(CW(0, -0.42, -2.6), ease(k) * 26, 0.65 * k, smooth(prog(t, fr("loop", 0.28), fr("loop", 0.5)))); terrainFollow(t);
   }
   if (window.DBG && window.DBG[0]) { const d = window.DBG[0].split(",").map(Number); const jl = window.DBG[1] && window.DBG[1].includes("jet");
     look(jl ? J(d[0], d[1], d[2]) : V(d[0], d[1], d[2]), jl ? J(d[3], d[4], d[5]) : V(d[3], d[4], d[5]), d[6]);

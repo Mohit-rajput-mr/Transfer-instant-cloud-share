@@ -97,8 +97,8 @@ k = np.clip(tt / (pb - pa), 0, 1); f = 300 + 2700 * k ** 2
 place(np.sin(2 * np.pi * np.cumsum(f) / SR) * (0.02 + 0.05 * k) * np.clip((len(tt) / SR - tt) / 0.4, 0, 1) + filt(noise(n), 400, 3000) * 0.02 * k, pa)
 place(tone(2000, 0.08, 0.0005, 0.01, 0.2), fr("fov", 0.05)); place(tone(2400, 0.08, 0.0005, 0.01, 0.2), fr("fov", 0.05) + 0.12)
 
-# ---- 8. the floor opens (hook fr .48, down fr .35): a soft air-whoosh + the IR sensor "bloom" (filtered sweep)
-for t0 in (fr("hook", 0.48), fr("down", 0.35), fr("loop", 0.2)):
+# ---- 8. the jet burns away (hook fr .4, down fr .3, loop fr .3): a soft air-whoosh + the IR sensor "bloom" (filtered sweep)
+for t0 in (fr("hook", 0.4), fr("down", 0.3), fr("loop", 0.3)):   # the dissolve ring starts
     place(whoosh(1.2, 200, 3000, 0.35), t0 - 0.2); n = int(1.0 * SR); tt = np.arange(n) / SR
     place(np.sin(2 * np.pi * np.cumsum(180 + 600 * tt) / SR) * env(n, 0.15, 0.5) * 0.08, t0)
 # tail window opens (k: fr .35 → .6)
