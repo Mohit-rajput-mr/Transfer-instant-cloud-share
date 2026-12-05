@@ -15,7 +15,7 @@ const uWin = { value: WIN.r };
 // shared shader hook: local position/normal varyings, canopy zone, window discard + a green "dimension edge" glow.
 // The skin is double-sided: from inside, the hull is a dark lining (no see-through gaps); above the sill, ahead of the
 // canopy rear, the inside is the windscreen/canopy, so it is open.
-function hook(mat, { canopy = false, glass = false, tub = false, grit = null } = {}) {
+function hook(mat, { canopy = false, glass = false, tub = false, grit = null, panels = false } = {}) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uWin, uWinK: WIN.k, uCut: WIN.cut, uDis: WIN.dis, uDisC: WIN.disC });
     sh.vertexShader = "varying vec3 vLoc; varying vec3 vNo; varying vec3 vWp;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vLoc = position; vNo = normal;\n#ifdef USE_INSTANCING\n vWp = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;\n#else\n vWp = (modelMatrix * vec4(position, 1.0)).xyz;\n#endif");
@@ -34,14 +34,28 @@ function hook(mat, { canopy = false, glass = false, tub = false, grit = null } =
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       ${grit ? `{ vec3 q = vLoc * ${grit[1].toFixed(1)}; normal = normalize(normal + ${grit[0].toFixed(3)} * (vec3(nz(q), nz(q + 17.3), nz(q + 31.7)) - 0.5)); }` : ""}`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+      ${panels ? "if (gl_FrontFacing) roughnessFactor = clamp(roughnessFactor + 0.25 * pl + 0.08 * pf, 0.0, 1.0);" : ""}
+      ${glass ? "roughnessFactor = clamp(roughnessFactor + 0.05 * smoothstep(0.82, 1.0, nz(vec3(vLoc.x * 900.0, vLoc.y * 4.0, vLoc.z * 900.0 + vLoc.x * 300.0))) + 0.04 * nz(vLoc * 40.0), 0.0, 1.0);" : ""}
       ${grit ? `roughnessFactor = clamp(roughnessFactor * (0.8 + 0.45 * nz(vLoc * ${(grit[1] * 0.05).toFixed(1)})), 0.05, 1.0);` : ""}`)
       .replace("#include <color_fragment>", `#include <color_fragment>
-      if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.075, 0.08, 0.085);`)
+      ${glass ? "if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.42, 0.33, 0.16);" : "if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.075, 0.08, 0.085);"}
+      ${panels ? `float pl = 0.0, pf = 0.0; if (gl_FrontFacing) { vec3 an = abs(normalize(vNo)); vec2 q = an.y > max(an.x, an.z) * 0.8 ? vLoc.xz : vec2(vLoc.y * sign(vLoc.x + 1e-4) + 4.0, vLoc.z);
+        float row = floor(q.x / 0.72); float zz = q.y + hh(vec3(row, 3.1, 7.7)) * 0.9; float col = floor(zz / 1.05);
+        vec2 f = vec2(fract(q.x / 0.72) * 0.72, fract(zz / 1.05) * 1.05); vec2 dd = min(f, vec2(0.72, 1.05) - f);
+        float dl = min(dd.x, dd.y); pl = 1.0 - smoothstep(0.0025, 0.0055, dl);
+        float alongX = dd.x < dd.y ? f.y : f.x; pf = (1.0 - smoothstep(0.0035, 0.0065, length(vec2(dl - 0.016, (fract(alongX / 0.045) - 0.5) * 0.045)))) * step(dl, 0.03);
+        float tone = hh(vec3(row, col, 1.3)); diffuseColor.rgb *= 0.95 + 0.09 * tone;                  // RAM panels never quite match
+        diffuseColor.rgb *= 1.0 - 0.38 * pl; diffuseColor.rgb *= 1.0 - 0.18 * pf; }` : ""}`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
       if (uWinK > 0.0) totalEmissiveRadiance += vec3(0.25, 1.0, 0.45) * 3.0 * uWinK * (1.0 - smoothstep(0.0, 7.0, we));
+      ${glass ? "" : ""}
       if (uDis > 0.0) totalEmissiveRadiance += vec3(0.3, 1.0, 0.5) * 2.2 * (1.0 - smoothstep(0.0, 0.18, de)) + vec3(1.0, 0.9, 0.6) * 1.6 * (1.0 - smoothstep(0.0, 0.04, de));`);
   };
-  mat.customProgramCacheKey = () => `f35|${canopy}|${glass}|${tub}|${grit}`; mat.userData.hk = true;
+  if (glass) { const pc = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { pc(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", `{ float fv = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
+      diffuseColor.a = gl_FrontFacing ? mix(0.38, 0.9, fv) : mix(0.16, 0.7, fv); }
+      #include <opaque_fragment>`); }; }
+  mat.customProgramCacheKey = () => `f35|${canopy}|${glass}|${tub}|${grit}|${panels}`; mat.userData.hk = true;
   return mat;
 }
 // the dissolve alone, for every other material under root (cockpit labels, screens, lamps, fabric…); skip = subtrees left alone
@@ -62,8 +76,8 @@ export const skinMat = (envMap, { hook: hk = {}, ...o } = {}) => hook(new THREE.
 export async function makeJet(env) {
   const JET = new THREE.Group();
   const g = await new GLTFLoader().loadAsync("kit/models/f35/f35a.glb");
-  const skin = skinMat(env), nose = skinMat(env, { hook: { canopy: true } });
-  const glass = hook(new THREE.MeshPhysicalMaterial({ color: 0x4a3410, roughness: 0.04, metalness: 0.35, envMap: env, envMapIntensity: 1.6, transparent: true, opacity: 0.62, clearcoat: 1, clearcoatRoughness: 0.03, depthWrite: false }), { canopy: true, glass: true });
+  const skin = skinMat(env, { hook: { panels: true } }), nose = skinMat(env, { hook: { canopy: true, panels: true } });
+  const glass = hook(new THREE.MeshPhysicalMaterial({ color: 0x4a3410, roughness: 0.04, metalness: 0.35, envMap: env, envMapIntensity: 1.6, transparent: true, opacity: 1, clearcoat: 1, clearcoatRoughness: 0.03, depthWrite: false, side: THREE.DoubleSide }), { canopy: true, glass: true });
   const parts = {};
   g.scene.traverse((o) => { if (!o.isMesh) return; parts[o.name] = o; o.castShadow = o.receiveShadow = true;
     o.material = o.name === "nose" ? nose : skin;

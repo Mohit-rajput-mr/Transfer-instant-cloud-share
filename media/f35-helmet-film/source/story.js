@@ -206,17 +206,16 @@ H.frame("", async (t) => {
     terrainFollow(t);
   } else if (t < at("nohud")) { // TAIL: he turns to look over his shoulder… then HIS view: full-frame infrared, the jet a ghost
     const pov = fr("tail", 0.34);
-    if (t < pov) { parts.canopy.visible = false; move(t, at("tail"), pov, [J(-0.45, 1.25, -2.55), J(0.6, 0.6, 6), 58], [J(-0.4, 1.2, -2.7), J(0.7, 0.5, 6), 58], 0.03); }
+    if (t < pov) { move(t, at("tail"), pov, [J(-0.45, 1.25, -2.55), J(0.6, 0.6, 6), 58], [J(-0.4, 1.2, -2.7), J(0.7, 0.5, 6), 58], 0.03); }
     else { const e = eyeW(); PIL.WR.visible = false; const u = prog(t, pov, at("nohud"));
       look(e, gazeW(10).lerp(J(1.6, 1.3, 7.5), 0.7), 74 - 6 * u); camRange(0.02, 40000);
       const k = ease(prog(t, pov, pov + 0.55)); vanish(e, k * 30, 0.65 * smooth(prog(t, pov, pov + 0.4)), smooth(prog(t, pov, pov + 0.25)) * (1 - smooth(prog(t, fr("tail", 0.96), at("nohud"))))); }
     terrainFollow(t);
-  } else if (t < at("helmet")) { // NO HUD: the bare glare shield
-    parts.canopy.visible = false;
+  } else if (t < at("helmet")) { // NO HUD: the bare glare shield (under the gold canopy)
     move(t, at("nohud"), at("helmet"), [J(0.18, 0.86, -1.85), J(0, 0.25, -3.2), 46], [J(0.12, 0.8, -2.15), J(0, 0.22, -3.2), 44], 0.02);
     callout("nohud", t, fr("nohud", 0.25), at("helmet"), J(0, 0.36, -3.05), 540, 520); terrainFollow(t);
   } else if (t < at("jet")) { // ALL THREE COME FROM HIS HELMET: push in on the visor, symbology glowing inside it
-    show({ canopy: false }); const k = smooth(prog(t, at("helmet"), fr("helmet", 0.6)));
+    show({}); const k = smooth(prog(t, at("helmet"), fr("helmet", 0.6)));
     PIL.HELM.innerM.opacity = k; PIL.HELM.draw((c, w, h) => visorPic(c, w, h, 1));
     const hp = helmetW(); move(t, at("helmet"), at("jet"), [J(0.5, 0.9, -3.0), hp, 32], [J(0.2, 0.78, -2.65), hp, 26], 0.02); terrainFollow(t);
   } else if (t < at("six")) { // THE JET: a flyby over the Utah range
@@ -249,7 +248,7 @@ H.frame("", async (t) => {
     if (t > at("pick")) { hudShow("fov", win(t, fr("pick", 0.4), at("seat"))); }
     terrainFollow(t);
   } else if (t < at("proj")) { // HEAD TRACKING: x-ray cockpit, field from the seat, sensors on the helmet, head angle
-    show({ canopy: false }); WIN.cut.value = 1; FIELD.visible = true; FL.uK.value = smooth(prog(t, fr("seat", 0.2), fr("seat", 0.6)));
+    show({}); WIN.cut.value = 1; FIELD.visible = true; FL.uK.value = smooth(prog(t, fr("seat", 0.2), fr("seat", 0.6)));
     for (const n of ["nose", "body", "fins"]) parts[n].visible = false; XJET.visible = true; HOLO.visible = true; holoBg.visible = false; grid.visible = false; XR.uK.value = 0.35;
     const hp = helmetW();
     if (t < at("sensors")) move(t, at("seat"), at("sensors"), [J(1.6, 1.3, -0.9), J(0, 0.45, -1.8), 40], [J(1.3, 1.15, -1.25), J(0, 0.5, -1.85), 40], 0.02);
@@ -277,12 +276,12 @@ H.frame("", async (t) => {
       vanish(CW(...HIP.toArray()), 40, 0.6, 1); H.grade.uniforms.uVig.value = 0.45; }
     terrainFollow(t);
   } else if (t < at("keep")) { // SYMBOLOGY wherever he looks; then the flyby: no HUD needed
-    if (t < at("why")) { const e = eyeW(); PIL.HELM.HM.visible = false; PIL.P.mats.head.visible = false; parts.canopy.visible = false; look(e, gazeW(10), 62); camRange(0.02, 40000); setWin(0, 0, 1080, 1920, 0);
+    if (t < at("why")) { const e = eyeW(); PIL.HELM.HM.visible = false; PIL.P.mats.head.visible = false; look(e, gazeW(10), 62); camRange(0.02, 40000); setWin(0, 0, 1080, 1920, 0);
       symbology(t, win(t, fr("symb", 0.05), at("why")), yaw, -headPitch(t), V(-80, -140, -1500 + SPD * (t - at("symb"))));
       terrainFollow(t); }
     else { const u = t - at("why"); JET.rotation.z = 0.35 * Math.sin(u * 0.7) + 0.15; JET.updateMatrixWorld(true); look(V(-9 + u * 1.2, 3.2, -26 + u * 4), V(0, 0, -1.5), 34); terrainFollow(t); sunLight(V(0, 0, 0), 12); }
   } else if (t < at("scan")) { // LAG: the picture must keep up with the head (slowed down to be seen)
-    show({ canopy: false }); const hp = helmetW(); H.key.intensity = 2.6;
+    show({}); const hp = helmetW(); H.key.intensity = 2.6;
     move(t, at("keep"), at("scan"), [J(0.42, 1.5, -1.05), J(0, 0.55, -2.9), 66], [J(0.38, 1.46, -1.2), J(0, 0.55, -2.95), 66], 0.01);
     lagPanel(t); terrainFollow(t);
     hudShow("lagtag", win(t, fr("lag", 0.05), at("predict"))); hudShow("newtag", win(t, fr("predict", 0.05), at("scan"))); hudShow("slow", win(t, at("lag"), at("scan")));
