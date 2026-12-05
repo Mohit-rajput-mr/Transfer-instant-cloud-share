@@ -264,7 +264,7 @@ function frame(endLine, shots) {
       words.forEach((w, i) => { c.push(i); if (c.length === 3 || /[.,?!]$/.test(w)) { chunks.push(c); c = []; } }); if (c.length) chunks.push(c);
       sub = chunks.find((cc) => cc.includes(cur)).map((i) => words[i]).join(" ");
     }
-    $("sub").textContent = sub;
+    $("sub").textContent = window.NOSUB ? "" : sub;   // NOSUB: a film without voice has no subtitles
     S($("sub"), { opacity: t > at("end") - 0.1 ? 0 : 1 });
     const e = clamp((t - at("end") + 0.1) / (window.ENDIN || 0.5));
     S($("endc"), { opacity: e });

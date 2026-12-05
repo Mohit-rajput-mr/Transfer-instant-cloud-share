@@ -29,7 +29,7 @@ export function headTurn(P, yaw = 0, pitch = 0, roll = 0) { const h = P.bones["B
   for (const [b, k] of [[n, 0.4], [h, 0.6]]) { const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()); const rq = P.root.getWorldQuaternion(new THREE.Quaternion());
     const want = rq.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch * k, yaw * k, roll * k, "YXZ"))).multiply(rq.clone().invert()).multiply(b.getWorldQuaternion(new THREE.Quaternion()));
     b.quaternion.copy(pq.invert().multiply(want)); b.updateMatrixWorld(true); } }
-export function grip(P, sd, k) { for (let f = 0; f < 5; f++) for (const j of ["", "1", "2"]) { const b = P.bones[`Bip01 ${sd} Finger${f}${j}`]; if (!b) continue; b.rotateZ((f === 0 ? -0.5 : -1.25) * k * (j === "" ? 0.8 : 1)); } P.root.updateMatrixWorld(true); }
+export function grip(P, sd, k) { for (let f = 0; f < 5; f++) for (const j of ["", "1", "2"]) { const b = P.bones[`Bip01 ${sd} Finger${f}${j}`]; if (!b) continue; const a = (f === 0 ? -0.5 : -1.25) * k * (j === "" ? 0.8 : 1) * (P.gripSign || 1); if (P.gripAxis === "y") b.rotateY(a); else if (P.gripAxis === "x") b.rotateX(a); else b.rotateZ(a); } P.root.updateMatrixWorld(true); }   // per-rig curl axis (P.gripAxis, P.gripSign)
 export function onHead(P, o, off, rotE = new THREE.Euler()) { const h = P.bones["Bip01 Head"]; const hq = h.getWorldQuaternion(new THREE.Quaternion()).multiply(P._hq0);
   o.position.copy(h.getWorldPosition(V()).add(off.clone().multiplyScalar(P.cari?.head || 1).applyQuaternion(hq))); o.quaternion.copy(hq).multiply(new THREE.Quaternion().setFromEuler(rotE)); }
 
@@ -76,7 +76,7 @@ export function placeInChair(chair) {
   // root so that the mocap's seated pelvis sits on the cushion
   CB.root.position.set(0, 0, 0); CB.root.rotation.set(0, YAW, 0); CB.root.updateMatrixWorld(true);
   CB.play([[C.stand, 17.0, 1]], { keepTravel: true }); const pel = CB.wpos("Bip01 Pelvis");
-  R1 = SEAT.clone().sub(pel); R1.y = SEAT.y + 0.07 - pel.y; R1F = R1.clone().addScaledVector(V(Math.sin(YAW), 0, Math.cos(YAW)), 0.42); R1F.y = 0;
+  R1 = SEAT.clone().sub(pel); R1.y = SEAT.y + 0.1 - pel.y; R1F = R1.clone().addScaledVector(V(Math.sin(YAW), 0, Math.cos(YAW)), 0.42); R1F.y = 0; R1.addScaledVector(fwd, 0.2);   // slid forward in his sleep: knees clear the cushion's front edge
   // the standing end: pelvis position → root for the in-place clips
   CB.root.position.copy(R1F); CB.root.updateMatrixWorld(true); CB.play([[C.stand, 18.5, 1]], { keepTravel: true }); const pe = CB.wpos("Bip01 Pelvis"); R2 = V(pe.x, 0, pe.z);
   SNAP = {}; for (const [n, b] of Object.entries(CB.bones)) SNAP[n] = b.quaternion.clone(); SNAP.pel = CB.bones["Bip01 Pelvis"].getWorldPosition(V());
@@ -102,6 +102,11 @@ export function cowboyAt(t, { faceOn = true } = {}) {
       f = mix({ blink: 1, jaw: 0.28 + 0.14 * Math.max(0, breathe), brows: -0.2, smile: -0.1 }, { wide: 1, brows: 1.1, jaw: 0.55, smile: -0.4 }, 1 - asleep);
     } else { const k = smooth(clamp((t - T.standA) / 0.3)); headTurn(P, 0, lerp(-0.1, 0.32, clamp((t - T.standA) / 0.5))); rot(P, "Bip01 L Clavicle", 0, 0, -0.25 * (1 - k)); rot(P, "Bip01 R Clavicle", 0, 0, 0.25 * (1 - k));   // the jolt's shrug eases out
       f = mix({ wide: 0.6, brows: 0.6, jaw: 0.15, smile: -0.4 }, { brows: -0.9, squint: 0.5, smile: -0.6, sneer: 0.4 }, clamp((t - T.standA) / 0.8)); }
+    // feet planted on the floor in front of the chair (the clip's seated shins went through the cushion); hands over to the clip as he rises
+    { const fw = V(Math.sin(YAW), 0, Math.cos(YAW)), rt = V(-fw.z, 0, fw.x), wgt = 1 - up;
+      if (wgt > 0) for (const [sd, sg] of [["L", -1], ["R", 1]]) { const hip = P.wpos(`Bip01 ${sd} Thigh`), cur = P.wpos(`Bip01 ${sd} Foot`);
+        const tg = hip.clone().addScaledVector(fw, 0.48 + (sd === "R" ? 0.06 : 0)).addScaledVector(rt, sg * 0.06); tg.y = 0.095;
+        P.ik(sd, "leg", cur.lerp(tg, wgt), fw.clone().add(V(0, 0.5, 0)).addScaledVector(rt, sg * 0.25).normalize()); } P.root.updateMatrixWorld(true); }
   } else {
     // standing: the throw is authored from whip mechanics (supervisor pass, v2), not a canned clip:
     //   back-swing → the hand rises behind the right shoulder, wrist cocked, the thong streams out behind;
@@ -142,7 +147,7 @@ export function cowboyAt(t, { faceOn = true } = {}) {
     const wc = th.coil + th.w;
     headTurn(P, -0.1 + 0.12 * th.coil, 0.12 + 0.08 * clamp(wc));   // eyes on the hamster through the throw
     const env = (k, t0) => { const a = ENV[k], i = Math.floor((t - t0) * 60); return i >= 0 && i < a.length ? a[i] : 0; };
-    const talk = Math.max(env("wheel", WHEEL_AT), env("faster", FASTER_AT));
+    const talk = 0.55 * Math.exp(-(((t - tc - 0.12) / 0.35) ** 2));   // no voice (owner v2): a wordless yell with the crack, mouth open, no lip-sync
     const shout = clamp((t - (T.crack1 - 0.25)) / 0.2) * (1 - clamp((t - (WHEEL_AT + 3.0)) / 0.6)) + clamp((t - (T.crack2 - 0.3)) / 0.2) * (1 - clamp((t - (FASTER_AT + 1.6)) / 0.6));
     f = mix({ brows: -0.6, squint: 0.3, smile: -0.4 }, { brows: -1.1, squint: 0.25, wide: 0.2, sneer: 0.8, smile: -0.5, jaw: 0.1 + 0.85 * talk }, clamp(shout));
     const effort = Math.exp(-(((r + 0.08) / 0.18) ** 2));   // effort: teeth set, eyes narrowed through the drive

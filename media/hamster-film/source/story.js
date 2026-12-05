@@ -7,11 +7,13 @@ import { CB, T, setTimes, setLineTimes, placeInChair, cowboyAt, buildWhip, HTEXP
 import { loadHamster } from "./hamster.js";
 const { V, clamp, smooth, ease, lerp, win, prog } = H;
 const at = H.at, end = H.end, fr = H.fr;
+window.NOSUB = true;   // owner v2: no voice, no subtitles
 H.floor.visible = false; H.backdrop.visible = false;
 await loadRoomProps();
 const HAM = await loadHamster({ shells: 18 }); H.scene.add(HAM.group); const HS = 0.64; HAM.group.scale.setScalar(HS);
 const MAN = await loadAvatar("rocketbox-male16", { name: "man" }); H.scene.add(MAN.root);
 const CROUCH = await MAN.clip("rocketbox/m_crouch_idle");
+
 await Promise.all([...TEXP, ...HTEXP]);
 setTimes(at); setLineTimes(at("wheel"), at("faster")); placeInChair(R.chair);
 const WHIP = buildWhip(0);
@@ -164,10 +166,11 @@ let CGLOW = null;
 
 // ---------------------------------------------------------------- the man outside (Rocketbox Male_Adult_16, crouch idle mocap)
 const MANP = V(0.2, 0, 0.5), MANYAW = -2.62;
-const chgAt = (t) => { const k = smooth(clamp((t - 0.2) / (K.plug - 0.2))); const p0 = V(0.16, 0.26, 0.32), p1 = V(0, OUTLET.y + 0.0194 + 0.006, -0.009);
+const chgAt = (t) => { const k = smooth(clamp((t - 0.2) / (K.plug - 0.2))); const p0 = V(0.05, OUTLET.y - 0.012, 0.13), p1 = V(0, OUTLET.y + 0.0194 + 0.006, -0.009);
   const p = p0.clone().lerp(p1, k); p.z = lerp(p0.z, p1.z, smooth(clamp((t - 0.2) / (K.plug - 0.2)))) ; if (t > K.plug) p.copy(p1).add(V(0, 0, -0.0005 * Math.exp(-(t - K.plug) * 30))); return p; };
 let PHONE = { p: V(), q: new THREE.Quaternion(), eye: V() };
 const phoneAt = () => PHONE;
+const dbgN2 = (k, d) => { const e = window.DBG?.find((x) => x.startsWith(k + ",")); return e ? +e.slice(k.length + 1) : d; };
 function manAt(t) {
   const P = MAN; P.root.visible = true; P.root.position.copy(MANP); P.root.rotation.set(0, MANYAW, 0); P.play([[CROUCH, t, 1]]);
   // the crouch clip keeps the standing pelvis height: drop the whole body until the lowest foot touches the floor
@@ -180,18 +183,19 @@ function manAt(t) {
   P.root.updateMatrixWorld(true);
   const c = chgAt(t); CHG.position.copy(c);
   // right hand on the charger (fingers around its back), elbow out
-  const rel = smooth(clamp((t - (K.plug + 0.12)) / 0.4));   // once it clicks in, the hand lets go and drops back
-  const FD = V(-0.92, -0.1, -0.3).lerp(V(-0.6, -0.08, -0.8), smooth(clamp(1 - (c.z - 0.01) / 0.12))).normalize();   // along the wall while far, into it as it seats   // fingers into the wall from his side: thumb and fingers pinch the charger's flanks
-  const hT = c.clone().addScaledVector(FD, -0.115).add(V(0.008, -0.005, 0)).lerp(c.clone().add(V(0.3, 0.22, 0.34)), rel);
+  const rel = smooth(clamp((t - (K.plug + 0.04)) / 0.24));   // once it clicks in, the hand lets go and drops back
+  const FDX = window.DBG?.find((x) => x.startsWith("hfd,")); const FD = FDX ? V(...FDX.slice(4).split(":").map(Number)).normalize() : V(-0.3, -0.15, -0.94).normalize();   // fingers toward the wall, wrapped round the charger from his side, pushing it in   // along the wall while far, into it as it seats   // fingers into the wall from his side: thumb and fingers pinch the charger's flanks
+  const dbgN = (k, d) => { const e = window.DBG?.find((x) => x.startsWith(k + ",")); return e ? +e.slice(k.length + 1) : d; }, HOFF = dbgN("hoff", 0.1), HGRIP = dbgN("hgrip", 0.7); P.gripAxis = "y"; P.gripSign = 1;   // this rig curls its fingers about local Y { const g = window.DBG?.find((x) => x.startsWith("gax,")); if (g) { const [ax, sg] = g.slice(4).split(":"); P.gripAxis = ax; P.gripSign = +sg; } }
+  const hT = c.clone().addScaledVector(FD, -HOFF).add(V(0.008, -0.005, 0)).lerp(c.clone().add(V(0.3, 0.12, 0.38)), rel);   // lets go straight back, then away
   P.ik("R", "arm", hT, V(1, -0.3, 0.5));
   { const hb = P.bones["Bip01 R Hand"]; P.root.updateMatrixWorld(true); const wq = hb.getWorldQuaternion(new THREE.Quaternion());
     const cur = V(1, 0, 0).applyQuaternion(wq), want = cur.clone().lerp(FD, 1 - rel).normalize();
     const nq = new THREE.Quaternion().setFromAxisAngle(want, (window.DBG?.find((d) => d.startsWith("hroll,")) ? +window.DBG.find((d) => d.startsWith("hroll,")).slice(6) : HROLL) * (1 - rel)).multiply(new THREE.Quaternion().setFromUnitVectors(cur, want)).multiply(wq);
     const pq = hb.parent.getWorldQuaternion(new THREE.Quaternion()); hb.quaternion.copy(pq.invert().multiply(nq)); P.root.updateMatrixWorld(true);
-    grip(P, "R", 0.5 * (1 - rel));
+    grip(P, "R", HGRIP * (1 - rel));
     // while it travels the charger rides in his fingers (if the arm can't quite reach, the charger follows the hand, not the path)
-    const inHand = P.wpos("Bip01 R Hand").addScaledVector(FD, 0.115).sub(V(0.008, -0.005, 0));
-    c.lerp(inHand, (1 - smooth(clamp(1 - (c.z - 0.012) / 0.05))) * (1 - rel)); CHG.position.copy(c); }
+    const inHand = P.wpos("Bip01 R Hand").addScaledVector(FD, HOFF).sub(V(0.008, -0.005, 0));
+    c.lerp(inHand, t < K.plug ? 1 : 0); CHG.position.copy(c); }   // rides in his fingers until it clicks in, then stays in the socket
   if (window.DBG) { const sh = P.wpos("Bip01 R UpperArm"); console.log("HAND miss", t.toFixed(2), P.wpos("Bip01 R Hand").distanceTo(hT).toFixed(3), "sh", sh.toArray().map((v) => v.toFixed(2)), "d", sh.distanceTo(hT).toFixed(2), "arm", (P.wpos("Bip01 R Forearm").distanceTo(sh) + P.wpos("Bip01 R Forearm").distanceTo(P.wpos("Bip01 R Hand"))).toFixed(2)); }
   // the phone in his left hand: in front of his chest, screen up toward his eyes; raised for the POV shots
   P.root.updateMatrixWorld(true); const head = P.wpos("Bip01 Head"), rq = P.root.getWorldQuaternion(new THREE.Quaternion());
@@ -202,18 +206,19 @@ function manAt(t) {
   PHONE = { p: pp, q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(eye, pp, V(0, 1, 0).applyQuaternion(rq))), eye };
   if (window.DBG) console.log("PHONE", t.toFixed(2), pp.toArray().map((v) => v.toFixed(2)), "head", head.toArray().map((v) => v.toFixed(2)));
   const ph = PHONE; PH.position.copy(ph.p); PH.quaternion.copy(ph.q);
-  P.ik("L", "arm", ph.p.clone().add(V(0.03, -0.1, -0.035).applyQuaternion(ph.q)), V(1, -0.6, -0.2));   // held from below: the wrist stays under the screen
+  P.ik("L", "arm", ph.p.clone().add(V(dbgN2("phx", -0.045), dbgN2("phy", -0.045), -0.025).applyQuaternion(ph.q)), V(1, -0.6, -0.2));   // held round its lower half: palm behind, fingers and thumb on the edges
+  { const sv = [P.gripAxis, P.gripSign]; P.gripAxis = "y"; P.gripSign = 1; grip(P, "L", 0.55); [P.gripAxis, P.gripSign] = sv; }
   const port = V(0, -0.0738, 0).applyQuaternion(ph.q).add(ph.p);
   if (t < K.plug + 0.1 || !CABLE.mesh) cableTo(c.clone().add(V(0, -0.006, 0.046)), port, 0.55);
   else { cableTo(c.clone().add(V(0, -0.006, 0.046)), port, 0.55); const g = new THREE.TubeGeometry(CABLE.curve, 160, 0.0034, 8, false);
     if (!CGLOW) { CGLOW = new THREE.Mesh(g, cableGlowM); CGLOW.frustumCulled = false; OUT.add(CGLOW); } else { CGLOW.geometry.dispose(); CGLOW.geometry = g; } }
 }
 
-const S1END = V(-0.2, 0.38, 0.34);
+const S1END = V(-0.2, 0.38, 0.34), S1B = V(-0.17, 0.32 + 0.05, 0.24);   // S1B: the plug close-up's end (camera, socket height)
 let HROLL = -1.57;   // hand roll about the finger line, so the curled fingers wrap the charger
 // ---------------------------------------------------------------- lighting presets
-function lightOutside() { H.key.intensity = 2.4; H.key.position.set(3.5, 3.2, 4.5); H.key.target.position.set(0, 0.3, 0); Object.assign(H.key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 0.5, far: 12 }); H.key.shadow.camera.updateProjectionMatrix();
-  H.hemi.intensity = 0.55; H.rimA.intensity = 0.5; H.rimB.intensity = 0.4; H.envK.value = 0.8; for (const l of Object.values(RL)) l.visible = false; }
+function lightOutside() { H.key.intensity = 3.4; H.key.position.set(-3.0, 4.2, 2.6);   // from his left: his shadow falls away from the socket H.key.target.position.set(0, 0.3, 0); Object.assign(H.key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 0.5, far: 12 }); H.key.shadow.camera.updateProjectionMatrix();
+  H.hemi.intensity = 1.2; H.rimA.intensity = 0.5; H.rimB.intensity = 0.4; H.envK.value = 0.8; for (const l of Object.values(RL)) l.visible = false; }
 function lightRoom() { H.key.intensity = 0.35; H.key.position.copy(RO).add(V(2, 6, 5)); H.key.target.position.copy(RO); Object.assign(H.key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 15 }); H.key.shadow.camera.updateProjectionMatrix();
   H.hemi.intensity = 0.22; H.rimA.intensity = 0.25; H.rimB.intensity = 0.2; H.envK.value = 0.55; for (const l of Object.values(RL)) l.visible = true; }
 
@@ -242,85 +247,71 @@ H.frame("Now you know", async (t) => {
   GEN.xray.value = 0; GEN.inner.forEach((o) => (o.visible = false)); GEN.castM.depthWrite = true;
   CG.k.value = 0; CG.t.value = t;
 
-  // ======== S1 outside: the plug (0 → dive0)
+  // Cameras follow the reference film's framing (owner, v2): one dollhouse view into the open-fronted room, full-body cowboy at a
+  // constant ~3.3 m, the hamster followed low from behind, the wheel and dynamo in medium shots, the phone held in hand. No face close-ups.
+  const fwC = V(Math.sin(0.45), 0, Math.cos(0.45));
+  // ======== S1 outside: close on the hand pushing the charger into the socket (side-front, socket height)
   if (t < K.dive0) {
-    // low along the wall from the left, his hand bringing the charger in; then push in on the socket
-    const a = V(-0.85, 0.62, 0.72), m = V(-0.62, 0.42, 0.42), b = S1END;   // swing round his knee, then push in on the socket
-    if (t < 1.0) H.move(t, 0, 1.0, [a, V(0.1, 0.36, 0.12), 44], [m, V(0.04, 0.34, 0.06), 40]);
-    else H.move(t, 1.0, K.dive0, [m, V(0.04, 0.34, 0.06), 40], [b, V(0, OUTLET.y + 0.01, 0), 32]);
-    dof(camFocus(OUTLET), 0.0012, 0.01);
+    { const k = smooth(clamp(t / K.plug)); H.look(V(-0.2, OUTLET.y + 0.07, 0.3).lerp(S1B, k), CHG.position.clone().lerp(V(0.02, OUTLET.y + 0.012, 0.02), 0.35 + 0.65 * k), lerp(42, 40, k)); }   // the charger is in frame from the first frame   // from his left: the hand is behind the charger, fingers on its flanks
+    if (t > K.plug) H.look(S1B, V(0.02, OUTLET.y + 0.012, 0.02), 40);
+    dof(camFocus(OUTLET), 0.0009, 0.008);
   }
   // ======== S2 the dive: straight at the charger, into the gap between it and the plate → black
   else if (t < K.dive1) {
     const k = prog(t, K.dive0, K.dive1), e = k * k * k;
     const tgt = V(0.026, OUTLET.y + 0.0194, 0.002);
-    const p = S1END.clone().lerp(tgt.clone().add(V(0.004, 0.0, 0.006)), e);
-    H.look(p, tgt.clone().add(V(-0.01, 0, -0.05)), lerp(30, 70, e)); H.cam.rotateZ(e * 1.2);
-    H.trail.enabled = true; H.trailSteps = 3; H.flash(t, K.dive1, 1.0, 9, "#000");
+    const p = S1B.clone().lerp(tgt.clone().add(V(0.004, 0.0, 0.006)), e);
+    H.look(p, tgt.clone().add(V(-0.01, 0, -0.05)).lerp(tgt, 1 - e), lerp(40, 70, e)); H.cam.rotateZ(e * 1.2);
+    H.trail.enabled = true; H.trailSteps = 3; H.flash(t, K.dive1, 1.0, 9, "#000"); MAN.root.visible = false;   // his arm would cross the lens
   }
-  // ======== S3 room reveal: out of the wall where the blades will come, pull back to the sleeping cowboy (snoring)
+  // ======== S3 reveal: from outside the cut-open wall into the room (brick edge below), the blades punch in at the right
   else if (t < K.punch + 0.15) {
-    const k = prog(t, K.dive1, K.punch + 0.15);
-    H.move(t, K.dive1, K.punch + 0.15, [W(2.2, 1.7, 0.35), W(-1.0, 0.9, -1.1), 62], [W(0.9, 1.5, 2.7), W(-0.7, 0.85, -0.9), 42]);
-    H.flash(t, K.dive1, 1.0, 6, "#000"); 
+    H.move(t, K.dive1, K.punch + 0.15, [W(1.25, 2.0, 4.6), W(1.7, 1.25, -0.7), 50], [W(0.95, 1.75, 3.4), W(1.8, 1.35, -0.6), 50]);
+    H.flash(t, K.dive1, 1.0, 6, "#000");
   }
-  // ======== S4 the bang → wake → stand
+  // ======== S4 the cowboy wakes and stands: front, full body, ~3.3 m (as the reference)
   else if (t < K.crack1 - 1.05) {
-    const k = prog(t, K.punch + 0.15, K.crack1 - 1.05), cw = CB.wpos("Bip01 Spine2");
-    // first a quick whip-pan to the blades + clock, then on the cowboy
-    if (t < T.jolt + 0.05) { H.look(W(1.2, 1.4, 1.2), W(2.3, 1.6, -0.6), 46); }
-    else { const p0 = W(0.35, 1.25, 1.55), p1 = W(0.55, 1.45, 1.35); H.move(t, T.jolt + 0.05, K.crack1 - 1.05, [p0, cw.clone().add(V(0, 0.15, 0)), 40], [p1, cw.clone().add(V(0, 0.35, 0)), 40]); dof(camFocus(cw), 0.0008, 0.008); }
+    const c = W(-1.25, 0, -1.25), up = smooth(clamp((t - T.standA) / (T.standB - T.standA)));
+    const p0 = c.clone().addScaledVector(fwC, 3.15).add(V(0.05, 1.5, 0)), p1 = c.clone().addScaledVector(fwC, 3.35).add(V(0.1, 1.6, 0));
+    H.look(p0.lerp(p1, up), c.clone().addScaledVector(fwC, 0.25).add(V(0, lerp(0.78, 1.0, up), 0)), 46); dof(camFocus(c), 0.0005, 0.006);
   }
-  // ======== S5 wind-up: low angle past the sleeping hamster to the cowboy
-  else if (t < K.slow0) {
-    const cw = CB.wpos("Bip01 Spine2"); H.move(t, K.crack1 - 1.05, K.slow0, [W(0.75, 0.32, 1.55), cw.clone().add(V(0, 0.45, 0)), 44], [W(0.55, 0.35, 1.35), cw.clone().add(V(0, 0.55, 0)), 42]);
-    dof(camFocus(cw), 0.0009, 0.01);
-  }
-  // ======== S6 SLOW MOTION: the loop rolls out, the cracker breaks the sound barrier above the hamster's head
+  // ======== S5–S6 the whip: wide from behind the sleeping hamster, cowboy full body, the loop and the crack in frame (slow motion)
   else if (t < K.slow1) {
-    const c = CR1.p.clone(); const ham = HAM.group.position.clone();
-    const mid = c.clone().lerp(ham, 0.25); H.move(t, K.slow0, K.slow1, [mid.clone().add(V(1.3, -0.1, 2.1)), mid.clone(), 46], [mid.clone().add(V(1.1, -0.1, 1.8)), mid.clone(), 44]);
-    crackFX(st, CR1, H.cam.position); dof(camFocus(c), 0.0007, 0.008); H.flash(t, K.crack1Screen, 0.45, 10);
+    H.move(t, K.crack1 - 1.05, K.slow1, [W(1.0, 1.3, 3.25), W(-0.5, 1.25, -0.4), 60], [W(0.88, 1.25, 3.0), W(-0.5, 1.22, -0.45), 59]);
+    if (t >= K.slow0) { crackFX(st, CR1, H.cam.position); H.flash(t, K.crack1Screen, 0.45, 10); }
+    dof(camFocus(W(-0.6, 1, -0.6)), 0.0005, 0.006);
   }
-  // ======== S7a the shout (lip-synced), close on his face
-  else if (t < at("wheel") + 1.45) {
-    const hd = CB.wpos("Bip01 Head"); const fw = V(Math.sin(0.45), 0, Math.cos(0.45));
-    H.move(t, K.slow1, at("wheel") + 1.45, [hd.clone().addScaledVector(fw, 0.95).add(V(0.25, -0.12, 0)), hd.clone().add(V(0, 0.02, 0)), 32], [hd.clone().addScaledVector(fw, 0.8).add(V(0.2, -0.1, 0)), hd.clone().add(V(0, 0.03, 0)), 30]);
-    dof(camFocus(hd), 0.0009, 0.01);
-  }
-  // ======== S7b the hamster: eyes pop, it rears and stares at the cowboy (camera in front of its face)
+  // ======== S7 the shout, the hamster jumps awake in the foreground
   else if (t < K.turn + 0.12) {
-    const hp = HAM.group.position.clone().add(V(0, 0.1, 0)); const ya = NOSE0 - 0.35; const nose = V(Math.cos(ya), 0, -Math.sin(ya));
-    H.move(t, at("wheel") + 1.45, K.turn + 0.12, [hp.clone().addScaledVector(nose, 1.45).add(V(0, 0.06, 0)), hp.clone().add(V(0, 0.05, 0)), 34], [hp.clone().addScaledVector(nose, 1.2).add(V(0, 0.07, 0)), hp.clone().add(V(0, 0.06, 0)), 32]);
-    dof(camFocus(hp), 0.0009, 0.01);
+    H.move(t, K.slow1, K.turn + 0.12, [W(0.88, 1.25, 3.0), W(-0.45, 1.15, -0.45), 58], [W(0.8, 1.05, 2.75), W(-0.3, 0.95, -0.3), 55]);
+    dof(camFocus(HAM.group.position), 0.0006, 0.006);
   }
-  // ======== S8 the dash + leap into the wheel: low side tracking shot, the camera runs with it
+  // ======== S8 the dash + leap into the wheel: low, behind the hamster, the wheel face-on ahead
   else if (t < K.jump0 + 0.12) {
-    const d = FRONT.clone().sub(RUGP).setY(0).normalize(), side = V(d.z, 0, -d.x); if (side.z < 0) side.negate();
-    const hp = HAM.group.position.clone(), tp = t < K.jump0 ? hp : W(FRONT.x, FRONT.y, FRONT.z).lerp(hp, 0.5);
-    H.look(tp.clone().addScaledVector(side, 1.6).addScaledVector(d, -0.1).add(V(0, 0.2, 0)), tp.clone().addScaledVector(d, 0.2).add(V(0, 0.12, 0)), 40);
-    dof(camFocus(tp), 0.0007, 0.008);
+    const d = FRONT.clone().sub(RUGP).setY(0).normalize(), hp = HAM.group.position.clone(), wc = W(WHEEL.c.x, WHEEL.c.y, WHEEL.c.z);
+    const k = smooth(clamp((t - K.run0) / (K.jump0 + 0.12 - K.run0)));
+    H.look(hp.clone().addScaledVector(d, -lerp(1.3, 1.45, k)).addScaledVector(V(-d.z, 0, d.x), 1.1).add(V(0, lerp(0.7, 0.75, k), 0)), hp.clone().addScaledVector(d, 0.35).add(V(0, 0.1, 0)).lerp(wc.clone().add(V(0, -0.6, 0)), 0.15 + 0.3 * k), 52);
+    dof(camFocus(hp), 0.0006, 0.007);
   }
-  // ======== S9 running in the wheel: side view, push in on the hamster
+  // ======== S9 running in the wheel: front three-quarter medium, then back to the side view with the rug in the foreground
   else if (t < K.gen0) {
-    const c = W(WHEEL.c.x, WHEEL.c.y, WHEEL.c.z), hp = HAM.group.position.clone();
-    H.move(t, K.jump0 + 0.12, K.gen0, [c.clone().add(V(0.1, -0.35, 3.0)), c.clone().add(V(0, -0.45, 0)), 40], [hp.clone().add(V(-0.25, 0.18, 1.75)), hp.clone().add(V(-0.18, 0.1, 0)), 34]);
-    dof(camFocus(hp), 0.0008, 0.01);
+    const wc = W(WHEEL.c.x, WHEEL.c.y, WHEEL.c.z), hp = HAM.group.position.clone(), k = prog(t, K.jump0 + 0.12, K.gen0);
+    if (k < 0.45) H.move(t, K.jump0 + 0.12, lerp(K.jump0 + 0.12, K.gen0, 0.45), [wc.clone().add(V(-0.75, -0.35, 2.0)), hp.clone().add(V(0.1, 0.05, 0)), 44], [wc.clone().add(V(-0.65, -0.4, 1.8)), hp.clone().add(V(0.1, 0.05, 0)), 42]);
+    else H.move(t, lerp(K.jump0 + 0.12, K.gen0, 0.45), K.gen0, [W(-0.3, 1.15, 2.0), W(1.3, 0.75, -1.0), 46], [W(-0.15, 1.1, 1.85), W(1.45, 0.7, -1.05), 46]);
+    dof(camFocus(hp), 0.0005, 0.006);
   }
-  // ======== S10 belt → dynamo → x-ray: the rotor's magnets spinning inside copper coils
+  // ======== S10 along the belt to the dynamo → x-ray: the rotor's magnets spinning inside copper coils
   else if (t < K.pipe0) {
     const g = GEN.g.getWorldPosition(V()), k = prog(t, K.gen0, K.pipe0);
-    H.move(t, K.gen0, K.pipe0, [W(2.52, 0.4, -0.12), g.clone().add(V(-0.25, 0.12, 0)), 46], [W(2.45, 0.46, -1.15), g.clone().add(V(0, 0.04, 0)), 42]);   // low, under the wheel's rim: belt → dynamo
+    H.move(t, K.gen0, K.pipe0, [W(0.85, 0.95, 0.9), W(1.6, 0.75, -1.2), 46], [W(1.15, 0.85, -0.15), g.clone().add(V(0, 0.08, 0)), 44]);
     const xk = smooth(clamp((k - 0.35) / 0.25)); GEN.xray.value = xk; GEN.inner.forEach((o) => (o.visible = xk > 0.02)); GEN.castM.depthWrite = xk < 0.5;
     if (xk > 0.5) { const tm = g.clone().add(V(0, 0.36, 0.05)); arc(0, g.clone().add(V(0.1, 0.18, 0.1)), tm, t, 0.04, 0.003); arc(1, g.clone().add(V(-0.1, 0.15, -0.1)), tm, t + 0.5, 0.04, 0.003); }
-    H.callout("gen", t, K.gen0 + 0.9, K.pipe0 - 0.1, g.clone().add(V(0, 0.1, 0.1)), 330, 520);
-    dof(camFocus(g), 0.0006, 0.008);
+    dof(camFocus(g), 0.0005, 0.006);
   }
   // ======== S11 the current races up the copper pipe to the blades
   else if (t < K.out0) {
-    const k = prog(t, K.pipe0, K.out0), u = 0.22 + 0.78 * clamp(smooth(k) * 1.15, 0, 1); const p = PIPE.curve.getPointAt(u).add(RO), tg = PIPE.curve.getTangentAt(u);
-    const cp = W(lerp(RW - 1.75, RW - 1.5, smooth(k)), lerp(1.3, 1.55, smooth(k)), lerp(0.5, 0.3, smooth(k))); H.look(cp, p.clone().lerp(W(PRONG.x, PRONG.y, PRONG.z), 0.35), 48); dof(camFocus(p), 0.0007, 0.008);   // from the room, the pulse runs up the copper along the wall
-    H.callout("cur", t, K.pipe0 + 0.3, K.out0 - 0.1, p, 760, 1450);
+    const k = prog(t, K.pipe0, K.out0), u = 0.22 + 0.78 * clamp(smooth(k) * 1.15, 0, 1); const p = PIPE.curve.getPointAt(u).add(RO);
+    const cp = W(lerp(RW - 1.75, RW - 1.5, smooth(k)), lerp(1.3, 1.55, smooth(k)), lerp(0.5, 0.3, smooth(k))); H.look(cp, p.clone().lerp(W(PRONG.x, PRONG.y, PRONG.z), 0.35), 48); dof(camFocus(p), 0.0007, 0.008);
     if (k > 0.75) arc(2, W(RW - 0.08, PRONG.y + 0.05, PRONG.z - 0.12), W(RW - 0.3, PRONG.y, PRONG.z - 0.09), t, 0.05, 0.004);
   }
   // ======== S12 into the blades: the camera corkscrews through the wall
@@ -328,7 +319,7 @@ H.frame("Now you know", async (t) => {
     const k = prog(t, K.out0, K.out0 + 0.25); const p = W(RW - 0.6 + k * 0.5, PRONG.y, PRONG.z + 0.09);
     H.look(p, W(RW + 1, PRONG.y, PRONG.z + 0.09), 70); H.cam.rotateZ(k * Math.PI); H.flash(t, K.out0 + 0.25, 1, 8, "#fff"); H.trail.enabled = true; H.trailSteps = 3;
   }
-  // ======== S13 outside again: the pulse runs out of the charger, down the cable, across the floor
+  // ======== S13 outside again: low on the floor, the pulse runs out of the charger and along the cable toward the kneeling man
   else if (t < K.phone0) {
     const k = prog(t, K.out0 + 0.25, K.phone0); CG.k.value = 0.02 + smooth(k) * 1.0;
     const cp = CABLE.curve ? CABLE.curve.getPointAt(clamp(CG.k.value, 0, 1)) : OUTLET.clone();
@@ -336,23 +327,23 @@ H.frame("Now you know", async (t) => {
     H.look(V(-0.5, 0.46, 0.62).lerp(V(-0.42, 0.55, 0.75), smooth(k)), cp.clone().lerp(V(0.05, 0.4, 0.2), 0.5), 44); H.cam.rotateZ(roll); H.flash(t, K.out0 + 0.25, 1, 6, "#fff");
     dof(camFocus(cp), 0.0012, 0.012);
   }
-  // ======== S14 the phone (his POV): 25 % … still 25 %
+  // ======== S14 the phone held in his hand, front on (hand and fingers in frame): 25 % … still 25 %
   else if (t < K.faster - 0.08) {
-    CG.k.value = 1; const ph = phoneAt(t); const eye = ph.eye.clone().lerp(ph.p, 0.25);
-    H.move(t, K.phone0, K.faster, [eye.clone().lerp(ph.p, -0.1), ph.p, 34], [eye, ph.p, 32]);
-    drawScreen(25, 0, t); dof(camFocus(ph.p), 0.0011, 0.01);
+    CG.k.value = 1; const ph = phoneAt(t); const dir = ph.eye.clone().sub(ph.p).normalize();
+    H.move(t, K.phone0, K.faster, [ph.p.clone().addScaledVector(dir, 0.27).add(V(0, 0.01, 0)), ph.p.clone().add(V(0, -0.035, 0)), 50], [ph.p.clone().addScaledVector(dir, 0.24).add(V(0, 0.01, 0)), ph.p.clone().add(V(0, -0.035, 0)), 50]);   // his view: phone and the hand holding it
+    drawScreen(25, 0, t); dof(camFocus(ph.p), 0.0009, 0.01);
   }
-  // ======== S15 "Faster! Faster!": crack 2 (cowboy), then the hamster sprints, sparks at the dynamo
+  // ======== S15 crack 2 (wide, as S5), then the hamster sprints in the wheel (medium), sparks at the dynamo
   else if (t < K.ping - 0.05) {
-    if (t < K.crack2 + 0.45) { const cw = CB.wpos("Bip01 Spine2"); H.move(t, K.faster - 0.08, K.crack2 + 0.45, [cw.clone().add(V(1.5, 0.35, 2.3)), cw.clone().add(V(0.2, 0.6, 0)), 46], [cw.clone().add(V(1.3, 0.3, 2.0)), cw.clone().add(V(0.2, 0.65, 0)), 44]); crackFX(st, CR2, H.cam.position); }
-    else { const hp = HAM.group.position.clone(); H.move(t, K.crack2 + 0.45, K.ping, [hp.clone().add(V(0.6, 0.25, 1.9)), hp.clone().add(V(0.15, 0.1, 0)), 40], [hp.clone().add(V(0.4, 0.15, 1.4)), hp.clone().add(V(0.1, 0.1, 0)), 36]); dof(camFocus(hp), 0.0008, 0.01);
+    if (t < K.crack2 + 0.45) { H.move(t, K.faster - 0.08, K.crack2 + 0.45, [W(1.0, 1.3, 3.25), W(-0.5, 1.25, -0.4), 60], [W(0.9, 1.28, 3.1), W(-0.5, 1.22, -0.45), 59]); crackFX(st, CR2, H.cam.position); }
+    else { const hp = HAM.group.position.clone(), wc = W(WHEEL.c.x, WHEEL.c.y, WHEEL.c.z); H.move(t, K.crack2 + 0.45, K.ping, [wc.clone().add(V(-0.7, -0.38, 1.95)), hp.clone().add(V(0.1, 0.05, 0)), 44], [wc.clone().add(V(-0.6, -0.42, 1.75)), hp.clone().add(V(0.1, 0.05, 0)), 42]); dof(camFocus(hp), 0.0005, 0.006);
       const g = GEN.g.getWorldPosition(V()); arc(0, g.clone().add(V(0, 0.3, 0.2)), g.clone().add(V(0.2, 0.55, 0.3)), t, 0.06); arc(1, g.clone().add(V(-0.1, 0.28, 0.25)), g.clone().add(V(-0.3, 0.5, 0.35)), t + 0.3, 0.06); }
   }
-  // ======== S16 the payoff: 26 % (ping)
+  // ======== S16 the payoff: 26 % (ping), phone in hand
   else {
-    CG.k.value = 1; const ph = phoneAt(t); const eye = ph.eye.clone().lerp(ph.p, 0.3);
-    H.look(eye, ph.p, 30); const g = smooth(clamp((t - K.ping) / 0.15)) * (1 - smooth(clamp((t - K.ping - 0.6) / 0.6)));
-    drawScreen(t < K.ping ? 25 : 26, g, t); dof(camFocus(ph.p), 0.0011, 0.01);
+    CG.k.value = 1; const ph = phoneAt(t); const dir = ph.eye.clone().sub(ph.p).normalize();
+    H.look(ph.p.clone().addScaledVector(dir, 0.24).add(V(0, 0.01, 0)), ph.p.clone().add(V(0, -0.035, 0)), 50); const g = smooth(clamp((t - K.ping) / 0.15)) * (1 - smooth(clamp((t - K.ping - 0.6) / 0.6)));
+    drawScreen(t < K.ping ? 25 : 26, g, t); dof(camFocus(ph.p), 0.0009, 0.01);
   }
   if (window.DBG) for (const d of window.DBG) { const [k, ...a] = d.split(","); const n = a.map(Number);
     if (k === "cam") { H.look(V(n[0], n[1], n[2]), V(n[3], n[4], n[5]), n[6] || 40); H.bokeh.enabled = false; }

@@ -203,7 +203,7 @@ if os.path.exists("extra.wav"):
 # ---------------- voice ----------------
 vo = np.zeros(N)
 lines = json.load(open("vo/lines.json"))
-for ln in lines["lines"]:
+for ln in ([] if _os.environ.get("NO_VO") else lines["lines"]):
     w = wave.open(f"vo/{ln['key']}.wav")
     sr = w.getframerate()
     x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float) / 32768
