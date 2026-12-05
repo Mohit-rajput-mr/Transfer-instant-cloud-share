@@ -82,10 +82,10 @@ def set_latch(k):
 set_latch(0)
 # ---- technical callout: translucent cyan plate + bright outline over the real door footprint (1.24 x 0.95 m)
 hl_m = bpy.data.materials.new("hl"); hl_m.use_nodes = True; _n = hl_m.node_tree.nodes; _l = hl_m.node_tree.links; _n.clear()
-_em = _n.new("ShaderNodeEmission"); _em.inputs["Color"].default_value = (0.25, 0.85, 1.0, 1); _tr = _n.new("ShaderNodeBsdfTransparent"); _mx = _n.new("ShaderNodeMixShader"); _o = _n.new("ShaderNodeOutputMaterial")
+_em = _n.new("ShaderNodeEmission"); _em.inputs["Color"].default_value = (0.0, 0.55, 1.0, 1); _tr = _n.new("ShaderNodeBsdfTransparent"); _mx = _n.new("ShaderNodeMixShader"); _o = _n.new("ShaderNodeOutputMaterial")
 _l.new(_tr.outputs[0], _mx.inputs[1]); _l.new(_em.outputs[0], _mx.inputs[2]); _l.new(_mx.outputs[0], _o.inputs["Surface"])
 HLP = prim("cube", "hlplate", hl_m, (0, 0, 0.045), (1.4, 1.1, 0.002), parent=rec)
-hl2 = bpy.data.materials.new("hl2"); hl2.use_nodes = True; _n2 = hl2.node_tree.nodes; _n2.clear(); _e2 = _n2.new("ShaderNodeEmission"); _e2.inputs["Color"].default_value = (0.35, 0.95, 1.0, 1); _o2 = _n2.new("ShaderNodeOutputMaterial"); hl2.node_tree.links.new(_e2.outputs[0], _o2.inputs[0])
+hl2 = bpy.data.materials.new("hl2"); hl2.use_nodes = True; _n2 = hl2.node_tree.nodes; _n2.clear(); _e2 = _n2.new("ShaderNodeEmission"); _e2.inputs["Color"].default_value = (0.0, 0.8, 1.0, 1); _o2 = _n2.new("ShaderNodeOutputMaterial"); hl2.node_tree.links.new(_e2.outputs[0], _o2.inputs[0])
 HLO = [prim("cube", "hlo", hl2, (0, 0.55 * s_, 0.047), (1.46, 0.045, 0.004), parent=rec) for s_ in (1, -1)] + [prim("cube", "hlo", hl2, (0.72 * s_, 0, 0.047), (0.045, 1.14, 0.004), parent=rec) for s_ in (1, -1)]
 def set_hl(a):
     on = a > 0.01
@@ -122,7 +122,7 @@ print("boom built")
 fl = bpy.data.materials.new("flow"); fl.use_nodes = True; _fn = fl.node_tree.nodes; _fn.clear(); FLE = _fn.new("ShaderNodeEmission"); FLE.inputs["Color"].default_value = (1.0, 0.55, 0.08, 1); FLE.inputs["Strength"].default_value = 8.0; _fo = _fn.new("ShaderNodeOutputMaterial"); fl.node_tree.links.new(FLE.outputs[0], _fo.inputs[0])
 FLOW_N, FLOW_SP, FLOW_V, FLOW_T0, FLOW_T1 = 22, 0.8, 9.5, 72.65, 80.6
 FLOW = [prim("cyl", "flowband", fl, (0, 0, 0), (1, 1, 1), (0, math.pi / 2, 0), parent=bm1["arm"], r=0.27, d=0.4) for _ in range(FLOW_N)]
-RGLOW = prim("torus", "rglow", fl, (0, 0, 0.03), (1, 1, 1), parent=rec, r=0.44, r2=0.045)
+RGLOW = prim("torus", "rglow", fl, (0, 0, 0.03), (1, 1, 1), parent=rec, r=0.44, r2=0.03)
 def set_flow(t, ext=0.6):
     on = FLOW_T0 <= t < FLOW_T1; L = 6 + ext * 4.2 + 6.4 + 0.5
     for i, o in enumerate(FLOW):
@@ -502,7 +502,7 @@ def _shot_pose(t):
     elif 71.6 <= t < 75.75:  # S19 latches grab, fuel pours in
         k = (t - 71.6) / 4.15; vis(True, True, False, True); set_door(1.0); set_latch(smooth((t - 71.7) / 0.5))
         tp = formation(t, Vector((0, 0, 0)), 0.6, rud=0.05 * math.sin(t * 2.3)); rp = rpos()
-        cam_look(rp + Vector((lerp(-6, -3.5, smooth(k)), lerp(-7, -4.5, smooth(k)), lerp(3.5, 1.8, smooth(k)))), rp + Vector((-1.2, 0, 0.6)), 32)
+        cam_look(rp + Vector((lerp(-11, -7, smooth(k)), lerp(-13, -9, smooth(k)), lerp(3.0, 2.0, smooth(k)))), rp + Vector((lerp(3.5, 2.0, smooth(k)), 0, lerp(3.2, 1.6, smooth(k)))), 38)
         emit("lt", rp)
     elif 75.75 <= t < 82.05:  # S20 second tanker takes its place
         k = (t - 75.75) / 6.3; sw = smooth((t - 80.5) / 1.5); vis(True, True, sw > 0.02, True); set_door(1.0); set_latch(1.0)
