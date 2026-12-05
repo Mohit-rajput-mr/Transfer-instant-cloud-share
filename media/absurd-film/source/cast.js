@@ -13,6 +13,10 @@ export const HERO = await loadAvatar("rocketbox-male16", { name: "hero" });
 export const NB = await loadAvatar("rb-neighbor", { name: "neighbor" });
 export const DOC = await loadAvatar("rb-dentist", { name: "dentist" });
 export const PEOPLE = [HERO, NB, DOC];
+// comedy faces: each one its own caricature (big head on a real body, the way funny 3D shorts do it)
+HERO.cari = { head: 1.24, eye: 1.2, nose: 1.3, jaw: 1.0, cheek: 1.15, brow: 1.2, k: 1.6 };   // wide-eyed innocent goof
+NB.cari = { head: 1.2, eye: 1.1, nose: 1.85, jaw: 1.3, cheek: 1.3, brow: 1.4, k: 1.7 };       // big nose, lantern chin, bushy brows
+DOC.cari = { head: 1.2, eye: 1.15, nose: 1.4, jaw: 1.15, cheek: 1.2, brow: 1.3, k: 1.6 };      // bug-eyed mad dentist
 for (const P of PEOPLE) { scene.add(P.root); P.root.visible = false; faceRig(P); }
 const RB = (P, n, o) => P.clip("rocketbox/" + n, o);
 export const C = {
@@ -88,7 +92,7 @@ export function headTurn(P, yaw = 0, pitch = 0, roll = 0) { const h = P.bones["B
 /** keep a prop on the head: o follows the Head bone with an offset given in the head's rest frame (avatar axes) */
 export function onHead(P, o, off = V(0, 0, 0), rot = new THREE.Euler()) {
   const h = P.bones["Bip01 Head"]; const hq = h.getWorldQuaternion(new THREE.Quaternion()).multiply(P._hq0);   // head rest frame → now
-  o.position.copy(h.getWorldPosition(V(0, 0, 0)).add(off.clone().applyQuaternion(hq))); o.quaternion.copy(hq).multiply(new THREE.Quaternion().setFromEuler(rot)); }
+  o.position.copy(h.getWorldPosition(V(0, 0, 0)).add(off.clone().multiplyScalar(P.cari?.head || 1).applyQuaternion(hq))); o.quaternion.copy(hq).multiply(new THREE.Quaternion().setFromEuler(rot)); }
 /** a hand holding an object: o placed at the hand (palm) with an offset in the hand bone's frame */
 export function inHand(P, sd, o, off = V(0, 0, 0), rot = new THREE.Euler()) { const h = P.bones[`Bip01 ${sd} Hand`]; h.updateMatrixWorld(true);
   const q = h.getWorldQuaternion(new THREE.Quaternion()); o.position.copy(h.getWorldPosition(V(0, 0, 0)).add(off.clone().applyQuaternion(q))); o.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(rot)); }

@@ -33,7 +33,7 @@ const HEAD0 = V(0, 1.587, 0.008);
 function scalp(u, pass) { const a = 0.95 - u * 2.6, x = [0, 0.05, -0.05][pass], sh = Math.sqrt(1 - (x / 0.095) ** 2);   // head ellipsoid (bind pose): centre (0, 1.66, 0.02), up 0.15, front/back 0.10, half-width 0.095
   const pr = V(x, 1.66 + Math.cos(a) * 0.15 * sh, 0.02 + Math.sin(a) * 0.10 * sh); const n = V(x / 0.095 ** 2, Math.cos(a) / 0.15, Math.sin(a) / 0.10).normalize();
   const h = HERO.bones["Bip01 Head"]; const hq = h.getWorldQuaternion(new THREE.Quaternion()).multiply(HERO._hq0);
-  return { p: h.getWorldPosition(V(0, 0, 0)).add(pr.sub(HEAD0).applyQuaternion(hq)), n: n.applyQuaternion(hq) }; }
+  return { p: h.getWorldPosition(V(0, 0, 0)).add(pr.sub(HEAD0).multiplyScalar(HERO.cari?.head || 1).applyQuaternion(hq)), n: n.applyQuaternion(hq) }; }
 const T_SH = [at("shave") + 0.35, end("shave") + 0.05];   // the three passes
 const hairEmits = []; for (let i = 0; i < 240; i++) { const s = i / 240, u = (s * 3) % 1, pass = Math.floor(s * 3); hairEmits.push({ s, u, pass, t0: lerp(T_SH[0], T_SH[1], s), r: W.hash(i * 3.3), floor: 0.0 }); }
 function shaveState(t) { const k = clamp((t - T_SH[0]) / (T_SH[1] - T_SH[0])); return k * 3; }
@@ -70,7 +70,7 @@ H.frame("Now you know", (t) => {
     K.pose(HERO, HY, K.yawTo(HY, NY), [[C.H.idle, t + 2, 1]], expr(t, [[2.25, { ...EXPR.blank, lookX: 0.1 }], [3.0, { ...EXPR.worry, lookY: 0.9, lookX: 0.35, blink: blink(t, [2.7]) }]]));
     K.headTurn(HERO, 0.1, -0.12 * smooth(clamp((t - 2.8) / 0.6)));
     const hp = HERO.wpos("Bip01 Head"); const f = V(Math.sin(HERO.root.rotation.y), 0, Math.cos(HERO.root.rotation.y)); const sd = V(f.z, 0, -f.x);
-    H.move(t, 2.25, at("shave"), [hp.clone().addScaledVector(f, 0.95).addScaledVector(sd, -0.25).add(V(0, 0.02, 0)), hp.clone().add(V(0, 0.06, 0)), 32], [hp.clone().addScaledVector(f, 0.75).addScaledVector(sd, -0.2).add(V(0, 0.0, 0)), hp.clone().add(V(0, 0.07, 0)), 30]);
+    H.move(t, 2.25, at("shave"), [hp.clone().addScaledVector(f, 1.1).addScaledVector(sd, -0.28).add(V(0, 0.06, 0)), hp.clone().add(V(0, 0.1, 0)), 32], [hp.clone().addScaledVector(f, 0.88).addScaledVector(sd, -0.22).add(V(0, 0.04, 0)), hp.clone().add(V(0, 0.11, 0)), 30]);
     W.sunFocus(hp, 4); return; }
   // S2 — the shave: the clipper buzzes in, three passes, clippings fly; bald, a shine, two blinks
   if (t < at("mistake")) {
@@ -129,7 +129,7 @@ H.frame("Now you know", (t) => {
     reach(HERO, "L", K.local(HERO, 0.075, 1.5, 0.13), smooth(clamp((t - at("whisper") - 0.2) / 0.3)), K.dir(HERO, 0.5, -0.9, 0.1));
     K.headTurn(HERO, 0.25, 0.06);
     const hp = HERO.wpos("Bip01 Head");
-    H.move(t, at("whisper"), at("back"), [hp.clone().add(V(0.3, 0.06, -0.72)), hp.clone().add(V(0, 0.04, 0)), 30], [hp.clone().add(V(0.24, 0.05, -0.6)), hp.clone().add(V(0, 0.04, 0)), 29]);
+    H.move(t, at("whisper"), at("back"), [hp.clone().add(V(0.4, 0.1, -0.95)), hp.clone().add(V(0, 0.09, 0)), 30], [hp.clone().add(V(0.32, 0.09, -0.8)), hp.clone().add(V(0, 0.09, 0)), 29]);
     W.sunFocus(hp, 3); return; }
   // S7 — the dentist whispers back (over the hero's shoulder), then the hero's eyes go wide: whip zoom
   if (t < at("now")) { const tq = at("back") + 0.4, tz = end("back") + 0.05;
@@ -138,8 +138,8 @@ H.frame("Now you know", (t) => {
     reach(DOC, "R", K.local(DOC, -0.075, 1.5, 0.13), smooth(clamp((t - at("back")) / 0.3)), K.dir(DOC, -0.5, -0.9, 0.1)); K.headTurn(DOC, -0.2, 0.08);
     face(DOC, { pucker: 0.6 * Math.max(0, Math.sin(Math.PI * clamp((t - tq) / 0.6))) });
     mirrorOn(DOC);
-    if (t < tz) { const hp = DOC.wpos("Bip01 Head"); H.move(t, at("back"), tz, [hp.clone().add(V(0.32, 0.02, 0.85)), hp.clone().add(V(0, 0.02, 0)), 34], [hp.clone().add(V(0.28, 0.02, 0.7)), hp.clone().add(V(0, 0.02, 0)), 34]); W.sunFocus(hp, 3); }
-    else { const hp = HERO.wpos("Bip01 Head"); const z = out(clamp((t - tz) / 0.18)); H.move(t, tz, at("now"), [hp.clone().add(V(0.02, 0.04, lerp(-1.5, -0.62, z))), hp.clone().add(V(0, 0.05, 0)), 30], [hp.clone().add(V(0.02, 0.04, -0.58)), hp.clone().add(V(0, 0.05, 0)), 29]); W.sunFocus(hp, 3); }
+    if (t < tz) { const hp = DOC.wpos("Bip01 Head"); H.move(t, at("back"), tz, [hp.clone().add(V(0.42, 0.08, 1.1)), hp.clone().add(V(0, 0.08, 0)), 34], [hp.clone().add(V(0.36, 0.08, 0.92)), hp.clone().add(V(0, 0.08, 0)), 34]); W.sunFocus(hp, 3); }
+    else { const hp = HERO.wpos("Bip01 Head"); const z = out(clamp((t - tz) / 0.18)); H.move(t, tz, at("now"), [hp.clone().add(V(0.02, 0.1, lerp(-1.9, -0.8, z))), hp.clone().add(V(0, 0.1, 0)), 30], [hp.clone().add(V(0.02, 0.1, -0.75)), hp.clone().add(V(0, 0.1, 0)), 29]); W.sunFocus(hp, 3); }
     return; }
   // S8 — "you are now the dentist": white sweeps down his clothes, the head mirror pops on; the old dentist is now the patient
   if (t < at("task")) {

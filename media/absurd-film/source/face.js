@@ -7,7 +7,16 @@ export function faceRig(P) {
   P.root.updateMatrixWorld(true);
   const head = P.bones["Bip01 Head"]; const rq = P.root.getWorldQuaternion(new THREE.Quaternion()).invert();
   P._hq0 = rq.multiply(head.getWorldQuaternion(new THREE.Quaternion())).invert();   // rest head frame (in avatar frame) → used to map offsets
+  P._s0 = {}; for (const [n, b] of Object.entries(P.bones)) P._s0[n] = b.scale.clone();
 }
+// COMEDY CARICATURE (owner 2026-12-05: "make their faces look like comedy, funny facial structure on all of them"):
+// P.cari = { head, eye, nose, jaw, cheek, brow } — bone scales on the real skinned face (1 = as built); eye scales the eyeball
+// AND its lids (so the lids still close over it). P.cari.k = expression gain (mouth, brows, cheeks; lids stay ×1).
+function caricature(P) { const c = P.cari; if (!c) return;
+  const sc = (n, k) => { const b = P.bones["Bip01 " + n]; if (b && k) b.scale.copy(P._s0["Bip01 " + n]).multiplyScalar(k); };
+  sc("Head", c.head); sc("MNose", c.nose); sc("MJaw", c.jaw);
+  for (const s of ["L", "R"]) { sc(s + "Eye", c.eye); sc(s + "EyeBlinkTop", c.eye); sc(s + "EyeBlinkBottom", c.eye); sc(s + "Cheek", c.cheek);
+    sc(s + "InnerEyebrow", c.brow); sc(s + "OuterEyebrow", c.brow); } }
 function nudge(P, n, x, y, z) { const b = P.bones["Bip01 " + n]; if (!b) return;
   const head = P.bones["Bip01 Head"]; const w = V(x, y, z).applyQuaternion(P._hq0).applyQuaternion(head.getWorldQuaternion(_q));  // head frame → world
   b.parent.getWorldQuaternion(_q2).invert(); b.parent.getWorldScale(_s); b.position.add(w.applyQuaternion(_q2).divide(_s)); }
@@ -16,8 +25,9 @@ const LR = (P, n, x, y, z) => { nudge(P, "L" + n, x, y, z); nudge(P, "R" + n, -x
  *       pucker 0..1 (whisper / "oo"), wide 0..1 (eyes wide), sneer 0..1, lookX/lookY (eyes, -1..1), cheek 0..1 } */
 export function face(P, f = {}) {
   if (!P._hq0) faceRig(P);
-  P.root.updateMatrixWorld(true);
-  const g = (k) => f[k] || 0, mm = 0.001, M = 0.0025, B = 0.0016;   // gains measured on the rig: mouth ×2.5, brows ×1.6, lids ×1
+  caricature(P); P.root.updateMatrixWorld(true);
+  const ck = P.cari?.k || 1, hk = P.cari?.head || 1;
+  const g = (k) => f[k] || 0, mm = 0.001 * hk, M = 0.0025 * ck * hk, B = 0.0016 * ck * hk;   // gains measured on the rig: mouth ×2.5, brows ×1.6, lids ×1
   const smile = g("smile"), pk = g("pucker"), jaw = g("jaw");
   // mouth corners: smile = out + up + back, frown = down, pucker = in + forward
   LR(P, "MouthCorner", (smile > 0 ? 3.5 * smile : 0.8 * smile) * M - pk * 6 * M, (smile > 0 ? 4.5 : 4) * smile * M, (-1.5 * Math.max(0, smile) + 4 * pk) * M);
