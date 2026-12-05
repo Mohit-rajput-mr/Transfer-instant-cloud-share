@@ -1,0 +1,30 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "hook",
+   "text": "Ever wondered what happens when you plug in your phone?",
+   "dur": 3.055,
+   "at": 0.35
+  },
+  {
+   "key": "wheel",
+   "text": "Hyah! Get up on that wheel and get to finishin'!",
+   "dur": 2.471,
+   "at": 6.4
+  },
+  {
+   "key": "faster",
+   "text": "Faster! Faster!",
+   "dur": 1.063,
+   "at": 21.48
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "dur": 3.192,
+   "at": 24.14
+  }
+ ],
+ "duration": 29.33
+}

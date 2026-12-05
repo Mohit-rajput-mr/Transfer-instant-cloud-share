@@ -174,7 +174,7 @@ const rimA = new THREE.DirectionalLight(0x6fa8ff, 1.6); rimA.position.set(-8, 5,
 const rimB = new THREE.DirectionalLight(0xffb070, 1.1); rimB.position.set(8, 3, -7); scene.add(rimB);
 
 // ---------- timing (from the voice) ----------
-const LINES = await (await fetch("vo/lines.json")).json();
+const LINES = await (await fetch(window.LINESF || "vo/lines.json")).json();
 const L = Object.fromEntries(LINES.lines.map((l) => [l.key, l]));
 const at = (k) => L[k].at, end = (k) => L[k].at + L[k].dur, fr = (k, a) => L[k].at + L[k].dur * a;
 window.DURATION = LINES.duration;

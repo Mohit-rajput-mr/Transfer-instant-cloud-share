@@ -229,7 +229,7 @@ for w_ in filter(None, _os.environ.get("MUSIC_OFF", "").split(",")):
     a_, b_ = map(float, w_.split(":")); music *= 1 - np.clip((t - a_) / 0.3, 0, 1) * np.clip((b_ - t) / 0.3, 0, 1)
 sfx *= 1 - 0.25 * pres
 
-mix = music * 0.9 + sfx
+mix = music * 0.9 * float(_os.environ.get("MUSIC_GAIN", "1")) + sfx
 mix[0] += vo
 mix[1] += vo
 # fade in / out, soft clip, normalise to -1 dBFS

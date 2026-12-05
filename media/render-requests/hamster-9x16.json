@@ -1,0 +1,11 @@
+{
+  "film": "media/hamster-film/source",
+  "out": "media/hamster-film/OrbiTransfer-hamster-in-the-wall-9x16.mp4",
+  "shards": 48,
+  "rs": 1.0,
+  "ar": "port",
+  "fps": 50,
+  "from": 0,
+  "to": 0,
+  "note": "hamster in the wall v1: remake of the owner's reference — real outlet/charger, room behind the wall, Rocketbox cowboy with lip-synced shout, simulated whip (2 cracks, slow-mo on the first), fur-shell hamster, wheel → belt → dynamo x-ray → copper pipe → blades → cable → phone 25 % → 26 %"
+}

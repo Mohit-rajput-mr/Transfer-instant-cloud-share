@@ -1,0 +1,30 @@
+[
+ {
+  "key": "hook",
+  "text": "Ever wondered what happens when you plug in your phone?",
+  "emo": 1.0,
+  "gap": 3.0
+ },
+ {
+  "key": "wheel",
+  "text": "Hyah! Get up on that wheel and get to finishin'!",
+  "say": "Hyah! Get up on that wheel, and get to finishin'!",
+  "emo": 1.35,
+  "gap": 12.6,
+  "voice": "default"
+ },
+ {
+  "key": "faster",
+  "text": "Faster! Faster!",
+  "emo": 1.4,
+  "gap": 1.6,
+  "voice": "default",
+  "say": "Faster, faster!"
+ },
+ {
+  "key": "end",
+  "text": "Orbi Transfer dot com. Now you know.",
+  "emo": 0.9,
+  "gap": 0.2
+ }
+]
