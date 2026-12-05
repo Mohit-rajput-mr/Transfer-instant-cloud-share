@@ -257,9 +257,44 @@ def hide_ground(h):
 hide_ground(True)
 print("ground set built; GZ=", GZ)
 
+# ---------------------------------------------------------------- space (Earth, missiles, EMP) — km units
+from space import Space, ll as sll, unit as sunit, R as ER
+sky_world = sc.world
+TEX = os.environ.get("AF_TEX", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "source", "tex"))
+SPC = Space(sc, TEX); SPC.show(False)
+MISS = [SPC.arc(a, b, ap) for a, b, ap in (((62, 70), (39, -100), 1200), ((58, 100), (35, -118), 1200), ((55, 45), (41, -76), 1100), ((68, 130), (30, -95), 1300), ((60, 20), (38, -84), 1000))]
+MEND = [(39, -100), (35, -118), (41, -76), (30, -95), (38, -84)]
+_la2 = None
+def route_end():
+    th = math.radians(75); d = 12550.0 / ER; la = math.radians(38.9); lo = math.radians(-77.0)
+    la2 = math.asin(math.sin(la) * math.cos(d) + math.cos(la) * math.sin(d) * math.cos(th)); lo2 = lo + math.atan2(math.sin(th) * math.sin(d) * math.cos(la), math.cos(d) - math.sin(la) * math.sin(la2))
+    return (math.degrees(la2), math.degrees(lo2))
+ROUTE = SPC.arc((38.9, -77.0), route_end(), 0.0, N=240, width=22.0, mat=SPC._emit("route", (0.24, 1.0, 0.55), 9), lift=120.0)
+JOH, HON = (16.7, -169.5), (21.3, -157.9)
+DOT_J = SPC.dot(*JOH, r=18, col=(1, 0.9, 0.6), st=25); DOT_H = SPC.dot(*HON, r=18, col=(0.6, 0.9, 1.0), st=25)
+def east_north(lat, lon):
+    a, o = math.radians(lat), math.radians(lon)
+    return Vector((-math.sin(o), -math.cos(o), 0)).normalized(), Vector((-math.sin(a) * math.cos(o), math.sin(a) * math.sin(o), math.cos(a))).normalized()
+def set_flash_obj(ob, pos, rad, st):
+    ob.hide_render = st <= 0.001 or rad <= 0; ob.location = pos; ob.scale = (rad, rad, rad)
+    em = ob.data.materials[0].node_tree.nodes["Emission"]; em.inputs["Strength"].default_value = max(0.0, st)
+def space_clear():
+    for m in MISS: SPC.arc_set(m, 0)
+    SPC.arc_set(ROUTE, 0)
+    for f in SPC.flashes + [SPC.flash, SPC.shell, DOT_J, DOT_H]: f.hide_render = True
+    SPC.ring.hide_render = True; SPC.set_dark(0, 0, 0); SPC.set_lights(1.0); SPC.set_moon(0, 0, 0.0)
+IN_SPACE = [False]; IN_LAB = [False]
+from lab import Lab, c as cl
+LAB = Lab(sc, mat, prim, hide_tree)
+_lab_state = [None]
+def lab_set(which):
+    key = tuple(which) if which else None
+    if _lab_state[0] != key: LAB.show(which); _lab_state[0] = key
+
 # ---------------------------------------------------------------- shots
 def cam_look(loc, tgt, fov_v=40, roll=0.0):
-    cam = camera(sc, loc, tgt, 18 / math.tan(math.radians(fov_v) / 2), roll); return cam
+    cam = camera(sc, loc, tgt, 18 / math.tan(math.radians(fov_v) / 2), roll)
+    cam.data.clip_start, cam.data.clip_end = ((20.0, 200000.0) if IN_SPACE[0] else (0.1, 200000.0)); return cam
 def fly_pos(t, y=1800.0, z=4750.0): return Vector((-9500.0 + V0 * t, y, z))
 def wob(t, a, f, ph=0.0): return a * math.sin(t * f + ph)
 def af_attitude(t, amp=1.0):
@@ -301,6 +336,7 @@ def _shot_pose(t):
     global LABELS; LABELS = {}
     set_xray(False); wires_off()
     ph = fly_pos(t)
+    IN_SPACE[0] = False; IN_LAB[0] = False
     if t < 4.85:  # S1 the small door on the nose
         k = t / 4.85; vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(smooth((t - 2.6) / 1.6) * 0.5); set_latch(0)
         cam_look(ph + Vector((lerp(95, 33, smooth(k)), lerp(-88, -15, smooth(k)), lerp(22, 7, smooth(k)))), ph + Vector((lerp(2, 24.5, smooth(k)), 0, lerp(2, 0.4, smooth(k)))), lerp(32, 24, smooth(k)))
@@ -308,6 +344,64 @@ def _shot_pose(t):
     elif t < 8.7:  # S2 wide, the day that never came
         k = (t - 4.85) / 3.85; vis(True, False, False, True); afn.location = ph; af_attitude(t); set_door(0); set_latch(0)
         cam_look(ph + Vector((lerp(-10, -150, smooth(k)), lerp(-120, -190, smooth(k)), lerp(18, 60, smooth(k)))), ph + Vector((0, 0, 2)), 32)
+    elif 8.7 <= t < 11.8:  # S3 missiles rise (America under attack)
+        k = (t - 8.7) / 3.1; IN_SPACE[0] = True; vis(False, False, False, False); SPC.show(True); space_clear(); SPC.set_sun(25, -50); SPC.set_lights(1.0)
+        for i, m in enumerate(MISS):
+            sm_ = clamp((t - 8.9 - i * 0.18) / 2.6); SPC.arc_set(m, sm_)
+            if sm_ >= 1: set_flash_obj(SPC.flashes[i], sll(*MEND[i], 5), 55, 40 * clamp(1 - (t - 8.9 - i * 0.18 - 2.6) * 1.2))
+        cam_look(sunit(sll(28, -62 - 14 * k)) * (ER + 15000 - 3000 * k), sunit(sll(42, -96)) * ER * 0.97, 40)
+    elif 24.9 <= t < 28.9:  # S8 a blast high above the Earth: the pulse leaves it
+        k = (t - 24.9) / 4.0; IN_SPACE[0] = True; vis(False, False, False, False); SPC.show(True); space_clear(); SPC.set_sun(22, -60); SPC.set_lights(0.6)
+        BURST = sll(38, -98, 400); east, north = east_north(38, -98); lc = sunit(sll(38, -98))
+        cam_look(lc * (ER + 400) - east * (2600 - 500 * k) + north * 350, BURST - north * 100, 48)
+        e = t - 25.55
+        set_flash_obj(SPC.flash, BURST, 160 + 520 * math.exp(-e * 2.5), 60 * math.exp(-e * 1.6) if e > 0 else 0)
+        rad = max(0.0, e) * 1400.0; SPC.shell.hide_render = not (e > 0.35); SPC.shell.location = BURST; SPC.shell.scale = (max(1, rad),) * 3
+        SPC.shell_amt.outputs[0].default_value = clamp(1 - rad / 4000.0) * clamp(e - 0.35) * 1.5
+        ringa = clamp((e - 0.8) * 2) * clamp(1 - max(0, e - 3) * 0.6); gk = max(0.0, e - 0.8) * 750.0
+        SPC.ring_mat.node_tree.nodes["Emission"].inputs["Strength"].default_value = 5 * ringa; SPC.set_ring(38, -98, gk / 111.19, 1.0, ringa > 0.01 and gk > 1)
+        emit("burst", BURST)
+    elif 28.9 <= t < 34.65:  # S9 1962: Honolulu 1,445 km from the burst
+        k = (t - 28.9) / 5.75; IN_SPACE[0] = True; vis(False, False, False, False); SPC.show(True); space_clear(); SPC.set_sun(10, 20); SPC.set_lights(1.0); SPC.set_moon(30, -150, 0.7)
+        mid = sunit(sll(*JOH) + sll(*HON)); cam_look(mid * (ER + 3400 - 800 * k), mid * ER, 44)
+        e = t - 30.0; km = max(0.0, e) * 700.0; ringa = clamp(e * 3) * clamp(1 - max(0, e - 3.2) * 0.8)
+        SPC.ring_mat.node_tree.nodes["Emission"].inputs["Strength"].default_value = 5 * ringa; SPC.set_ring(*JOH, km / 111.19, 0.7, ringa > 0.01 and km > 1)
+        SPC.set_dark(*JOH, km / 111.19 if e > 0 else 0)
+        ee = max(0.0, e); set_flash_obj(SPC.flash, sll(*JOH, 400), 120 + 380 * math.exp(-ee * 3), 60 * math.exp(-ee * 1.5) if e > -0.1 and e < 1.2 else 0)
+        DOT_J.hide_render = False; DOT_H.hide_render = False; DOT_H.data.materials[0].node_tree.nodes['Emission'].inputs['Strength'].default_value = 30.0 * (1.0 - smooth((km - 1380.0) / 120.0)); DOT_H.data.materials[0].node_tree.nodes['Emission'].inputs['Color'].default_value = (1.0, 0.75, 0.4, 1)
+        emit("j", sll(*JOH)); emit("h", sll(*HON))
+    elif 56.05 <= t < 58.35:  # S14b range: 7,800 mi on the globe
+        k = (t - 56.05) / 2.3; IN_SPACE[0] = True; vis(False, False, False, False); SPC.show(True); space_clear(); SPC.set_sun(25, -30); SPC.set_lights(1.0)
+        SPC.arc_set(ROUTE, smooth(clamp((t - 56.2) / 1.9)))
+        cam_look(sunit(sll(52, -8)) * (ER + 21500 - 2000 * k), sunit(sll(40, -8)) * ER * 0.8, 38)
+    elif 34.65 <= t < 39.1:  # S10 wire = antenna; the pulse arrives at the avionics box
+        k = (t - 34.65) / 4.45; IN_LAB[0] = True; vis(False, False, False, False); lab_set(["floor", "g10", "lights_lab"]); LAB.update_wire(t)
+        cam_look(cl(lerp(-3.5, 0.8, smooth(k)), lerp(3.2, 1.9, smooth(k)), lerp(7, 4.4, smooth(k))), cl(lerp(-1.5, 3.1, smooth(k)), 0.3, 0), 40)
+        emit("w", cl(-5.5, 0.4, 1.7)); emit("c", cl(3.2, 1.0, 0))
+    elif 42.9 <= t < 49.5:  # S12 metal jacket: the pulse runs on the braid into the airframe
+        k = (t - 42.9) / 6.6; IN_LAB[0] = True; vis(False, False, False, False); lab_set(["floor", "g12", "lights_lab"]); LAB.update_shield(t)
+        cam_look(cl(lerp(-5.5, 3.5, smooth(k)), lerp(2.6, 2.0, smooth(k)), lerp(4.8, 4.6, smooth(k))), cl(lerp(-2, 5.8, smooth(k)), 0.8, 0), 40)
+        emit("j", cl(-3, 1.45, 0.4)); emit("cu", cl(3.0, 0.8, 0)); emit("af", cl(8.1, 3.5, 0))
+    elif 49.5 <= t < 53.15:  # S13 radios alive
+        k = (t - 49.5) / 3.65; IN_LAB[0] = True; vis(False, False, False, False); lab_set(["room", "lights_room"]); LAB.fold(0); LAB.place_meals(0)
+        cam_look(cl(lerp(-3.5, -7.5, smooth(k)), lerp(3.4, 2.6, smooth(k)), lerp(1.2, 3.0, smooth(k))), cl(-9.4, 0.2, -0.3), 44)
+        emit("rd", cl(-9, 1.0, -0.8))
+    elif 53.15 <= t < 56.05 or 58.35 <= t < 59.75:  # S14 fuel tank draining with real slosh / empty
+        dry = t >= 58.35; k = ((t - 58.35) / 1.4) if dry else ((t - 53.15) / 2.9); IN_LAB[0] = True; vis(False, False, False, False); lab_set(["floor", "tank", "lights_tank"])
+        level = 0.02 if dry else 1 - smooth((t - 55.2) / 3.7); LAB.update_tank(t, level, 58.35 if dry else 53.15 - 1.0)
+        if dry: cam_look(cl(-5.0, 3.0, 8.4), cl(0, 0.6, 0), 40); emit("dry", cl(0, 1.3, 0))
+        else: cam_look(cl(lerp(-9.5, -6.5, smooth(k)), lerp(3.6, 3.0, smooth(k)), lerp(9.8, 8.6, smooth(k))), cl(0, 0.8, 0), 40); emit("g", cl(0, 2.1, 0))
+    elif 82.05 <= t < 89.85:  # S21 meals, doctor, operating table
+        IN_LAB[0] = True; vis(False, False, False, False); lab_set(["room", "lights_room"])
+        meals = round(2000 * smooth((t - 85.2) / 1.5)); LAB.place_meals(round(2000 * smooth((t - 82.2) / 2.6) * 0.4) if t < 85.0 else meals); LAB.fold(smooth((t - 87.7) / 1.5))
+        seg = 0 if t < 85.2 else (1 if t < 87.2 else 2)
+        if seg == 0:
+            u = smooth((t - 82.05) / 3.2); cam_look(cl(lerp(1.0, 5.5, u), 2.4, 4.6), cl(lerp(3, 5.5, u), -0.2, -0.8), 44)
+        elif seg == 1:
+            u = smooth((t - 85.2) / 2.0); cam_look(cl(lerp(1.0, -2.6, u), 3.6, 4.2), cl(lerp(3.5, -3, u), 0, -1.2), 44)
+        else:
+            u = smooth((t - 87.2) / 2.6); cam_look(cl(lerp(-5.5, -1.2, u), lerp(2.4, 3.0, u), lerp(3.2, 2.4, u)), cl(-2.6, -0.3, -2.1), 44)
+        emit("dr", LAB.doc.matrix_world.translation + Vector((0, 0, 1.9))); emit("ot", cl(-2.6, 0.6, -1.9))
     elif 11.7 <= t < 22.8:  # ground: the president has minutes; own stairs unfold; nothing borrowed
         vis(True, False, False, False); hide_tree(ground_set, False); hide_tree(gear, False); afn.location = (0, 0, 0); afn.rotation_euler = (0, 0, 0); set_door(0); set_latch(0)
         o = smooth((t - 17.6) / 0.9); e = smooth((t - 18.4) / 1.6) if t < 20.25 else 1.0
@@ -375,6 +469,8 @@ def _shot_pose(t):
     return True
 
 def env_for(t):
+    if IN_SPACE[0]: return 32.0, 215.0, -0.6
+    if IN_LAB[0]: return 32.0, 215.0, (-1.1 if _lab_state[0] and 'room' in _lab_state[0] else -0.9)
     if 39.1 <= t < 42.9: return 32.0, 215.0, 0.0
     if 11.7 <= t < 22.8: return 9.0, 205.0, -1.7        # dawn on the apron
     if 89.85 <= t < 97.25: return 5.5, 250.0, -1.0      # golden hour
@@ -384,14 +480,17 @@ def apply_env(t):
     e, r, x = env_for(t); sky.sun_elevation = math.radians(e); sky.sun_rotation = math.radians(r); sc.view_settings.exposure = x
 
 def shot_pose(t):
+    SPC.show(False); space_clear()
     r = _shot_pose(t)
+    if not IN_LAB[0]: lab_set(None)
+    sc.world = SPC.world if IN_SPACE[0] else (LAB.world if IN_LAB[0] else sky_world)
     if not (39.1 <= t < 42.9): wires_off()
     return r
 
 def render_range(a, b, outdir):
     os.makedirs(outdir, exist_ok=True); os.makedirs(outdir + "_meta", exist_ok=True)
     ci, cn = [int(x) for x in os.environ.get("CHUNK", "0/1").split("/")]; n_done = 0; t_start = time.time()
-    A_RANGES = [(0, 8.7), (11.7, 24.9), (39.1, 42.9), (59.75, 82.05), (89.85, 99.3)]
+    A_RANGES = [(0, 99.3)]
     frames = [f for f in range(a, b) if any(x * FPS <= f < y * FPS for x, y in A_RANGES)]
     frames = frames[ci::cn]
     print("FRAMES", len(frames), flush=True)
