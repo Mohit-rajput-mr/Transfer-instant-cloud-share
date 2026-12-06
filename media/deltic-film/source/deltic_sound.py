@@ -39,7 +39,7 @@ eX = lambda phi: crown(phi + 10); iN = lambda phi: crown(phi - 10)
 # real 1,500 rpm (Wikipedia "Napier Deltic": D18-25, 1,650 hp at 1,500 rpm), shown at true speed with motion blur.
 PERM = [0, 4, 2, 5, 1, 3]; FIRE = [[(PERM[k] * 60 + [0, -40, 40][b]) % 360 for k in range(6)] for b in range(3)]
 FB, FK = 0, 5; FF = FIRE[FB][FK]
-RPM_TOP = 1500.0
+RPM_TOP = float(os.environ.get('TOP', 1500))
 EPO, IPO = 112.0, 132.0          # exhaust / inlet ports start to open, degrees after firing (from the liner geometry, see crown())
 def clock():
     s0, s1 = T["slow"]; keys = np.array(T["slowKeys"], float); w = np.zeros(N)
@@ -116,7 +116,7 @@ def bang_bank():
 #     gas's own turbulent rush
 #  3. inlet ports open at +132°: the blower air breathes in (soft)
 # One bank = one pipe length (three manifolds → three slightly different notes, like the real engine's three exhausts).
-REFBANG = True; MATCH = True
+REFBANG = True; MATCH = os.environ.get('MATCH', '1') == '1'; ROUGH = os.environ.get('ROUGH', '1') == '1'
 C_GAS = 550.0; PIPE_L = [1.90, 1.83, 1.97]   # f1 ≈ 72/75/70 Hz, 3·f1 ≈ 210–225 Hz (the reference's full-power lines sit at 150–280 Hz)
 def piston_bank():
     def ring(f1, n=4, Q=6.0, L=0.45):
@@ -160,7 +160,7 @@ def crossings_of(theta, ang):
 
 def engine_track(theta, rpm, vis, PB, skip=None, every=False):
     """every VISIBLE cylinder: knock on its firing angle, blow-down ring when its exhaust ports open, a breath at the inlet"""
-    NS = int(DUR * SR); y = np.zeros(NS + SR); gc = 1 + 0.08 * rng.standard_normal(18); n = 0
+    NS = int(DUR * SR); y = np.zeros(NS + SR); gc = 1 + float(os.environ.get('SPREAD', 0.25)) * rng.standard_normal(18); n = 0
     def put(sig, tx, a):
         s = int(tx * SR)
         if 0 <= s < NS: m = min(len(sig), NS + SR - s); y[s:s + m] += a * sig[:m]
@@ -174,6 +174,8 @@ def engine_track(theta, rpm, vis, PB, skip=None, every=False):
             nvis = 18 if every else sum(audible(v[2], tf) for v in vis); rate = max(0.3, nvis * r / 60)
             a = min(1.0, (10 / rate) ** 0.33) * gc[j] * (0.9 + 0.2 * rng.random()) ** (1 - min(1.0, rate / 120)); ld = float(np.clip(0.55 + 0.45 * r / RPM_TOP, 0, 1))
             if REFBANG:                                                       # the reference's own bang, exactly on this cylinder's firing
+                if ROUGH:   # a real engine is never a perfect pulse train: each firing a different bang, ±0.6 ms, ±15 % → a rumble, not one tone
+                    put(PB["ref"][rng.integers(len(PB["ref"]))], tf + rng.uniform(-6e-4, 6e-4), a * ld * rng.uniform(0.85, 1.15)); n += 1; continue
                 put(PB["ref"][j % len(PB["ref"])], tf, a * ld); n += 1; continue
             put(PB["knock"][rng.integers(8)], tf, a * 0.75 * ld); n += 1
             # the exhaust blow-down happens when the ports uncover: 112° later at this crank speed. The pipe is driven by its bank's
