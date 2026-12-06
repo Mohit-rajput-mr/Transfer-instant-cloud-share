@@ -90,8 +90,11 @@ const CAP = [
   [T.track, ADDS[NADD - 1].a + 0.9, "@ADD", "Its own bang.", "· ADDING"],
   [ADDS[NADD - 1].a + 0.9, T.power[0], "18 cylinders.", "36 pistons.", "· ALL 18"],
   [T.power[0], T.power[0] + 4.0, "Now speed it up.", "A bang every 20° of the crank.", "· RUN-UP"],
-  [T.power[0] + 4.0, T.pay, "Full power: 1,500 rpm.", "1,650 horsepower.", "· FULL POWER"],
-  [T.pay, T.end, "450 bangs every second.", "That's the Deltic howl.", "· FULL POWER"],
+  [T.power[0] + 4.0, T.pay, "Faster…", "every bang is still there.", "· RUN-UP"],
+  [T.pay, T.pay + 5, "Full power: 1,500 rpm.", "1,650 horsepower.", "· FULL POWER"],
+  [T.pay + 5, T.pay + 10, "450 bangs every second.", "That's the Deltic howl.", "· FULL POWER"],
+  [T.pay + 10, T.pay + 15.5, "Two of these engines", "in every Class 55 locomotive.", "· FULL POWER"],
+  [T.pay + 15.5, T.end, "3,300 horsepower.", "100 mph.", "· FULL POWER"],
 ];
 function captions(t) {
   hudShow("tag", clamp(t / 0.4)); let c = null; for (const q of CAP) if (t >= q[0] && t < q[1]) c = q;
@@ -217,7 +220,8 @@ H.frame("", async (t) => {
     const tg = trackTarget(t).lerp(CAM_A.t, w); P = { p: tg.clone().addScaledVector(dir, dist), t: tg, up: U };
     if (t < T.track + 0.8) P = blend(endV, P, ease(prog(t, T.track, T.track + 0.8)));
   }
-  else { const pw = ease(prog(t, T.pay, T.end)); P = { p: A.p.clone().multiplyScalar(lerp(1, 0.88, pw)), t: A.t, up: U };
+  else { const pw = ease(prog(t, T.pay, T.end)), orb = -0.75 * smooth(prog(t, T.pay, T.end));    // full-power hold: a slow orbit round the howling engine
+    P = { p: A.p.clone().applyAxisAngle(V(0, 1, 0), orb).multiplyScalar(lerp(1, 0.9, pw)), t: A.t, up: U };
     if (t > T.power[0] + 3) { const sh = clamp((rpmAt(t) - 1100) / 400) * 0.006; P.p = P.p.clone().add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)); } }
   H.cam.up.copy(P.up); H.cam.near = 0.02; H.cam.far = 60; look(P.p, P.t, fov); H.cam.setViewOffset(H.W, H.HH, 0, H.HH * 0.13, H.W, H.HH);   // the picture centre sits at 37 % height, clear of the HUD below
   // motion blur: short and light — the reference shows every frame sharp at speed
