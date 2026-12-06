@@ -116,6 +116,7 @@ def bang_bank():
 #     gas's own turbulent rush
 #  3. inlet ports open at +132°: the blower air breathes in (soft)
 # One bank = one pipe length (three manifolds → three slightly different notes, like the real engine's three exhausts).
+REFBANG = True; MATCH = True
 C_GAS = 550.0; PIPE_L = [1.90, 1.83, 1.97]   # f1 ≈ 72/75/70 Hz, 3·f1 ≈ 210–225 Hz (the reference's full-power lines sit at 150–280 Hz)
 def piston_bank():
     def ring(f1, n=4, Q=6.0, L=0.45):
@@ -146,6 +147,10 @@ def piston_bank():
     pk = max(np.abs(M.sum(0)).max() for bb in out["modes"] for M, _ in bb)
     out["modes"] = [[(M / pk, f1) for M, f1 in bb] for bb in out["modes"]]
     out["rush"] = [x / np.abs(x).max() for x in out["rush"]]
+    # owner v6: "use the reference's single bang for all" — 5 isolated bangs cut from the owner's reference (sounds/ref_bangs.json)
+    meta = json.load(open(os.path.join(HERE, "sounds/ref_bangs.json"))); w = wave.open(os.path.join(HERE, "sounds/ref_bangs.wav"))
+    z = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32000; Ls = int(meta["slot"] * meta["sr"])
+    out["ref"] = [z[i * Ls:(i + 1) * Ls] for i in range(meta["n"])]
     for kk in ("knock", "breath"): out[kk] = [x / (np.abs(x).max() + 1e-9) for x in out[kk]]
     return out
 
@@ -168,6 +173,8 @@ def engine_track(theta, rpm, vis, PB, skip=None, every=False):
             if r < 1: continue
             nvis = 18 if every else sum(audible(v[2], tf) for v in vis); rate = max(0.3, nvis * r / 60)
             a = min(1.0, (10 / rate) ** 0.33) * gc[j] * (0.9 + 0.2 * rng.random()) ** (1 - min(1.0, rate / 120)); ld = float(np.clip(0.55 + 0.45 * r / RPM_TOP, 0, 1))
+            if REFBANG:                                                       # the reference's own bang, exactly on this cylinder's firing
+                put(PB["ref"][j % len(PB["ref"])], tf, a * ld); n += 1; continue
             put(PB["knock"][rng.integers(8)], tf, a * 0.75 * ld); n += 1
             # the exhaust blow-down happens when the ports uncover: 112° later at this crank speed. The pipe is driven by its bank's
             # pulses at rb = (bank firing rate); a pipe mode below the drive rate can't build up between pulses → weight 1/(1+(rb/f)^2)
@@ -182,7 +189,7 @@ def engine_track(theta, rpm, vis, PB, skip=None, every=False):
     lvl = np.sqrt(np.mean(y ** 2)) + 1e-9; Lr = int(0.7 * SR); tr = np.arange(Lr) / SR; ir = rng.standard_normal(Lr) * np.exp(-tr / 0.12) * 0.08; ir[0] = 0
     for dly, gn in ((0.017, 0.35), (0.029, 0.25), (0.043, 0.18)): ir[int(dly * SR)] += gn
     ir = signal.sosfilt(signal.butter(2, 3500, "lowpass", fs=SR, output="sos"), ir); hall = signal.fftconvolve(y, ir)[:NS]
-    y = y + hall * lvl / (np.sqrt(np.mean(hall ** 2)) + 1e-9) * 0.3
+    y = y + hall * lvl / (np.sqrt(np.mean(hall ** 2)) + 1e-9) * (0.0 if REFBANG else 0.3)
     print(f"  piston firings placed: {n}")
     return y
 
@@ -257,7 +264,7 @@ def ltas(x, a, b, n=8192):
     s = x[int(a * SR):int(b * SR)]; return np.mean([np.abs(np.fft.rfft(s[i:i + n] * np.hanning(n))) ** 2 for i in range(0, len(s) - n, n // 2)], 0)
 def match_ref(y, rpm):
     """EQ the full-power engine so its long-term spectrum (1/3-octave) has the reference's tonal balance; fades in with rpm"""
-    if not os.path.exists(REF): print("  (no reference on disk: EQ skipped)"); return y
+    if not MATCH or not os.path.exists(REF): print("  (EQ skipped)"); return y
     w = wave.open(REF); x = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(float); x = x[::w.getnchannels()] / 32768
     f = np.fft.rfftfreq(8192, 1 / SR); R = ltas(x, 35.8, 38.5); O = ltas(y, T["pay"] + 1, T["end"] - 1)
     g = np.ones_like(f)
