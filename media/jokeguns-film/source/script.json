@@ -1,0 +1,210 @@
+[
+ {
+  "key": "l01",
+  "text": "Test number one: big silencer attached to a revolver, in three, two, one.",
+  "emo": 1.0,
+  "gap": 1.2,
+  "say": "Test number one: big silencer attached to a revolver, in three... two... one."
+ },
+ {
+  "key": "l02",
+  "text": "Is that fine?",
+  "emo": 1.05,
+  "gap": 0.3
+ },
+ {
+  "key": "l03",
+  "text": "In three, two, one.",
+  "emo": 1.0,
+  "gap": 0.8,
+  "say": "In three... two... one."
+ },
+ {
+  "key": "l04",
+  "text": "What?",
+  "emo": 1.2,
+  "gap": 2.0
+ },
+ {
+  "key": "l05",
+  "text": "Does the gun work?",
+  "emo": 1.0,
+  "gap": 0.3
+ },
+ {
+  "key": "l06",
+  "text": "Let's take this off for a second.",
+  "emo": 1.0,
+  "gap": 2.3
+ },
+ {
+  "key": "l07",
+  "text": "What? What? No, no, no!",
+  "emo": 1.35,
+  "gap": 0.4
+ },
+ {
+  "key": "l08",
+  "text": "First one I like is the hula hoop.",
+  "emo": 1.05,
+  "gap": 1.4
+ },
+ {
+  "key": "l09",
+  "text": "Fire rate as fast as most of the machine guns out there,",
+  "emo": 1.05,
+  "gap": 0.15
+ },
+ {
+  "key": "l10",
+  "text": "but the power is just immeasurable.",
+  "emo": 1.05,
+  "gap": 0.4
+ },
+ {
+  "key": "l11",
+  "text": "Or you could pull the pumps back together, to fire both barrels at the same time.",
+  "emo": 1.0,
+  "gap": 0.7
+ },
+ {
+  "key": "l12",
+  "text": "Next one is the back towel. Covers your twelve and six at the same time.",
+  "emo": 1.0,
+  "gap": 0.4
+ },
+ {
+  "key": "l13",
+  "text": "Or you could bend both barrels to face forward together, attach an extended magazine, and just unload.",
+  "emo": 1.05,
+  "gap": 1.4
+ },
+ {
+  "key": "l14",
+  "text": "Next is a sixteen-barrel, sixteen-trigger abomination of a shotgun.",
+  "emo": 1.05,
+  "gap": 0.4
+ },
+ {
+  "key": "l15",
+  "text": "I was expecting something high-tech.",
+  "emo": 1.0,
+  "gap": 0.1
+ },
+ {
+  "key": "l16",
+  "text": "Instead, this looks like it was welded together in a shed somewhere in Yugoslavia, during the Cold War.",
+  "emo": 1.05,
+  "gap": 0.3
+ },
+ {
+  "key": "l17",
+  "text": "It's a bit tricky.",
+  "emo": 1.0,
+  "gap": 0.5
+ },
+ {
+  "key": "l18",
+  "text": "Sixteen triggers. One finger.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "l19",
+  "text": "But this is how it looks.",
+  "emo": 1.0,
+  "gap": 0.2
+ },
+ {
+  "key": "l20",
+  "text": "You take your finger, you put it on the first trigger, and you really quickly push it back, in three, two, one.",
+  "emo": 1.05,
+  "gap": 1.6,
+  "say": "You take your finger, you put it on the first trigger, and you really quickly push it back, in three... two... one."
+ },
+ {
+  "key": "l21",
+  "text": "The juice box. One-time use.",
+  "emo": 1.0,
+  "gap": 0.25
+ },
+ {
+  "key": "l22",
+  "text": "This was the equivalent of a C4, but you can't just plant it and go away.",
+  "emo": 1.05,
+  "gap": 0.1
+ },
+ {
+  "key": "l23",
+  "text": "You had to sacrifice yourself for the desired effect.",
+  "emo": 1.0,
+  "gap": 0.3
+ },
+ {
+  "key": "l24",
+  "text": "Then you placed it on the ground, and you stomped on it with as much force as you could.",
+  "emo": 1.05,
+  "gap": 2.2
+ },
+ {
+  "key": "l25",
+  "text": "This would make a sound that could shatter the school windows.",
+  "emo": 1.1,
+  "gap": 0.4
+ },
+ {
+  "key": "l26",
+  "text": "Patrick. A barrel of a gun, attached with a bunch of magazines.",
+  "emo": 1.0,
+  "gap": 0.2
+ },
+ {
+  "key": "l27",
+  "text": "Go around the back, you'll see this hole.",
+  "emo": 1.0,
+  "gap": 0.2
+ },
+ {
+  "key": "l28",
+  "text": "To fire this weapon, you just aim in a general direction,",
+  "emo": 1.0,
+  "gap": 0.1
+ },
+ {
+  "key": "l29",
+  "text": "and then you have to put your finger in that hole.",
+  "emo": 1.0,
+  "gap": 0.2
+ },
+ {
+  "key": "l30",
+  "text": "You just have to push it in deep, until it feels right.",
+  "emo": 1.0,
+  "gap": 0.3
+ },
+ {
+  "key": "l31",
+  "text": "The sensors will detect the penetration, and then it will fire.",
+  "emo": 1.0,
+  "gap": 2.4
+ },
+ {
+  "key": "l32",
+  "text": "And if you're good, you can shoot it quite fast, actually.",
+  "emo": 1.05,
+  "gap": 4.3
+ },
+ {
+  "key": "l33",
+  "text": "Stop it! Stop it!",
+  "emo": 1.3,
+  "gap": 1.4,
+  "say": "Stop it! Stop it!"
+ },
+ {
+  "key": "end",
+  "text": "Orbi Transfer dot com. Now you know.",
+  "emo": 0.9,
+  "gap": 0.2
+ }
+]

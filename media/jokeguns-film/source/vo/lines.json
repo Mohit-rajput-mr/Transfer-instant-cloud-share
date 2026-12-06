@@ -1,0 +1,210 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "l01",
+   "text": "Test number one: big silencer attached to a revolver, in three, two, one.",
+   "dur": 4.399,
+   "at": 0.35
+  },
+  {
+   "key": "l02",
+   "text": "Is that fine?",
+   "dur": 1.017,
+   "at": 5.95
+  },
+  {
+   "key": "l03",
+   "text": "In three, two, one.",
+   "dur": 1.656,
+   "at": 7.27
+  },
+  {
+   "key": "l04",
+   "text": "What?",
+   "dur": 0.399,
+   "at": 9.72
+  },
+  {
+   "key": "l05",
+   "text": "Does the gun work?",
+   "dur": 1.174,
+   "at": 12.12
+  },
+  {
+   "key": "l06",
+   "text": "Let's take this off for a second.",
+   "dur": 1.387,
+   "at": 13.59
+  },
+  {
+   "key": "l07",
+   "text": "What? What? No, no, no!",
+   "dur": 2.876,
+   "at": 17.28
+  },
+  {
+   "key": "l08",
+   "text": "First one I like is the hula hoop.",
+   "dur": 1.95,
+   "at": 20.56
+  },
+  {
+   "key": "l09",
+   "text": "Fire rate as fast as most of the machine guns out there,",
+   "dur": 3.027,
+   "at": 23.91
+  },
+  {
+   "key": "l10",
+   "text": "but the power is just immeasurable.",
+   "dur": 2.375,
+   "at": 27.09
+  },
+  {
+   "key": "l11",
+   "text": "Or you could pull the pumps back together, to fire both barrels at the same time.",
+   "dur": 4.174,
+   "at": 29.86
+  },
+  {
+   "key": "l12",
+   "text": "Next one is the back towel. Covers your twelve and six at the same time.",
+   "dur": 3.787,
+   "at": 34.73
+  },
+  {
+   "key": "l13",
+   "text": "Or you could bend both barrels to face forward together, attach an extended magazine, and just unload.",
+   "dur": 5.464,
+   "at": 38.92
+  },
+  {
+   "key": "l14",
+   "text": "Next is a sixteen-barrel, sixteen-trigger abomination of a shotgun.",
+   "dur": 4.19,
+   "at": 45.79
+  },
+  {
+   "key": "l15",
+   "text": "I was expecting something high-tech.",
+   "dur": 2.062,
+   "at": 50.38
+  },
+  {
+   "key": "l16",
+   "text": "Instead, this looks like it was welded together in a shed somewhere in Yugoslavia, during the Cold War.",
+   "dur": 6.444,
+   "at": 52.54
+  },
+  {
+   "key": "l17",
+   "text": "It's a bit tricky.",
+   "dur": 0.788,
+   "at": 59.28
+  },
+  {
+   "key": "l18",
+   "text": "Sixteen triggers. One finger.",
+   "dur": 1.876,
+   "at": 60.57
+  },
+  {
+   "key": "l19",
+   "text": "But this is how it looks.",
+   "dur": 1.151,
+   "at": 63.05
+  },
+  {
+   "key": "l20",
+   "text": "You take your finger, you put it on the first trigger, and you really quickly push it back, in three, two, one.",
+   "dur": 6.133,
+   "at": 64.4
+  },
+  {
+   "key": "l21",
+   "text": "The juice box. One-time use.",
+   "dur": 2.213,
+   "at": 72.13
+  },
+  {
+   "key": "l22",
+   "text": "This was the equivalent of a C4, but you can't just plant it and go away.",
+   "dur": 4.606,
+   "at": 74.59
+  },
+  {
+   "key": "l23",
+   "text": "You had to sacrifice yourself for the desired effect.",
+   "dur": 2.753,
+   "at": 79.3
+  },
+  {
+   "key": "l24",
+   "text": "Then you placed it on the ground, and you stomped on it with as much force as you could.",
+   "dur": 3.684,
+   "at": 82.35
+  },
+  {
+   "key": "l25",
+   "text": "This would make a sound that could shatter the school windows.",
+   "dur": 2.537,
+   "at": 88.24
+  },
+  {
+   "key": "l26",
+   "text": "Patrick. A barrel of a gun, attached with a bunch of magazines.",
+   "dur": 3.735,
+   "at": 91.17
+  },
+  {
+   "key": "l27",
+   "text": "Go around the back, you'll see this hole.",
+   "dur": 2.002,
+   "at": 95.11
+  },
+  {
+   "key": "l28",
+   "text": "To fire this weapon, you just aim in a general direction,",
+   "dur": 3.108,
+   "at": 97.31
+  },
+  {
+   "key": "l29",
+   "text": "and then you have to put your finger in that hole.",
+   "dur": 2.097,
+   "at": 100.52
+  },
+  {
+   "key": "l30",
+   "text": "You just have to push it in deep, until it feels right.",
+   "dur": 3.339,
+   "at": 102.81
+  },
+  {
+   "key": "l31",
+   "text": "The sensors will detect the penetration, and then it will fire.",
+   "dur": 2.938,
+   "at": 106.45
+  },
+  {
+   "key": "l32",
+   "text": "And if you're good, you can shoot it quite fast, actually.",
+   "dur": 3.037,
+   "at": 111.79
+  },
+  {
+   "key": "l33",
+   "text": "Stop it! Stop it!",
+   "dur": 1.324,
+   "at": 119.13
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "dur": 3.192,
+   "at": 121.85
+  }
+ ],
+ "duration": 127.04
+}
