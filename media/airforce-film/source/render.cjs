@@ -23,6 +23,7 @@ const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "applic
   for (const f of frames.filter((f) => !fs.existsSync(path.join(outDir, `${String(f).padStart(5, "0")}.png`)))) {
     const nm = `${String(f).padStart(5, "0")}`, mp = process.env.LANE_A ? path.join(process.env.LANE_A + "_meta", nm + ".json") : "";
     const isA = mp && fs.existsSync(mp);
+    if (process.env.LANE_A && !isA && f / FPS < 99.3) continue; // Lane A frame not rendered yet: overlay it later
     await page.evaluate(([t, m]) => { window.__META = m; const g = document.getElementById("gl"); g.style.visibility = m ? "hidden" : "visible"; document.body.style.background = m ? "transparent" : "#000"; document.documentElement.style.background = m ? "transparent" : "#000"; window.render(t); }, [f / FPS, isA ? JSON.parse(fs.readFileSync(mp, "utf8")) : null]);
     await page.screenshot({ path: path.join(outDir, `${nm}.png`), omitBackground: !!isA });
   }
