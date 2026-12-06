@@ -9,7 +9,7 @@ Same original narration (`source/vo/original.wav`). Rebuilt with real 3D models,
   Real glTF models scaled to real lengths (VC-25A 70.7 m, KC-135R 41.5 m); the receptacle, boom, gear, belly airstair and wires are modelled on the skin by ray casting.
 - **Lane B (three.js, headless Chromium)** — HUD labels/stats (anchored to Blender-projected 3D points via `_meta/*.json`), word-timed subtitles, end card.
   `source/` (`node render.cjs …`, `LANE_A=<dir>` renders the HUD overlay for Lane A frames).
-- `render/assemble.py` composites both lanes; final ffmpeg mix with the original audio.
+- `render/assemble.py` composites both lanes; final ffmpeg mix with the original audio (padded with silence to 102 s so the end card plays). Finished film: `airforce-one-720p30.mp4`.
 
 ## Sync with the narration (every cue is tied to a word time in `source/vo/lines.json`)
 Shot cuts sit on sentence boundaries; inside a shot the visual event is timed to its word, e.g. door callout on "door on the nose" (0.7 s), missiles land on

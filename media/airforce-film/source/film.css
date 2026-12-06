@@ -12,7 +12,7 @@ canvas#gl { position:absolute; left:0; top:0; width:720px; height:1280px; }
 .stat { position:absolute; left:0; right:0; top:96px; text-align:center; font:800 46px/1 "M"; -webkit-text-stroke:2px #000; paint-order:stroke fill; opacity:0; }
 .stat small { display:block; font:700 17px/1.2 "M"; -webkit-text-stroke:1px #000; margin-top:8px; letter-spacing:.04em; }
 .line { position:absolute; height:2px; background:rgba(255,255,255,.7); transform-origin:0 50%; opacity:0; }
-#endc { inset:0; opacity:0; background:radial-gradient(120% 80% at 50% 40%,#0d1220,#000 70%); text-align:center; z-index:50; }
+#endc { inset:0; opacity:0; background:radial-gradient(120% 80% at 50% 40%,#0d1220,#000 70%); text-align:center; z-index:70; }
 #endc .em { position:absolute; left:50%; top:347px; width:200px; margin-left:-100px; }
 #endc .lg { position:absolute; left:60px; top:587px; width:600px; }
 #endc .url { position:absolute; left:50%; top:707px; transform:translateX(-50%); padding:16px 31px; border-radius:999px; border:2px solid rgba(255,255,255,.45); font:600 31px/1 "M"; letter-spacing:.06em; white-space:nowrap; }
