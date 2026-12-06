@@ -16,8 +16,10 @@ jobs:
       - uses: actions/checkout@v4
       - id: m
         run: |
-          n=$(jq .jobs media/airforce-film/render/farm.json)
-          echo "matrix=$(jq -nc --argjson n $n '{chunk: [range(0;$n)]}')" >> "$GITHUB_OUTPUT"
+          F=media/airforce-film/render/farm.json
+          n=$(jq .jobs $F)
+          # optional "only": [chunk numbers] re-renders just those slices (frames f where f mod jobs == chunk)
+          echo "matrix=$(jq -c --argjson n $n 'if .only then {chunk: .only} else {chunk: [range(0;$n)]} end' $F)" >> "$GITHUB_OUTPUT"
   render:
     needs: plan
     runs-on: ubuntu-latest
