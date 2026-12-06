@@ -85,7 +85,20 @@ def schedule(phi):
 # speed eases into a cap of 60° a frame (as a camera strobe would show it); the SOUND stays at the true 1,500 rpm.
 CAP = 60.0 * 50
 def picture_phase(phi):
-    w = np.gradient(phi) * IS; wp = CAP * np.tanh(w / CAP); return phi[0] + np.concatenate([[0], np.cumsum((wp[1:] + wp[:-1]) / 2) / IS])
+    """capped picture crank. The angle it loses while capped is rounded to WHOLE turns in each fast stretch, so the picture is
+    exactly in phase with the sound again afterwards (v6 bug: the full-speed opening left it 186° off → slow-mo bang out of sync)"""
+    w = np.gradient(phi) * IS; kn = 0.5 * CAP; wp = np.where(w > kn, kn + (CAP - kn) * np.tanh((w - kn) / (CAP - kn)), w)   # exact below the knee
+    G = np.cumsum(w - wp) / IS; G -= G[0]
+    fast = w > kn; i = 0; n = len(w); shift = 0.0; out = G.copy()
+    while i < n:
+        if not fast[i]: out[i] = G[i] + shift; i += 1; continue
+        a = i
+        while i < n and fast[i]: i += 1
+        b = i - 1; g0 = G[a - 1] if a > 0 else 0.0; d = G[b] - g0; tgt = round(d / 360) * 360
+        k = tgt / d if abs(d) > 1e-9 else 1.0
+        out[a:b + 1] = g0 + shift + (G[a:b + 1] - g0) * k
+        shift += tgt - d
+    return phi - out
 
 def lag(b, k): return (k * 3 + b) * 0.04
 def visibility():

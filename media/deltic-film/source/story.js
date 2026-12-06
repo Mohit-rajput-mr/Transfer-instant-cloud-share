@@ -91,10 +91,10 @@ const CAP = [
   [ADDS[NADD - 1].a + 0.9, T.power[0], "18 cylinders.", "36 pistons.", "· ALL 18"],
   [T.power[0], T.power[0] + 4.0, "Now speed it up.", "A bang every 20° of the crank.", "· RUN-UP"],
   [T.power[0] + 4.0, T.pay, "Faster…", "every bang is still there.", "· RUN-UP"],
-  [T.pay, T.pay + 5, "600 rpm.", "180 bangs every second.", "· 600 RPM"],
-  [T.pay + 5, T.pay + 10, "That's the Deltic sound.", "Every bang, one cylinder.", "· 600 RPM"],
-  [T.pay + 10, T.pay + 15.5, "At full power: 1,500 rpm,", "1,650 horsepower.", "· 600 RPM"],
-  [T.pay + 15.5, T.end, "Two of these engines", "in every Class 55 locomotive.", "· 600 RPM"],
+  [T.pay, T.pay + 5, "Full power: 1,500 rpm.", "1,650 horsepower.", "· FULL POWER"],
+  [T.pay + 5, T.pay + 10, "450 bangs every second.", "That's the Deltic sound.", "· FULL POWER"],
+  [T.pay + 10, T.pay + 15.5, "Every bang, one cylinder.", "18 of them, one shaft-turn.", "· FULL POWER"],
+  [T.pay + 15.5, T.end, "Two of these engines", "in every Class 55 locomotive.", "· FULL POWER"],
 ];
 function captions(t) {
   hudShow("tag", clamp(t / 0.4)); let c = null; for (const q of CAP) if (t >= q[0] && t < q[1]) c = q;
@@ -103,12 +103,13 @@ function captions(t) {
   let nAdd = 1; for (const q of ADDS) if (t >= q.a) nAdd++;
   H.$("c1").textContent = c[2] === "@ADD" ? `Cylinder ${nAdd}.` : c[2]; H.$("c2").textContent = c[3]; H.$("sect").textContent = c[4];
   const big = c[2] === "BANG."; H.$("c1").style.fontSize = big ? `${lerp(150, 110, out(clamp((t - c[0]) / 0.5)))}px` : "66px"; H.$("c1").style.color = big ? C.amber : C.ink; }
+const SHOWK = (r) => 1 + 1.5 * clamp((r - 60) / 540);          // owner v7: shown rpm 60 → 60, 600 → 1,500 (sound slowed ×2.5 at the top)
 function stats(t, th, thp, showFire = true) {
-  const rpm = rpmAt(t); hudShow("stats", clamp((t - 0.3) / 0.4));
+  const rpm = rpmAt(t) * SHOWK(rpmAt(t)); hudShow("stats", clamp((t - 0.3) / 0.4));
   H.$("rpm").textContent = Math.round(rpm / 5) * 5; let nv = 0; for (const cy of CYL) nv += heard(cy.b, cy.k, t) ? 1 : 0; H.$("fps_").textContent = (rpm * nv / 60) < 10 ? (rpm * nv / 60).toFixed(1) : Math.round(rpm * nv / 60); H.$("bar").style.width = `${clamp(rpm / 1500) * 100}%`;
   const wReal = rpm * 6, wPic = Math.abs(th - thp) * H.fps; const f = wReal / Math.max(1e-3, wPic);
   const sm_ = t >= S0 - 0.3 && t < S1 + 0.3; if (sm_) { H.$("rpm").textContent = "—"; H.$("fps_").textContent = "—"; }
-  H.$("slow").textContent = sm_ ? "SLOW MOTION · ONE CYLINDER, ONE BANG" : rpm < 2 ? "ENGINE STOPPED" : rpm > 400 ? "SOUND AT TRUE SPEED" : "EVERY BANG YOU SEE, YOU HEAR";
+  H.$("slow").textContent = sm_ ? "SLOW MOTION · ONE CYLINDER, ONE BANG" : rpm < 2 ? "ENGINE STOPPED" : rpm > 400 ? "SOUND SLOWED · HEAR EVERY BANG" : "EVERY BANG YOU SEE, YOU HEAR";
   H.$("dotsL").textContent = `CYLINDERS ${nv}/18`; void f;
   const el = H.$("dots").children; let j = 0;
   for (let b = 0; b < 3; b++) for (let k = 0; k < 6; k++, j++) { const ph = ((th - FIRE[b][k]) % 360 + 360) % 360, lit = showFire && heard(b, k, t) && ph < 40 ? 1 - ph / 40 : 0;
@@ -231,7 +232,7 @@ H.frame("", async (t) => {
   captions(t); stats(t, th, thp, slowK <= 0.5);
   const tK = slowK > 0.5 ? win(t, S0, S1 + 0.3, 0.4, 0.4) : 0; hudShow("temp", tK);
   if (tK > 0) { const g = gasTemp(t, phase(feat.b, feat.k, th)); const el = H.$("tmp"); el.textContent = `≈ ${Math.round(g / 10) * 10} °C`; el.style.color = g > 1000 ? "#fff0c0" : g > 300 ? C.amber : C.blue;
-    const p = ((phase(feat.b, feat.k, th) % 360) + 360) % 360; H.$("tmpL").textContent = p < 112 && p > 0.5 ? "BURNING · EXPANDING" : p < 132 ? "EXHAUST PORTS OPEN" : p < 228 ? "SCAVENGING · AIR IN" : p < 248 ? "INLET CLOSING" : p < 343 ? "COMPRESSING" : "FUEL INJECTED"; }
+    const p = ((phase(feat.b, feat.k, th) % 360) + 360) % 360; H.$("tmpL").textContent = p <= 0.5 || p > 359.5 ? "BANG · IGNITION" : p < 112 ? "BURNING · EXPANDING" : p < 132 ? "EXHAUST PORTS OPEN" : p < 228 ? "SCAVENGING · AIR IN" : p < 248 ? "INLET CLOSING" : p < 343 ? "COMPRESSING" : "FUEL INJECTED"; }
   hudShow("car", 1); H.$("carx").textContent = t >= T.pay ? "TWO of these engines · 3,300 hp · 100 mph" : "2 × Deltic · 3,300 hp · 100 mph";
   H.$("carx").style.fontSize = t >= T.pay ? `${lerp(30, 24, out(clamp((t - T.pay) / 0.5)))}px` : "24px";
   hudShow("foot", 1);
