@@ -173,6 +173,9 @@ const phoneAt = () => PHONE;
 const dbgN2 = (k, d) => { const e = window.DBG?.find((x) => x.startsWith(k + ",")); return e ? +e.slice(k.length + 1) : d; };
 // hand measurements (world): finger line, palm normal (the side the fingers curl to), fingertips, pinch point
 const tipOf = (P, sd, f) => { const a = P.wpos(`Bip01 ${sd} Finger${f}1`), b = P.wpos(`Bip01 ${sd} Finger${f}2`); return b.clone().addScaledVector(b.clone().sub(a), 0.9); };
+// true fingertip: run along the DISTAL bone's own axis (tipOf extends the middle segment, which overshoots a curled finger)
+const tipTrue = (P, sd, f) => { const a = P.wpos(`Bip01 ${sd} Finger${f}1`), b = P.wpos(`Bip01 ${sd} Finger${f}2`), L = b.distanceTo(a);
+  const ax = V(1, 0, 0).applyQuaternion(P.bones[`Bip01 ${sd} Finger${f}2`].getWorldQuaternion(new THREE.Quaternion())); if (ax.dot(b.clone().sub(a)) < 0) ax.negate(); return b.clone().addScaledVector(ax, L * 0.85); };
 const fingerTips = (P) => ({ i: tipOf(P, "R", 1), m: tipOf(P, "R", 2), th: tipOf(P, "R", 0) });
 const pinchPoint = (P) => { const f = fingerTips(P); return f.i.clone().add(f.m).multiplyScalar(0.5).lerp(f.th, 0.5); };
 let PALMSIGN = 0;
@@ -247,6 +250,68 @@ function optimiseGrip(P, c, body) {
   for (const [b, q] of SNAP) b.quaternion.copy(q); P.root.updateMatrixWorld(true);
   GRIP = best; console.log("OPTGRIP", JSON.stringify(Object.fromEntries(Object.entries(best).map(([k, v]) => [k, +v.toFixed(3)]))), "cost", bc.toExponential(2));
 }
+// THE PHONE HOLD (owner: "phone grabbing hand looks glitchy"). Phone-grip studies (Le et al. 2016/2018 finger placement on
+// the back of the device; Xiao & Liu grip-posture clusters; Hoober's "cradle") agree on the common one-handed hold: the phone
+// lies across the fingers with the palm behind its lower half, the thumb along the near (left) edge, index on the back, middle
+// and ring tips curling round the far (right) edge, little finger under the lower corner. Solved like the charger pinch,
+// in the phone's own frame (so it holds wherever the phone goes): wrist offset, hand frame, every finger joint, thumb CMC.
+const LBONES = []; for (let f = 0; f < 5; f++) for (const j of ["", "1", "2"]) LBONES.push(`Bip01 L Finger${f}${j}`);
+let PALML = 0;
+function handFrameL(P) {
+  const h = P.wpos("Bip01 L Hand"), F = P.wpos("Bip01 L Finger2").sub(h).normalize(), L = P.wpos("Bip01 L Finger1").sub(P.wpos("Bip01 L Finger4")).normalize();
+  const N = F.clone().cross(L).normalize();
+  if (!PALML) { const t0 = tipOf(P, "L", 2); grip(P, "L", 0.8); const t1 = tipOf(P, "L", 2); grip(P, "L", -0.8); PALML = Math.sign(t1.sub(t0).dot(N)) || 1; }
+  N.multiplyScalar(PALML); N.addScaledVector(F, -N.dot(F)).normalize(); return { F, N };
+}
+let PGRIP = {"hx":-0.061,"hy":-0.081,"hz":-0.033,"fx":0.29,"fy":0.634,"fz":0.065,"nx":0.313,"ny":0.954,"nz":-0.655,"ki":0.621,"km":0.759,"kr":0.73,"kp":1.048,"t0x":-1.163,"t0y":0.781,"t0z":0.979,"t1":1.23};
+function poseHandPhone(P, ph, g) {
+  const L = (x, y, z) => V(x, y, z).applyQuaternion(ph.q), base = LBONES.map((n) => P.bones[n]?.quaternion.clone());
+  LBONES.forEach((n, i) => base[i] && P.bones[n].quaternion.copy(base[i]));
+  P.ik("L", "arm", ph.p.clone().add(L(g.hx, g.hy, g.hz)), V(1, -0.6, -0.2));
+  const hb = P.bones["Bip01 L Hand"]; P.root.updateMatrixWorld(true);
+  const Fd = L(g.fx, g.fy, g.fz).normalize(), Nd = L(g.nx, g.ny, g.nz); Nd.addScaledVector(Fd, -Nd.dot(Fd)).normalize();
+  const fr = handFrameL(P), wq = hb.getWorldQuaternion(new THREE.Quaternion()), Ld = Nd.clone().cross(Fd).normalize();
+  const Mcur = new THREE.Matrix4().makeBasis(fr.F, fr.N.clone().cross(fr.F).normalize(), fr.N), Mdes = new THREE.Matrix4().makeBasis(Fd, Ld, Nd);
+  const nq = new THREE.Quaternion().setFromRotationMatrix(Mdes.multiply(Mcur.transpose())).multiply(wq), pq = hb.parent.getWorldQuaternion(new THREE.Quaternion());
+  hb.quaternion.copy(pq.invert().multiply(nq)); P.root.updateMatrixWorld(true);
+  const rY = (b, a) => { const x = P.bones[b]; if (x) x.rotateY(a); };
+  [[1, g.ki], [2, g.km], [3, g.kr], [4, g.kp]].forEach(([f, c]) => { rY(`Bip01 L Finger${f}`, -c * 0.9); rY(`Bip01 L Finger${f}1`, -c * 1.15); rY(`Bip01 L Finger${f}2`, -c * 0.75); });
+  const t0 = P.bones["Bip01 L Finger0"]; if (t0) { t0.rotateX(g.t0x); t0.rotateY(g.t0y); t0.rotateZ(g.t0z); }
+  rY("Bip01 L Finger01", -g.t1); rY("Bip01 L Finger02", -g.t1 * 0.8); P.root.updateMatrixWorld(true);
+}
+const PHW = 0.0358, PHH = 0.0738, PHT = 0.0039, FL = 0.0075;   // phone half-sizes; finger flesh radius
+function phoneCost(P, ph, g, log) {
+  for (const [b, q] of SNAP) b.quaternion.copy(q); P.root.updateMatrixWorld(true);
+  poseHandPhone(P, ph, g); const qi = ph.q.clone().invert(), loc = (p) => p.clone().sub(ph.p).applyQuaternion(qi);
+  const T = (f) => loc(tipTrue(P, "L", f)), th = T(0), i = T(1), m = T(2), r = T(3), l = T(4);
+  let e = 0;
+  e += 3 * ((th.x + PHW + FL) ** 2 + (th.y + 0.005) ** 2 * 0.3 + (th.z - 0.002) ** 2);     // thumb pad on the near edge
+  e += 3 * ((i.z + PHT + FL) ** 2 + (i.x - 0.005) ** 2 * 0.3 + (i.y - 0.005) ** 2 * 0.3);   // index on the back
+  e += 3 * ((m.x - PHW - FL) ** 2 + (m.z + 0.001) ** 2 + (m.y + 0.015) ** 2 * 0.3);         // middle round the far edge
+  e += 3 * ((r.x - PHW - FL) ** 2 + (r.z + 0.001) ** 2 + (r.y + 0.035) ** 2 * 0.3);         // ring round the far edge, lower
+  e += 2 * ((l.x - PHW + 0.006) ** 2 + (l.z + PHT + FL) ** 2 + (l.y + 0.058) ** 2 * 0.5);   // little finger behind the lower corner
+  const pts = LBONES.concat(["Bip01 L Hand"]).filter((n) => P.bones[n]).map((n) => loc(P.wpos(n))).concat([th, i, m, r, l]);
+  for (const p of pts) { const d = Math.min(PHW + FL - Math.abs(p.x), PHH + FL - Math.abs(p.y), PHT + FL - Math.abs(p.z)); if (d > 0) e += 10 * d * d; }
+  const hnd = loc(P.wpos("Bip01 L Hand")); if (hnd.z > -0.01) e += 2 * (hnd.z + 0.01) ** 2;   // palm stays behind the phone
+  if (hnd.y > -0.03) e += 2 * (hnd.y + 0.03) ** 2;                                            // …and low (it holds the lower half)
+  // the phone RESTS in the hand: knuckles (finger roots) and the first finger segments against its back, left half
+  for (const f of [1, 2, 3, 4]) { const k = loc(P.wpos(`Bip01 L Finger${f}`)), p = loc(P.wpos(`Bip01 L Finger${f}1`));
+    e += 2 * (k.z + PHT + 0.013) ** 2 + 0.5 * Math.max(0, k.x + 0.012) ** 2 + 2 * (p.z + PHT + FL) ** 2; }
+  for (const k of ["ki", "km", "kr", "kp"]) if (g[k] < 0) e += 0.01 * g[k] ** 2;
+  if (log) console.log("PCOST", JSON.stringify({ th, i, m, r, l, hnd }, (k, v) => (typeof v === "number" ? +v.toFixed(3) : v)), e);
+  return e;
+}
+function optimisePhone(P, ph) {
+  const keys = Object.keys(PGRIP), rng = { hx: [-0.12, 0.03], hy: [-0.16, 0.0], hz: [-0.1, 0.0], fx: [-1, 1], fy: [-1, 1], fz: [-1, 1], nx: [-1, 1], ny: [-1, 1], nz: [-1, 1],
+    ki: [0, 1.4], km: [0, 1.4], kr: [0, 1.5], kp: [0, 1.6], t0x: [-1.6, 1.6], t0y: [-1.6, 1.6], t0z: [-1.6, 1.6], t1: [-0.8, 1.2] };
+  SNAP.length = 0; for (const b of Object.values(P.bones)) SNAP.push([b, b.quaternion.clone()]);
+  let seed = 5; const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  let best = { ...PGRIP }, bc = phoneCost(P, ph, best);
+  for (let n = 0; n < 15000; n++) { const g = Object.fromEntries(keys.map((k) => [k, rng[k][0] + R() * (rng[k][1] - rng[k][0])])); const e = phoneCost(P, ph, g); if (e < bc) { bc = e; best = g; } }
+  for (let s = 0.2; s > 0.002; s *= 0.75) for (let r = 0; r < 3; r++) for (const k of keys) for (const d of [-s, s]) { const sc = /^h/.test(k) ? 0.15 : 1; const g = { ...best, [k]: best[k] + d * sc }; const e = phoneCost(P, ph, g); if (e < bc) { bc = e; best = g; } }
+  phoneCost(P, ph, best, 1); for (const [b, q] of SNAP) b.quaternion.copy(q); P.root.updateMatrixWorld(true);
+  PGRIP = best; console.log("OPTPHONE", JSON.stringify(Object.fromEntries(Object.entries(best).map(([k, v]) => [k, +v.toFixed(3)]))), "cost", bc.toExponential(2));
+}
 function manAt(t) {
   const P = MAN; P.root.visible = true; P.root.position.copy(MANP); P.root.rotation.set(0, MANYAW, 0); P.play([[CROUCH, t, 1]]);
   // the crouch clip keeps the standing pelvis height: drop the whole body until the lowest foot touches the floor
@@ -277,8 +342,9 @@ function manAt(t) {
   PHONE = { p: pp, q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(eye, pp, V(0, 1, 0).applyQuaternion(rq))), eye };
   if (window.DBG) console.log("PHONE", t.toFixed(2), pp.toArray().map((v) => v.toFixed(2)), "head", head.toArray().map((v) => v.toFixed(2)));
   const ph = PHONE; PH.position.copy(ph.p); PH.quaternion.copy(ph.q);
-  P.ik("L", "arm", ph.p.clone().add(V(dbgN2("phx", -0.045), dbgN2("phy", -0.045), -0.025).applyQuaternion(ph.q)), V(1, -0.6, -0.2));   // held round its lower half: palm behind, fingers and thumb on the edges
-  { const sv = [P.gripAxis, P.gripSign, P.thumbK]; P.gripAxis = "y"; P.gripSign = 1; P.thumbK = 1; grip(P, "L", 0.55); [P.gripAxis, P.gripSign, P.thumbK] = sv; }
+  P.gripAxis = "y"; P.gripSign = 1;
+  if (window.DBG?.includes("optphone") && !window.__optp) { window.__optp = 1; optimisePhone(P, ph); }
+  poseHandPhone(P, ph, PGRIP);   // the researched one-handed hold, solved against the phone's faces
   const port = V(0, -0.0738, 0).applyQuaternion(ph.q).add(ph.p);
   if (t < K.plug + 0.1 || !CABLE.mesh) cableTo(c.clone().add(V(0, -0.006, 0.046)), port, 0.55);
   else { cableTo(c.clone().add(V(0, -0.006, 0.046)), port, 0.55); const g = new THREE.TubeGeometry(CABLE.curve, 160, 0.0034, 8, false);
@@ -308,12 +374,13 @@ const PCAM = new THREE.PerspectiveCamera(40, 1, 0.05, 400), CLIP = [new THREE.Pl
 const fwC = V(Math.sin(0.45), 0, Math.cos(0.45)), CHAIRP = W(-1.25, 0, -1.25);
 const S4P0 = CHAIRP.clone().addScaledVector(fwC, 3.15).add(V(0.05, 1.5, 0)), S4T0 = CHAIRP.clone().addScaledVector(fwC, 0.25).add(V(0, 0.78, 0));
 K.dive0 = K.plug + 0.55; K.open1 = K.punch + 0.15;
+const FACE1 = 0.85;   // the face shot, then the side plug shot
 const OPA = [V(0.44, 0.352, 0.13), V(0.0, 0.335, 0.07), 40], OPB = [V(0.42, 0.345, 0.075), V(0.0, 0.335, 0.035), 40], OPB2 = [V(0.40, 0.343, 0.07), V(0.0, 0.335, 0.03), 40];
 const OPC = [V(0.4, 0.336, -0.035), V(0.0, 0.333, -0.075), 40];
 const pose = (A, B, k) => [A[0].clone().lerp(B[0], k), A[1].clone().lerp(B[1], k), lerp(A[2], B[2], k)];
 /** the opening camera at t: { p, tg, fov, room } — room: p/tg are in the room (world) and the window fills the frame */
 function openCam(t) {
-  if (t < K.dive0) { const P = t < 0.6 ? pose(OPA, OPB, smooth(clamp(t / 0.6))) : t < K.plug + 0.1 ? pose(OPB, OPB2, prog(t, 0.6, K.plug + 0.1)) : pose(OPB2, OPC, smooth(prog(t, K.plug + 0.1, K.dive0)));
+  if (t < K.dive0) { const P = t < FACE1 + 0.5 ? pose(OPA, OPB, smooth(clamp((t - FACE1) / 0.5))) : t < K.plug + 0.1 ? pose(OPB, OPB2, prog(t, FACE1 + 0.5, K.plug + 0.1)) : pose(OPB2, OPC, smooth(prog(t, K.plug + 0.1, K.dive0)));
     return { p: P[0], tg: P[1], fov: P[2], room: false }; }
   const u = prog(t, K.dive0, K.open1), e = u * u * (3 - 2 * u) * 0.35 + u * 0.65, a = 5.5, f = (Math.exp(-a * e) - Math.exp(-a)) / (1 - Math.exp(-a));   // distance shrinks exponentially: a steady push in
   const S = o2r(OPC[0]), St = o2r(OPC[1]); const p = S4P0.clone().lerp(S, f), tg = S4T0.clone().lerp(St, 1 - smooth(u)), fov = lerp(40, 46, smooth(u));
@@ -369,6 +436,11 @@ H.frame("Now you know", async (t) => {
   // the right; the blades click through its left wall; the camera pans to the room and flies in to the cowboy
   if (t < K.open1) {
     const o = openCam(t); H.look(o.p, o.tg, o.fov);
+    if (t < FACE1) {   // owner v2e: open on HIS face first — crouched at the socket, the charger in hand (medium close-up, slow push)
+      const hd = MAN.wpos("Bip01 Head"), fw = V(Math.sin(MANYAW), 0, Math.cos(MANYAW)), sd = V(-fw.z, 0, fw.x), k = smooth(clamp(t / FACE1));
+      const cp = hd.clone().addScaledVector(fw, lerp(dbgN2("fd", 0.62), dbgN2("fd", 0.62) - 0.08, k)).addScaledVector(sd, dbgN2("fs", 0.18)).add(V(0, dbgN2("fy", -0.06), 0));
+      H.look(cp, hd.clone().add(V(0, dbgN2("ty", -0.05), 0)).addScaledVector(sd, dbgN2("ts", -0.05)), 38); dof(camFocus(hd), 0.0006, 0.006);
+    }
     // (no global clip plane once the camera is inside: it would also clip the post-processing quads → black frames)
     const cu = window.DBG?.find((d) => d.startsWith("cu,")); if (cu) { const az = +cu.slice(3), b = CHG.position.clone().add(V(0, 0, 0.05)); H.look(b.clone().add(V(Math.sin(az) * 0.22, 0.04, Math.cos(az) * 0.22)), b, 40); }   // debug: grasp close-up from azimuth az
     if (!o.room) { portal(st); if (t < K.dive0) dof(camFocus(V(0.0, 0.335, lerp(0.04, -0.06, prog(t, K.plug, K.dive0)))), 0.0008, 0.006); }
@@ -449,6 +521,7 @@ H.frame("Now you know", async (t) => {
     H.look(ph.p.clone().addScaledVector(dir, 0.24).add(V(0, 0.01, 0)), ph.p.clone().add(V(0, -0.035, 0)), 50); const g = smooth(clamp((t - K.ping) / 0.15)) * (1 - smooth(clamp((t - K.ping - 0.6) / 0.6)));
     drawScreen(t < K.ping ? 25 : 26, g, t); dof(camFocus(ph.p), 0.0009, 0.01);
   }
+  { const cu = window.DBG?.find((d) => d.startsWith("cuph,")); if (cu) { const az = +cu.slice(5), b = PH.position.clone(); MAN.root.visible = OUT.visible = PH.visible = true; H.look(b.clone().add(V(Math.sin(az) * 0.32, 0.05, Math.cos(az) * 0.32)), b, 40); H.bokeh.enabled = false; } }   // debug: phone-hold close-up
   if (window.DBG) for (const d of window.DBG) { const [k, ...a] = d.split(","); const n = a.map(Number);
     if (k === "cam") { H.look(V(n[0], n[1], n[2]), V(n[3], n[4], n[5]), n[6] || 40); H.bokeh.enabled = false; }
     if (k === "rcam") { H.look(W(n[0], n[1], n[2]), W(n[3], n[4], n[5]), n[6] || 40); H.bokeh.enabled = false; }
