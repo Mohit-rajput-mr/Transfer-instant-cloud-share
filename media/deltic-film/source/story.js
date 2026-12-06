@@ -187,7 +187,7 @@ H.frame("", async (t) => {
   for (let c = 0; c < 3; c++) for (let k = 0; k < 6; k++) { let s = Math.max(vk[c * 6 + k], vk[((c + 2) % 3) * 6 + k]);   // a throw shows with a cylinder it drives
     if (t >= full) s = Math.max(s, popK(t, full, 0, (5 - k) * 0.06)); setThrow(c, k, clamp(s, 0, 1.2)); }
   const wk = t < iso + 0.3 ? 1 : popK(t, T.all, 0, 0); extras(wk > 0.5 ? 1 : 0); gears(t < iso + 0.3 || (t >= full && t < T.track) || t >= T.all ? 1 : 0);
-  PT.impeller.parent.visible = wk > 0.5;
+  PT.impeller.parent.visible = false;   // owner v5: no blower housing (the round "donut" at the end)
   // ---- gas glow: every cylinder flashes on its own bang (picture θ); a new cylinder glows as it arrives; the featured one gets the full slow-mo
   const slowK = win(t, S0 - 0.4, S1 + 0.5, 0.4, 0.5); let bp = 1e9, bc = null;
   for (const cy of CYL) { if (cy === feat && slowK > 0) continue; const p = ((phase(cy.b, cy.k, th) % 360) + 360) % 360, gm = cy.gasMat.uniforms;
