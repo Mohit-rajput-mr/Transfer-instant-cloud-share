@@ -5,7 +5,7 @@ html, body { width:720px; height:1280px; overflow:hidden; background:#000; color
 canvas#gl { position:absolute; left:0; top:0; width:720px; height:1280px; }
 #hud, #sub, #endc, #fade { position:absolute; pointer-events:none; }
 #hud { inset:0; z-index:20; }
-#sub { left:24px; right:24px; top:790px; text-align:center; font:800 47px/1.15 "D"; color:#fff; -webkit-text-stroke:2px #000; paint-order:stroke fill; text-shadow:0 3px 8px rgba(0,0,0,.6); z-index:40; }
+#sub { left:24px; right:24px; top:790px; text-align:center; font:800 47px/1.15 "D"; color:#fff; -webkit-text-stroke:8px #0a111c; paint-order:stroke fill; text-shadow:0 4px 14px rgba(0,0,0,.72), 0 0 3px rgba(0,0,0,.9); z-index:40; }
 .lab { position:absolute; transform:translate(-50%,-100%); padding:9px 15px; border-radius:11px; background:rgba(8,12,18,.84); border:1.5px solid rgba(255,255,255,.28); font:700 22px/1.15 "M"; letter-spacing:.05em; text-transform:uppercase; color:#eaf0f5; white-space:nowrap; opacity:0; }
 .lab b { color:#3dff8c; font-weight:700; }
 .lab small { display:block; font-size:15px; color:#9fb0c0; letter-spacing:.04em; text-transform:none; margin-top:3px; }
