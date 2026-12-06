@@ -39,7 +39,7 @@ eX = lambda phi: crown(phi + 10); iN = lambda phi: crown(phi - 10)
 # real 1,500 rpm (Wikipedia "Napier Deltic": D18-25, 1,650 hp at 1,500 rpm), shown at true speed with motion blur.
 PERM = [0, 4, 2, 5, 1, 3]; FIRE = [[(PERM[k] * 60 + [0, -40, 40][b]) % 360 for k in range(6)] for b in range(3)]
 FB, FK = 0, 5; FF = FIRE[FB][FK]
-RPM_TOP = float(os.environ.get('TOP', 1500))
+RPM_TOP = float(os.environ.get('TOP', 600))     # owner v6: top speed 600 rpm (the Deltic's idle; full power is 1,500)
 EPO, IPO = 112.0, 132.0          # exhaust / inlet ports start to open, degrees after firing (from the liner geometry, see crown())
 def clock():
     s0, s1 = T["slow"]; keys = np.array(T["slowKeys"], float); w = np.zeros(N)

@@ -91,10 +91,10 @@ const CAP = [
   [ADDS[NADD - 1].a + 0.9, T.power[0], "18 cylinders.", "36 pistons.", "· ALL 18"],
   [T.power[0], T.power[0] + 4.0, "Now speed it up.", "A bang every 20° of the crank.", "· RUN-UP"],
   [T.power[0] + 4.0, T.pay, "Faster…", "every bang is still there.", "· RUN-UP"],
-  [T.pay, T.pay + 5, "Full power: 1,500 rpm.", "1,650 horsepower.", "· FULL POWER"],
-  [T.pay + 5, T.pay + 10, "450 bangs every second.", "That's the Deltic howl.", "· FULL POWER"],
-  [T.pay + 10, T.pay + 15.5, "Two of these engines", "in every Class 55 locomotive.", "· FULL POWER"],
-  [T.pay + 15.5, T.end, "3,300 horsepower.", "100 mph.", "· FULL POWER"],
+  [T.pay, T.pay + 5, "600 rpm.", "180 bangs every second.", "· 600 RPM"],
+  [T.pay + 5, T.pay + 10, "That's the Deltic sound.", "Every bang, one cylinder.", "· 600 RPM"],
+  [T.pay + 10, T.pay + 15.5, "At full power: 1,500 rpm,", "1,650 horsepower.", "· 600 RPM"],
+  [T.pay + 15.5, T.end, "Two of these engines", "in every Class 55 locomotive.", "· 600 RPM"],
 ];
 function captions(t) {
   hudShow("tag", clamp(t / 0.4)); let c = null; for (const q of CAP) if (t >= q[0] && t < q[1]) c = q;
@@ -108,7 +108,7 @@ function stats(t, th, thp, showFire = true) {
   H.$("rpm").textContent = Math.round(rpm / 5) * 5; let nv = 0; for (const cy of CYL) nv += heard(cy.b, cy.k, t) ? 1 : 0; H.$("fps_").textContent = (rpm * nv / 60) < 10 ? (rpm * nv / 60).toFixed(1) : Math.round(rpm * nv / 60); H.$("bar").style.width = `${clamp(rpm / 1500) * 100}%`;
   const wReal = rpm * 6, wPic = Math.abs(th - thp) * H.fps; const f = wReal / Math.max(1e-3, wPic);
   const sm_ = t >= S0 - 0.3 && t < S1 + 0.3; if (sm_) { H.$("rpm").textContent = "—"; H.$("fps_").textContent = "—"; }
-  H.$("slow").textContent = sm_ ? "SLOW MOTION · ONE CYLINDER, ONE BANG" : rpm < 2 ? "ENGINE STOPPED" : rpm > 600 ? "SOUND AT TRUE SPEED" : "EVERY BANG YOU SEE, YOU HEAR";
+  H.$("slow").textContent = sm_ ? "SLOW MOTION · ONE CYLINDER, ONE BANG" : rpm < 2 ? "ENGINE STOPPED" : rpm > 400 ? "SOUND AT TRUE SPEED" : "EVERY BANG YOU SEE, YOU HEAR";
   H.$("dotsL").textContent = `CYLINDERS ${nv}/18`; void f;
   const el = H.$("dots").children; let j = 0;
   for (let b = 0; b < 3; b++) for (let k = 0; k < 6; k++, j++) { const ph = ((th - FIRE[b][k]) % 360 + 360) % 360, lit = showFire && heard(b, k, t) && ph < 40 ? 1 - ph / 40 : 0;
