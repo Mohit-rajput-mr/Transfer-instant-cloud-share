@@ -71,23 +71,25 @@ hudEl("car", `<div style="display:flex;gap:24px;align-items:flex-end"><div style
 hudEl("foot", `<div style="width:${H.W - 120}px;display:flex;justify-content:space-between;font:700 24px M;letter-spacing:.1em"><span style="color:${C.ink}">@orbitransfer</span><span style="color:${C.dim}">NOT AFFILIATED WITH ANY MAKER</span></div>`, { left: "60px", top: "1800px" });
 await new Promise((r) => { const im = H.$("carimg"); if (im.complete) r(); else im.onload = im.onerror = r; });
 
-// captions: [from, to, white, amber, section]
+// captions: [from, to, white, amber, section] — v3 (owner): one cylinder, then add them one by one, then speed it up
+const ADDS = T.adds.map(([b, k, a]) => ({ b, k, a })), A0 = ADDS[0].a, NADD = ADDS.length;
 const CAP = [
-  [0.25, 3.0, "The Napier Deltic.", "Listen to every bang.", ""],
-  [3.0, 5.7, "18 cylinders.", "36 pistons. 3 crankshafts.", ""],
-  [5.7, 8.5, "A bang every 20°", "of crank rotation.", ""],
-  [8.6, S0, "One cylinder.", "Two pistons. No head.", "· ONE CYLINDER"],
-  [S0, EV.io, "Slow motion:", "the exhaust ports open first.", "· SLOW MOTION"],
+  [0.25, T.iso, "The Napier Deltic.", "18 cylinders. 36 pistons.", ""],
+  [T.iso, S0 - 0.2, "Start with ONE cylinder.", "Two pistons. One bang.", "· ONE CYLINDER"],
+  [S0 - 0.2, EV.io, "Slow motion:", "the exhaust ports open first.", "· SLOW MOTION"],
   [EV.io, EV.ic, "Then the inlet ports.", "Fresh air blows the burnt gas out.", "· SLOW MOTION"],
   [EV.ic, EV.inj - 0.1, "Ports shut.", "Both pistons squeeze the air.", "· SLOW MOTION"],
   [EV.inj - 0.1, EV.bang, "Hot enough to light diesel.", "Fuel sprays in…", "· SLOW MOTION"],
-  [EV.bang, 24.6, "BANG.", "Both pistons are pushed apart.", "· SLOW MOTION"],
-  [24.6, T.tri, "No spark plug.", "No valves. No cylinder head.", "· SLOW MOTION"],
-  [T.tri, T.lower, "Three crankshafts", "in a triangle.", "· END VIEW"],
-  [T.lower, T.all, "To keep the timing,", "the bottom one spins backwards.", "· END VIEW"],
-  [T.all, T.power[0], "3 banks × 6 cylinders", "= 18 cylinders, 36 pistons.", ""],
-  [T.power[0], T.power[0] + 4.2, "Now speed it up…", "every bang is still there.", "· RUN-UP"],
-  [T.power[0] + 4.2, T.pay, "Full power: 1,500 rpm.", "1,650 horsepower.", "· FULL POWER"],
+  [EV.bang, EV.bang + 2.0, "BANG.", "Both pistons are pushed apart.", "· SLOW MOTION"],
+  [EV.bang + 2.0, S1 + 0.2, "No spark plug.", "No valves. No cylinder head.", "· SLOW MOTION"],
+  [S1 + 0.2, A0, "That's one cylinder.", "Now add the next one…", "· ONE CYLINDER"],
+  [A0, ADDS[1].a, "Cylinder 2.", "Listen: two bangs now.", "· CYLINDER 2"],
+  [ADDS[1].a, T.lower, "Cylinder 3.", "Three crankshafts, a triangle.", "· CYLINDER 3"],
+  [T.lower, T.track, "The bottom shaft", "turns the other way.", "· END VIEW"],
+  [T.track, 37.3, "Keep adding…", "every new cylinder, a new bang.", "· ADDING"],
+  [37.3, T.power[0], "18 cylinders.", "36 pistons.", "· ALL 18"],
+  [T.power[0], T.power[0] + 4.0, "Now speed it up.", "A bang every 20° of the crank.", "· RUN-UP"],
+  [T.power[0] + 4.0, T.pay, "Full power: 1,500 rpm.", "1,650 horsepower.", "· FULL POWER"],
   [T.pay, T.end, "450 bangs every second.", "That's the Deltic howl.", "· FULL POWER"],
 ];
 function captions(t) {
@@ -101,7 +103,8 @@ function stats(t, th, thp, showFire = true) {
   H.$("rpm").textContent = Math.round(rpm / 5) * 5; let nv = 0; for (const cy of CYL) nv += heard(cy.b, cy.k, t) ? 1 : 0; H.$("fps_").textContent = (rpm * nv / 60) < 10 ? (rpm * nv / 60).toFixed(1) : Math.round(rpm * nv / 60); H.$("bar").style.width = `${clamp(rpm / 1500) * 100}%`;
   const wReal = rpm * 6, wPic = Math.abs(th - thp) * H.fps; const f = wReal / Math.max(1e-3, wPic);
   const sm_ = t >= S0 - 0.3 && t < S1 + 0.3; if (sm_) { H.$("rpm").textContent = "—"; H.$("fps_").textContent = "—"; }
-  H.$("slow").textContent = sm_ ? "SLOW MOTION · ONE CYLINDER, ONE BANG" : rpm < 2 ? "ENGINE STOPPED" : f > 1.3 ? `PICTURE SLOWED ×${Math.round(f)}` : "REAL SPEED · EVERY BANG YOU SEE, YOU HEAR";
+  H.$("slow").textContent = sm_ ? "SLOW MOTION · ONE CYLINDER, ONE BANG" : rpm < 2 ? "ENGINE STOPPED" : f > 1.3 ? `PICTURE SLOWED ×${Math.round(f)}` : "EVERY BANG YOU SEE, YOU HEAR";
+  H.$("dotsL").textContent = `CYLINDERS ${nv}/18`; void f;
   const el = H.$("dots").children; let j = 0;
   for (let b = 0; b < 3; b++) for (let k = 0; k < 6; k++, j++) { const ph = ((th - FIRE[b][k]) % 360 + 360) % 360, lit = showFire && heard(b, k, t) && ph < 40 ? 1 - ph / 40 : 0;
     el[j].style.background = lit ? C.amber : "#243048"; el[j].style.opacity = lit ? 0.4 + 0.6 * lit : 1; el[j].style.boxShadow = lit ? `0 0 12px ${C.amber}` : "none"; } }
@@ -162,72 +165,68 @@ function slowFX(t, th, k) {
   fill.position.copy(local(cy, 0, (st.e - st.i) / 2, 0)); fill.color.set(0xffb060); fill.intensity = k * (fl * 2.0 + heat * 0.4 + burn * 0.8);
   return fl; }
 
-// ---------------------------------------------------------------- clag: the cold start's famous smoke cloud, then a light haze
-function smoke(t) {
-  SMOKE.clear(); const c0 = SY.fire0;
-  if (t > c0 - 0.1 && t < T.iso + 0.5) PT.flames.forEach((f, j) => { const p = E.localToWorld(f.p.clone()), d = f.d.clone().transformDirection(E.matrixWorld);
-    for (let i = 0; i < 70; i++) { const n = j * 70 + i, born = c0 + hsh(n, 20) * 2.6, age = t - born; if (age < 0 || age > 3.2) continue; const big = born < c0 + 1.0 ? 1 : 0.35;
-      const pos = p.clone().addScaledVector(d, 0.1 + age * 0.55 * (1 + hsh(n, 21))).add(V(0, age * 0.35, 0)).add(V(hsh(n, 22) - 0.5, hsh(n, 23) - 0.5, hsh(n, 24) - 0.5).multiplyScalar(age * 0.4));
-      SMOKE.set(n, pos, born < c0 + 0.8 ? cSmoke : cSmoke.clone().lerp(cGrey, 0.4), big * 0.5 * clamp(age / 0.15) * clamp(1 - age / 3.2), 0.12 + age * 0.3); } });
-  SMOKE.commit(); }
-
 // ---------------------------------------------------------------- the film
-const CAM_A = { p: V(3.9, 2.35, 4.4), t: V(-0.05, -0.05, 0) };
-let prevTh = null;
+const CAM_A = { p: V(4.6, 2.75, 3.1), t: V(-0.05, -0.05, 0) };           // reference: 3/4 from above, fairly along the crank axis
+const cylPos = (b, k) => wpos(CYL.find((c) => c.b === b && c.k === k).g);
+const CEN = V(0, 0, 0);
+const addAt = {}; for (const q of ADDS) addAt[q.b * 6 + q.k] = q.a;
+// the camera follows each new cylinder (from T.track): target eases to the newest one in 0.5 s; a pure function of t (shards)
+function trackTarget(t) { let tg = cylPos(ADDS[1].b, ADDS[1].k);
+  for (let i = 2; i < NADD; i++) { const q = ADDS[i]; if (t < q.a) break; tg = tg.clone().lerp(cylPos(q.b, q.k), ease(clamp((t - q.a) / 0.5))); } return tg; }
 H.frame("", async (t) => {
   const th = thAt(t), thp = thAt(t - 1 / H.fps);
   E.update(th); E.updateMatrixWorld(true);
-  const iso = T.iso, isoK = ease(prog(t, iso, iso + 1.0)), triK = ease(prog(t, T.tri, T.tri + 2.0)), allK = prog(t, T.all, T.all + 1.6);
-  // ---- who is on screen
-  for (const cy of CYL) setCyl(cy, clamp(visK(cy, t), 0, 1.2));   // the same on-screen list the sound used: you hear exactly the cylinders you see
-  for (let c = 0; c < 3; c++) for (let k = 0; k < 6; k++) { let s = 1;
-    if (t >= iso && t < T.all) { const mine = k === FK && (c === FB || c === (FB + 1) % 3); s = mine ? 1 : 1 - popK(t, iso, 0, k * 0.08);
-      if (t >= T.tri && k === FK) s = mine ? 1 : popK(t, T.tri + 0.3, 0, 0.5); if (t >= T.tri + 1.2) s = Math.max(s, popK(t, T.tri + 1.2, 0, k * 0.12)); }
-    if (t >= T.all) s = 1;
-    setThrow(c, k, clamp(s, 0, 1.2)); }
-  const showWhole = t < iso + 0.6 || t >= T.all + 0.8; extras(showWhole ? 1 : 0); gears(t < iso + 0.6 || t >= T.tri + 1.2 ? 1 : 0);
-  PT.impeller.parent.visible = showWhole;
-  // ---- gas glow: in the whole engine every cylinder flashes on its own bang (picture θ), the featured one gets the full slow-mo
-  const slowK = win(t, iso + 0.5, T.tri + 0.6, 0.6, 0.6);
-  for (const cy of CYL) { if (cy === feat && slowK > 0) continue; const p = ((phase(cy.b, cy.k, th) % 360) + 360) % 360, gm = cy.gasMat.uniforms; const f = heard(cy.b, cy.k, t) && th - p > TH0 + 0.01 ? Math.exp(-p / 16) : 0;   // flashes exactly on its bang (it must have fired since the start)
-    gm.cA.value.copy(cHot); gm.cB.value.copy(cFlame); gm.mixK.value = 0.3; gm.amt.value = f * 0.9 + 0.05 * (th > TH0 + 20 ? 1 : 0); gm.burn.value = f; gm.swirl.value = 1; gm.t.value = t; }
+  const iso = T.iso, full = A0 + 2.6;            // full: every crank throw and the gears back (the triangle is complete)
+  // ---- who is on screen: the same list the sound used — you hear exactly the cylinders you see
+  const vk = {}; for (const cy of CYL) { const v = clamp(visK(cy, t), 0, 1.2); vk[cy.b * 6 + cy.k] = v; setCyl(cy, v); }
+  for (let c = 0; c < 3; c++) for (let k = 0; k < 6; k++) { let s = Math.max(vk[c * 6 + k], vk[((c + 2) % 3) * 6 + k]);   // a throw shows with a cylinder it drives
+    if (t >= full) s = Math.max(s, popK(t, full, 0, (5 - k) * 0.06)); setThrow(c, k, clamp(s, 0, 1.2)); }
+  const wk = t < iso + 0.3 ? 1 : popK(t, T.all, 0, 0); extras(wk > 0.5 ? 1 : 0); gears(t < iso + 0.3 || (t >= full && t < T.track) || t >= T.all ? 1 : 0);
+  PT.impeller.parent.visible = wk > 0.5;
+  // ---- gas glow: every cylinder flashes on its own bang (picture θ); a new cylinder glows as it arrives; the featured one gets the full slow-mo
+  const slowK = win(t, S0 - 0.4, S1 + 0.5, 0.4, 0.5);
+  for (const cy of CYL) { if (cy === feat && slowK > 0) continue; const p = ((phase(cy.b, cy.k, th) % 360) + 360) % 360, gm = cy.gasMat.uniforms;
+    const f = heard(cy.b, cy.k, t) && th - p > TH0 + 0.01 ? Math.exp(-p / (rpmAt(t) < 200 ? 30 : 16)) : 0, aa = addAt[cy.b * 6 + cy.k], nw = aa && t > aa ? Math.exp(-(t - aa) / 0.45) : 0;
+    gm.cA.value.copy(cHot); gm.cB.value.copy(cFlame); gm.mixK.value = 0.3; gm.amt.value = f * 0.9 + 0.5 * nw + 0.05 * (th > TH0 + 20 ? 1 : 0); gm.burn.value = Math.max(f, nw * 0.6); gm.swirl.value = 1; gm.t.value = t; }
   const fl = slowK > 0 ? slowFX(t, th, slowK) : 0;
   if (slowK <= 0) { for (const p of [AIR, EXH, SPRAY, SPARK]) { p.clear(); p.commit(); } core.material.opacity = 0; shock.material.opacity = 0; fill.intensity = 0; }
-  smoke(t);
-  // exhaust manifolds glow a dull red at full power
+  SMOKE.clear(); SMOKE.commit();
   // ---- arrows on the cranks in the end view
-  const arK = win(t, T.lower - 0.2, T.all + 0.4, 0.4, 0.4); ARW.forEach((g, c) => { g.userData.mat.opacity = arK; g.visible = arK > 0; g.rotation.x = -DIRS[c] * th * Math.PI / 180 * 0.0; });
+  const arK = win(t, T.lower - 0.2, T.track + 0.3, 0.4, 0.4); ARW.forEach((g) => { g.userData.mat.opacity = arK; g.visible = arK > 0; });
   // ---- camera
   const fc = featC();
-  // featured-cylinder framing: from above and a little in front, rolled so the liner runs corner to corner
   const camCyl = (dist, roll, side = 0) => { const pos = fc.clone().add(V(0.42 + side, 1.0, 0.22).normalize().multiplyScalar(dist)); return { p: pos, t: fc.clone(), up: V(Math.cos(roll), 0, Math.sin(roll)) }; };
   const endV = { p: V(5.6, -0.05, 0.0), t: V(0, 0.02, 0), up: V(0, 1, 0) };
   let P, U = V(0, 1, 0), fov = 38;
-  const A = { p: CAM_A.p.clone().applyAxisAngle(V(0, 1, 0), -0.08 * Math.sin(t * 0.18)), t: CAM_A.t, up: V(0, 1, 0) };
-  if (t < iso) { const k = ease(prog(t, 0, iso)); P = { p: A.p.clone().multiplyScalar(lerp(1.0, 0.93, k)), t: A.t, up: U }; }
+  const A = { p: CAM_A.p.clone().applyAxisAngle(V(0, 1, 0), -0.06 * Math.sin(t * 0.18)), t: CAM_A.t, up: V(0, 1, 0) };
+  const c0 = camCyl(3.25, 0.95), c1 = camCyl(2.75, 0.95, 0.1), C1 = { p: c0.p.clone().lerp(c1.p, ease(prog(t, iso + 1.2, S1))), t: fc, up: c0.up };
+  if (t < iso) { const k = ease(prog(t, 0, iso)); P = { p: A.p.clone().multiplyScalar(lerp(1.0, 0.95, k)), t: A.t, up: U }; }
   else if (t < T.tri) {
-    const c0 = camCyl(3.25, 0.95), c1 = camCyl(2.75, 0.95, 0.1), push = ease(prog(t, iso + 1.0, S1));
-    const C1 = { p: c0.p.clone().lerp(c1.p, push), t: fc, up: c0.up };
-    P = t < iso + 1.2 ? blend(A, C1, ease(prog(t, iso, iso + 1.2))) : C1;
+    P = t < iso + 1.2 ? blend(A, C1, ease(prog(t, iso, iso + 1.2)), 0.4) : C1;
     if (t > EV.bang - 0.02) { const bt = t - EV.bang, sh = Math.exp(-bt / 0.25) * 0.02; P.p = P.p.clone().add(V(Math.sin(t * 93) * sh, Math.sin(t * 71) * sh, Math.sin(t * 57) * sh)); P.p.lerp(fc, 0.06 * Math.exp(-bt / 0.4) * clamp(bt / 0.06)); }
   }
-  else if (t < T.all) { const c1 = camCyl(2.75, 0.95, 0.1); P = blend({ p: c1.p, t: fc, up: c1.up }, endV, ease(prog(t, T.tri, T.tri + 2.4)), 2.2); }
-  else { const k = ease(prog(t, T.all, T.all + 2.6)); const pw = ease(prog(t, T.pay, T.end)); const A2 = { p: A.p.clone().multiplyScalar(lerp(1, 0.9, pw)), t: A.t, up: U }; P = blend(endV, A2, k, 2.0);
+  else if (t < T.track) { P = blend({ p: C1.p, t: fc, up: C1.up }, endV, ease(prog(t, T.tri, T.tri + 2.6)), 2.2); }
+  else if (t < T.all) {
+    // follow each new cylinder: from the end view, swing round toward the 3/4 view and pull back as the engine fills up
+    const u = ease(prog(t, T.track, T.track + 3.2)), w = ease(prog(t, 37.0, T.all));
+    const dir = V(1, 0.02, 0).lerp(CAM_A.p.clone().normalize(), u).normalize(), dist = lerp(lerp(5.6, 3.4, u), CAM_A.p.length(), w);
+    const tg = trackTarget(t).lerp(CAM_A.t, w); P = { p: tg.clone().addScaledVector(dir, dist), t: tg, up: U };
+    if (t < T.track + 0.8) P = blend(endV, P, ease(prog(t, T.track, T.track + 0.8)));
+  }
+  else { const pw = ease(prog(t, T.pay, T.end)); P = { p: A.p.clone().multiplyScalar(lerp(1, 0.88, pw)), t: A.t, up: U };
     if (t > T.power[0] + 3) { const sh = clamp((rpmAt(t) - 1100) / 400) * 0.006; P.p = P.p.clone().add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)); } }
   H.cam.up.copy(P.up); H.cam.near = 0.02; H.cam.far = 60; look(P.p, P.t, fov); H.cam.setViewOffset(H.W, H.HH, 0, H.HH * 0.13, H.W, H.HH);   // the picture centre sits at 37 % height, clear of the HUD below
-  // ---- motion blur where the crank is fast on screen
   // motion blur: sub-frames spread over a half-frame shutter, more of them the faster the crank turns (1,500 rpm = 180° a frame)
   const dth = Math.abs(th - thp), n = dth > 6 ? Math.min(12, Math.ceil(dth / 12)) : 0; H.trail.enabled = n > 0; H.trailSteps = n; H.trailDt = 0.5 / H.fps / Math.max(1, n); H.trail.uniforms.damp.value = Math.pow(0.45, 1 / Math.max(1, n));
   H.bloom.strength = 0.22 + fl * 0.3; H.grade.uniforms.uCA.value = 0.0012 + fl * 0.003; H.grade.uniforms.uVig.value = 0.36;
   // ---- HUD
   captions(t); stats(t, th, thp, slowK <= 0.5);
-  const tK = win(t, iso + 1.2, T.tri + 0.2, 0.4, 0.4); hudShow("temp", tK);
+  const tK = slowK > 0.5 ? win(t, S0, S1 + 0.3, 0.4, 0.4) : 0; hudShow("temp", tK);
   if (tK > 0) { const g = gasTemp(t, phase(feat.b, feat.k, th)); const el = H.$("tmp"); el.textContent = `≈ ${Math.round(g / 10) * 10} °C`; el.style.color = g > 1000 ? "#fff0c0" : g > 300 ? C.amber : C.blue;
     const p = ((phase(feat.b, feat.k, th) % 360) + 360) % 360; H.$("tmpL").textContent = p < 112 && p > 0.5 ? "BURNING · EXPANDING" : p < 132 ? "EXHAUST PORTS OPEN" : p < 228 ? "SCAVENGING · AIR IN" : p < 248 ? "INLET CLOSING" : p < 343 ? "COMPRESSING" : "FUEL INJECTED"; }
   hudShow("car", 1); H.$("carx").textContent = t >= T.pay ? "TWO of these engines · 3,300 hp · 100 mph" : "2 × Deltic · 3,300 hp · 100 mph";
   H.$("carx").style.fontSize = t >= T.pay ? `${lerp(30, 24, out(clamp((t - T.pay) / 0.5)))}px` : "24px";
   hudShow("foot", 1);
-  prevTh = th;
 });
 function blend(a, b, k, arc = 0) { const t = a.t.clone().lerp(b.t, k), p = a.p.clone().lerp(b.p, k);
   if (arc) p.add(p.clone().sub(t).normalize().multiplyScalar(arc * Math.sin(Math.PI * k)));   // swing wide round the engine, never through it
