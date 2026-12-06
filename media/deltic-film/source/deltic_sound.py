@@ -84,8 +84,11 @@ def bang_bank():
     ps.PITCH["deltic"] = VOICE["pitch"]; ps.TAU["deltic"] = VOICE["tau"]
     b = ps.grain_bank("deltic"); os.chdir(cwd); return b, ps
 
-def engine_track(R, bank, ps, gain_db=0.0):
-    NS = int(DUR * SR); y = np.zeros(NS + SR); th = R["th"]; gcyl = 1 + 0.1 * rng.standard_normal(18); fire_s = []
+def engine_track(R, bank, ps, gain_db=0.0, phi=None):
+    NS = int(DUR * SR); y = np.zeros(NS + SR); th = R["th"].copy()
+    if phi is not None:   # cranking is shown at real speed: every chuff sits on the picture's crank angle (a piston on screen), then it runs on
+        m = R["crank"] & (t < T["iso"]); last = np.where(m)[0][-1]; off = phi[last] - th[last]; th[m] = phi[m]; th[last + 1:] += off
+    gcyl = 1 + 0.1 * rng.standard_normal(18); fire_s = []
     k = np.floor(th / 20); idx = np.where(np.diff(k) > 0)[0] + 1
     first = None
     for i in idx:
@@ -140,21 +143,21 @@ def slowmo(phi, base):
     put(lp(nz(1.0), 220) * env(1.0, 0.02, 0.18), ev["eo"], 0.9)
     # inlet: fresh air rushes in and swirls (the inlet ports are cut at an angle), as long as they stay open
     L = ev["ic"] - ev["io"] + 0.6; tt = np.arange(int(L * SR)) / SR; sw = 0.7 + 0.3 * np.sin(2 * np.pi * 2.6 * tt)
-    put(bp(nz(L), 900, 6500) * np.minimum(1, tt / 0.35) * np.minimum(1, (L - tt) / 0.6) * sw, ev["io"], 0.22)
+    put(bp(nz(L), 350, 1600) * np.minimum(1, tt / 0.35) * np.minimum(1, (L - tt) / 0.6) * sw, ev["io"], 0.24)
     # ports shut → the air is squeezed: a rising tension (filtered noise sweeping up + a low tone climbing)
     L = ev["bang"] - ev["ic"]; tt = np.arange(int(L * SR)) / SR; x = tt / L
     fc = 200 + 1600 * x ** 2; band = np.zeros_like(tt); nn = rng.standard_normal(len(tt))
     for j in range(0, len(tt), 2048): band[j:j + 2048] = bp(nn[j:j + 2048 + 512], fc[j] / 1.3, fc[j] * 1.3)[:len(band[j:j + 2048])]
-    put(band * x ** 1.6 * 0.35 + np.sin(2 * np.pi * np.cumsum(52 + 40 * x) / SR) * x ** 2 * 0.12, ev["ic"])
+    put(band * x ** 1.6 * 0.35 + np.sin(2 * np.pi * np.cumsum(110 + 90 * x) / SR) * x ** 2 * 0.08, ev["ic"])
     # injection: a needle click and a fine high hiss (diesel at ~1,000 bar through tiny holes)
     put(bp(nz(0.02), 2500, 9000) * env(0.02, 0.0005, 0.004), ev["inj"], 0.6)
-    L = ev["bang"] - ev["inj"]; tt = np.arange(int(L * SR)) / SR; put(bp(nz(L), 4000, 11000) * np.minimum(1, tt / 0.08), ev["inj"], 0.12)
+    L = ev["bang"] - ev["inj"]; tt = np.arange(int(L * SR)) / SR; put(bp(nz(L), 3000, 8000) * np.minimum(1, tt / 0.08), ev["inj"], 0.09)
     # THE BANG, slowed: a crack, a hot roar and a deep boom that rolls round the hall (bass kept slight)
     tb = np.arange(int(3.5 * SR)) / SR
-    boom = np.sin(2 * np.pi * np.cumsum(38 + 70 * np.exp(-tb / 0.09)) / SR) * np.exp(-tb / 0.75) * np.minimum(1, tb / 0.004)
+    boom = np.sin(2 * np.pi * np.cumsum(50 + 70 * np.exp(-tb / 0.08)) / SR) * np.exp(-tb / 0.45) * np.minimum(1, tb / 0.004)
     roar = lp(rng.standard_normal(len(tb)), 1400) * np.exp(-tb / 0.45) * np.minimum(1, tb / 0.003)
     crack = signal.sosfilt(signal.butter(2, 1800, "highpass", fs=SR, output="sos"), rng.standard_normal(len(tb))) * np.exp(-tb / 0.03)
-    b = boom * 0.8 + roar * 0.9 + crack * 0.6
+    b = boom * 0.42 + roar * 1.0 + crack * 0.55   # slight bass (owner rule): the punch comes from the roar and the crack
     ir = rng.standard_normal(int(3.0 * SR)) * np.exp(-np.arange(int(3.0 * SR)) / SR / 0.7); ir[0] = 0; ir = lp(ir, 2500); tail = signal.fftconvolve(b, ir)[:len(tb) + 2 * SR]
     tail *= np.sqrt(np.mean(b ** 2)) / (np.sqrt(np.mean(tail ** 2)) + 1e-9) * 0.5
     put(b, ev["bang"], 1.0); put(tail, ev["bang"], 1.0)
@@ -162,6 +165,7 @@ def slowmo(phi, base):
     for at_, g in ((T["iso"] - 0.15, 0.25), (s0 - 0.5, 0.3), (T["tri"] - 0.1, 0.22), (T["all"] - 0.1, 0.2)):
         L = 1.2; tt = np.arange(int(L * SR)) / SR; sh = np.sin(np.pi * tt / L) ** 2
         put(bp(nz(L), 250, 3000) * sh, at_, g)
+    o = signal.sosfilt(signal.butter(2, 70, "highpass", fs=SR, output="sos"), o)   # slight bass only
     return o[:NS], ev
 
 # ------------------------------------------------------------------ slight music bed (original): D minor pad, a pulse in the power run
@@ -188,19 +192,21 @@ def measure(x, a, b, name):
 
 def main():
     R = real_rpm(); phi, base = picture(R); bank, ps = bang_bank()
-    eng, fire_s = engine_track(R, bank, ps)
+    eng, fire_s = engine_track(R, bank, ps, phi=phi)
     # the second engine of a Class 55 joins in the payoff (its own crank, 1.2 % faster: never in step → the warble)
     R2 = real_rpm(1.012); eng2, _ = engine_track(R2, bank, ps)
     NS = len(eng); tt = np.arange(NS) / SR; sm = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
     s0, s1 = T["slow"]; k_slow = sm((tt - (s0 - 0.5)) / 0.5) * (1 - sm((tt - s1) / 0.8))
     k_two = 0.7 * sm((tt - T["iso"] - 0.4) / 0.8) * (1 - sm((tt - (s0 - 0.5)) / 0.5))   # "two pistons": the engine steps back a little
-    lpE = signal.sosfilt(signal.butter(2, 450, "lowpass", fs=SR, output="sos"), eng)
+    lpE = signal.sosfilt(signal.butter(2, [110, 900], "bandpass", fs=SR, output="sos"), eng)   # slow-mo: the engine heard 'through the glass', no boom
     bed = eng * (1 - k_slow) * (1 - 0.45 * k_two) + lpE * 0.28 * k_slow
     bed += eng2 * 0.8 * sm((tt - T["pay"]) / 1.2)
     lvl = np.sqrt(np.mean(eng[int(39.5 * SR):int(45 * SR)] ** 2)) + 1e-9
     sl, ev = slowmo(phi, base); sl *= lvl / (np.sqrt(np.mean(sl[int(s0 * SR):int(s1 * SR)] ** 2)) + 1e-9) * 0.9
     mus = music() * lvl * 0.06 * (1 - 0.6 * k_slow)
     out = bed + sl + mus
+    tb = ev["bang"]; pre = np.clip((tt - (tb - 0.35)) / 0.3, 0, 1) * (tt < tb)   # a breath-in before the bang: everything dips ~10 dB, then the bang hits on its frame
+    out *= 1 - 0.68 * pre ** 1.5
     fade = np.clip(np.minimum(tt / 0.05, (DUR - tt) / 1.8), 0, 1); out *= fade
     print("slow-mo events (s):", {k: round(v, 2) for k, v in ev.items()})
     out = ps.loud(out, -13.0)
