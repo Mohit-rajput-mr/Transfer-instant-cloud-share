@@ -231,7 +231,11 @@ def slowmo(phi, base):
     boom = sum(np.sin(2 * np.pi * (2 * q - 1) * 52 * tb) * np.exp(-tb / (0.16 / (2 * q - 1) ** 0.5)) / q for q in (1, 2, 3)) * np.minimum(1, tb / 0.002)   # the reference's 63 Hz ring, slowed
     roar = lp(rng.standard_normal(len(tb)), 1400) * np.exp(-tb / 0.45) * np.minimum(1, tb / 0.003)
     crack = signal.sosfilt(signal.butter(2, 1800, "highpass", fs=SR, output="sos"), rng.standard_normal(len(tb))) * np.exp(-tb / 0.03)
-    b = boom * 1.0 + roar * 0.8 + crack * 0.9   # slight bass (owner rule): the punch comes from the roar and the crack
+    b = boom * 1.0 + roar * 0.8 + crack * 0.9
+    if REFBANG:   # owner v6: the reference's own bang, plus the same bang played at half speed (an octave deeper) for the slow motion
+        meta = json.load(open(os.path.join(HERE, "sounds/ref_bangs.json"))); w_ = wave.open(os.path.join(HERE, "sounds/ref_bangs.wav"))
+        z = np.frombuffer(w_.readframes(w_.getnframes()), "<i2") / 32000; Ls = int(meta["slot"] * meta["sr"]); rb_ = z[Ls:2 * Ls]
+        slow = signal.resample(rb_, 2 * len(rb_)); b = np.zeros(len(tb)); b[:len(rb_)] += rb_; b[:len(slow)] += 0.8 * slow; b += 0.25 * roar   # slight bass (owner rule): the punch comes from the roar and the crack
     ir = rng.standard_normal(int(3.0 * SR)) * np.exp(-np.arange(int(3.0 * SR)) / SR / 0.7); ir[0] = 0; ir = lp(ir, 2500); tail = signal.fftconvolve(b, ir)[:len(tb) + 2 * SR]
     tail *= np.sqrt(np.mean(b ** 2)) / (np.sqrt(np.mean(tail ** 2)) + 1e-9) * 0.5
     put(b, ev["bang"], 1.0); put(tail, ev["bang"], 1.0)
