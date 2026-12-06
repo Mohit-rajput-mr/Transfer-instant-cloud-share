@@ -23,7 +23,8 @@ H.backdrop.material.uniforms.top.value.set(0x13233f); H.backdrop.material.unifor
 H.key.color.set(0xfff4e8); H.key.intensity = 2.6; H.key.position.set(-2, 6, 4); H.key.target.position.set(0, 0, 0); H.key.castShadow = false;
 H.rimA.color.set(0x5b9bff); H.rimA.intensity = 1.6; H.rimA.position.set(3, 2, -4); H.rimB.color.set(0xffa860); H.rimB.intensity = 1.0; H.rimB.position.set(-4, -1, -3);
 H.hemi.intensity = 0.45; H.envK.value = 0.55; H.bloom.strength = 0.22; H.bloom.threshold = 0.9;
-const fill = new THREE.PointLight(0xffffff, 0, 3, 2); scene.add(fill);            // the bang lights the cylinder from inside
+const fill = new THREE.PointLight(0xffffff, 0, 3, 2); scene.add(fill);
+const bangL = new THREE.PointLight(0xffa850, 0, 1.6, 2); scene.add(bangL);      // each bang lights its own cylinder            // the bang lights the cylinder from inside
 const E = buildDeltic(); scene.add(E); const PT = E.userData.parts, CYL = PT.cyl, ST = E.userData.ST;
 const feat = CYL.find((c) => c.b === FB && c.k === FK);
 const wpos = (o) => o.getWorldPosition(V(0, 0, 0));
@@ -86,8 +87,8 @@ const CAP = [
   [A0, ADDS[1].a, "Cylinder 2.", "Listen: two bangs now.", "· CYLINDER 2"],
   [ADDS[1].a, T.lower, "Cylinder 3.", "Three crankshafts, a triangle.", "· CYLINDER 3"],
   [T.lower, T.track, "The bottom shaft", "turns the other way.", "· END VIEW"],
-  [T.track, 37.3, "Keep adding…", "every new cylinder, a new bang.", "· ADDING"],
-  [37.3, T.power[0], "18 cylinders.", "36 pistons.", "· ALL 18"],
+  [T.track, ADDS[NADD - 1].a + 0.9, "@ADD", "Its own bang.", "· ADDING"],
+  [ADDS[NADD - 1].a + 0.9, T.power[0], "18 cylinders.", "36 pistons.", "· ALL 18"],
   [T.power[0], T.power[0] + 4.0, "Now speed it up.", "A bang every 20° of the crank.", "· RUN-UP"],
   [T.power[0] + 4.0, T.pay, "Full power: 1,500 rpm.", "1,650 horsepower.", "· FULL POWER"],
   [T.pay, T.end, "450 bangs every second.", "That's the Deltic howl.", "· FULL POWER"],
@@ -96,14 +97,15 @@ function captions(t) {
   hudShow("tag", clamp(t / 0.4)); let c = null; for (const q of CAP) if (t >= q[0] && t < q[1]) c = q;
   if (!c) { H.$("sect").textContent = ""; return; }
   const k = win(t, c[0], c[1], 0.18, 0.15); hudShow("cap", k, { transform: `translateY(${(1 - out(clamp((t - c[0]) / 0.3))) * -14}px)` });
-  H.$("c1").textContent = c[2]; H.$("c2").textContent = c[3]; H.$("sect").textContent = c[4];
+  let nAdd = 1; for (const q of ADDS) if (t >= q.a) nAdd++;
+  H.$("c1").textContent = c[2] === "@ADD" ? `Cylinder ${nAdd}.` : c[2]; H.$("c2").textContent = c[3]; H.$("sect").textContent = c[4];
   const big = c[2] === "BANG."; H.$("c1").style.fontSize = big ? `${lerp(150, 110, out(clamp((t - c[0]) / 0.5)))}px` : "66px"; H.$("c1").style.color = big ? C.amber : C.ink; }
 function stats(t, th, thp, showFire = true) {
   const rpm = rpmAt(t); hudShow("stats", clamp((t - 0.3) / 0.4));
   H.$("rpm").textContent = Math.round(rpm / 5) * 5; let nv = 0; for (const cy of CYL) nv += heard(cy.b, cy.k, t) ? 1 : 0; H.$("fps_").textContent = (rpm * nv / 60) < 10 ? (rpm * nv / 60).toFixed(1) : Math.round(rpm * nv / 60); H.$("bar").style.width = `${clamp(rpm / 1500) * 100}%`;
   const wReal = rpm * 6, wPic = Math.abs(th - thp) * H.fps; const f = wReal / Math.max(1e-3, wPic);
   const sm_ = t >= S0 - 0.3 && t < S1 + 0.3; if (sm_) { H.$("rpm").textContent = "—"; H.$("fps_").textContent = "—"; }
-  H.$("slow").textContent = sm_ ? "SLOW MOTION · ONE CYLINDER, ONE BANG" : rpm < 2 ? "ENGINE STOPPED" : f > 1.3 ? `PICTURE SLOWED ×${Math.round(f)}` : "EVERY BANG YOU SEE, YOU HEAR";
+  H.$("slow").textContent = sm_ ? "SLOW MOTION · ONE CYLINDER, ONE BANG" : rpm < 2 ? "ENGINE STOPPED" : rpm > 600 ? "SOUND AT TRUE SPEED" : "EVERY BANG YOU SEE, YOU HEAR";
   H.$("dotsL").textContent = `CYLINDERS ${nv}/18`; void f;
   const el = H.$("dots").children; let j = 0;
   for (let b = 0; b < 3; b++) for (let k = 0; k < 6; k++, j++) { const ph = ((th - FIRE[b][k]) % 360 + 360) % 360, lit = showFire && heard(b, k, t) && ph < 40 ? 1 - ph / 40 : 0;
@@ -184,10 +186,12 @@ H.frame("", async (t) => {
   const wk = t < iso + 0.3 ? 1 : popK(t, T.all, 0, 0); extras(wk > 0.5 ? 1 : 0); gears(t < iso + 0.3 || (t >= full && t < T.track) || t >= T.all ? 1 : 0);
   PT.impeller.parent.visible = wk > 0.5;
   // ---- gas glow: every cylinder flashes on its own bang (picture θ); a new cylinder glows as it arrives; the featured one gets the full slow-mo
-  const slowK = win(t, S0 - 0.4, S1 + 0.5, 0.4, 0.5);
+  const slowK = win(t, S0 - 0.4, S1 + 0.5, 0.4, 0.5); let bp = 1e9, bc = null;
   for (const cy of CYL) { if (cy === feat && slowK > 0) continue; const p = ((phase(cy.b, cy.k, th) % 360) + 360) % 360, gm = cy.gasMat.uniforms;
     const f = heard(cy.b, cy.k, t) && th - p > TH0 + 0.01 ? Math.exp(-p / (rpmAt(t) < 200 ? 30 : 16)) : 0, aa = addAt[cy.b * 6 + cy.k], nw = aa && t > aa ? Math.exp(-(t - aa) / 0.45) : 0;
-    gm.cA.value.copy(cHot); gm.cB.value.copy(cFlame); gm.mixK.value = 0.3; gm.amt.value = f * 0.9 + 0.5 * nw + 0.05 * (th > TH0 + 20 ? 1 : 0); gm.burn.value = Math.max(f, nw * 0.6); gm.swirl.value = 1; gm.t.value = t; }
+    if (f > 0 && p < bp) { bp = p; bc = cy; }
+    gm.cA.value.copy(cHot); gm.cB.value.copy(cFlame); gm.mixK.value = 0.3; gm.amt.value = f * 1.3 + 0.5 * nw + 0.05 * (th > TH0 + 20 ? 1 : 0); gm.burn.value = Math.max(f, nw * 0.6); gm.swirl.value = 1; gm.t.value = t; }
+  if (bc && slowK <= 0) { bangL.position.copy(wpos(bc.g)); bangL.intensity = (rpmAt(t) < 400 ? 3.5 : 1.2) * Math.exp(-bp / 28); } else bangL.intensity = 0;
   const fl = slowK > 0 ? slowFX(t, th, slowK) : 0;
   if (slowK <= 0) { for (const p of [AIR, EXH, SPRAY, SPARK]) { p.clear(); p.commit(); } core.material.opacity = 0; shock.material.opacity = 0; fill.intensity = 0; }
   SMOKE.clear(); SMOKE.commit();
@@ -208,16 +212,16 @@ H.frame("", async (t) => {
   else if (t < T.track) { P = blend({ p: C1.p, t: fc, up: C1.up }, endV, ease(prog(t, T.tri, T.tri + 2.6)), 2.2); }
   else if (t < T.all) {
     // follow each new cylinder: from the end view, swing round toward the 3/4 view and pull back as the engine fills up
-    const u = ease(prog(t, T.track, T.track + 3.2)), w = ease(prog(t, 37.0, T.all));
-    const dir = V(1, 0.02, 0).lerp(CAM_A.p.clone().normalize(), u).normalize(), dist = lerp(lerp(5.6, 3.4, u), CAM_A.p.length(), w);
+    const u = ease(prog(t, T.track, T.track + 3.2)), w = ease(prog(t, ADDS[NADD - 1].a + 0.6, T.all));
+    const dir = V(1, 0.02, 0).lerp(CAM_A.p.clone().normalize(), u).normalize(), dist = lerp(lerp(5.6, lerp(3.4, 4.3, prog(t, T.track, ADDS[NADD - 1].a)), u), CAM_A.p.length(), w);
     const tg = trackTarget(t).lerp(CAM_A.t, w); P = { p: tg.clone().addScaledVector(dir, dist), t: tg, up: U };
     if (t < T.track + 0.8) P = blend(endV, P, ease(prog(t, T.track, T.track + 0.8)));
   }
   else { const pw = ease(prog(t, T.pay, T.end)); P = { p: A.p.clone().multiplyScalar(lerp(1, 0.88, pw)), t: A.t, up: U };
     if (t > T.power[0] + 3) { const sh = clamp((rpmAt(t) - 1100) / 400) * 0.006; P.p = P.p.clone().add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)); } }
   H.cam.up.copy(P.up); H.cam.near = 0.02; H.cam.far = 60; look(P.p, P.t, fov); H.cam.setViewOffset(H.W, H.HH, 0, H.HH * 0.13, H.W, H.HH);   // the picture centre sits at 37 % height, clear of the HUD below
-  // motion blur: sub-frames spread over a half-frame shutter, more of them the faster the crank turns (1,500 rpm = 180° a frame)
-  const dth = Math.abs(th - thp), n = dth > 6 ? Math.min(12, Math.ceil(dth / 12)) : 0; H.trail.enabled = n > 0; H.trailSteps = n; H.trailDt = 0.5 / H.fps / Math.max(1, n); H.trail.uniforms.damp.value = Math.pow(0.45, 1 / Math.max(1, n));
+  // motion blur: short and light — the reference shows every frame sharp at speed
+  const dth = Math.abs(th - thp), n = dth > 25 ? 3 : 0; H.trail.enabled = n > 0; H.trailSteps = n; H.trailDt = 0.15 / H.fps / Math.max(1, n);   // a short shutter: sharp frames read FAST (reference) H.trail.uniforms.damp.value = Math.pow(0.45, 1 / Math.max(1, n));
   H.bloom.strength = 0.22 + fl * 0.3; H.grade.uniforms.uCA.value = 0.0012 + fl * 0.003; H.grade.uniforms.uVig.value = 0.36;
   // ---- HUD
   captions(t); stats(t, th, thp, slowK <= 0.5);

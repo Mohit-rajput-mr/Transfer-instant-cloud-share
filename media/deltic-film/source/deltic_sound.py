@@ -58,14 +58,33 @@ def clock():
     i1 = int(s1 * IS); v1 = float(P.derivative()(s1)); a = phi[i1]; wv = v1
     for i in range(i1 + 1, N):
         ti = t[i]
-        if ti < s1 + 1.5: wv = v1 + (120 - v1) * sm(cl((ti - s1) / 1.5))
-        elif ti < p0: wv = 120 + 240 * sm(cl((ti - (s1 + 1.5)) / (p0 - s1 - 1.5)))
+        tr = T["track"]
+        if ti < tr: wv = v1 + (180 - v1) * sm(cl((ti - s1) / 1.5))          # cylinders 2 and 3: one turn every 2 s
+        elif ti < p0: wv = 180 + 180 * sm(cl((ti - tr) / 1.0))              # adding 4..18: one turn a second, each new one fires on camera
         elif ti < p1: x = (ti - p0) / (p1 - p0); wv = 360 * (top / 360) ** (x ** 1.35)
         elif ti < off: wv = top * (1 + 0.004 * np.sin(ti * 1.9))
         else: wv = max(0.0, wv - (wv * 1.3 + 300) / IS)
         a += wv / IS; phi[i] = a
     rpm = np.gradient(phi) * IS / 6
     return phi, base, rpm
+
+# ------------------------------------------------------------------ the adds, timed so every new cylinder FIRES on camera
+# (owner v4: one by one, 2, 3, 4 … 18, the camera on each, its bang seen and heard). Each appears 0.45 s before its own bang.
+def schedule(phi):
+    th = phi + FF; order = [(b, k) for b, k, _ in T["adds"]]; out = []; prev = None
+    for i, (b, k) in enumerate(order):
+        early = 23.8 if i == 0 else prev + 2.0 if i == 1 else T["track"] + 0.5 if i == 2 else prev + 0.85
+        fires = [x for x in crossings_of(th, FIRE[b][k]) if x >= early + 0.45]; a = round(fires[0] - 0.45, 3); out.append([b, k, a]); prev = a
+    allT = round(prev + 1.6, 2); p0 = allT + 0.5
+    return dict(adds=out, all=allT, power=[p0, p0 + 7.0], pay=p0 + 7.0, end=p0 + 9.5, dur=round(p0 + 12.0, 1))
+
+# ------------------------------------------------------------------ the PICTURE's crank at speed (owner v4 + reference measured)
+# The reference at full power moves the crank ≈60° per frame, every frame sharp (a 6-frame loop at 30 fps) → it reads FAST.
+# True 1,500 rpm at 50 fps is 180° a frame: the pistons flip between two positions and read as SLOW. So the picture's crank
+# speed eases into a cap of 60° a frame (as a camera strobe would show it); the SOUND stays at the true 1,500 rpm.
+CAP = 60.0 * 50
+def picture_phase(phi):
+    w = np.gradient(phi) * IS; wp = CAP * np.tanh(w / CAP); return phi[0] + np.concatenate([[0], np.cumsum((wp[1:] + wp[:-1]) / 2) / IS])
 
 def lag(b, k): return (k * 3 + b) * 0.04
 def visibility():
@@ -235,7 +254,10 @@ def measure(x, a, b, name):
     print(f"  {name:22s} centroid {c:6.0f} Hz  <40 {sub*100:4.1f}  40–200 Hz {lo * 100:4.1f} %  200-800 {mid*100:4.1f}  >2 kHz {hi * 100:4.1f} %"); return dict(name=name, centroid=round(c), low=round(lo * 100, 1), high=round(hi * 100, 1))
 
 def main():
-    phi, base, rpm = clock(); theta = phi + FF; vis = visibility(); PB = piston_bank(); s0, s1 = T["slow"]
+    phi, base, rpm = clock(); sc = schedule(phi)
+    if any(sc[k] != T[k] for k in sc):                                    # the adds move "all"/"power"/"dur": write and run again
+        T.update(sc); json.dump(T, open(os.path.join(HERE, "timeline.json"), "w"), indent=0); print("timeline updated → rerun"); os.execv(sys.executable, [sys.executable] + sys.argv)
+    phiP = picture_phase(phi); theta = phi + FF; vis = visibility(); PB = piston_bank(); s0, s1 = T["slow"]
     eng = engine_track(theta, rpm, vis, PB, skip=(s0 - 0.05, s1 + 0.05))
     NS = len(eng); tt = np.arange(NS) / SR
     lvl = np.sqrt(np.mean(eng[int(45 * SR):int(48 * SR)] ** 2)) + 1e-9
@@ -246,11 +268,11 @@ def main():
     print("slow-mo events (s):", {k: round(v, 2) for k, v in ev.items()})
     cwd = os.getcwd(); os.chdir(ENG); sys.path.insert(0, ENG); import pistonsound as ps; os.chdir(cwd)
     out = ps.loud(out, -13.0)
-    print("spectra:"); tab = [measure(out, 3.5, 8.0, "one cylinder"), measure(out, s0, s1, "slow-mo"), measure(out, 24, 32.4, "cyl 2-3"), measure(out, 32.4, 40.5, "adding 4..18"),
-                              measure(out, 41.0, 45.0, "run-up"), measure(out, 46.0, 50.0, "1,500 rpm")]
+    print("spectra:"); tab = [measure(out, 3.5, 8.0, "one cylinder"), measure(out, s0, s1, "slow-mo"), measure(out, 24, 32.4, "cyl 2-3"), measure(out, T["track"], T["all"], "adding 4..18"),
+                              measure(out, T["power"][0], T["power"][0] + 4, "run-up"), measure(out, T["pay"] - 2, T["end"], "1,500 rpm")]
     with wave.open(os.path.join(HERE, "score.wav"), "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.repeat(out[:, None], 2, 1) * 32767).astype("<i2").tobytes())
     d = lambda a, n=1: [round(float(v), n) for v in a]
-    json.dump({"FS": FS, "phi": d(phi[:: IS // FS], 2), "rpm": d(rpm[:: IS // 50]), "vis": vis, "ev": {k: round(v, 3) for k, v in ev.items()}, "spectra": tab},
+    json.dump({"FS": FS, "phi": d(phiP[:: IS // FS], 2), "phiTrue": d(phi[:: IS // FS], 1), "rpm": d(rpm[:: IS // 50]), "vis": vis, "ev": {k: round(v, 3) for k, v in ev.items()}, "spectra": tab},
               open(os.path.join(HERE, "sync.json"), "w"), separators=(",", ":"))
     os.makedirs(os.path.join(HERE, "vo"), exist_ok=True)
     json.dump({"sr": 24000, "lines": [{"key": "end", "text": "", "dur": 2.4, "at": T["end"]}], "duration": DUR}, open(os.path.join(HERE, "vo/lines.json"), "w"), indent=1)
