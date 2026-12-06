@@ -61,10 +61,13 @@ function inWheel(phi) { // hamster on the rungs, phi = angle up the left side; f
   const foot = V(WHEEL.c.x - Math.sin(phi) * (WHEEL.r - 0.02), WHEEL.c.y - Math.cos(phi) * (WHEEL.r - 0.02), WHEEL.c.z);
   return { p: foot.addScaledVector(up, 0.306 * HS), q: qBasis(fwd, up) };
 }
+// body bob from the footfalls: trot = two dips per stride (each diagonal pair's mid-stance), bound = one lift per stride (flight
+// after the hind push-off, until the fronts land)
+function gaitHop(a, b, D) { const tr = 0.5 + 0.5 * Math.cos(4 * Math.PI * (a - D / 2) + Math.PI), bd = 0.5 + 0.5 * Math.cos(2 * Math.PI * (a - (D + 0.5) / 2)); return lerp(tr * 0.012, bd * 0.032, b); }
 function hamsterAt(t) {
   const U = HAM.U, g = HAM.group; U.uT.value = t; U.uBreath.value = t * (t < K.crack1 ? 0.9 : 2.2);
   let p = RUGP.clone(), q = qYaw(NOSE0), hop = 0;
-  U.uRun.value = 0; U.uRear.value = 0; U.uCrouch.value = 0; U.uYaw.value = 0; U.uPitch.value = 0; U.uLid.value = 0; U.uLag.value.set(0, 0, 0);
+  U.uRun.value = 0; U.uBound.value = 0; U.uDuty.value = 0.6; U.uRear.value = 0; U.uCrouch.value = 0; U.uYaw.value = 0; U.uPitch.value = 0; U.uLid.value = 0; U.uLag.value.set(0, 0, 0);
   if (t < K.crack1) { U.uCrouch.value = 1; U.uLid.value = 1; U.uPitch.value = -0.22; U.uYaw.value = 0.15 * Math.sin(t * 0.7);
     if (t > K.punch + 0.1) { U.uLid.value = 1 - 0.45 * win(t, K.punch + 0.15, K.punch + 0.9, 0.08, 0.2); U.uYaw.value = 0.3 * win(t, K.punch + 0.2, K.punch + 1.0, 0.15, 0.3); } }   // stirs at the bang, dozes off again
   else if (t < K.run0) { // STARTLE: eyes pop, rears up and jumps (a startled rodent leaps ~body height), then freezes, trembling
@@ -75,14 +78,14 @@ function hamsterAt(t) {
   } else if (t < K.jump0) { // the dash to the wheel: accelerating gallop
     const k = clamp((t - K.run0) / (K.jump0 - K.run0)), e = k * k * (2 - k);
     p = RUGP.clone().lerp(FRONT, e); q = qYaw(Math.atan2(-(FRONT.z - RUGP.z), FRONT.x - RUGP.x) + Math.sin(k * 7) * 0.06);
-    U.uRun.value = smooth(clamp((t - K.run0) / 0.15)); hop = Math.abs(Math.sin(Math.PI * gaitPhase(t))) * 0.035; U.uLag.value.set(-0.02, 0.006, 0);
+    U.uRun.value = smooth(clamp((t - K.run0) / 0.15)); U.uBound.value = 0.8; U.uDuty.value = 0.45; hop = gaitHop(gaitPhase(t), 0.8, 0.45) * 1.1; U.uLag.value.set(-0.02, 0.006, 0);
   } else if (t < K.jump1) { // leap over the rim into the wheel
     const k = clamp((t - K.jump0) / (K.jump1 - K.jump0)); const iw = inWheel(0.18);
     p = FRONT.clone().lerp(iw.p, smooth(k)); p.y += Math.sin(k * Math.PI) * 0.42; q = qYaw(Math.atan2(-(FRONT.z - RUGP.z), FRONT.x - RUGP.x)).slerp(iw.q, smooth(k));
     U.uRun.value = 0.4; U.uRear.value = 0.35 * Math.sin(k * Math.PI);
   } else { // running in the wheel
     const om = wheelOmega(t), phi = 0.1 + 0.11 * clamp(om / 1.7) + 0.1 * clamp((om - 1.7) / 1.9); const iw = inWheel(phi); p = iw.p; q = iw.q;
-    U.uRun.value = clamp(om / 0.8); hop = Math.abs(Math.sin(Math.PI * gaitPhase(t))) * 0.025 * U.uRun.value;
+    U.uRun.value = clamp(om / 0.8); const gb = clamp((om - 1.4) / 1.8); U.uBound.value = gb; U.uDuty.value = lerp(0.6, 0.4, gb); hop = gaitHop(gaitPhase(t), gb, U.uDuty.value) * U.uRun.value;
     U.uLag.value.set(-0.025 * clamp(om / 2), 0.01, 0); U.uPitch.value = 0.08 * Math.sin(t * 2);
   }
   U.uPh.value = gaitPhase(t);
@@ -521,6 +524,7 @@ H.frame("Now you know", async (t) => {
     H.look(ph.p.clone().addScaledVector(dir, 0.24).add(V(0, 0.01, 0)), ph.p.clone().add(V(0, -0.035, 0)), 50); const g = smooth(clamp((t - K.ping) / 0.15)) * (1 - smooth(clamp((t - K.ping - 0.6) / 0.6)));
     drawScreen(t < K.ping ? 25 : 26, g, t); dof(camFocus(ph.p), 0.0009, 0.01);
   }
+  { const cu = window.DBG?.find((d) => d.startsWith("hcu,")); if (cu) { const [az, rr] = cu.slice(4).split(",").map(Number), b = HAM.group.position.clone(), d = V(Math.sin(az), 0, Math.cos(az)).applyQuaternion(HAM.group.quaternion); H.look(b.clone().addScaledVector(d, rr || 0.9).add(V(0, 0.05, 0)), b, 40); H.bokeh.enabled = false; } }   // debug: hamster gait close-up
   { const cu = window.DBG?.find((d) => d.startsWith("cuph,")); if (cu) { const az = +cu.slice(5), b = PH.position.clone(); MAN.root.visible = OUT.visible = PH.visible = true; H.look(b.clone().add(V(Math.sin(az) * 0.32, 0.05, Math.cos(az) * 0.32)), b, 40); H.bokeh.enabled = false; } }   // debug: phone-hold close-up
   if (window.DBG) for (const d of window.DBG) { const [k, ...a] = d.split(","); const n = a.map(Number);
     if (k === "cam") { H.look(V(n[0], n[1], n[2]), V(n[3], n[4], n[5]), n[6] || 40); H.bokeh.enabled = false; }

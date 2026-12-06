@@ -40,19 +40,32 @@ function tessellate(geo, n, alpha = 0.6) {
 
 // rig: regions found from the rest shape (see analyse notes in PLAN.md); all in mesh units
 const RIG = `
-uniform float uPh, uRun, uJump, uBreath, uYaw, uPitch, uCrouch, uT, uRear;
+uniform float uPh, uRun, uBound, uDuty, uJump, uBreath, uYaw, uPitch, uCrouch, uT, uRear;
 mat3 rZ(float a){ float c = cos(a), s = sin(a); return mat3(c,s,0.0, -s,c,0.0, 0.0,0.0,1.0); }
 mat3 rY(float a){ float c = cos(a), s = sin(a); return mat3(c,0.0,-s, 0.0,1.0,0.0, s,0.0,c); }
 mat3 rX(float a){ float c = cos(a), s = sin(a); return mat3(1.0,0.0,0.0, 0.0,c,s, 0.0,-s,c); }
 // legs (connected parts below y −0.12, measured 2026-12-05): front A (0.03,−0.21,−0.06) reaching down, front B (0.44,−0.15,0.14)
 // reaching forward under the chin, hind C (−0.23,−0.18,−0.01) and D (−0.23,−0.18,0.17); midline z ≈ 0.08, nose (0.64, 0, −0.03)
-void leg(inout vec3 p, inout vec3 n, vec3 r, vec3 c, vec3 pv, float rest, float ph, float wgt){
+// v2e gait (owner: "legs don't replicate his natural run"): rodent locomotion research (Bellardita & Kiehn 2015 Curr Biol;
+// Lemieux et al. 2016 Front Neurosci; wheel-running stride studies): trot (diagonal pairs) at middle speeds, half-bound /
+// bound (hind pair together, fronts staggered) at high speed; duty factor ~0.6 → ~0.4 as speed rises. Each paw now has a
+// real STANCE (planted: sweeps back at ground speed, leg extends so the paw stays on the ground, no lift) and a fast SWING
+// (paw lifts, the lower leg folds back, then reaches forward and unfolds to land) instead of a sine pendulum.
+void leg(inout vec3 p, inout vec3 n, vec3 r, vec3 c, vec3 pv, float rest, float rr, float off, float amp, float wgt, float len){
   float w = wgt * (1.0 - smoothstep(0.07, 0.13, length((r - c) * vec3(1.0, 0.6, 1.4))));
   w *= 1.0 - smoothstep(pv.y - 0.06, pv.y + 0.02, r.y);
   if (w <= 0.0) return;
-  float sw = mix(0.0, sin(ph) * 0.5 - rest * 0.6, uRun) - uRear * rest * 0.6;   // run: ±35° about the shoulder/hip, rest pose blended out
-  mat3 m = rZ(sw * w); p = pv + m * (p - pv); n = m * n;
-  p.y += max(0.0, cos(ph)) * 0.06 * uRun * w;                                 // swing paw lifts
+  float L = length(c - pv) + 0.02, dep = clamp((pv.y - r.y) / L, 0.0, 1.0);   // 0 at the shoulder/hip → 1 at the paw
+  float u = fract(uPh + off), D = uDuty, a, lift = 0.0, tuck = 0.0;
+  if (u < D) { a = mix(amp, -amp, u / D); }                                                   // stance: front → back, linear (ground speed)
+  else { float s = (u - D) / (1.0 - D), e = s * s * (3.0 - 2.0 * s); a = mix(-amp, amp, e);  // swing: back → front, eased
+         lift = sin(3.14159 * s); tuck = sin(3.14159 * min(1.0, s * 1.3)); }
+  a = mix(0.0, a - rest * 0.6, uRun) - uRear * rr * 0.6;   // rr: the startle rear-up pose (unchanged)
+  p = pv + (p - pv) * mix(1.0, len, w * smoothstep(0.1, 0.6, dep) * uRun);   // the scan's outstretched front leg is too long once it points down
+  mat3 m = rZ(a * w); p = pv + m * (p - pv); n = m * n;
+  p.y -= w * dep * L * (1.0 - cos(a)) * uRun;                                // leg extends in stance: the paw stays planted at the extremes
+  p.y += w * dep * lift * 0.055 * uRun;                                      // swing: paw clears the ground
+  if (tuck > 0.0 && dep > 0.45) { vec3 kn = pv + m * (c - pv) * 0.55; mat3 f = rZ(-0.9 * tuck * uRun * w * smoothstep(0.45, 0.9, dep)); p = kn + f * (p - kn); n = f * n; }   // lower leg / paw folds back
 }
 void hamDeform(inout vec3 p, inout vec3 n){
   vec3 r = p; float ph = 6.2831853 * uPh;
@@ -60,14 +73,15 @@ void hamDeform(inout vec3 p, inout vec3 n){
   float chest = smoothstep(-0.45, -0.05, r.x) * (1.0 - smoothstep(0.15, 0.4, r.x)) * smoothstep(-0.15, 0.05, r.y);
   float br = sin(uBreath * 6.2831853) * 0.014 * (1.0 - uRun * 0.6);
   p.z += (r.z - 0.08) * br * chest * 2.4; p.y += br * chest;
-  // half-bound: front pair together, hind pair together, half a cycle apart (rodent gallop ≈ 7–9 strides/s)
-  leg(p, n, r, vec3(0.03, -0.24, -0.06), vec3(0.06, -0.1, -0.06), -0.25, ph + 3.14159, 1.0);
-  leg(p, n, r, vec3(0.44, -0.16, 0.14), vec3(0.26, -0.08, 0.14), 0.3, ph + 3.6, 1.0);
-  leg(p, n, r, vec3(-0.23, -0.2, -0.01), vec3(-0.16, -0.09, -0.01), 0.15, ph, 1.0);
-  leg(p, n, r, vec3(-0.23, -0.2, 0.17), vec3(-0.16, -0.09, 0.17), 0.15, ph + 0.4, 1.0);
+  // phase offsets blend trot → half-bound with speed (uBound). A,C on one side, B,D on the other: trot pairs A+D, B+C
+  float tb = uBound;
+  leg(p, n, r, vec3(0.03, -0.24, -0.06), vec3(0.06, -0.1, -0.06), -0.2, -0.25, mix(0.5, 0.5, tb), 0.5, 1.0, 1.0);    // front A
+  leg(p, n, r, vec3(0.44, -0.16, 0.14), vec3(0.26, -0.08, 0.14), 1.5, 0.3, mix(0.0, 0.62, tb), 0.5, 1.0, 0.62);       // front B
+  leg(p, n, r, vec3(-0.23, -0.2, -0.01), vec3(-0.16, -0.09, -0.01), -0.35, 0.15, mix(0.0, 0.0, tb), 0.62, 1.0, 1.0);   // hind C
+  leg(p, n, r, vec3(-0.23, -0.2, 0.17), vec3(-0.16, -0.09, 0.17), -0.35, 0.15, mix(0.5, 0.07, tb), 0.62, 1.0, 1.0);    // hind D
   // spine: the bound arches and stretches the back; crouch before a jump; rear-up (startle) pitches the body about the hips
   float body = smoothstep(-0.2, -0.06, r.y);
-  float flex = sin(ph) * uRun;
+  float flex = cos(ph) * uRun * uBound;   // bound: back arches as the hinds land (u=0) under the body, stretches at front reach
   p.y += body * (flex * 0.05 * (1.0 - r.x * r.x * 3.0) - uCrouch * 0.06);
   p.x += body * flex * 0.04 * r.x;
   if (uRear > 0.0) { vec3 pv = vec3(-0.25, -0.2, 0.08); mat3 m = rZ(uRear * 0.75 * smoothstep(-0.5, 0.0, r.x)); p = pv + m * (p - pv); n = m * n; }
@@ -116,7 +130,7 @@ export async function loadHamster(opts = {}) {
     for (let i = 0; i < P.count; i++) { const [R, G, B] = texel(UVa.getX(i), UVa.getY(i)); f[i] = ((R + G + B) / 3 < 70 && P.getX(i) > 0.45 && P.getY(i) < 0.2 && P.getY(i) > 0.0) ? 1 : 0; }   // the eyes sit at x≈0.52, y≈0.12 (the dark ear base at x≈0.35, y≈0.25 is not an eye)
     
     body.setAttribute("aEye", new THREE.BufferAttribute(f, 1)); }
-  const U = { uPh: { value: 0 }, uRun: { value: 0 }, uJump: { value: 0 }, uBreath: { value: 0 }, uYaw: { value: 0 }, uPitch: { value: 0 }, uCrouch: { value: 0 }, uRear: { value: 0 }, uT: { value: 0 },
+  const U = { uPh: { value: 0 }, uRun: { value: 0 }, uBound: { value: 0 }, uDuty: { value: 0.6 }, uJump: { value: 0 }, uBreath: { value: 0 }, uYaw: { value: 0 }, uPitch: { value: 0 }, uCrouch: { value: 0 }, uRear: { value: 0 }, uT: { value: 0 },
     uLid: { value: 0 }, uLag: { value: new THREE.Vector3() }, uFurLen: { value: opts.furLen ?? 0.032 } };
   const deformV = (sh, extra = "", after = "") => { Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + RIG + extra)
