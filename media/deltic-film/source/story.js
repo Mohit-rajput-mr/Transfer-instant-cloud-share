@@ -12,10 +12,10 @@ const T = await (await fetch("timeline.json")).json();
 const SY = await (await fetch("sync.json")).json();
 const CRED = await (await fetch("cars/credits.json")).json();
 const atR = (arr, u, hz) => { const q = clamp(u * hz, 0, arr.length - 1), i0 = Math.floor(q), i1 = Math.min(arr.length - 1, i0 + 1); return arr[i0] + (arr[i1] - arr[i0]) * (q - i0); };
-const phiAt = (t) => atR(SY.phi, t, SY.FS), rpmAt = (t) => atR(SY.rpm, t, 50), ldAt = (t) => atR(SY.ld, t, 50);
+const phiAt = (t) => atR(SY.phi, t, SY.FS), rpmAt = (t) => atR(SY.rpm, t, 50);
 const FB = 0, FK = 5;                       // featured cylinder: top bank, the station at the blower end (nearest the camera)
 const thAt = (t) => phiAt(t) + FIRE[FB][FK];
-const S0 = T.slow[0], S1 = T.slow[1], EV = SY.ev;
+const S0 = T.slow[0], S1 = T.slow[1], EV = SY.ev, TH0 = thAt(0);
 
 // ---------------------------------------------------------------- set: deep navy, no floor (the engine floats, as in the reference)
 H.floor.visible = false;
@@ -73,9 +73,9 @@ await new Promise((r) => { const im = H.$("carimg"); if (im.complete) r(); else 
 
 // captions: [from, to, white, amber, section]
 const CAP = [
-  [0.25, 2.2, "The Napier Deltic.", "Turn the sound up.", ""],
-  [2.2, 5.0, "18 cylinders.", "36 pistons. 3 crankshafts.", ""],
-  [5.0, 8.5, "A bang every 20°", "of crank rotation.", ""],
+  [0.25, 3.0, "The Napier Deltic.", "Listen to every bang.", ""],
+  [3.0, 5.7, "18 cylinders.", "36 pistons. 3 crankshafts.", ""],
+  [5.7, 8.5, "A bang every 20°", "of crank rotation.", ""],
   [8.6, S0, "One cylinder.", "Two pistons. No head.", "· ONE CYLINDER"],
   [S0, EV.io, "Slow motion:", "the exhaust ports open first.", "· SLOW MOTION"],
   [EV.io, EV.ic, "Then the inlet ports.", "Fresh air blows the burnt gas out.", "· SLOW MOTION"],
@@ -86,7 +86,8 @@ const CAP = [
   [T.tri, T.lower, "Three crankshafts", "in a triangle.", "· END VIEW"],
   [T.lower, T.all, "To keep the timing,", "the bottom one spins backwards.", "· END VIEW"],
   [T.all, T.power[0], "3 banks × 6 cylinders", "= 18 cylinders, 36 pistons.", ""],
-  [T.power[0], T.pay, "Full power: 1,500 rpm.", "1,650 horsepower.", "· FULL POWER"],
+  [T.power[0], T.power[0] + 4.2, "Now speed it up…", "every bang is still there.", "· RUN-UP"],
+  [T.power[0] + 4.2, T.pay, "Full power: 1,500 rpm.", "1,650 horsepower.", "· FULL POWER"],
   [T.pay, T.end, "450 bangs every second.", "That's the Deltic howl.", "· FULL POWER"],
 ];
 function captions(t) {
@@ -97,15 +98,19 @@ function captions(t) {
   const big = c[2] === "BANG."; H.$("c1").style.fontSize = big ? `${lerp(150, 110, out(clamp((t - c[0]) / 0.5)))}px` : "66px"; H.$("c1").style.color = big ? C.amber : C.ink; }
 function stats(t, th, thp, showFire = true) {
   const rpm = rpmAt(t); hudShow("stats", clamp((t - 0.3) / 0.4));
-  H.$("rpm").textContent = Math.round(rpm / 5) * 5; H.$("fps_").textContent = Math.round(rpm * 18 / 60); H.$("bar").style.width = `${clamp(rpm / 1500) * 100}%`;
+  H.$("rpm").textContent = Math.round(rpm / 5) * 5; let nv = 0; for (const cy of CYL) nv += heard(cy.b, cy.k, t) ? 1 : 0; H.$("fps_").textContent = (rpm * nv / 60) < 10 ? (rpm * nv / 60).toFixed(1) : Math.round(rpm * nv / 60); H.$("bar").style.width = `${clamp(rpm / 1500) * 100}%`;
   const wReal = rpm * 6, wPic = Math.abs(th - thp) * H.fps; const f = wReal / Math.max(1e-3, wPic);
-  H.$("slow").textContent = rpm < 5 ? "ENGINE STOPPED" : t >= S0 - 0.3 && t < S1 + 0.3 ? "PICTURE: SLOW MOTION" : f > 1.3 ? `PICTURE SLOWED ×${Math.round(f)}` : "PICTURE: REAL SPEED";
+  const sm_ = t >= S0 - 0.3 && t < S1 + 0.3; if (sm_) { H.$("rpm").textContent = "—"; H.$("fps_").textContent = "—"; }
+  H.$("slow").textContent = sm_ ? "SLOW MOTION · ONE CYLINDER, ONE BANG" : rpm < 2 ? "ENGINE STOPPED" : f > 1.3 ? `PICTURE SLOWED ×${Math.round(f)}` : "REAL SPEED · EVERY BANG YOU SEE, YOU HEAR";
   const el = H.$("dots").children; let j = 0;
-  for (let b = 0; b < 3; b++) for (let k = 0; k < 6; k++, j++) { const ph = ((th - FIRE[b][k]) % 360 + 360) % 360, lit = showFire && t >= SY.fire0 && ph < 40 ? 1 - ph / 40 : 0;
+  for (let b = 0; b < 3; b++) for (let k = 0; k < 6; k++, j++) { const ph = ((th - FIRE[b][k]) % 360 + 360) % 360, lit = showFire && heard(b, k, t) && ph < 40 ? 1 - ph / 40 : 0;
     el[j].style.background = lit ? C.amber : "#243048"; el[j].style.opacity = lit ? 0.4 + 0.6 * lit : 1; el[j].style.boxShadow = lit ? `0 0 12px ${C.amber}` : "none"; } }
 
 // ---------------------------------------------------------------- visibility helpers (staggered pop in / out)
 function popK(t, a, b, lag) { const k = clamp((t - a - lag) / 0.45); return k <= 0 ? 0 : back(k); }
+const VIS = {}; for (const [b, k, iv] of SY.vis) VIS[b * 6 + k] = iv;
+function visK(cy, t) { let s = 0; for (const [a, b] of VIS[cy.b * 6 + cy.k]) { const i = a < 0 ? 1 : popK(t, a, 0, 0), o = t < b ? 1 : 1 - popK(t, b, 0, 0); s = Math.max(s, i * o); } return s; }
+const heard = (b, k, t) => VIS[b * 6 + k].some(([a, e]) => t >= a + 0.12 && t < e + 0.12);
 function setCyl(cy, s) { const on = s > 0.002; for (const o of [cy.g, cy.pe.pg, cy.pe.rod, cy.pi.pg, cy.pi.rod]) { o.visible = on; if (on) o.scale.setScalar(Math.max(0.002, s)); } }
 function setThrow(c, k, s) { const o = PT.crank[c].st[k]; o.visible = s > 0.002; o.scale.setScalar(Math.max(0.002, s)); }
 const extras = (s) => { for (const o of PT.extras) { o.visible = s > 0.002; o.scale.setScalar(1); } for (const m of [PT.extras]) void m; };
@@ -174,13 +179,7 @@ H.frame("", async (t) => {
   E.update(th); E.updateMatrixWorld(true);
   const iso = T.iso, isoK = ease(prog(t, iso, iso + 1.0)), triK = ease(prog(t, T.tri, T.tri + 2.0)), allK = prog(t, T.all, T.all + 1.6);
   // ---- who is on screen
-  for (const cy of CYL) {
-    let s = 1;
-    if (t >= iso && t < T.all) { s = cy === feat ? 1 : 1 - popK(t, iso, 0, lagOf(cy) * 0.5);
-      if (t >= T.tri && cy.k === FK && cy !== feat) s = popK(t, T.tri + 0.3, 0, cy.b * 0.25); }
-    if (t >= T.all) s = cy === feat || (cy.k === FK) ? 1 : popK(t, T.all, 0, lagOf(cy));
-    setCyl(cy, clamp(s, 0, 1.2));
-  }
+  for (const cy of CYL) setCyl(cy, clamp(visK(cy, t), 0, 1.2));   // the same on-screen list the sound used: you hear exactly the cylinders you see
   for (let c = 0; c < 3; c++) for (let k = 0; k < 6; k++) { let s = 1;
     if (t >= iso && t < T.all) { const mine = k === FK && (c === FB || c === (FB + 1) % 3); s = mine ? 1 : 1 - popK(t, iso, 0, k * 0.08);
       if (t >= T.tri && k === FK) s = mine ? 1 : popK(t, T.tri + 0.3, 0, 0.5); if (t >= T.tri + 1.2) s = Math.max(s, popK(t, T.tri + 1.2, 0, k * 0.12)); }
@@ -190,8 +189,8 @@ H.frame("", async (t) => {
   PT.impeller.parent.visible = showWhole;
   // ---- gas glow: in the whole engine every cylinder flashes on its own bang (picture θ), the featured one gets the full slow-mo
   const slowK = win(t, iso + 0.5, T.tri + 0.6, 0.6, 0.6);
-  for (const cy of CYL) { if (cy === feat && slowK > 0) continue; const p = ((phase(cy.b, cy.k, th) % 360) + 360) % 360, gm = cy.gasMat.uniforms; const f = t >= SY.fire0 ? Math.exp(-p / 16) : 0;
-    gm.cA.value.copy(cHot); gm.cB.value.copy(cFlame); gm.mixK.value = 0.3; gm.amt.value = f * 0.9 + 0.05 * (t >= SY.fire0 ? 1 : 0); gm.burn.value = f; gm.swirl.value = 1; gm.t.value = t; }
+  for (const cy of CYL) { if (cy === feat && slowK > 0) continue; const p = ((phase(cy.b, cy.k, th) % 360) + 360) % 360, gm = cy.gasMat.uniforms; const f = heard(cy.b, cy.k, t) && th - p > TH0 + 0.01 ? Math.exp(-p / 16) : 0;   // flashes exactly on its bang (it must have fired since the start)
+    gm.cA.value.copy(cHot); gm.cB.value.copy(cFlame); gm.mixK.value = 0.3; gm.amt.value = f * 0.9 + 0.05 * (th > TH0 + 20 ? 1 : 0); gm.burn.value = f; gm.swirl.value = 1; gm.t.value = t; }
   const fl = slowK > 0 ? slowFX(t, th, slowK) : 0;
   if (slowK <= 0) { for (const p of [AIR, EXH, SPRAY, SPARK]) { p.clear(); p.commit(); } core.material.opacity = 0; shock.material.opacity = 0; fill.intensity = 0; }
   smoke(t);
@@ -217,7 +216,8 @@ H.frame("", async (t) => {
     if (t > T.power[0] + 3) { const sh = clamp((rpmAt(t) - 1100) / 400) * 0.006; P.p = P.p.clone().add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)); } }
   H.cam.up.copy(P.up); H.cam.near = 0.02; H.cam.far = 60; look(P.p, P.t, fov); H.cam.setViewOffset(H.W, H.HH, 0, H.HH * 0.13, H.W, H.HH);   // the picture centre sits at 37 % height, clear of the HUD below
   // ---- motion blur where the crank is fast on screen
-  const fast = Math.abs(th - thp) > 8; H.trail.enabled = fast; H.trailSteps = fast ? 3 : 0; H.trailDt = 1 / (H.fps * 4); H.trail.uniforms.damp.value = 0.72;
+  // motion blur: sub-frames spread over a half-frame shutter, more of them the faster the crank turns (1,500 rpm = 180° a frame)
+  const dth = Math.abs(th - thp), n = dth > 6 ? Math.min(12, Math.ceil(dth / 12)) : 0; H.trail.enabled = n > 0; H.trailSteps = n; H.trailDt = 0.5 / H.fps / Math.max(1, n); H.trail.uniforms.damp.value = Math.pow(0.45, 1 / Math.max(1, n));
   H.bloom.strength = 0.22 + fl * 0.3; H.grade.uniforms.uCA.value = 0.0012 + fl * 0.003; H.grade.uniforms.uVig.value = 0.36;
   // ---- HUD
   captions(t); stats(t, th, thp, slowK <= 0.5);
