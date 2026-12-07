@@ -21,7 +21,7 @@ import Viewer, { viewKind } from "./Viewer";
 import { canPeek, peekFile } from "@/lib/peek";
 import { Meter } from "@/lib/rate";
 import { taskLabel, taskLine, type Task } from "@/lib/tasks";
-import { LuArrowRight, LuCheck, LuChevronDown, LuFlag, LuInfinity, LuMaximize2 } from "react-icons/lu";
+import { LuLock, LuArrowRight, LuCheck, LuChevronDown, LuFlag, LuInfinity, LuMaximize2 } from "react-icons/lu";
 import { ExpandText, RichText } from "./Notepad";
 import { BsIncognito } from "react-icons/bs";
 import { isAnon } from "@/lib/anon";
@@ -577,7 +577,7 @@ export function SendPanel(props: {
   const lives = [...LIVES, ...(longOk ? livesFor(plan, !!session).map(([m]) => m) : [])];
   // what logging in / Pro would add, shown locked (owner 2026-12-07: free features that need a login, told kindly)
   const teaser = !longOk ? [] : !session ? [SIGNED_IN_LIFE, 7 * 24 * 60] : plan === "free" ? [7 * 24 * 60] : [];
-  const [lockLife, setLockLife] = useState<number | null>(null);
+
   // a stored long life the plan no longer allows (signed out, plan ended, in a space): back to 30 minutes
   const lifeNow = lives.includes(life) ? life : 30;
   const MAX_FILE_BYTES = perks.maxFile;
@@ -749,26 +749,19 @@ export function SendPanel(props: {
         {more && (
           <>
             <div className="field">
-              <label><span className="mono">Disappears in</span><span className="mono dim">{lifeLong(lifeNow)}{plan === "free" && longOk ? " · Pro keeps up to 7 days" : ""}</span></label>
+              <label><span className="mono">Disappears in</span><span className="mono dim">{lifeLong(lifeNow)}</span></label>
               <div className="chips lives" role="radiogroup" aria-label="Disappears in">
                 {lives.map((m) => (
-                  <button key={m} role="radio" aria-checked={lifeNow === m} className={`chip lg-press${lifeNow === m ? " on" : ""}`} onClick={() => (setLife(m), setLockLife(null))}>{lifeShort(m)}</button>
+                  <button key={m} role="radio" aria-checked={lifeNow === m} className={`chip lg-press${lifeNow === m ? " on" : ""}`} onClick={() => setLife(m)}>{lifeShort(m)}</button>
                 ))}
                 {teaser.map((m) => (
-                  <button key={`lock-${m}`} type="button" className="chip lg-press locked" onClick={() => setLockLife(m)} title={m === SIGNED_IN_LIFE ? "Log in (free) for 1-hour files" : "Pro keeps files up to 7 days"}>🔒 {lifeShort(m)}</button>
+                  <a key={`lock-${m}`} className="chip lg-press locked" href={!session ? `/login?next=${encodeURIComponent(typeof location !== "undefined" ? location.pathname : "/")}` : "/upgrade"}
+                    title={m === SIGNED_IN_LIFE ? "1 hour with a free account" : "Up to 7 days with Pro"} aria-label={m === SIGNED_IN_LIFE ? "1 hour: free with an account" : "7 days: with Pro"}>
+                    {lifeShort(m)}<i className="lk" aria-hidden><LuLock /></i>
+                  </a>
                 ))}
               </div>
-              {lockLife !== null && (
-                <div className="bub-lock" role="status">
-                  {lockLife === SIGNED_IN_LIFE ? (
-                    <p><b>Log in to keep files for 1 hour.</b> It&apos;s free, and your files stay just as private: nobody sees your account, and you can still send anonymously any time.</p>
-                  ) : (
-                    <p><b>Pro keeps files up to 7 days</b>, up to 100 GB each, with a send history. {session ? "" : "Log in first (free), then upgrade any time."}</p>
-                  )}
-                  <a className="pill solid" href={!session ? `/login?next=${encodeURIComponent(typeof location !== "undefined" ? location.pathname : "/")}` : "/upgrade"}>{!session ? "Log in · free" : "See Pro"}</a>
-                  <button type="button" className="pill" onClick={() => setLockLife(null)}>Not now</button>
-                </div>
-              )}
+              {teaser.length > 0 && <p className="lives-hint mono dim">{!session ? "1h free with an account · 7d with Pro" : "Up to 7 days with Pro"}</p>}
             </div>
             <div className="field">
               <label><span className="mono">Download limit</span><span className="mono dim">{max ? `gone after ${max}` : "unlimited"}</span></label>

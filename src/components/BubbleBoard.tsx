@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from "react";
-import { LuCopy, LuLayoutDashboard, LuMaximize, LuMessageCircle, LuMinus, LuPencil, LuPlus, LuSearch, LuShare2, LuTrash2, LuX } from "react-icons/lu";
+import { LuCopy, LuLock, LuLayoutDashboard, LuMaximize, LuMessageCircle, LuMinus, LuPencil, LuPlus, LuSearch, LuShare2, LuTrash2, LuX } from "react-icons/lu";
 import { createPortal } from "react-dom";
 import { Pop } from "./Spaces";
 import EmojiPicker from "./EmojiPicker";
@@ -501,7 +501,6 @@ export function BubbleCompose(props: {
   const { plan } = usePlan();
   const tier = props.anon || !session ? "guest" : plan === "free" ? "free" : "paid";
   const maxLife = NOTE_MAX[tier];
-  const [lockMsg, setLockMsg] = useState<number | null>(null);
   useEffect(() => setLife((l) => (l > maxLife ? maxLife : tier !== "guest" && l === LIFE_MIN ? Math.min(60, maxLife) : l)), [maxLife, tier]);
   const post = async () => {
     if (!text.trim() || busy) return;
@@ -542,30 +541,20 @@ export function BubbleCompose(props: {
           {pickLife && (
             <div className="tb-keep bub-keep" role="radiogroup" aria-label="Bubble stays for">
               <span className="mono">Stays for</span>
-              {BUBBLE_LIVES.map(([m, l]) => [
-                m === 60 && <i key="br" className="bub-keep-br" aria-hidden />,
-                <button type="button" key={m} role="radio" aria-checked={life === m} className={`${life === m ? "on" : ""}${m > maxLife ? " locked" : ""}`}
-                  onClick={() => (m > maxLife ? setLockMsg(m) : (setLife(m), setLockMsg(null)))} title={m > maxLife ? (m <= NOTE_MAX.free ? "Log in (free) to keep notes 1 h" : "Pro keeps notes up to 4 h") : undefined}>
-                  {m > maxLife ? "🔒 " : ""}{l}
-                </button>,
-              ])}
+              {BUBBLE_LIVES.map(([m, l]) =>
+                m > maxLife ? (
+                  <a key={m} className="locked" href={tier === "guest" ? `/login?next=${encodeURIComponent(typeof location !== "undefined" ? location.pathname : "/")}` : "/upgrade"}
+                    title={m <= NOTE_MAX.free ? "1 hour with a free account" : "4 hours with Pro"} aria-label={m <= NOTE_MAX.free ? "1 hour: free with an account" : "4 hours: with Pro"}>
+                    {l.replace(" min", "m").replace(" h", "h")}<i className="lk" aria-hidden><LuLock /></i>
+                  </a>
+                ) : (
+                  <button type="button" key={m} role="radio" aria-checked={life === m} className={life === m ? "on" : ""} onClick={() => setLife(m)}>{l.replace(" min", "m").replace(" h", "h")}</button>
+                ),
+              )}
             </div>
           )}
-          {pickLife && lockMsg !== null && (
-            <div className="bub-lock" role="status">
-              {lockMsg <= NOTE_MAX.free && tier === "guest" ? (
-                <>
-                  <p><b>Log in to keep notes for 1 hour.</b> It&apos;s free. Nothing changes about your privacy: you can still post as anyone, or stay anonymous, and nobody sees your account.</p>
-                  <a className="pill solid" href={`/login?next=${encodeURIComponent(typeof location !== "undefined" ? location.pathname : "/")}`}>Log in · free</a>
-                </>
-              ) : (
-                <>
-                  <p><b>Pro keeps notes up to 4 hours</b>, plus files up to 7 days and 100 GB. {tier === "guest" ? "Log in first (free), then upgrade any time." : ""}</p>
-                  <a className="pill solid" href={tier === "guest" ? "/login?next=%2Fupgrade" : "/upgrade"}>{tier === "guest" ? "Log in" : "See Pro"}</a>
-                </>
-              )}
-              <button type="button" className="pill" onClick={() => setLockMsg(null)}>Not now</button>
-            </div>
+          {pickLife && maxLife < 240 && (
+            <p className="lives-hint mono dim">{tier === "guest" ? "1h free with an account · 4h with Pro" : "Up to 4h with Pro"}</p>
           )}
           {!props.anon && (spaceName ? (
             <p className="mono dim bub-as">Posting as <b>{spaceName}</b></p>
