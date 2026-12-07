@@ -57,6 +57,35 @@ const SHOTS = {
     }
     pp({ ...AYOU, pose: P("point"), face: { mood: "shock", look: [-1, -0.2] } }, 1760, 1220, 1.5, { dir: -1 });
   },
+  // 6: lying in the grass, legs crossed, sunny sky
+  6: (t) => {
+    camp(t); tiny(KANO, 1500, HZ + 150, 0.3, { pose: P("spear"), hold: { R: "spear" } }); hut(1700, HZ + 110, 0.5);
+    ctx.save(); ctx.translate(1350, 940); ctx.rotate(-Math.PI / 2 + 0.08); ctx.scale(1.9, 1.9); person({ ...MAYA, pose: { ...CHILL, lL: [0.6, 0.1], lR: [-0.5, 0.1] }, face: { mood: "smile", look: [0.6, -0.4] } }); ctx.restore();
+  },
+  // 7: modern worker close-up crying at a huge calendar
+  7: (t) => {
+    room({}); card(1350, 460, 760, 700, 0.03); 
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) { shape(() => ctx.rect(1010 + c * 96, 230 + r * 110, 86, 100), c < 5 ? "#f08a7a" : "#fff", 4); }
+    pp({ ...YOU, pose: P("sad"), face: { mood: "sad", tears: 1 } }, 480, 1560, 2.6);
+  },
+  // 8: hunter-gatherer happily shrugging, briefcase dropped in the dirt
+  8: (t) => {
+    camp(t); fire(1500, HZ + 180, 0.6, t, 1); hut(1720, HZ + 110, 0.6);
+    ctx.save(); ctx.translate(1200, 960); ctx.rotate(0.3); shape(() => ctx.roundRect(-150, -110, 300, 210, 18), "#5a3a22", 7); shape(() => ctx.roundRect(-55, -150, 110, 50, 14), "none", 10); line(-150, -20, 150, -20, 6); ctx.restore();
+    pp({ ...KANO, pose: P("shrug"), face: { mood: "grin", look: [0.6, 0] } }, 560, 1400, 2.5);
+  },
+  // 9: farmer behind bars in a wheat field
+  9: (t) => {
+    sky("day", t); shape(() => ctx.rect(0, HZ, W, H), "#8fb35a", 0);
+    pp({ ...MAYA, outfit: "farmer", top: "#9c8a6a", pants: "#6b5a40", pose: { aL: [0.9, 1.6], aR: [-0.9, -1.6] }, face: { mood: "sad", tears: 1 } }, 820, 1560, 2.4);
+    for (let i = 0; i < 9; i++) line(300 + i * 150, 330, 300 + i * 150, 1100, 22, "#2f2f2f"); line(220, 330, 1580, 330, 30, "#2f2f2f");
+    tiny(KANO, 1760, HZ + 220, 0.45, { pose: P("cheer", 0.3), face: { mood: "laugh" } });
+  },
+  // 10: big family dancing round the fire at dusk
+  10: (t) => {
+    camp(t, "dusk"); fire(W / 2, 900, 1.3, t, 1);
+    [[KANO, 520, 0.1], [MAYA, 760, 0.4], [ELDER, 1160, 0.7], [KID, 1380, 0.2], [AYOU, 1600, 0.55]].forEach(([o, x, ph]) => pp({ ...o, pose: P("cheer", ph), face: { mood: "laugh" } }, x, 1040, 1.15));
+  },
 };
 
 async function boot() {
