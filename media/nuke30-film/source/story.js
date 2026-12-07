@@ -1,11 +1,12 @@
 // THE FIRST 30 MINUTES — what happens after a nuclear missile is launched at America. YouTube long-form, 16:9, 30 fps.
-// Our own script (no reference). Facts: see RESEARCH.md. No real person's likeness, no seals, no impacts or casualties shown.
-// Acts: hook (globe) · detection (satellites, IR) · NORAD (room + people) · the President (football, biscuit) ·
+// Our own script (no reference). Facts: see RESEARCH.md. The President is a dramatization (CREDITS.md). No seals; the hook shows a far blast, no casualties.
+// Acts: hook (onlookers + blast wave, hook.js; then the globe) · detection (satellites, IR) · NORAD (room + people) · the President (football, biscuit) ·
 // midcourse (warhead, interceptors) · continuity (command planes, bunkers) · you (phone alert, shelter) · minute 30 · ending.
 import { THREE, H } from "./kit/hd.js";
 import * as GB from "./globe.js";
 import * as RM from "./rooms.js";
 import * as YO from "./you.js";
+import * as HO from "./hook.js";
 const { at, end, prog, clamp, smooth, lerp, V, look } = H;
 H.landFov = false;
 window.FADEIN = 0.6;
@@ -44,12 +45,14 @@ function orbitCam(t, a, b, [la0, lo0, d0], [la1, lo1, d1], tgt0 = G0, tgt1 = tgt
   const k = smooth(prog(t, a, b)); look(camLL(lerp(la0, la1, k), lerp(lo0, lo1, k), lerp(d0, d1, k)), tgt0.clone().lerp(tgt1, k), fov); }
 // the missile's progress along its arc, by story time: boost 0→0.08 (first 3 min), then steady coast
 const misS = (t) => { const m = clockAt(t); return m < 3 ? 0.08 * m / 3 : 0.08 + (m - 3) / 27 * 0.92 * 0.97; };
+// after the disaster hook (hook.js) cuts to black, the globe: the launch, the title
+const G0T = () => at("h2") - 0.15;
 function hook(t, a, b) { GB.show(t);
-  const s = clamp((t - at("h1") - 2.4) / 30) * 0.06; if (t > at("h1") + 2.4) GB.drawMissile(s, 1);
-  const lf = clamp(1 - Math.abs(t - at("h1") - 2.6) / 1.2); GB.launchFlash.visible = lf > 0; GB.launchFlash.position.copy(K.launch.clone().multiplyScalar(1.01)); GB.launchFlash.scale.setScalar(1 + 3 * lf); GB.launchFlash.material.opacity = lf;
+  const s = clamp((t - G0T() - 0.6) / 30) * 0.06; if (t > G0T() + 0.6) GB.drawMissile(s, 1);
+  const lf = clamp(1 - Math.abs(t - G0T() - 0.8) / 1.2); GB.launchFlash.visible = lf > 0; GB.launchFlash.position.copy(K.launch.clone().multiplyScalar(1.01)); GB.launchFlash.scale.setScalar(1 + 3 * lf); GB.launchFlash.material.opacity = lf;
   orbitCam(t, a, b, [62, 150, 40], [66, 175, 31], V(0, 3, 0), V(0, 4, 0), 30);
-  showLabel("launch", K.launch, clamp((t - at("h1") - 2.8) / 0.5) * clamp((at("h3") - t) / 0.5));
-  big(t, at("h1") + 0.2, at("h2") - 0.2, "THE FIRST<br>30 MINUTES", "WHAT HAPPENS AFTER A LAUNCH"); }
+  showLabel("launch", K.launch, clamp((t - G0T() - 1.0) / 0.5) * clamp((at("h3") - t) / 0.5));
+  big(t, G0T() + 0.1, at("h3") - 0.2, "THE FIRST<br>30 MINUTES", "WHAT HAPPENS AFTER A LAUNCH"); }
 function sats(t, a, b) { GB.show(t); GB.GEO.visible = true; GB.drawMissile(misS(t), 1);
   orbitCam(t, a, b, [24, 140, 70], [18, 175, 150], G0, G0, 34);
   showLabel("geo", GB.sats[0].p, clamp((t - a - 1) / 0.5)); }
@@ -111,7 +114,8 @@ function minute30(t, a, b) { GB.show(t); const fade = 1 - smooth(prog(t, at("z2"
 
 // ---------------------------------------------------------------- shot table
 const SH = () => [
-  [0, at("d1") - 0.25, hook],
+  [0, G0T() - 0.05, HO.hook],
+  [G0T() - 0.05, at("d1") - 0.25, hook],
   [at("d1") - 0.25, at("d2") - 0.25, sats],
   [at("d2") - 0.25, at("d3") - 0.25, ir],
   [at("d3") - 0.25, at("n1") - 0.25, path],
@@ -144,14 +148,14 @@ H.$("endc").innerHTML = `<img class="em" src="kit/emblem.svg" style="position:ab
   <div style="position:absolute;left:0;right:0;top:600px;text-align:center"><span style="display:inline-block;background:#e62117;color:#fff;font:800 54px/1 D;letter-spacing:.06em;padding:26px 60px;border-radius:14px;box-shadow:0 10px 40px rgba(230,33,23,.45)">SUBSCRIBE</span></div>
   <div style="position:absolute;left:0;right:0;top:760px;text-align:center;font:700 30px/1.4 M;color:#cfe6ff;letter-spacing:.24em">SHARE IT FOR MORE VIDEOS LIKE THIS</div><div id="endtry" style="display:none"></div>`;
 H.$("endc").style.background = "radial-gradient(ellipse at 50% 40%, #121a26, #05070a 70%)";
-let SHOTS = null;
+let SHOTS = null; const BG0 = H.scene.background;
 H.frame("", async (t) => {
   SHOTS = SHOTS || SH();
-  GB.reset(); RM.reset(); YO.reset(); H.scene.fog = null; H.bloom.strength = 0.5; H.cam.near = 0.02; H.cam.far = 3000; H.cam.updateProjectionMatrix();
+  GB.reset(); RM.reset(); YO.reset(); HO.reset(); H.scene.background = BG0; H.scene.fog = null; H.bloom.strength = 0.5; H.cam.near = 0.02; H.cam.far = 3000; H.cam.updateProjectionMatrix();
   GB.SUN.value.copy(GB.SUN0);
   const s = SHOTS.find(([a, b]) => t >= a && t < b) || SHOTS[SHOTS.length - 1];
   s[2](t, s[0], s[1]);
   clock(t); chapter(t);
 });
-await RM.load(); await YO.load();
+await RM.load(); await YO.load(); await HO.load();
 await H.ready();

@@ -45,10 +45,11 @@ def tt_(d): return np.arange(int(d * SR)) / SR
 
 # ---------------------------------------------------------------- the arc of the film (tension 0..1)
 A = at
-TEN = curve([(0, .2), (A("h1") + 2.4, .2), (A("h1") + 2.8, .7), (A("h3"), .6), (A("d1"), .45), (A("d4"), .6), (A("n1"), .8), (A("n3"), .4),
+G0 = A("h2") - 0.15; CUT = 5.95                                       # the hook cuts to black at CUT; the globe opens at G0
+TEN = curve([(0, .55), (CUT, .9), (CUT + .01, .2), (G0 + 0.6, .2), (G0 + 1.0, .7), (A("h3"), .6), (A("d1"), .45), (A("d4"), .6), (A("n1"), .8), (A("n3"), .4),
              (A("n4"), .5), (A("p1"), .7), (A("p4"), 1.0), (A("m1"), .7), (A("m3"), .9), (A("m4"), .6), (A("c1"), .55), (A("c4"), .75),
              (A("y1"), .3), (A("y2"), .95), (A("y4"), .7), (A("y6"), .55), (A("z1"), .05), (A("z2"), .3), (A("end"), .5), (DUR, .3)])
-BEAT_ON = curve([(0, 0), (A("h1") + 3, 0), (A("h1") + 4, .6), (A("d1"), .35), (A("n1"), .7), (A("n3"), .2), (A("p1"), .6), (A("p4"), 1),
+BEAT_ON = curve([(0, 0), (G0 + 1.2, 0), (G0 + 2.2, .6), (A("d1"), .35), (A("n1"), .7), (A("n3"), .2), (A("p1"), .6), (A("p4"), 1),
                  (A("m1"), .55), (A("m3"), .8), (A("c1"), .4), (A("c4"), .6), (A("y1"), 0), (A("y2") + 1, .9), (A("y5"), .6), (A("y6"), .4),
                  (A("z1") - .3, .4), (A("z1"), 0), (DUR, 0)])
 
@@ -217,10 +218,16 @@ def wind(d, g=1.0):                  # wind with gusts
 
 
 # ---------------------------------------------------------------- sound design, shot by shot (times from story.js / rooms.js / you.js)
-lt = A("h1") + 2.6                                                   # the launch flash
+# the hook: a far blast, its roar growing as the dust wall rolls in, wind, debris — then a hard cut to silence at CUT
+place(sfx, boom(0.8, 34), 0.0, send=0.6); place(sfx, rumble(CUT + 0.3, 0.7, 22, 160), 0.0, send=0.3)
+rr = rumble(2.4, 1.0, 30, 400); place(sfx, rr * np.linspace(0.2, 1.4, len(rr)), CUT - 2.4, send=0.2)
+place(sfx, wind(CUT - 2.6 + 1.0, 0.7), 2.6, send=0.2); place(sfx, grains(CUT - 4.2, 90, 0.18, 1200, 6000), 4.2, send=0.2)
+place(sfx, crackle(CUT - 4.6, 60, 0.25), 4.6, send=0.2); place(sfx, riser(2.2, 0.35), CUT - 2.2, send=0.3)
+for k in range(5): place(sfx, whoosh(0.35, 300, 4000, 0.35), 4.6 + k * 0.27, pan=(-1) ** k * 0.6)   # debris flying past
+lt = G0 + 0.8                                                        # the launch flash
 place(sfx, boom(0.9, 46), lt - 0.05, send=0.4); place(sfx, rumble(9, 0.9), lt - 0.3, send=0.3)
 place(sfx, riser(2.0, 0.25), lt - 2.0, send=0.3)
-for k in range(int((A("d1") - A("h1")) / 1.0)): place(sfx, tick(0.25), A("h1") + 3 + k, pan=0.5)     # the T+ clock starts
+for k in range(int((A("d1") - G0 - 1.2) / 1.0)): place(sfx, tick(0.25), G0 + 1.2 + k, pan=0.5)     # the T+ clock starts
 place(sfx, chirps(A("d2") - A("d1"), 6, 0.08), A("d1"), pan=-0.3, send=0.3)                        # satellites stare
 place(sfx, whoosh(1.2, 300, 6000, 0.5), A("d2") - 0.6, send=0.3); place(sfx, hum(A("d3") - A("d2"), 60, 0.04), A("d2"))   # IR view
 place(sfx, whoosh(1.5, 200, 3000, 0.5), A("d3") - 0.6, send=0.3)
@@ -288,6 +295,8 @@ pres = (np.abs(vo) > 0.015).astype(np.float32)
 k_ = int(0.3 * SR); pres = np.convolve(pres, np.ones(k_, np.float32) / k_, "same"); pres = np.clip(pres * 4, 0, 1)
 k_ = int(0.25 * SR); pres = np.convolve(pres, np.ones(k_, np.float32) / k_, "same")
 music *= 1 - 0.6 * pres; sfx *= 1 - 0.5 * pres; wet *= 1 - 0.45 * pres
+gate = np.where((T >= CUT) & (T < G0 + 0.02), 0.0, 1.0).astype(np.float32); gate = np.convolve(gate, np.ones(48, np.float32) / 48, 'same')   # the hard cut: silence
+music *= gate; sfx *= gate; wet *= gate
 mix = music * 1.0 + sfx * 0.8 + wet * 0.5
 mix[0] += vo; mix[1] += vo
 fade = np.clip(T / 0.05, 0, 1) * np.clip((DUR - T) / 2.0, 0, 1)

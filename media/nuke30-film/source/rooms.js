@@ -7,6 +7,7 @@
 //   DOOR (x = 3300): a blast door in a rock tunnel.
 import { THREE, H } from "./kit/hd.js";
 import { loadAvatar, HTEXP } from "./kit/humans.js";
+import { graftHead, shapeBody } from "./kit/graft.js";
 import { GLTFLoader } from "./kit/lib/jsm/loaders/GLTFLoader.js";
 import { face, EXPR, mix } from "./face.js";
 import { ll } from "./globe.js";
@@ -143,7 +144,7 @@ export async function load() { const T0 = performance.now(); const lg = (m) => c
   for (const [x, z, y] of DESKS) { const d = D.clone(true); d.scale.setScalar(s); d.position.set(x, y, z); OPS.add(d); addMonitors(OPS, x, y + sz.y * s - 0.75 + 0.02, z); }
   lg("desk"); const mk = async (id, dir) => { const P = await loadAvatar(dir, { name: id }); lg(id); H.scene.add(P.root); P.root.visible = false; CAST[id] = P; return P; };
   const A = await mk("a", "rb-soldier2"), B = await mk("b", "rb-soldier5"), C = await mk("c", "rb-pilot"), D2 = await mk("d", "rb-soldier2");
-  const PR = await mk("pres", "rb-suit"), AIDE = await mk("aide", "rb-soldier5"), OLD = await mk("old", "rb-officer-olive");
+  const PR = await mk("pres", "rb-suit"); await graftHead(PR, "kit/models/trump-head/head.glb", { eyes: { r: 0.0122, x: 0.0345, y: 1.690, z: [0.0942, 0.0968] }, neck: 0.012, neckTint: 0xf0c8a8 }); shapeBody(PR); PR.big = 1.05; PR.cari = { k: 0.5, head: 1 }; const AIDE = await mk("aide", "rb-soldier5"), OLD = await mk("old", "rb-officer-olive");
   const RB = (P, n) => P.clip("rocketbox/" + n);
   for (const P of Object.values(CAST)) P.cl = { idle: await RB(P, "m_idle_breathe_01"), nerv: await RB(P, "m_idle_nervous_01"), look: await RB(P, "m_idle_look_around_01"), work: await RB(P, "m_work_mid"), walk: await RB(P, "m_walk_neutral") };
   lg("clips"); D2.mats && D2.mats.body && D2.mats.body.color.set(0xd8dcd0);
@@ -151,7 +152,7 @@ export async function load() { const T0 = performance.now(); const lg = (m) => c
   await Promise.all(HTEXP);
 }
 export function reset() { ALL.forEach((g) => (g.visible = false)); BAG.visible = false; CARD.visible = false; for (const P of Object.values(CAST)) P.root.visible = false; H.grade.uniforms.uSepia.value = 0; }
-function place(P, set, x, z, yaw, scale = 1) { P.root.visible = true; P.root.position.set(set.position.x + x, 0, z); P.root.rotation.set(0, yaw, 0); P.root.scale.setScalar(scale); }
+function place(P, set, x, z, yaw, scale = 1) { P.root.visible = true; P.root.position.set(set.position.x + x, 0, z); P.root.rotation.set(0, yaw, 0); P.root.scale.setScalar(scale * (P.big || 1)); }
 function roomLights(key = 0.6) { H.backdrop.visible = false; H.floor.visible = false; H.key.intensity = key; H.key.color.set(0xdfe8ff); H.hemi.intensity = 0.25; H.rimA.intensity = 0.3; H.rimB.intensity = 0.2; H.key.castShadow = true; }
 const W = (set, x, y, z) => V(set.position.x + x, y, z);
 

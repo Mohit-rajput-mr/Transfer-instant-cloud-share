@@ -23,6 +23,9 @@ Chapters
 
 What would keep you alive: Get inside. Stay inside. Stay tuned. (Ready.gov)
 
+Dramatization: the President shown is a 3D likeness for illustration; he never said or did any of this. (Set YouTube's "altered or synthetic content" label to Yes.)
+President head: "Famous Figures: Donald Trump" by ModuForge (CC BY-SA 4.0).
+
 Want more videos like this? Subscribe, and share it with a friend.
 
 #nuclear #nuclearwar #icbm #missiledefense #norad #president #nuclearfootball #coldwar #history #explained #3danimation #emergencyalert #hawaii #science #documentary
