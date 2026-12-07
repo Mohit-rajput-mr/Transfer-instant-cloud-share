@@ -4262,3 +4262,14 @@ html:not(#_) .pop.spaces-pop { width: min(clamp(360px, 62vw, 920px), calc(100vw 
 .sp-create .cta { align-self: stretch; }
 .room-host { color: #fff; font-weight: 700; }
 
+
+/* HQ: Classic / Workspace globe switch and the workspace list (owner 2026-12-07) */
+.hq-globe-switch { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; pointer-events: auto; }
+.hq-globe-switch .chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.hq-globe-switch .chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.hq-ws-list { position: absolute; left: 22px; right: 22px; bottom: 22px; max-height: 42%; overflow: auto; background: rgba(0,0,0,0.72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid #222; border-radius: 14px; padding: 10px 12px; }
+.hq-ws-list table { width: 100%; border-collapse: collapse; font: 12px/1.35 var(--sans); color: #ddd; }
+.hq-ws-list th { text-align: left; font: 600 10px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: #8a8a8a; padding: 6px 8px; border-bottom: 1px solid #222; white-space: nowrap; }
+.hq-ws-list td { padding: 7px 8px; border-bottom: 1px solid #161616; vertical-align: top; white-space: nowrap; }
+.hq-ws-list td b { color: #2ee6d6; }
+.hq-layers[hidden] { display: none !important; }

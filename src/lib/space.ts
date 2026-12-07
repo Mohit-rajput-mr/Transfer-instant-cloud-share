@@ -107,8 +107,8 @@ export const spaceBody = () => ({
 });
 export const spaceHeaders = (): Record<string, string> => (active ? { "x-device": deviceId(), "x-space-token": active.token } : {});
 
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+async function post<T>(url: string, body: unknown, extra: Record<string, string> = {}): Promise<T> {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...extra }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(d.error ?? "Something went wrong"), { status: r.status, needPass: !!d.needPass });
   return d as T;
@@ -117,8 +117,9 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 export type SpaceHit = { slug: string; title: string; priv: boolean; /** the creator's name in it */ host?: string | null };
 export const searchSpaces = async (q: string) =>
   ((await (await fetch(`/api/spaces?q=${encodeURIComponent(q)}`)).json().catch(() => ({ items: [] }))) as { items: SpaceHit[] }).items ?? [];
-export const createSpace = (title: string, handle: string, priv: boolean, pass: string, work = false) =>
-  post<SpaceSession>("/api/spaces", { title, handle, priv, pass, work, deviceId: persistentId() });
+// a workspace is made with the account that is logged in (it never closes and stays on that account)
+export const createSpace = async (title: string, handle: string, priv: boolean, pass: string, work = false) =>
+  post<SpaceSession>("/api/spaces", { title, handle, priv, pass, work, deviceId: persistentId() }, work ? await (await import("./auth")).authHeader() : {});
 export const joinSpace = (slug: string, handle: string, pass?: string) =>
   post<SpaceSession>(`/api/spaces/${slug}/join`, { handle, pass, deviceId: persistentId() });
 export type SpaceInfo = {

@@ -4,7 +4,10 @@ import { planOf } from "@/lib/account";
 import { PERKS, livesFor } from "@/lib/plans";
 import { ANON_AREA, anonNet, areaFor, areasParam, clean, geo, isB64, isHex, netHash, newId, reap, rpc, sha256 } from "@/lib/server";
 import { validSkin } from "@/lib/skin-list";
-import { LIVES, burnedUp, cleanGroup, cleanHandle, isAnonSpace, member, tagName, untag, validFrom, validTask } from "@/lib/spaces";
+import { LIVES, burnedUp, cleanGroup, cleanHandle, getMeta, isAnonSpace, isWorkspace, member, tagName, untag, validFrom, validTask } from "@/lib/spaces";
+
+// a workspace keeps its files while it exists, so it has a storage cap (owner's choice to change)
+const WORKSPACE_CAP = 5 * 1024 ** 3;
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +64,10 @@ export async function POST(req: NextRequest) {
     tags.by = me.handle;
     // an anonymous space makes every send anonymous (old clients too)
     if (await isAnonSpace(me.slug)) anon = true;
+    if (isWorkspace(await getMeta(me.slug))) {
+      const used = Number(await rpc<number>("orbit_workspace_used", { p_slug: me.slug }).catch(() => 0)) || 0;
+      if (used + size > WORKSPACE_CAP) return NextResponse.json({ error: "This workspace's 5 GB is full. Delete a file to make room." }, { status: 507 });
+    }
   }
   // who sent it, so everyone sees it on the ball / container (a space signs with the member's name instead; never anonymous).
   // Logged in: the account's bubble name and colour, marked as an account (the browser can't claim someone else's)

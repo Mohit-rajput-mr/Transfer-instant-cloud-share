@@ -530,7 +530,7 @@ export function BubbleCompose(props: {
       )}
       {mode === "new" ? (
         <>
-          <p className="dim bub-note">{props.inSpace ? `Only people in ${props.inSpace} see it.` : "Anyone in the public void sees it, as is: no password, nothing to unlock."} {props.inSpace && !props.anon ? "It stays until the space closes." : `It burns in ${BUBBLE_LIVES.find(([m]) => m === life)?.[1] ?? "30 min"}.`}{props.anon ? " You post as your space alias. Notes aren't end-to-end encrypted." : ""}</p>
+          <p className="dim bub-note">{props.inSpace ? `Only people in ${props.inSpace} see it.` : "Anyone in the public void sees it, as is: no password, nothing to unlock."} {props.inSpace && !props.anon ? "It stays until the space closes." : `It burns in ${BUBBLE_LIVES.find(([m]) => m === life)?.[1] ?? "1 h"}.`}{props.anon ? " You post as your space alias. Notes aren't end-to-end encrypted." : ""}</p>
           {pickLife && (
             <div className="tb-keep bub-keep" role="radiogroup" aria-label="Bubble stays for">
               <span className="mono">Stays for</span>

@@ -5,7 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { AnonSessionRec, Overview, Pt } from "./types";
 import { took, when } from "./fmt";
 
-export type Layer = "live" | "exact" | "exactSeen" | "anon" | "visitors" | "uploads" | "downloads" | "routes";
+export type Layer = "live" | "exact" | "exactSeen" | "anon" | "visitors" | "uploads" | "downloads" | "notes" | "workspaces" | "routes";
 
 // Vector map on a true 3D globe: roads, borders and labels are drawn by the GPU at every zoom,
 // so text stays razor-sharp instead of being a stretched picture. Data: OpenFreeMap (OSM).
@@ -15,12 +15,17 @@ const DOT: Record<Exclude<Layer, "routes" | "live" | "exact" | "exactSeen" | "an
   visitors: "#ffffff",
   uploads: "#59b8ff",
   downloads: "#ffa045",
+  // owner 2026-12-07: notes in a colour no other layer uses; workspaces on their own globe
+  notes: "#ffd23f",
+  workspaces: "#2ee6d6",
 };
 
 const LABEL: Record<string, [string, string]> = {
   visitors: ["device", "devices"],
   uploads: ["upload", "uploads"],
   downloads: ["download", "downloads"],
+  notes: ["note", "notes"],
+  workspaces: ["workspace", "workspaces"],
   live: ["online now", "online now"],
 };
 
@@ -178,6 +183,7 @@ export default function Earth({ data, layers, spin, routes }: { data: Overview |
     const inN = lines.filter((r) => !same(r) && near({ lat: r.c, lon: r.d })).reduce((t, r) => t + (r.n ?? 1), 0);
     const gps = (d?.exactSeen ?? []).filter(near);
     const ghosts = (d?.anon ?? []).filter(near);
+    const wss = latest.current.layers.has("workspaces") ? (d?.workspaces ?? []).filter((w) => w.lat != null && w.lon != null && near({ lat: w.lat, lon: w.lon })).slice(0, 6) : [];
     const sessions = (d?.anonSessions ?? []).filter((x) => x.lat != null && x.lon != null && near({ lat: x.lat, lon: x.lon })).slice(0, 6);
     const any = [...(d?.visitors ?? []), ...pts, ...(d?.live ?? []), ...gps, ...ghosts].find((p) => near(p) && (p.city || p.cc));
     const where = any ? [any.city, any.cc].filter(Boolean).join(", ") : "";
@@ -203,6 +209,8 @@ export default function Earth({ data, layers, spin, routes }: { data: Overview |
       row(inN, "received from elsewhere", "received from elsewhere") +
       row(sum(d?.live), "online now", "online now") +
       row(sum(d?.visitors), "device") +
+      row(sum(d?.notes), "note posted", "notes posted") +
+      wss.map((w) => `<div><span><b>${esc(w.title ?? w.slug)}</b>${w.host ? ` · host ${esc(w.host)}` : ""} · made ${when(w.created_at)} · ${w.people} people · ${w.files} files (${mb(w.bytes)}) · ${w.notes} notes · ${w.tasks} tasks · ${w.downloads} downloads${w.last_active ? ` · active ${when(w.last_active)}` : ""}</span></div>`).join("") +
       row(gps.length, "device with GPS", "devices with GPS") +
       row(ghosts.reduce((t, p) => t + p.n, 0), "anonymous device", "anonymous devices") +
       (ghosts.some((p) => p.ips?.length) ? `<div><span>IP ${ghosts.flatMap((p) => p.ips ?? []).slice(0, 8).map(esc).join(", ")}</span></div>` : "") +
@@ -418,6 +426,8 @@ export default function Earth({ data, layers, spin, routes }: { data: Overview |
     set("visitors", points(d?.visitors ?? [], "visitors"));
     set("uploads", points((d?.points ?? []).filter((p) => p.k === "upload"), "uploads"));
     set("downloads", points((d?.points ?? []).filter((p) => p.k === "download"), "downloads"));
+    set("notes", points(d?.notes ?? [], "notes"));
+    set("workspaces", points((d?.workspaces ?? []).filter((w) => w.lat != null && w.lon != null).map((w) => ({ lat: w.lat!, lon: w.lon!, n: 1, city: w.city, cc: w.country })), "workspaces"));
     const lines = (hist ?? d?.arcs ?? []) as RouteLine[];
     set("routes", {
       type: "FeatureCollection",
@@ -427,7 +437,7 @@ export default function Earth({ data, layers, spin, routes }: { data: Overview |
         properties: { n: a.n ?? 1, label: a.label ?? "", up: a.up ?? "", upMs: a.upMs ?? "", down: a.down ?? "", downMs: a.downMs ?? "", bytes: a.bytes ?? "", fromDev: a.fromDev ?? "", toDev: a.toDev ?? "", first: a.first ?? "", last: a.last ?? "" },
       })),
     });
-    for (const id of ["visitors", "uploads", "downloads", "routes"] as Layer[]) {
+    for (const id of ["visitors", "uploads", "downloads", "notes", "workspaces", "routes"] as Layer[]) {
       m.setLayoutProperty(id, "visibility", on.has(id) ? "visible" : "none");
       if (m.getLayer(`${id}-hit`)) m.setLayoutProperty(`${id}-hit`, "visibility", on.has(id) ? "visible" : "none");
     }

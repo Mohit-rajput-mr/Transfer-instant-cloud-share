@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ANON_AREA, anonNet, areaFor, isHex, netHash, newId, rpc, sha256 } from "@/lib/server";
+import { ANON_AREA, anonNet, areaFor, geo, isHex, netHash, newId, rpc, sha256 } from "@/lib/server";
 import { BUBBLE_LIFE, BUBBLE_LIVES } from "@/lib/limits";
 import { cleanHandle, isAnonSpace, liveWithSpace, member, validFrom } from "@/lib/spaces";
 
@@ -49,7 +49,9 @@ export async function POST(req: NextRequest) {
     if (String(e).includes("rate_limited")) return NextResponse.json({ error: "Too many bubbles from your network. Try again in a while." }, { status: 429 });
     throw e;
   }
-  // in a named space it stays until the space closes
+  // in a named space it stays until the space closes (a workspace: while it exists)
   if (space && !anon) await liveWithSpace(space, "b", id);
+  // HQ's globe: the city it was posted from (anonymous notes never)
+  if (!anon) await rpc("orbit_geo_note", { p: { id, ...geo(req) } }).catch(() => {});
   return NextResponse.json({ id });
 }

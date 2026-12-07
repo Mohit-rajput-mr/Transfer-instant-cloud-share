@@ -30,6 +30,10 @@ export interface Overview {
   /** every anonymous session, newest first (migration 021) */
   anonSessions?: AnonSessionRec[];
   visitors: Pt[];
+  /** where public notes were posted (IP city, migration 045) */
+  notes?: Pt[];
+  /** every workspace (account spaces that never close): where, when, and counts only (migration 045) */
+  workspaces?: WorkspaceRec[];
   points: (Pt & { k: "upload" | "download" })[];
   arcs: { a: number; b: number; c: number; d: number }[];
   /** every route (one download of one upload) with its own times, since the "From" time or the last 24 h (migration 032) */
@@ -63,6 +67,26 @@ export interface Exact {
   at: string;
   /** exactSeen only: whether the device is online right now */
   online?: boolean;
+}
+
+export interface WorkspaceRec {
+  slug: string;
+  title: string | null;
+  host: string | null;
+  priv: boolean | null;
+  email: string | null;
+  country: string | null;
+  city: string | null;
+  lat: number | null;
+  lon: number | null;
+  created_at: string;
+  people: number;
+  files: number;
+  bytes: number;
+  downloads: number;
+  notes: number;
+  tasks: number;
+  last_active: string | null;
 }
 
 export interface Pt {

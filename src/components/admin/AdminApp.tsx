@@ -176,13 +176,18 @@ const LAYERS: { id: Layer; label: string; dot: string }[] = [
   { id: "visitors", label: "All visitors", dot: "#ffffff" },
   { id: "uploads", label: "Uploads", dot: "#59b8ff" },
   { id: "downloads", label: "Downloads", dot: "#ffa045" },
+  { id: "notes", label: "Notes", dot: "#ffd23f" },
   { id: "routes", label: "Transfer routes", dot: "linear-gradient(90deg,#59b8ff,#ffa045)" },
 ];
 
 type Expand = "history" | "anon" | "activity" | "countries" | "objects" | "containers" | "cities" | "spaces" | "pins" | null;
 
 function Dashboard({ data, events, now, since, onSince, onRefresh, onLogout }: { data: Overview | null; events: Ev[]; now: number; since: string | null; onSince: (v: string | null) => void; onRefresh: () => void; onLogout: () => void }) {
-  const [layers, setLayers] = useState<Set<Layer>>(new Set(["live", "exact", "exactSeen", "anon", "visitors", "uploads", "downloads", "routes"]));
+  const [layers, setLayers] = useState<Set<Layer>>(new Set(["live", "exact", "exactSeen", "anon", "visitors", "uploads", "downloads", "notes", "routes"]));
+  // two globes (owner 2026-12-07): Orbi Transfer Classic (everything) and Orbi Transfer Workspace (only workspaces)
+  const [globe, setGlobe] = useState<"classic" | "workspace">("classic");
+  const wsList = data?.workspaces ?? [];
+  const globeLayers = useMemo<Set<Layer>>(() => (globe === "workspace" ? new Set(["workspaces"]) : layers), [globe, layers]);
   const [expand, setExpand] = useState<Expand>(null);
   // a click on a country anywhere opens Activity filtered to it
   const [focusCc, setFocusCc] = useState("");
@@ -320,16 +325,55 @@ function Dashboard({ data, events, now, since, onSince, onRefresh, onLogout }: {
 
       <main className="hq-main">
         <section className="hq-globe">
-          <Earth data={data} layers={layers} spin={spin} routes={globeRoutes} />
+          <Earth data={data} layers={globeLayers} spin={spin} routes={globe === "workspace" ? [] : globeRoutes} />
           <div className="hq-globe-title">
-            <span className="mono dim">Universe view</span>
-            <div className="wide">{n(data?.online)} <small>live</small></div>
-            <span className="mono dim">{n(data?.devices)} devices · {n(data?.countries)} countries {since ? `since ${sinceLabel(since)}` : "all-time"}</span>
+            <div className="hq-globe-switch" role="tablist" aria-label="Which globe">
+              <button role="tab" aria-selected={globe === "classic"} className={`chip${globe === "classic" ? " on" : ""}`} onClick={() => setGlobe("classic")}>Orbi Transfer · Classic</button>
+              <button role="tab" aria-selected={globe === "workspace"} className={`chip${globe === "workspace" ? " on" : ""}`} onClick={() => setGlobe("workspace")}><i style={{ background: "#2ee6d6" }} />Orbi Transfer · Workspace</button>
+            </div>
+            {globe === "classic" ? (
+              <>
+                <span className="mono dim">Universe view</span>
+                <div className="wide">{n(data?.online)} <small>live</small></div>
+                <span className="mono dim">{n(data?.devices)} devices · {n(data?.countries)} countries {since ? `since ${sinceLabel(since)}` : "all-time"}</span>
+              </>
+            ) : (
+              <>
+                <span className="mono dim">Workspaces</span>
+                <div className="wide">{n(wsList.length)} <small>made</small></div>
+                <span className="mono dim">{n(wsList.reduce((t, w) => t + w.people, 0))} people · {n(wsList.reduce((t, w) => t + w.files, 0))} files · {n(wsList.reduce((t, w) => t + w.notes, 0))} notes</span>
+              </>
+            )}
           </div>
-          <button className={`chip hq-layers-btn${layersOpen ? " on" : ""}`} onClick={() => setLayersOpen((o) => !o)}>
+          {globe === "workspace" && (
+            <div className="hq-ws-list">
+              {wsList.length === 0 ? <p className="mono dim">No workspaces yet</p> : (
+                <table>
+                  <thead><tr><th>Workspace</th><th>Host · account</th><th>Where</th><th>Made</th><th>People</th><th>Files</th><th>Notes</th><th>Tasks</th><th>Downloads</th><th>Last active</th></tr></thead>
+                  <tbody>
+                    {wsList.map((w) => (
+                      <tr key={w.slug}>
+                        <td><b>{w.title ?? w.slug}</b>{w.priv ? " 🔒" : ""}</td>
+                        <td>{w.host ?? "—"}<br /><span className="dim">{w.email ?? ""}</span></td>
+                        <td>{[w.city, w.country].filter(Boolean).join(", ") || "—"}</td>
+                        <td>{new Date(w.created_at).toLocaleString()}</td>
+                        <td>{w.people}</td>
+                        <td>{w.files} · {w.bytes >= 1024 ** 3 ? `${(w.bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.round(w.bytes / 1024 ** 2)} MB`}</td>
+                        <td>{w.notes}</td>
+                        <td>{w.tasks}</td>
+                        <td>{w.downloads}</td>
+                        <td>{w.last_active ? new Date(w.last_active).toLocaleString() : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+          {globe === "classic" && <button className={`chip hq-layers-btn${layersOpen ? " on" : ""}`} onClick={() => setLayersOpen((o) => !o)}>
             {layersOpen ? "✕ Close" : `☰ Layers · ${layers.size}`}
-          </button>
-          <div className={`hq-layers${layersOpen ? " open" : ""}`}>
+          </button>}
+          <div className={`hq-layers${layersOpen ? " open" : ""}`} hidden={globe !== "classic"}>
             {LAYERS.map((l) => (
               <button key={l.id} className={`chip${layers.has(l.id) ? " on" : ""}`} onClick={() => toggle(l.id)}>
                 <i style={{ background: l.dot, ...(l.id === "exactSeen" ? { boxShadow: "0 0 0 2px #0d7a34" } : null) }} />{l.label}

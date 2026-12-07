@@ -31,7 +31,10 @@ export interface SpaceMeta {
   work?: boolean;
   /** the name its creator gave themselves in it (shown as the space's host; spaces made before 2026-11-20 have none) */
   host?: string;
+  /** a workspace: made with an account (its id). It never closes and keeps what is posted in it (migration 045) */
+  user?: string;
 }
+export const isWorkspace = (m: SpaceMeta | null | undefined) => !!m && !!m.work && !!m.user && !m.anon;
 
 export const slugify = (s: string) =>
   s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
@@ -75,7 +78,7 @@ function open<T>(buf: Buffer): T {
 // its name can be taken again (createSpace re-opens the row: migration 025 orbit_space_reopen ends the old one).
 // Anonymous spaces burn with their anonymous session instead.
 export const SPACE_LIFE_MS = 8 * 3600_000;
-export const closesAt = (m: SpaceMeta) => (!m.anon ? m.at + SPACE_LIFE_MS : null);
+export const closesAt = (m: SpaceMeta) => (!m.anon && !isWorkspace(m) ? m.at + SPACE_LIFE_MS : null);
 const isClosed = (m: SpaceMeta) => {
   const c = closesAt(m);
   return c !== null && Date.now() >= c;
@@ -98,7 +101,7 @@ export async function getMeta(slug: string): Promise<SpaceMeta | null> {
 }
 
 export async function createSpace(
-  title: string, priv: boolean, pass: string | null, opts?: { slug?: string; anon?: boolean; work?: boolean; host?: string },
+  title: string, priv: boolean, pass: string | null, opts?: { slug?: string; anon?: boolean; work?: boolean; host?: string; user?: string },
 ): Promise<{ meta: SpaceMeta; owner: string } | null> {
   const slug = opts?.slug ?? slugify(title);
   if (!validSlug(slug)) return null;
@@ -108,7 +111,7 @@ export async function createSpace(
   const old = await rawMeta(slug);
   if (old && !isClosed(old)) return null;
   const owner = randomBytes(24).toString("base64url");
-  const meta: SpaceMeta = { slug, title, priv, pass: priv && pass ? passHash(slug, pass) : null, owner: sha(owner), at: Date.now(), anon: !!opts?.anon, ...(opts?.work ? { work: true } : null), ...(opts?.host ? { host: opts.host } : null) };
+  const meta: SpaceMeta = { slug, title, priv, pass: priv && pass ? passHash(slug, pass) : null, owner: sha(owner), at: Date.now(), anon: !!opts?.anon, ...(opts?.work ? { work: true } : null), ...(opts?.host ? { host: opts.host } : null), ...(opts?.user ? { user: opts.user } : null) };
   // two people racing for the same name: only one wins. A closed private space's name is taken over (its members,
   // files, notes and tasks end there)
   const won = old
@@ -305,6 +308,8 @@ export async function allSpaces(limit = 200) {
 export async function liveWithSpace(slug: string | null | undefined, kind: "o" | "b" | "t", id: string) {
   if (!slug) return;
   const m = await getMeta(slug);
+  // a workspace keeps everything posted in it while it exists
+  if (isWorkspace(m)) return void (await rpc("orbit_workspace_keep", { p_slug: slug, p_kind: kind, p_id: id }).catch(() => {}));
   const until = m && closesAt(m);
   if (!until) return;
   await rpc("orbit_space_extend", { p_slug: slug, p_kind: kind, p_id: id, p_until: new Date(until).toISOString() }).catch(() => {});

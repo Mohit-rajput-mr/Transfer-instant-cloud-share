@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin";
 import { rpc } from "@/lib/server";
-import { untag } from "@/lib/spaces";
+import { getMeta, untag } from "@/lib/spaces";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +21,18 @@ export async function GET(req: NextRequest) {
     rpc("orbit_admin_anon_sessions", {}).catch(() => []),
     // pins with their first / last time, and every route with its own upload and download times (migration 032):
     // with a "From" time the routes are exactly the ones since then (route_daily was per day)
-    rpc<{ points?: unknown; visitors?: unknown; routes?: unknown; uploads?: unknown }>("orbit_admin_pins", { p_since: since }).catch(() => null),
+    rpc<{ points?: unknown; visitors?: unknown; routes?: unknown; uploads?: unknown; notes?: unknown }>("orbit_admin_pins", { p_since: since }).catch(() => null),
   ]);
+  // workspaces (migration 045): where, when and counts; the title and host come from each sealed meta
+  const ws = await rpc<{ slug: string }[]>("orbit_admin_workspaces", {}).catch(() => []);
+  const workspaces = await Promise.all((ws ?? []).map(async (w) => {
+    const m = await getMeta(w.slug).catch(() => null);
+    return { ...w, title: m?.title ?? null, host: m?.host ?? null, priv: m?.priv ?? null };
+  }));
   const after = (v: unknown) => !since || (typeof v === "string" && Date.parse(v) >= Date.parse(since));
   if (data) {
-    if (pins) Object.assign(data, { points: pins.points ?? (data as { points?: unknown }).points, visitors: pins.visitors ?? (data as { visitors?: unknown }).visitors, routes: pins.routes ?? [], uploads: pins.uploads ?? null });
+    if (pins) Object.assign(data, { points: pins.points ?? (data as { points?: unknown }).points, visitors: pins.visitors ?? (data as { visitors?: unknown }).visitors, routes: pins.routes ?? [], uploads: pins.uploads ?? null, notes: pins.notes ?? [] });
+    Object.assign(data, { workspaces });
     data.cloud = cloud;
     data.anon = since && Array.isArray(anon) ? anon.filter((a: { last?: unknown }) => after(a.last)) : anon;
     data.anonSessions = since && Array.isArray(anonSessions) ? anonSessions.filter((a: { start?: unknown; ended?: unknown }) => after(a.start) || after(a.ended) || a.ended === null) : anonSessions;

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { BsIncognito } from "react-icons/bs";
 import { ANON_MINUTES, lastMinutes } from "@/lib/anon";
 import { useDialog } from "@/lib/dialog";
+import { useLogin } from "@/lib/auth";
 import {
   ANON_PASS_MIN, createSpace, joinAnonByName, joinSpace, knock, knockState, savedHandle, savedSpaces, searchSpaces,
   type Knock, type SpaceHit, type SpaceInfo, type SpaceSession,
@@ -307,7 +308,12 @@ function CreateForm(props: { title0: string; handle0: string; anon: boolean; onB
   const [handle, setHandle] = useState(props.handle0);
   const [pass, setPass] = useState("");
   const [pass2, setPass2] = useState("");
-  const [work, setWork] = useState(false);
+  // made from the Work view: a workspace by default
+  const [work, setWork] = useState(() => typeof document !== "undefined" && document.documentElement.dataset.ui === "work");
+  // a workspace needs an account (owner 2026-12-07): it never closes and is kept on that account
+  const login = useLogin();
+  const signedIn = !!login.session && login.verified !== false;
+  const needLogin = kind !== "anon" && work && login.ready && !signedIn;
   const [mins, setMins] = useState<number>(() => lastMinutes());
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -317,7 +323,7 @@ function CreateForm(props: { title0: string; handle0: string; anon: boolean; onB
   // named: the passcode is optional (empty = an open space anyone can enter); anonymous: required
   const passNeeded = isAnon || pass.length > 0;
   const passOk = !passNeeded || (pass.length >= min && pass === pass2);
-  const ok = passOk && (isAnon || (title.trim().length > 0 && handle.trim().length > 0));
+  const ok = passOk && (isAnon || (title.trim().length > 0 && handle.trim().length > 0)) && !(work && !isAnon && !signedIn);
   const mismatch = pass2.length > 0 && pass !== pass2;
   const go = async () => {
     if (!ok || busy) return;
@@ -377,14 +383,18 @@ function CreateForm(props: { title0: string; handle0: string; anon: boolean; onB
       ) : (
         <div className="seg" role="radiogroup" aria-label="How people see it">
           <button role="radio" aria-checked={!work} className={!work ? "on" : ""} onClick={() => setWork(false)}>Flexible · any view</button>
-          <button role="radio" aria-checked={work} className={work ? "on" : ""} onClick={() => setWork(true)}>Workspace only</button>
+          <button role="radio" aria-checked={work} className={work ? "on" : ""} onClick={() => setWork(true)}>Workspace · on your account</button>
         </div>
       )}
       <p className="sp-hint mono dim">
-        {mismatch ? "The passcodes don't match" : isAnon ? "Gets a 4-letter code · burns with your anonymous time" : pass ? "Private · closes after 8 hours" : "Open · closes after 8 hours"}
+        {mismatch ? "The passcodes don't match" : isAnon ? "Gets a 4-letter code · burns with your anonymous time" : work ? `${pass ? "Private" : "Open"} workspace · never closes · files, notes and tasks stay · 5 GB` : pass ? "Private · closes after 8 hours" : "Open · closes after 8 hours"}
       </p>
       {err && <p className="err">{err}</p>}
-      <button className="cta lg-press" disabled={!ok || busy} onClick={go}>{busy ? "Creating…" : <>Create {isAnon ? "anonymous " : pass ? "private " : ""}space <Arrow /></>}</button>
+      {needLogin ? (
+        <a className="cta lg-press" href={`/login?next=${encodeURIComponent(typeof location !== "undefined" ? location.pathname : "/work")}`}>Log in to create a workspace <Arrow /></a>
+      ) : (
+        <button className="cta lg-press" disabled={!ok || busy} onClick={go}>{busy ? "Creating…" : <>Create {isAnon ? "anonymous space" : work ? `${pass ? "private " : ""}workspace` : `${pass ? "private " : ""}space`} <Arrow /></>}</button>
+      )}
     </div>
   );
 }
