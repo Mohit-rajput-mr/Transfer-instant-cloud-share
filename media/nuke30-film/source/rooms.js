@@ -143,7 +143,7 @@ export async function load() { const T0 = performance.now(); const lg = (m) => c
   for (const [x, z, y] of DESKS) { const d = D.clone(true); d.scale.setScalar(s); d.position.set(x, y, z); OPS.add(d); addMonitors(OPS, x, y + sz.y * s - 0.75 + 0.02, z); }
   lg("desk"); const mk = async (id, dir) => { const P = await loadAvatar(dir, { name: id }); lg(id); H.scene.add(P.root); P.root.visible = false; CAST[id] = P; return P; };
   const A = await mk("a", "rb-soldier2"), B = await mk("b", "rb-soldier5"), C = await mk("c", "rb-pilot"), D2 = await mk("d", "rb-soldier2");
-  const PR = await mk("pres", "rb-blue"), AIDE = await mk("aide", "rb-soldier5"), OLD = await mk("old", "rb-officer-olive");
+  const PR = await mk("pres", "rb-suit"), AIDE = await mk("aide", "rb-soldier5"), OLD = await mk("old", "rb-officer-olive");
   const RB = (P, n) => P.clip("rocketbox/" + n);
   for (const P of Object.values(CAST)) P.cl = { idle: await RB(P, "m_idle_breathe_01"), nerv: await RB(P, "m_idle_nervous_01"), look: await RB(P, "m_idle_look_around_01"), work: await RB(P, "m_work_mid"), walk: await RB(P, "m_walk_neutral") };
   lg("clips"); D2.mats && D2.mats.body && D2.mats.body.color.set(0xd8dcd0);
@@ -191,34 +191,47 @@ export function petrov(t, a, b) { BUNK.visible = true; roomLights(0.25); H.key.p
   stamp(t, at("n4") + 6.0, b, "1983 · FALSE ALARM"); }
 // p1: the President is told. An officer (the aide) walks in; the President turns from the window.
 function office(t) { OFF.visible = true; roomLights(0.35); H.key.position.set(3104, 6, 5); H.key.target.position.set(3100, 1, -1); }
+// an acting track: [[time, expression], ...] → the expression at t (smooth between keys)
+function track(t, keys) { if (t <= keys[0][0]) return keys[0][1]; for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) { const [t0, e0] = keys[i - 1], [t1, e1] = keys[i]; return mix(e0, e1, smooth((t - t0) / (t1 - t0))); } return keys[keys.length - 1][1]; }
+// a breath: chest and shoulders rise, then fall (k 0..1..0); dip: the head bows a little
+function breath(P, k, dip = 0) { const b = P.bones; b["Bip01 Spine2"]?.rotateZ(-0.05 * k); for (const s of ["L", "R"]) b[`Bip01 ${s} Clavicle`]?.rotateY((s === "L" ? 1 : -1) * 0.06 * k); b["Bip01 Head"]?.rotateZ(0.12 * dip); P.root.updateMatrixWorld(true); }
 export function told(t, a, b) { office(t); const PR = CAST.pres, AI = CAST.aide;
   const turn = smooth(prog(t, a + 1.0, a + 2.4)); place(PR, OFF, 0.6, -2.7, lerp(Math.PI, 0.35, turn)); PR.play([[PR.cl.idle, t, 1]]);
   const sp = AI.cycleSpeed(AI.cl.walk), wz = Math.min(-0.6, 2.8 - (t - a) * sp); place(AI, OFF, 1.6, wz, Math.PI + 0.25);
   AI.play([[AI.cl.walk, t - a, wz < -0.6 ? 1 : 0.001], [AI.cl.idle, t, wz < -0.6 ? 0.001 : 1]]); BAG.visible = true; holdBag(AI, t);
   lookAtW(PR, AI.wpos("Bip01 Head"), turn); lookAtW(AI, PR.wpos("Bip01 Head"), 1);
-  alive(PR, t, 6, mix(EXPR.neutral, { browIn: 0.7, smile: -0.3, wide: 0.3 }, smooth(prog(t, a + 2.2, a + 3.2)))); alive(AI, t, 7, EXPR.stern);
-  const k = prog(t, a, b); look(W(OFF, lerp(-2.2, -1.6, k), 1.65, lerp(2.6, 1.8, k)), W(OFF, 0.9, 1.45, -2.0), 38);
-  H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = H.cam.position.distanceTo(PR.root.position); H.bokeh.uniforms.aperture.value = 0.0016; H.bokeh.uniforms.maxblur.value = 0.006; }
+  const sw = Math.exp(-(((t - a - 3.7) / 0.18) ** 2));   // a hard swallow
+  alive(PR, t, 6, track(t, [[a + 2.1, { smile: 0.1 }], [a + 2.5, { jaw: 0.3, brows: 0.9, wide: 1, smile: -0.25 }], [a + 3.3, { jaw: 0.12, brows: 0.6, wide: 0.7, browIn: 0.5 }],
+    [a + 4.4, { browIn: 1, smile: -0.6, wide: 0.35 }], [b, { browIn: 0.9, smile: -0.5, squint: 0.15, wide: 0.2 }]])); alive(AI, t, 7, EXPR.stern);
+  breath(PR, Math.sin(Math.PI * clamp((t - a - 3.4) / 1.8)) * 0.8 + sw * 0.3);
+  const k = prog(t, a, b);
+  if (t < a + 2.3) look(W(OFF, lerp(-2.2, -1.6, k), 1.65, lerp(2.6, 1.8, k)), W(OFF, 0.9, 1.45, -2.0), 38);
+  else { // cut in on his reaction, over the aide's shoulder
+    const hp = PR.wpos("Bip01 Head"), ap = AI.wpos("Bip01 Head"), kk = smooth(prog(t, a + 2.3, b)); const d = hp.clone().sub(ap).normalize();
+    look(ap.clone().addScaledVector(d, lerp(0.35, 0.6, kk)).add(V(0.22, 0.02, 0)), hp.clone().add(V(0, -0.03, 0)), 30); }
+  H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = H.cam.position.distanceTo(t < a + 2.3 ? PR.root.position : PR.wpos("Bip01 Head")); H.bokeh.uniforms.aperture.value = 0.0016; H.bokeh.uniforms.maxblur.value = 0.006; }
 // the bag hangs from the aide's right hand: handle at the hand, the bag below it swinging a little with the walk
 function holdBag(AI, t) { const hand = AI.wpos("Bip01 R Hand"); AI.root.updateMatrixWorld(true);
   const sw = Math.sin(t * 5.6) * 0.06; BAG.position.copy(hand).add(V(0, -0.24, 0)); BAG.rotation.set(sw, AI.root.rotation.y + Math.PI / 2, 0);
   const R = AI.bones["Bip01 R Finger1"]; if (R) for (let f = 0; f < 5; f++) for (const j of ["", "1", "2"]) { const bn = AI.bones[`Bip01 R Finger${f}${j}`]; if (bn) bn.rotateZ(f === 0 ? -0.4 : -1.1); } }
 // p2: the bag. The aide stands; slow orbit close to the case; his face in the back, alert.
 export function football(t, a, b) { office(t); const AI = CAST.aide, PR = CAST.pres; place(AI, OFF, 1.6, -0.6, Math.PI + 0.25); AI.play([[AI.cl.idle, t, 1]]); BAG.visible = true; holdBag(AI, t);
-  place(PR, OFF, 0.6, -2.7, 0.35); PR.play([[PR.cl.idle, t, 1]]); lookAtW(AI, PR.wpos("Bip01 Head"), 1); alive(AI, t, 7, EXPR.stern);
+  place(PR, OFF, 0.6, -2.7, 0.35); PR.play([[PR.cl.idle, t, 1]]); lookAtW(AI, PR.wpos("Bip01 Head"), 1); alive(AI, t, 7, EXPR.stern); lookAtW(PR, BAG.position, 0.8); alive(PR, t, 6, { browIn: 0.9, smile: -0.55, squint: 0.25, pucker: 0.15, lookY: 0.4 });
   const k = prog(t, a, b), c = BAG.position.clone(); look(c.clone().add(V(Math.sin(lerp(0.9, 0.3, k)) * 1.2, 0.35, Math.cos(lerp(0.9, 0.3, k)) * 1.2)), c.clone().add(V(0, 0.25, 0)), 34);
   H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = H.cam.position.distanceTo(c); H.bokeh.uniforms.aperture.value = 0.006; H.bokeh.uniforms.maxblur.value = 0.012; }
 // p3: the card. The President takes it from his jacket: card in the left hand (IK), macro.
 export function biscuit(t, a, b) { office(t); const PR = CAST.pres; place(PR, OFF, 0.6, -2.4, 0.35); PR.play([[PR.cl.idle, t, 1]]);
   const tgt = PR.root.localToWorld(V(0.08, 1.22, 0.32)); PR.ik("L", "arm", tgt, V(0.6, -0.5, -0.2)); PR.root.updateMatrixWorld(true);
   const hand = PR.wpos("Bip01 L Finger1").lerp(PR.wpos("Bip01 L Finger0"), 0.5); CARD.visible = true; CARD.position.copy(hand).add(V(0.0, -0.01, 0.0)); CARD.quaternion.copy(PR.root.quaternion); CARD.rotateX(-0.45);
-  lookAtW(PR, CARD.position, 1); alive(PR, t, 6, { browIn: 0.6, smile: -0.35, squint: 0.3, lookY: -0.6 });
+  lookAtW(PR, CARD.position, 1); alive(PR, t, 6, track(t, [[a, { browIn: 0.6, smile: -0.35, squint: 0.3, lookY: 0.5 }], [a + 2.5, { browIn: 0.9, smile: -0.55, squint: 0.45, pucker: 0.2, lookY: 0.6 }], [a + 3.4, { browIn: 0.9, smile: -0.55, squint: 0.3, blink: 0.9, lookY: 0.6 }], [a + 4.0, { browIn: 0.8, smile: -0.5, squint: 0.3, lookY: 0.55 }]])); breath(PR, Math.sin(Math.PI * clamp((t - a - 1.5) / 3)) * 0.7);
   const k = prog(t, a, b); look(CARD.position.clone().add(V(-0.12, 0.1, 0.32).applyQuaternion(PR.root.quaternion).multiplyScalar(lerp(1.4, 1.0, k))), CARD.position, 32);
   H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = H.cam.position.distanceTo(CARD.position); H.bokeh.uniforms.aperture.value = 0.01; H.bokeh.uniforms.maxblur.value = 0.014; }
 // p4: deciding. A slow push on the President's face; on screen, the decision window.
 export function decide(t, a, b) { office(t); const PR = CAST.pres, AI = CAST.aide; place(PR, OFF, 0.6, -2.4, 0.35); PR.play([[PR.cl.idle, t, 0.7], [PR.cl.nerv, t, 0.3]]);
   place(AI, OFF, 1.6, -0.6, Math.PI + 0.25); AI.play([[AI.cl.idle, t, 1]]); BAG.visible = true; holdBag(AI, t);
-  lookAtW(PR, AI.wpos("Bip01 Head").add(V(0.4, -0.2, 0)), 0.6); alive(PR, t, 6, mix({ browIn: 0.9, smile: -0.5, squint: 0.2 }, { brows: -0.5, smile: -0.3, squint: 0.5, jaw: 0.04 }, smooth(prog(t, a + 4, a + 7))));
+  lookAtW(PR, AI.wpos("Bip01 Head").add(V(0.4, -0.2, 0)), 0.6); alive(PR, t, 6, track(t, [[a, { browIn: 1, smile: -0.6, wide: 0.45, brows: 0.3 }], [a + 2.6, { browIn: 1, smile: -0.7, wide: 0.3, jaw: 0.06 }], [a + 3.2, { browIn: 0.8, smile: -0.5, blink: 1 }],
+    [a + 5.0, { browIn: 0.7, smile: -0.45, blink: 1 }], [a + 5.6, { brows: -0.3, smile: -0.4, squint: 0.4 }], [b, { brows: -0.7, smile: -0.45, squint: 0.55, sneer: 0.15 }]]));
+  breath(PR, Math.sin(Math.PI * clamp((t - a - 3.0) / 2.6)), Math.sin(Math.PI * clamp((t - a - 3.0) / 2.8)));
   const hp = PR.wpos("Bip01 Head"), k = prog(t, a, b); const f = V(0, 0, 1).applyQuaternion(PR.root.quaternion);
   look(hp.clone().addScaledVector(f, lerp(1.1, 0.7, k)).add(V(0.25, 0.02, 0)), hp.clone().add(V(0, -0.02, 0)), 30);
   H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = H.cam.position.distanceTo(hp); H.bokeh.uniforms.aperture.value = 0.004; H.bokeh.uniforms.maxblur.value = 0.012;
