@@ -93,7 +93,7 @@ for (const x of [-1.55, 1.55]) { const tray = new THREE.Mesh(new THREE.BoxGeomet
 for (const x of [-1.55, 0, 1.55]) { const lt = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, 18), H.glow(0xeaf2ff, 2.2)); lt.position.set(x, 3.0, -7); HALL.add(lt); }
 const ceil = new THREE.Mesh(new THREE.PlaneGeometry(6, 18), new THREE.MeshStandardMaterial({ color: 0x1a1d22, roughness: 0.9 })); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 3.05, -7); HALL.add(ceil);
 // ---------------------------------------------------------------- HUD + callouts
-callouts({ gdie: ["GPU die", "#6fe3ff", "thousands of cores"], ghbm: ["HBM memory", "#ffb347", "8 chips stacked"], gint: ["Silicon interposer", "#c49bff", "wires between them"] });
+callouts({ gne: ["Neural engine", "#6fffb0", "the phone's AI part"], gdie: ["GPU die", "#6fe3ff", "thousands of cores"], ghbm: ["HBM memory", "#ffb347", "8 chips stacked"], gint: ["Silicon interposer", "#c49bff", "wires between them"] });
 hudEl("tr", `<div style="text-align:center"><div id="trN" style="font:800 96px/1 D;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6)">0</div><div style="font:700 30px/1.4 M;color:#6fe3ff;letter-spacing:.2em;margin-top:8px">TRANSISTORS</div></div>`, { left: "0px", right: "0px", top: "1440px" });
 hudEl("ne", `<div style="text-align:center"><div style="font:800 80px/1 D;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6)">TRILLIONS</div><div style="font:700 30px/1.4 M;color:#6fffb0;letter-spacing:.2em;margin-top:8px">OF OPERATIONS / SECOND</div></div>`, { left: "0px", right: "0px", top: "1440px" });
 function base(o) { GG.visible = true; studioAt(O, o); for (const c of GG.children) c.visible = false; }

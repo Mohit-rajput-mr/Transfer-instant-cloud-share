@@ -167,4 +167,5 @@ function phoneShot(t, ta, tb, renderScreen) {
   inside.visible = false; lid.visible = false; screen.visible = glassFront.visible = island.visible = true;
   look(W(V(lerp(0.5, 0.2, T), 0.12, lerp(3.6, 3.0, T))), W(V(0, 0.02, 0)), 34); H.cam.near = 0.01; H.cam.updateProjectionMatrix();
 }
-export const ACT_B = { groups: [B], b1, zoom, phone, screenRT, screenMat, phoneShot, dieMat, DIEP, DS, inside, O };
+const blockWorld = (name) => { const bk = DIE.get(name); phone.updateMatrixWorld(); return phone.localToWorld(V(DIEP.x - (bk.x + bk.w / 2 - 0.5) * DS, DIEP.y - (bk.y + bk.h / 2 - 0.5) * DS, DIEP.z)); };
+export const ACT_B = { groups: [B], b1, zoom, blockWorld, phone, screenRT, screenMat, phoneShot, dieMat, DIEP, DS, inside, O };

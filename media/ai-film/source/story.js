@@ -46,7 +46,7 @@ const SH = () => [
   [at("g3") - 0.1, at("g4") - 0.1, ACT_G.tensor],
   [at("g4") - 0.1, at("g5") - 0.1, ACT_G.memory],
   [at("g5") - 0.1, at("g6") - 0.1, ACT_G.hall],
-  [at("g6") - 0.1, at("w1") - 0.1, (t, a, b) => { ACT_B.zoom(t, a, b, 0.6, 0.012, "Neural engine"); hideCalc(); ACT_G.neural(t, a, b); }],
+  [at("g6") - 0.1, at("w1") - 0.1, (t, a, b) => { ACT_B.zoom(t, a, b, 0.6, 0.012, "Neural engine"); hideCalc(); ACT_G.neural(t, a, b); H.callout("gne", t, a + 0.6 * (b - a), b - 0.3, ACT_B.blockWorld("Neural engine"), 760, 420); }],
   [at("w1") - 0.1, at("e1") - 0.1, (t, a, b) => { chat2(t, a); ACT_B.phoneShot(t, a, b); }],
   [at("e1") - 0.1, 1e9, finale],
 ];
