@@ -159,13 +159,13 @@ function zoom(t, ta, tb, z0, z1, block = "P-core 1") {
   H.bloom.strength = 0.35;
 }
 /** j2: the phone you are watching this on — front view, screen playing the film */
-function phoneShot(t, ta, tb, renderScreen) {
+function phoneShot(t, ta, tb, renderScreen, low = 0) {   // low: 0..1 drops the phone in frame (room for the guide headline)
   if (renderScreen) renderScreen();
   B.visible = true; lights(); const T = prog(t, ta, tb);
   phone.rotation.set(-0.1, lerp(-0.42, 0.22, smooth(T)), 0.03);
   back.visible = body.visible = btn.visible = bump.visible = true; backMat.opacity = 1; frameMat.transparent = false; frameMat.opacity = 1;
   inside.visible = false; lid.visible = false; screen.visible = glassFront.visible = island.visible = true;
-  look(W(V(lerp(0.5, 0.2, T), 0.12, lerp(3.6, 3.0, T))), W(V(0, 0.02, 0)), 34); H.cam.near = 0.01; H.cam.updateProjectionMatrix();
+  look(W(V(lerp(0.5, 0.2, T), 0.12 + 0.16 * low, lerp(3.6, 3.0, T) * (1 + 0.1 * low))), W(V(0, 0.02 + 0.16 * low, 0)), 34); H.cam.near = 0.01; H.cam.updateProjectionMatrix();
 }
 const blockWorld = (name) => { const bk = DIE.get(name); phone.updateMatrixWorld(); return phone.localToWorld(V(DIEP.x - (bk.x + bk.w / 2 - 0.5) * DS, DIEP.y - (bk.y + bk.h / 2 - 0.5) * DS, DIEP.z)); };
 export const ACT_B = { groups: [B], b1, zoom, blockWorld, phone, screenRT, screenMat, phoneShot, dieMat, DIEP, DS, inside, O };

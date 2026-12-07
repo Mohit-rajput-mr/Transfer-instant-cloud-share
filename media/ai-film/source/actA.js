@@ -6,24 +6,29 @@ import { G, R, tex, grainGeo, noise3, siliconMat, irisMat, meltMat, skyDome, DIE
 const { V, clamp, ease, smooth, out, back, lerp, win, prog, at, end, look, move } = H;
 const TAU = Math.PI * 2;
 
-// ================================================================ A1 — a grain of sand at sunset (macro)
+// ================================================================ A1 — BLACK VOLCANIC SAND at sunrise (macro), one frosted quartz grain as the hero
+// owner 2026-12-07: not the same sand as the sand-chip film, and real sand (not glass) → basalt beach sand, cyan glow inside (AI colour)
 const A1 = G("A1"); A1.position.set(0, 0, 0);
-const sky = skyDome(260); A1.add(sky);
+const sky = skyDome(260, "qwantani_sunrise_puresky"); A1.add(sky);
 // sand bed: the photo-scanned sand texture for the far bed, thousands of real 3D grains near the hero
 const bedT = ["diff", "nor_gl", "rough"].map((k, i) => tex(`kit/ph/coast_sand_05/coast_sand_05_${k}_1k.jpg`, i === 0, 26));
-const bed = new THREE.Mesh(new THREE.PlaneGeometry(400, 400, 1, 1), new THREE.MeshStandardMaterial({ map: bedT[0], normalMap: bedT[1], roughnessMap: bedT[2], color: 0xd9a070, normalScale: new THREE.Vector2(1.4, 1.4) }));
+const bed = new THREE.Mesh(new THREE.PlaneGeometry(400, 400, 1, 1), new THREE.MeshStandardMaterial({ map: bedT[0], normalMap: bedT[1], roughnessMap: bedT[2], color: 0x3c3d42, roughness: 0.85, normalScale: new THREE.Vector2(1.4, 1.4) }));
 bed.rotation.x = -Math.PI / 2; bed.receiveShadow = true; A1.add(bed);
 // far dunes: wind ridges (sharp crest, gentle windward slope), sand texture, fading into haze
 const duneG = new THREE.PlaneGeometry(900, 260, 360, 90); { const p = duneG.attributes.position, n = noise3(5);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); const ph = (x * 0.012 + n(x * 0.004, y * 0.01, 0) * 1.3) % 1;
     const ridge = Math.pow(Math.abs(Math.sin((x * 0.011 + y * 0.004 + n(x * 0.003, y * 0.006, 2) * 1.6) * Math.PI)), 1.6);
     p.setZ(i, (ridge * 26 + n.fbm(x * 0.008, y * 0.008, 1, 4) * 14) * clamp((y + 130) / 120) + ph * 0); } duneG.computeVertexNormals(); }
-const dunes = new THREE.Mesh(duneG, new THREE.MeshStandardMaterial({ map: tex("kit/ph/aerial_sand/aerial_sand_diff_2k.jpg", true, 18), normalMap: tex("kit/ph/aerial_sand/aerial_sand_nor_gl_2k.jpg", false, 18), color: 0xffb07a, roughness: 0.95 }));
+const dunes = new THREE.Mesh(duneG, new THREE.MeshStandardMaterial({ map: tex("kit/ph/aerial_sand/aerial_sand_diff_2k.jpg", true, 18), normalMap: tex("kit/ph/aerial_sand/aerial_sand_nor_gl_2k.jpg", false, 18), color: 0x4a4c54, roughness: 0.95 }));
 dunes.rotation.x = -Math.PI / 2; dunes.position.set(0, -14, -260); A1.add(dunes);
 // the grains
-const GR = { shapes: [0, 1, 2, 3].map((s) => grainGeo(11 + s, 3, 0.24, 3)), mats: null };
-const grainMat = new THREE.MeshPhysicalMaterial({ roughness: 0.55, metalness: 0, sheen: 0.6, sheenColor: new THREE.Color(0xffe0b0), clearcoat: 0.25, clearcoatRoughness: 0.5 });
-const PAL = [0xe9d5b3, 0xdcc19a, 0xf0e2c8, 0xc99a68, 0xb5774a, 0xe6c9a8, 0x8a5a3c, 0xf3d9b8, 0xd2a77a, 0x6b4a3a, 0xead0b0, 0xc4865a];
+// pitting: real basalt grains are vesicular and chipped, never smooth → high-frequency dents along the surface normal
+const pit = (g, seed, amt) => { const p = g.attributes.position, n = noise3(seed), v = new THREE.Vector3(); g.computeVertexNormals(); const N = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const d = n(v.x * 7, v.y * 7, v.z * 7) * 0.6 + n(v.x * 17, v.y * 17, v.z * 17) * 0.4, hole = Math.min(0, n(v.x * 11 + 5, v.y * 11, v.z * 11) + 0.35) * 2.2;
+    p.setXYZ(i, v.x + N.getX(i) * (d + hole) * amt, v.y + N.getY(i) * (d + hole) * amt, v.z + N.getZ(i) * (d + hole) * amt); } g.computeVertexNormals(); return g; };
+const GR = { shapes: [0, 1, 2, 3].map((s) => pit(grainGeo(11 + s, 4, 0.24, 4), 70 + s, 0.05)), mats: null };   // worn, sub-rounded basalt grains
+const grainMat = new THREE.MeshPhysicalMaterial({ roughness: 0.62, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: new THREE.Color(0x8a8f98) });   // matte basalt, a faint glassy sheen
+const PAL = [0x2a2b2e, 0x1f2023, 0x34353a, 0x26272b, 0x3d3b39, 0x18191b, 0x2e2f33, 0x4a4844, 0x23252a, 0x5d6448, 0x30302f, 0xb9b3a8, 0x2b2c30, 0x1c1d20];   // basalt black/grey, a few olivine-green and pale quartz grains
 const grains = []; { const r = R(31), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
   for (let s = 0; s < 4; s++) { const N = 1100, im = new THREE.InstancedMesh(GR.shapes[s], grainMat, N); im.castShadow = im.receiveShadow = true;
     let k = 0; while (k < N) { const x = (r() - 0.5) * 40, z = -r() * 50 + 3.5; const d = Math.hypot(x, z); if (d < 1.9 || r() > 1.3 - d / 45) continue;
@@ -31,13 +36,13 @@ const grains = []; { const r = R(31), M = new THREE.Matrix4(), q = new THREE.Qua
       M.compose(V(x, sc * (0.1 + r() * 0.35), z), q, V(sc, sc, sc)); /* partly buried, like a real bed */ im.setMatrixAt(k, M); im.setColorAt(k, c.set(PAL[Math.floor(r() * PAL.length)]).multiplyScalar(0.8 + r() * 0.35)); k++; }
     A1.add(im); grains.push(im); } }
 // the hero: a translucent, frosted, iron-stained quartz grain
-const hero = new THREE.Mesh(grainGeo(7, 6, 0.2, 4), new THREE.MeshPhysicalMaterial({ color: 0xfff0dc, roughness: 0.34, transmission: 0.9, thickness: 1.2, ior: 1.544,
-  attenuationColor: new THREE.Color(0xffb868), attenuationDistance: 3.5, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.7, sheenColor: new THREE.Color(0xffe2b8), emissive: new THREE.Color(0xff9a40), emissiveIntensity: 0.12 }));
+const hero = new THREE.Mesh(pit(grainGeo(7, 6, 0.2, 5), 77, 0.025), new THREE.MeshPhysicalMaterial({ color: 0xf4efe6, roughness: 0.55, transmission: 0.6, thickness: 1.2, ior: 1.544,
+  attenuationColor: new THREE.Color(0xa8e4ff), attenuationDistance: 4.5, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 0.3, sheenColor: new THREE.Color(0xe8f6ff), emissive: new THREE.Color(0x3fb8ff), emissiveIntensity: 0.05 }));
 hero.scale.set(1.0, 1.0, 1.0); hero.position.set(0, 0.62, 0); hero.rotation.set(0.3, 0.8, 0.1); hero.castShadow = true; A1.add(hero);
 // a tiny circuit glowing inside the grain at the very end (k4): drawn on a card that only shows through the glass
-const innerT = H.canvasTex(512, 512, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); const r = R(5); g.strokeStyle = "#ffc46a"; g.lineCap = "round";
+const innerT = H.canvasTex(512, 512, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); const r = R(5); g.strokeStyle = "#6fe3ff"; g.lineCap = "round";
   for (let i = 0; i < 70; i++) { let x = w / 2 + (r() - 0.5) * 60, y = h / 2 + (r() - 0.5) * 60; g.lineWidth = 2 + r() * 3; g.beginPath(); g.moveTo(x, y);
-    for (let k = 0; k < 5; k++) { if (r() < 0.5) x += (r() - 0.5) * 120; else y += (r() - 0.5) * 120; g.lineTo(x, y); } g.stroke(); g.fillStyle = "#fff3c8"; g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); } });
+    for (let k = 0; k < 5; k++) { if (r() < 0.5) x += (r() - 0.5) * 120; else y += (r() - 0.5) * 120; g.lineTo(x, y); } g.stroke(); g.fillStyle = "#e8fbff"; g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); } });
 const inner = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({ map: innerT, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 }));
 inner.position.copy(hero.position); A1.add(inner);
 // saltating grains: wind lifts them, gravity brings them down in parabolas (hop length ≈ 12–16 × height, like real saltation)
@@ -46,17 +51,24 @@ const saltIM = new THREE.InstancedMesh(GR.shapes[1], grainMat, SALT.length); sal
 { const c = new THREE.Color(); SALT.forEach((s, i) => saltIM.setColorAt(i, c.set(PAL[i % PAL.length]))); }
 // fine dust in the low sun
 const dust = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(Array.from({ length: 900 * 3 }, (_, i) => { const r = R(i + 3)(); return i % 3 === 0 ? (r - 0.5) * 80 : i % 3 === 1 ? r * 9 : -r * 60; }), 3)),
-  new THREE.PointsMaterial({ color: 0xffc98a, size: 0.09, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+  new THREE.PointsMaterial({ color: 0xcfeaff, size: 0.08, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
 A1.add(dust);
-const sunGlow = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12), H.glow(0xffb060, 4)); sunGlow.position.set(-60, 12, -240); A1.add(sunGlow);
+// glints: sun catching quartz facets — star sprites that twinkle (two sets, out of phase)
+const starT = H.canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.15, "rgba(255,246,230,.8)"); gr.addColorStop(1, "rgba(255,240,220,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(32, 2); g.lineTo(32, 62); g.moveTo(2, 32); g.lineTo(62, 32); g.stroke(); });
+const glints = [0, 1].map((j) => { const r = R(60 + j), P = [];
+  for (let i = 0; i < 120; i++) { const x = (r() - 0.5) * 22, z = -r() * 26 + 3; if (Math.hypot(x, z) < 1.6) continue; P.push(x, 0.15 + r() * 0.35, z); }
+  const pts = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(P, 3)),
+    new THREE.PointsMaterial({ map: starT, color: 0xfff2e0, size: 0.1, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); A1.add(pts); return pts; });
+const sunGlow = new THREE.Mesh(new THREE.SphereGeometry(6, 24, 12), H.glow(0xffc890, 5)); sunGlow.position.set(-40, 6, -250); A1.add(sunGlow);
 
 function a1(t, ta, tb, finale = false) {
   A1.visible = true; H.backdrop.visible = H.floor.visible = false;
-  H.scene.fog = new THREE.FogExp2(0xb8704a, 0.0022);
-  H.key.color.set(0xffa25a); H.key.intensity = 3.4; H.key.position.set(-24, 7, -30); H.key.target.position.set(0, 0, 0);
+  H.scene.fog = new THREE.FogExp2(0x8a9cba, 0.0022);
+  H.key.color.set(0xffc49a); H.key.intensity = 3.6; H.key.position.set(-24, 7, -30); H.key.target.position.set(0, 0, 0);
   Object.assign(H.key.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 90 }); H.key.shadow.camera.updateProjectionMatrix();
-  H.rimA.color.set(0x6f8cc8); H.rimA.intensity = 0.7; H.rimA.position.set(10, 14, 14); H.rimB.intensity = 0.4; H.rimB.color.set(0xff8a4a); H.rimB.position.set(14, 4, -8);
-  H.hemi.color.set(0xa9b8ff); H.hemi.groundColor.set(0x6a3a1c); H.hemi.intensity = 0.55; H.envK.value = 0.35;
+  H.rimA.color.set(0xcfe4ff); H.rimA.intensity = 1.0; H.rimA.position.set(10, 14, 14); H.rimB.intensity = 0.5; H.rimB.color.set(0x9fe8ff); H.rimB.position.set(14, 4, -8);
+  H.hemi.color.set(0xcfdcff); H.hemi.groundColor.set(0x3a3c42); H.hemi.intensity = 0.8; H.envK.value = 0.35;
   // wind: saltating grains
   const M = new THREE.Matrix4(), q = new THREE.Quaternion();
   SALT.forEach((s, i) => { const ph = (t * s.f + s.ph) % 1, hop = Math.floor(t * s.f + s.ph); const L = s.h * 13;
@@ -64,6 +76,7 @@ function a1(t, ta, tb, finale = false) {
     q.setFromEuler(new THREE.Euler(t * 9 + i, t * 7, 0)); M.compose(V(x, y, s.z), q, V(s.s, s.s, s.s)); saltIM.setMatrixAt(i, M); });
   saltIM.instanceMatrix.needsUpdate = true;
   dust.position.x = -(t * 1.6) % 40;
+  glints.forEach((g, j) => (g.material.opacity = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.3 + j * Math.PI), 3)));
   hero.rotation.y = 0.8 + (finale ? (t - ta) * 0.05 : 0);
   // camera: low, macro, slow push-in; the sun behind the grain makes it glow at its edges
   const k = prog(t, ta, tb);

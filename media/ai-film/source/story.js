@@ -10,6 +10,7 @@ import { ACT_P } from "./actP.js";
 import { ACT_G } from "./actG.js";
 import { chatTex, drawChat, digitsOver, Q1, A1, Q2, A2 } from "./chat.js";
 import { refreshLabels } from "./ui.js";
+import { guide } from "./guide.js";
 const { at, end, prog, clamp, smooth, lerp, look, V } = H;
 window.FADEIN = 0.25;
 const ALL = [...ACT_A.groups, ...ACT_B.groups, ...ACT_T.groups, ...ACT_N.groups, ...ACT_P.groups, ...ACT_G.groups];
@@ -36,7 +37,7 @@ const SH = () => [
   [at("at2") - 0.1, at("p1") - 0.1, ACT_P.bank],
   [at("p1") - 0.1, at("p2") - 0.1, ACT_P.scores],
   [at("p2") - 0.1, at("p3") - 0.1, ACT_P.pick],
-  [at("p3") - 0.1, at("r1") - 0.1, (t, a, b) => { const tt = at("a1") + (t - a) * 0.0; drawChat(Q1, -1, A1, Math.round(A1.length * clamp((t - a) / (b - a - 0.6))), t); ACT_B.phoneShot(t, a, b); }],
+  [at("p3") - 0.1, at("r1") - 0.1, (t, a, b) => { const tt = at("a1") + (t - a) * 0.0; drawChat(Q1, -1, A1, Math.round(A1.length * clamp((t - a) / (b - a - 0.6))), t); ACT_B.phoneShot(t, a, b, null, 1); }],
   [at("r1") - 0.1, at("r2") - 0.1, ACT_P.wall],
   [at("r2") - 0.1, at("r3") - 0.1, ACT_P.mountain],
   [at("r3") - 0.1, at("r4") - 0.1, ACT_P.nudge],
@@ -47,7 +48,7 @@ const SH = () => [
   [at("g4") - 0.1, at("g5") - 0.1, ACT_G.memory],
   [at("g5") - 0.1, at("g6") - 0.1, ACT_G.hall],
   [at("g6") - 0.1, at("w1") - 0.1, (t, a, b) => { ACT_B.zoom(t, a, b, 0.6, 0.012, "Neural engine"); hideCalc(); ACT_G.neural(t, a, b); H.callout("gne", t, a + 0.6 * (b - a), b - 0.3, ACT_B.blockWorld("Neural engine"), 760, 420); }],
-  [at("w1") - 0.1, at("e1") - 0.1, (t, a, b) => { chat2(t, a); ACT_B.phoneShot(t, a, b); }],
+  [at("w1") - 0.1, at("e1") - 0.1, (t, a, b) => { chat2(t, a); ACT_B.phoneShot(t, a, b, null, 1); }],
   [at("e1") - 0.1, 1e9, finale],
 ];
 function finale(t, ta, tb) {
@@ -60,6 +61,7 @@ H.frame("", async (t) => {
   ALL.forEach((g) => (g.visible = false)); ACT_A.inner.material.opacity = 0; H.scene.fog = null; H.bloom.strength = 0.32; H.cam.near = 0.05; H.cam.far = 400; H.cam.updateProjectionMatrix();
   const s = SHOTS.find(([a, b]) => t >= a && t < b) || SHOTS[SHOTS.length - 1];
   s[2](t, s[0], s[1]);
+  guide(t);
   H.title(t, 0.2, at("a2") - 0.2, "", "How does <span style='color:#6fe3ff'>AI</span> think?", 190);
 });
 await H.ready();

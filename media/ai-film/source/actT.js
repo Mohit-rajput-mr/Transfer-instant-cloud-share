@@ -92,7 +92,7 @@ function meaning(t, ta, tb, phase) {
     sky.visible = true; const f = ease(prog(t, ta + 0.2, ta + 2.2)); MAP.updateMatrixWorld();
     const dst = MAP.localToWorld(wordL["sky"].p.clone()).sub(O), src = V(0, 0, 4.5);
     sky.position.copy(src.clone().lerp(dst, f)); sky.scale.setScalar(lerp(1, 0.08, f)); sky.visible = f < 0.98; face(sky);
-    const r = lerp(9.5, 6.5, ease(k)), a = 0.3 + k * 0.4; look(W(V(Math.sin(a) * r, lerp(1.6, 1.0, k), Math.cos(a) * r)), W(V(0, 0.3, 0)), 40);
+    const r = lerp(9.5, 6.5, ease(k)), a = 0.3 + k * 0.4; look(W(V(Math.sin(a) * r, lerp(1.6, 1.0, k) + 0.5, Math.cos(a) * r)), W(V(0, 0.8, 0)), 40);
     L3.visible = f > 0.95; L3.material.opacity = smooth(prog(t, ta + 2.2, ta + 2.8));
   } else {                  // t4: fly past the royal cluster, then the pets
     const s = smooth(prog(t, ta + (tb - ta) * 0.5, ta + (tb - ta) * 0.5 + 0.7));

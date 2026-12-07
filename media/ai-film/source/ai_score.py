@@ -243,7 +243,7 @@ place(sfx, boom(0.45, 65), sh("r1") + 1.6, send=0.5)
 tt = tt_(2.4); place(sfx, bp(noise(len(tt)), 1500, 8000) * 0.12 * np.minimum(1, tt / .4) * np.clip((2.4 - tt) / .6, 0, 1), sh("r2"), send=0.3)   # pages rustle
 tt = tt_(0.35); place(sfx, (np.sign(np.sin(2 * np.pi * 140 * tt)) * 0.08) * np.exp(-tt * 6), sh("r2") + 3.0, send=0.2)     # wrong: a low buzz
 place(sfx, bell(86, 2, 0.35), sh("r2") + 3.6, send=0.6)
-place(sfx, whoosh(L["r3"]["dur"] + 0.4, 2000, 150, 0.6), sh("r3") + 0.1); place(sfx, hum(L["r3"]["dur"], 80, 0.06, 0.3, 0.4), sh("r3"))
+place(sfx, whoosh(L["r3"]["dur"] + 0.4, 150, 2000, 0.6), sh("r3") + 0.1); place(sfx, hum(L["r3"]["dur"], 80, 0.06, 0.3, 0.4), sh("r3"))
 place(sfx, grains(L["r4"]["dur"] + 0.6, 2500, 0.25, 2500, 12000), sh("r4"), send=0.3); place(sfx, riser(L["r4"]["dur"] + 0.8, 0.45), sh("r4"))
 # G: the chip. The cold plate lifts (module(): ta+0.6 → 2.2), cores flash all at once (cpuGpu(): 40 % of the shot), the tensor
 # step (tensor(): flash ta+1.4 → 1.9), memory stacks part (memory(): ta+1.2 → 2.6), the data hall's air and fans

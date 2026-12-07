@@ -123,8 +123,8 @@ export function meltMat() {
 }
 
 // ---------------------------------------------------------------- sunset sky (photo sky, CC0 Poly Haven) as a big dome
-export function skyDome(r = 300) {
-  const t = texL.load("kit/ph/belfast_sunset_puresky/sky_4k.jpg"); t.colorSpace = THREE.SRGBColorSpace; t.mapping = THREE.EquirectangularReflectionMapping;
+export function skyDome(r = 300, sky = "belfast_sunset_puresky") {
+  const t = texL.load(`kit/ph/${sky}/sky_4k.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.mapping = THREE.EquirectangularReflectionMapping;
   const m = new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: true });
   const s = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 32), m); s.userData.noStudio = true; return s;
 }
