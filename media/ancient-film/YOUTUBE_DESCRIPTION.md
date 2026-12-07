@@ -10,17 +10,17 @@ Before alarms, bosses and calendars, what did a normal human do all day? Old ske
 
 Chapters
 0:00 Before jobs existed
-0:59 Clue #1: the bones
-2:00 A normal morning
-2:35 Hunting day
-3:14 The 17-hour week
-4:17 The afternoon: art and music
-5:02 The safety net
-5:30 The firelight
-6:09 Two sleeps
-6:35 The trap: farming
-7:24 The deal nobody signed
-7:54 You vs. them
+0:55 Clue #1: the bones
+1:51 A normal morning
+2:21 Hunting day
+2:59 The 17-hour week
+4:01 The afternoon: art and music
+4:45 The safety net
+5:10 The firelight
+5:52 Two sleeps
+6:17 The trap: farming
+7:08 The deal nobody signed
+7:38 You vs. them
 
 Sources (pinned comment too)
 - Richard B. Lee, "What hunters do for a living" (Man the Hunter, 1968) — !Kung San work time, Kalahari 1963–64
