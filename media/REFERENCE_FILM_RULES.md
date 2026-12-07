@@ -1,8 +1,15 @@
 # REFERENCE FILM RULES — how to make a film when the owner attaches a reference video (owner, 2026-12-01, hard rule)
 
-The owner sends a reference Short (Zack D. Films style or similar) and says "make this". That means: **the same film —
-same story, same lines, same order, same gags — but clearly better in 3D, detail, textures, camera and sound.** It does
-NOT mean "a new film inspired by it". Approved examples: `media/gotthard-film/OrbiTransfer-gotthard-v4-9x16.mp4`
+The owner sends a reference Short (Zack D. Films style or similar) and says "make this". That means: **the same topic,
+facts and story flow, told in OUR OWN words with OUR OWN gags, and clearly better in 3D, detail, textures, camera and
+sound.** Inspired by, never copied (owner 2026-12-07, copyright: protects the channel from claims/strikes).
+
+**Copyright line (owner 2026-12-07, hard rule — overrides anything older below):**
+- FREE to reuse: the idea, the topic, the true facts, the general order of explanation, the kind of joke.
+- NEVER copy: their sentences (rewrite every line in our own words), their unique gags shot-for-shot (make our own
+  twist), their exact scene-by-scene cut, any of their audio (no voice, music or sound-effect clips — not even one bang;
+  measure numbers from it if needed and build our own sound), any of their frames.
+- Check before sending: no line of ours matches a reference line word-for-word (compare against the transcript). Approved examples: `media/gotthard-film/OrbiTransfer-gotthard-v4-9x16.mp4`
 (source `media/gotthard-film/v2/`) and Infinite chocolate v3 (`media/chocolate-film/`, owner: "NICE"). The first attempt at that film was rejected; v2→v4 fixed it. Every mistake below
 really happened. Read all of it before you start.
 
@@ -14,15 +21,16 @@ really happened. Read all of it before you start.
 - Transcribe it (Whisper, `media/kit/vo.py` venv). Write `OWNER_BRIEF.md` (owner's words, verbatim) and a `PLAN.md`:
   one row per line → what the reference shows → what we show (better).
 
-## 1. Story and dialogue — copy the structure exactly
-- **Same lines, same order.** Only tiny wording fixes (grammar, a wrong fact). No new narration, no dropped beats.
-  (v1 of Gotthard invented lines and skipped beats → rejected.)
-- If the reference isn't English, translate the lines faithfully into natural English.
+## 1. Story and dialogue — same beats, our own words
+- **Same beats, same order, own words.** Cover every point the reference makes, in the same order, but write each line
+  fresh in our voice (simpler, clearer, a true extra fact where it helps). No dropped beats, no made-up facts.
+  (v1 of Gotthard invented content and skipped beats → rejected; v4 kept the beats — keep that, but reword.)
+- If the reference isn't English, write our own English lines for its points (no literal translation of their script).
 - **Act out every line.** Each line = a problem shown, then the fix shown. Never a diagram standing in for the action.
-- **Keep the reference's "illogical but fun" gags** — that is why these films go viral: rails dropping from the sky,
+- **Keep the reference's KIND of "illogical but fun" gag, with our own twist** (not their exact joke shot-for-shot) — that is why these films go viral: rails dropping from the sky,
   a train charging diagonally up a hill and sliding back, a mountain-thick wall erupting with tiny workers at its foot,
   a machine falling out of the sky, two trains actually crashing, the camera flipping upside down. Find every such gag
-  in the reference and do it bigger. Add more where a line is otherwise static.
+  in the reference and do our own, bigger version of it. Add more where a line is otherwise static.
 - **People show emotion**: bored, angry, sweating, shocked, scared — faces and body language, not just labels.
 - **Not an ad** unless the owner says so: no product lines in the story.
 - **The ending, ALWAYS (owner 2026-12-01):** the last voice line is `"Orbi Transfer dot com. Now you know."` (key `end` in
@@ -69,6 +77,8 @@ real in a high-end game?" If not, fix it or change the shot. Low reference quali
 - Never zoom so close that the viewer loses what is happening; never so far that the hero is a dot.
 
 ## 4. Sound — every second matches the picture
+- **Never any audio from the reference** (voice, music, sfx, single bangs). Our own sounds (CC0/licensed or synthesised);
+  the reference may only be MEASURED (loudness, pitch, spectrum numbers) — e.g. `media/deltic-film/source/own_bangs.py`.
 - Every action has its own sound (clank, screech, crash, splash, pickaxe, wind, hum, alarm).
 - **Time every sound from the same formula the picture uses** (copy the timing expression from story.js into the
   sfx script and comment it). The Gotthard v2 sounds were up to 1 s off because they were timed to an older cut.
@@ -105,8 +115,8 @@ rotation per frame, so each spark / piston push lands on its own frame next to i
 Approved: `media/stitches-film/OrbiTransfer-stitches-v2-9x16.mp4` (source `media/stitches-film/source`). Every new film must
 reach at least this and push further. What made it work, and what to do every time:
 1. **Never a silent gap.** Stretching a short reference to 1 min+ leaves silences: fill each one with our OWN extra line that
-   explains exactly what is on screen (true facts only), placed right after the reference line it expands. The reference
-   lines stay word-for-word and in order. Time each new line to its shot (cut to the inside view as the line starts).
+   explains exactly what is on screen (true facts only), placed right after the line it expands. Every line is our own
+   wording (owner 2026-12-07); the beats stay in the reference's order. Time each new line to its shot (cut to the inside view as the line starts).
 2. **Show the mechanism, not just the result.** The fix must visibly DO the work: each stitch closes its own part of the cut
    as it is sewn, then the final pull closes it all. Progressive, step-by-step change beats one global fade.
 3. **Deform real surfaces physically.** Model the change in material coordinates (where the stuff WAS) and map it to where it
@@ -143,7 +153,8 @@ reach at least this and push further. What made it work, and what to do every ti
 ## 9. Quality control — run this EVERY time, in order
 1. Stills first (`kit/preview.py`): every line at 2–3 moments, checked by eye for the list in §6 + tool direction,
    colour contrast, label overlap, frame roll.
-2. Voice: every take Whisper-checked (wer 0); then Whisper on the mixed `score.wav` → all lines, in order.
+2. Voice: every take Whisper-checked (wer 0); then Whisper on the mixed `score.wav` → all lines, in order; and no line
+   copied word-for-word from the reference transcript.
 3. Sound times copied from the picture's formulas (same phase variables), never hand-typed.
 4. Farm render: after pushing, CHECK the run renders YOUR request (a merge commit once made it render another film).
 5. Final MP4: ffprobe (1080×1920, audio present, right length) + 1-fps contact sheet read frame by frame.

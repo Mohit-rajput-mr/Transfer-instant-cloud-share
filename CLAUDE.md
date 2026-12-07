@@ -17,7 +17,8 @@
 - **Engine video (any engine film / new version)?** Follow `media/ENGINE_FILM_RULES.md` (owner 2026-12-05, hard rule): same
   layout, only engines change; NO metal vibration; slight bass; every engine its own researched voice; we supervise the sound.
 - **Owner attached a reference video ("make this")?** Follow `media/REFERENCE_FILM_RULES.md` (owner 2026-12-01, hard rule):
-  same story/lines/order/gags as the reference, much better 3D; every mistake we already made is listed there.
+  same topic/facts/beats, but OUR OWN words, gags and sound — never copy their lines, jokes shot-for-shot or any audio
+  (copyright, owner 2026-12-07); much better 3D; every mistake we already made is listed there.
 - **Always answer the owner SHORT.** Main points only, one line each. No long reports, no tables unless asked.
 - Live branch: `claude/festive-keller-rln4jk`. Vercel project `orbit` is linked to GitHub: a push to that branch deploys
   production by itself (check `https://orbitransfer.com/api/version`). Merge other branches into it; never deploy another branch.
