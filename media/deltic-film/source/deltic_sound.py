@@ -164,6 +164,14 @@ def piston_bank():
     meta = json.load(open(os.path.join(HERE, "sounds/ref_bangs.json"))); w = wave.open(os.path.join(HERE, "sounds/ref_bangs.wav"))
     z = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32000; Ls = int(meta["slot"] * meta["sr"])
     out["ref"] = [z[i * Ls:(i + 1) * Ls] for i in range(meta["n"])]
+    # owner v8: on a phone the 62 Hz body is inaudible → a "phone" version of each bang: + harmonics of its own ring (soft
+    # saturation, heard as the same deep note through small speakers) + the reference's sharp crack (12.383 s) on top
+    wc = wave.open(os.path.join(HERE, "sounds/ref_crack.wav")); cr = np.frombuffer(wc.readframes(wc.getnframes()), "<i2") / 32000
+    hp = lambda v, f: signal.sosfilt(signal.butter(2, f, "highpass", fs=SR, output="sos"), v)
+    out["refP"] = []
+    for r_ in out["ref"]:
+        h = hp(np.tanh(5 * r_), 160); c = np.zeros_like(r_); c[:min(len(cr), len(r_))] = cr[:len(r_)]
+        v = 0.55 * r_ + 1.1 * h / (np.abs(h).max() + 1e-9) + 0.9 * c; out["refP"].append(v / np.abs(v).max())
     for kk in ("knock", "breath"): out[kk] = [x / (np.abs(x).max() + 1e-9) for x in out[kk]]
     return out
 
@@ -187,6 +195,8 @@ def engine_track(theta, rpm, vis, PB, skip=None, every=False):
             nvis = 18 if every else sum(audible(v[2], tf) for v in vis); rate = max(0.3, nvis * r / 60)
             a = min(1.0, (10 / rate) ** 0.33) * gc[j] * (0.9 + 0.2 * rng.random()) ** (1 - min(1.0, rate / 120)); ld = float(np.clip(0.55 + 0.45 * r / RPM_TOP, 0, 1))
             if REFBANG:                                                       # the reference's own bang, exactly on this cylinder's firing
+                if rate < 40:   # single, countable bangs (one cylinder … adding): the phone-audible bang, louder (+8 dB when alone)
+                    put(PB["refP"][j % len(PB["refP"])], tf, a * ld * (1 + 2.1 * (1 - rate / 40))); n += 1; continue
                 if ROUGH:   # a real engine is never a perfect pulse train: each firing a different bang, ±0.6 ms, ±15 % → a rumble, not one tone
                     put(PB["ref"][rng.integers(len(PB["ref"]))], tf + rng.uniform(-6e-4, 6e-4), a * ld * rng.uniform(0.85, 1.15)); n += 1; continue
                 put(PB["ref"][j % len(PB["ref"])], tf, a * ld); n += 1; continue
@@ -249,7 +259,7 @@ def slowmo(phi, base):
     b = boom * 1.0 + roar * 0.8 + crack * 0.9
     if REFBANG:   # owner v6: the reference's own bang, plus the same bang played at half speed (an octave deeper) for the slow motion
         meta = json.load(open(os.path.join(HERE, "sounds/ref_bangs.json"))); w_ = wave.open(os.path.join(HERE, "sounds/ref_bangs.wav"))
-        z = np.frombuffer(w_.readframes(w_.getnframes()), "<i2") / 32000; Ls = int(meta["slot"] * meta["sr"]); rb_ = z[Ls:2 * Ls]
+        z = np.frombuffer(w_.readframes(w_.getnframes()), "<i2") / 32000; Ls = int(meta["slot"] * meta["sr"]); rb_ = z[Ls:2 * Ls]; rb_ = rb_ + 0.9 * signal.sosfilt(signal.butter(2, 160, "highpass", fs=SR, output="sos"), np.tanh(5 * rb_)) / 1.5
         slow = signal.resample(rb_, 2 * len(rb_)); b = np.zeros(len(tb)); b[:len(rb_)] += rb_; b[:len(slow)] += 0.8 * slow; b += 0.25 * roar   # slight bass (owner rule): the punch comes from the roar and the crack
     ir = rng.standard_normal(int(3.0 * SR)) * np.exp(-np.arange(int(3.0 * SR)) / SR / 0.7); ir[0] = 0; ir = lp(ir, 2500); tail = signal.fftconvolve(b, ir)[:len(tb) + 2 * SR]
     tail *= np.sqrt(np.mean(b ** 2)) / (np.sqrt(np.mean(tail ** 2)) + 1e-9) * 0.5
