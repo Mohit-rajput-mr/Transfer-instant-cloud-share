@@ -143,7 +143,7 @@ export async function load() { const T0 = performance.now(); const lg = (m) => c
   for (const [x, z, y] of DESKS) { const d = D.clone(true); d.scale.setScalar(s); d.position.set(x, y, z); OPS.add(d); addMonitors(OPS, x, y + sz.y * s - 0.75 + 0.02, z); }
   lg("desk"); const mk = async (id, dir) => { const P = await loadAvatar(dir, { name: id }); lg(id); H.scene.add(P.root); P.root.visible = false; CAST[id] = P; return P; };
   const A = await mk("a", "rb-soldier2"), B = await mk("b", "rb-soldier5"), C = await mk("c", "rb-pilot"), D2 = await mk("d", "rb-soldier2");
-  const PR = await mk("pres", "rb-blue"), AIDE = await mk("aide", "rb-soldier5"), OLD = await mk("old", "rb-soldier5");
+  const PR = await mk("pres", "rb-blue"), AIDE = await mk("aide", "rb-soldier5"), OLD = await mk("old", "rb-officer-olive");
   const RB = (P, n) => P.clip("rocketbox/" + n);
   for (const P of Object.values(CAST)) P.cl = { idle: await RB(P, "m_idle_breathe_01"), nerv: await RB(P, "m_idle_nervous_01"), look: await RB(P, "m_idle_look_around_01"), work: await RB(P, "m_work_mid"), walk: await RB(P, "m_walk_neutral") };
   lg("clips"); D2.mats && D2.mats.body && D2.mats.body.color.set(0xd8dcd0);
@@ -177,7 +177,7 @@ export function tape1979(t, a, b) { norad(t, a, b, "mass", clamp((t - a) / 3)); 
   look(hp.clone().add(V(0.9, 0.05, -1.25 + 0.15 * k)), hp.clone().add(V(0, -0.02, 0)), 30);
   H.bokeh.uniforms.focus.value = H.cam.position.distanceTo(hp); H.bokeh.uniforms.aperture.value = 0.004; H.bokeh.uniforms.maxblur.value = 0.01;
   stamp(t, a + 2.2, b, "1979 · IT WAS A TRAINING TAPE"); }
-H.hudEl("stamp", `<div id="stT" style="font:850 64px/1 D;color:#ffefe0;padding:18px 34px;border:5px solid #ff5a4a;border-radius:8px;background:rgba(40,8,6,.55);letter-spacing:.04em;transform:rotate(-4deg)"></div>`, { left: "980px", top: "160px" });
+H.hudEl("stamp", `<div id="stT" style="font:850 54px/1 D;white-space:nowrap;color:#ffefe0;padding:18px 34px;border:5px solid #ff5a4a;border-radius:8px;background:rgba(40,8,6,.55);letter-spacing:.04em;transform:rotate(-4deg)"></div>`, { left: "640px", top: "150px" });
 function stamp(t, a, b, txt) { const k = clamp((t - a) / 0.25) * clamp((b - t) / 0.3); if (k <= 0) return; H.$("stT").textContent = txt; H.hudShow("stamp", k, { transform: `scale(${lerp(1.4, 1, clamp((t - a) / 0.25))})` }); }
 // n4: 1983 — the duty officer in the bunker. The screen says START ×5; he weighs it; decides it's false.
 export function petrov(t, a, b) { BUNK.visible = true; roomLights(0.25); H.key.position.set(3203, 6, 4); H.key.target.position.set(3200, 1, -1); H.grade.uniforms.uSepia.value = 0.45;
@@ -188,7 +188,7 @@ export function petrov(t, a, b) { BUNK.visible = true; roomLights(0.25); H.key.p
   alive(P, t, 5, mix(mix(EXPR.worry, { browIn: 1, smile: -0.4, squint: 0.4, jaw: 0.05 }, smooth(prog(t, a + 1.5, a + 3))), { brows: -0.3, squint: 0.3, smile: -0.1 }, decide), null);
   const hp = P.wpos("Bip01 Head"); look(hp.clone().add(V(lerp(-0.75, -0.55, k), 0.05, -0.85)), hp.clone().add(V(0.0, -0.03, 0.0)), 32);
   H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = H.cam.position.distanceTo(hp); H.bokeh.uniforms.aperture.value = 0.005; H.bokeh.uniforms.maxblur.value = 0.012;
-  stamp(t, at("n4") + 6.0, b, "1983 · FALSE ALARM: SUNLIGHT ON CLOUDS"); }
+  stamp(t, at("n4") + 6.0, b, "1983 · FALSE ALARM"); }
 // p1: the President is told. An officer (the aide) walks in; the President turns from the window.
 function office(t) { OFF.visible = true; roomLights(0.35); H.key.position.set(3104, 6, 5); H.key.target.position.set(3100, 1, -1); }
 export function told(t, a, b) { office(t); const PR = CAST.pres, AI = CAST.aide;

@@ -31,7 +31,7 @@ function clockAt(t) { let m = 0; for (let i = 0; i < CK.length; i++) { const [k,
 function clock(t) { const m = Math.min(30, clockAt(t)), mm = Math.floor(m), ss = Math.floor((m - mm) * 60);
   H.$("cT").textContent = `T+${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`; H.$("cDot").style.opacity = 0.35 + 0.65 * (Math.sin(t * 6) > 0 ? 1 : 0);
   if (t > at("d1") - 0.3 && t < at("end") - 0.5) H.hudShow("clock", Math.min(clamp((t - at("d1") + 0.3) / 0.5), clamp((at("end") - 0.5 - t) / 0.5))); }
-const CH = [["d1", "T+00:00", "Detection"], ["n1", "T+00:01", "Is it real?"], ["p1", "T+00:04", "The President"], ["m1", "T+00:10", "Out in space"], ["c1", "T+00:15", "Keeping command"], ["y1", "T+00:20", "What you would see"]];
+const CH = [["d1", "MINUTE 0", "Detection"], ["n1", "MINUTE 1", "Is it real?"], ["p1", "MINUTE 4", "The President"], ["m1", "MINUTE 10", "Out in space"], ["c1", "MINUTE 15", "Keeping command"], ["y1", "MINUTE 20", "What you would see"]];
 function chapter(t) { for (const [k, kick, txt] of CH) { const a = at(k) - 0.2, b = a + 3.2; if (t < a || t > b) continue; const kk = Math.min(smooth(clamp((t - a) / 0.4)), smooth(clamp((b - t) / 0.5)));
     H.$("chK").textContent = kick; H.$("chT").textContent = txt; H.hudShow("chap", kk, { transform: `translateX(${(1 - kk) * -30}px)` }); } }
 function big(t, a, b, txt, sub = "") { const k = Math.min(smooth(clamp((t - a) / 0.5)), smooth(clamp((b - t) / 0.5))); if (k <= 0) return; H.$("bigT").innerHTML = txt; H.$("bigS").textContent = sub; H.hudShow("big", k, { transform: `scale(${lerp(1.04, 1, k)})` }); }

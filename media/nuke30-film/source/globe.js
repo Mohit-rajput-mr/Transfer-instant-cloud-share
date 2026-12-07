@@ -26,8 +26,8 @@ const earthMat = new THREE.ShaderMaterial({ uniforms: earthU,
   fragmentShader: `uniform sampler2D day, night, spec; uniform vec3 sun, hot; uniform float uIR, hotK, lightsK, dayK; varying vec2 vUv; varying vec3 vN, vW, vP;
   void main(){ vec3 n = normalize(vN); float d = dot(n, sun); float dl = smoothstep(-0.12, 0.22, d);
     vec3 dc = texture2D(day, vUv).rgb; vec3 nc = texture2D(night, vUv).rgb; float sp = texture2D(spec, vUv).r;
-    vec3 V = normalize(cameraPosition - vW); vec3 h = normalize(sun + V); float gl = pow(max(dot(n, h), 0.), 60.) * sp * dl;
-    vec3 col = dc * (0.035 + dl * 0.85) * dayK + vec3(1.0, 0.78, 0.45) * pow(nc.r, 1.4) * lightsK * (1. - dl) + vec3(1.,0.9,0.75) * gl * 0.6;
+    vec3 V = normalize(cameraPosition - vW); vec3 h = normalize(sun + V); float gl = pow(max(dot(n, h), 0.), 140.) * sp * dl;
+    vec3 col = dc * (0.035 + dl * 0.85) * dayK + vec3(1.0, 0.78, 0.45) * pow(nc.r, 1.4) * lightsK * (1. - dl) + vec3(1.,0.9,0.75) * gl * 0.22;
     col += vec3(0.02, 0.035, 0.06) * (1. - dl);   // moonlit night side stays readable (never crushed to black)
     float fr = pow(1. - max(dot(n, V), 0.), 3.); col += vec3(0.25, 0.5, 1.0) * fr * (0.15 + 0.6 * dl);
     // infrared (what a warning satellite sees): cool planet in greys, a hot rocket plume as a white-hot bloom
@@ -36,7 +36,7 @@ const earthMat = new THREE.ShaderMaterial({ uniforms: earthU,
     gl_FragColor = vec4(mix(col, ir, uIR), 1.); }` });
 export const earth = new THREE.Mesh(new THREE.SphereGeometry(R, 128, 64), earthMat); GL.add(earth);
 earth.userData.noStudio = true;
-export const clouds = new THREE.Mesh(new THREE.SphereGeometry(R * 1.006, 96, 48), new THREE.MeshLambertMaterial({ map: T(P + "earth_clouds_1024.png"), transparent: true, opacity: 0.28, depthWrite: false }));
+export const clouds = new THREE.Mesh(new THREE.SphereGeometry(R * 1.006, 96, 48), new THREE.MeshLambertMaterial({ map: T(P + "earth_clouds_1024.png"), color: 0x9aa2ac, transparent: true, opacity: 0.28, depthWrite: false }));
 GL.add(clouds);
 const atmo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.035, 96, 48), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { sun: SUN, k: { value: 1 } },
   vertexShader: `varying vec3 vN, vW; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
