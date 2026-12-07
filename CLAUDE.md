@@ -16,6 +16,7 @@
 
 - **Engine video (any engine film / new version)?** Follow `media/ENGINE_FILM_RULES.md` (owner 2026-12-05, hard rule): same
   layout, only engines change; NO metal vibration; slight bass; every engine its own researched voice; we supervise the sound.
+- **Owner sent a YouTube link?** Run `python3 media/kit/yt_look.py <url> <dir>` (preview frames every ~2 s + transcript; video download is blocked from the cloud).
 - **Owner attached a reference video ("make this")?** Follow `media/REFERENCE_FILM_RULES.md` (owner 2026-12-01, hard rule):
   same topic/facts/beats, but OUR OWN words, gags and sound — never copy their lines, jokes shot-for-shot or any audio
   (copyright, owner 2026-12-07); much better 3D; every mistake we already made is listed there.
