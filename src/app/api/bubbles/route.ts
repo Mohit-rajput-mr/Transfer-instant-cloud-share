@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ANON_AREA, anonNet, areaFor, geo, isHex, netHash, newId, rpc, sha256 } from "@/lib/server";
-import { BUBBLE_LIFE, BUBBLE_LIVES } from "@/lib/limits";
+import { noteLife } from "@/lib/limits";
+import { planOf } from "@/lib/account";
 import { cleanHandle, isAnonSpace, liveWithSpace, member, validFrom } from "@/lib/spaces";
 
 export const dynamic = "force-dynamic";
@@ -36,12 +37,15 @@ export async function POST(req: NextRequest) {
   const net = anon ? anonNet(req) : netHash(req);
   const area = anon ? ANON_AREA : areaFor(req, b.area);
   const id = "b" + newId(9);
+  // how long it may stay depends on the account: signed out 30 min, logged in 1 h, Pro / Business 4 h
+  const { user, plan } = anon ? { user: null, plan: "free" } : await planOf(req);
+  const life = noteLife(b.life, !user ? "guest" : plan === "free" ? "free" : "paid");
   try {
     await rpc("orbit_bubble_add", {
       p: {
         id, body: text, by, from: validFrom(b.from) ? b.from : "", owner: sha256(b.owner), net, space: space ?? "",
         hue: Number.isInteger(b.hue) && b.hue >= 0 && b.hue < 360 ? b.hue : Math.floor(Math.random() * 360),
-        life: BUBBLE_LIVES.some(([m]) => m === Number(b.life)) ? Number(b.life) : BUBBLE_LIFE,
+        life,
         area,
       },
     });

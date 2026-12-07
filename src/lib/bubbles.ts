@@ -82,7 +82,8 @@ export async function postBubble(text: string, by: string, life = BUBBLE_LIFE) {
   const hue = hueFor(from || `n:${by.toLowerCase()}`);
   const r = await fetch("/api/bubbles", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    // logged in: the account decides how long a note may stay (signed out 30 min, logged in 1 h, Pro 4 h)
+    headers: { "Content-Type": "application/json", ...(isAnon() ? {} : await (await import("./auth")).authHeader()) },
     body: JSON.stringify({ text, by, life, owner, from, hue, ...spaceBody() }),
   });
   const d = await r.json().catch(() => null);

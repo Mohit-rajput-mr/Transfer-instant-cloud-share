@@ -4273,3 +4273,10 @@ html:not(#_) .pop.spaces-pop { width: min(clamp(360px, 62vw, 920px), calc(100vw 
 .hq-ws-list td { padding: 7px 8px; border-bottom: 1px solid #161616; vertical-align: top; white-space: nowrap; }
 .hq-ws-list td b { color: #2ee6d6; }
 .hq-layers[hidden] { display: none !important; }
+
+/* notes: lifetimes the account doesn't include yet (owner 2026-12-07) */
+.bub-keep button.locked { opacity: 0.55; }
+.bub-lock { display: grid; gap: 8px; margin: 4px 0 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); font: 13px/1.45 var(--sans); color: #ddd; }
+.bub-lock p { margin: 0; }
+.bub-lock .pill { justify-self: start; }
+.bub-lock > a + button { margin-top: -2px; }

@@ -7,7 +7,8 @@ import EmojiPicker from "./EmojiPicker";
 import { ExpandText } from "./Notepad";
 import { BUBBLE_MAX, bubbleName, hueFor, isMine, looksLikeName, senderOf, splitLinks, type Bubble } from "@/lib/bubbles";
 import { formatClock } from "@/lib/client";
-import { BUBBLE_LIFE as LIFE_MIN, BUBBLE_LIVES } from "@/lib/limits";
+import { BUBBLE_LIFE as LIFE_MIN, BUBBLE_LIVES, NOTE_MAX } from "@/lib/limits";
+import { usePlan, useSession } from "@/lib/auth";
 
 const ago = (iso: string, now: number) => {
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
@@ -495,6 +496,13 @@ export function BubbleCompose(props: {
   const [life, setLife] = useState(LIFE_MIN);
   // in a named space a bubble stays until the space closes, so there is nothing to pick
   const pickLife = !(props.inSpace && !props.anon);
+  // how long a note may stay: signed out 30 min, logged in 1 h, Pro / Business 4 h (anonymous: as signed out)
+  const session = useSession();
+  const { plan } = usePlan();
+  const tier = props.anon || !session ? "guest" : plan === "free" ? "free" : "paid";
+  const maxLife = NOTE_MAX[tier];
+  const [lockMsg, setLockMsg] = useState<number | null>(null);
+  useEffect(() => setLife((l) => (l > maxLife ? maxLife : tier !== "guest" && l === LIFE_MIN ? Math.min(60, maxLife) : l)), [maxLife, tier]);
   const post = async () => {
     if (!text.trim() || busy) return;
     setBusy(true);
@@ -535,8 +543,27 @@ export function BubbleCompose(props: {
             <div className="tb-keep bub-keep" role="radiogroup" aria-label="Bubble stays for">
               <span className="mono">Stays for</span>
               {BUBBLE_LIVES.map(([m, l]) => (
-                <button type="button" key={m} role="radio" aria-checked={life === m} className={life === m ? "on" : ""} onClick={() => setLife(m)}>{l}</button>
+                <button type="button" key={m} role="radio" aria-checked={life === m} className={`${life === m ? "on" : ""}${m > maxLife ? " locked" : ""}`}
+                  onClick={() => (m > maxLife ? setLockMsg(m) : (setLife(m), setLockMsg(null)))} title={m > maxLife ? (m <= NOTE_MAX.free ? "Log in (free) to keep notes 1 h" : "Pro keeps notes up to 4 h") : undefined}>
+                  {m > maxLife ? "🔒 " : ""}{l}
+                </button>
               ))}
+            </div>
+          )}
+          {pickLife && lockMsg !== null && (
+            <div className="bub-lock" role="status">
+              {lockMsg <= NOTE_MAX.free && tier === "guest" ? (
+                <>
+                  <p><b>Log in to keep notes for 1 hour.</b> It&apos;s free. Nothing changes about your privacy: you can still post as anyone, or stay anonymous, and nobody sees your account.</p>
+                  <a className="pill solid" href={`/login?next=${encodeURIComponent(typeof location !== "undefined" ? location.pathname : "/")}`}>Log in · free</a>
+                </>
+              ) : (
+                <>
+                  <p><b>Pro keeps notes up to 4 hours</b>, plus files up to 7 days and 100 GB. {tier === "guest" ? "Log in first (free), then upgrade any time." : ""}</p>
+                  <a className="pill solid" href={tier === "guest" ? "/login?next=%2Fupgrade" : "/upgrade"}>{tier === "guest" ? "Log in" : "See Pro"}</a>
+                </>
+              )}
+              <button type="button" className="pill" onClick={() => setLockMsg(null)}>Not now</button>
             </div>
           )}
           {!props.anon && (spaceName ? (

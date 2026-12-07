@@ -3,9 +3,17 @@ export const MAX_FILE_BYTES = 20 * 1024 ** 3; // 20 GB per file
 export const MAX_LABEL = "20 GB";
 export const UPLOADS_PER_HOUR = 300; // per network, enforced in orbit_create
 /** how long a bubble may float, in minutes: 30 min by default, up to 8 h */
-// notes: 1 hour unless the writer picks longer, never more than 4 hours (owner 2026-12-07)
-export const BUBBLE_LIVES: [number, string][] = [[60, "1 h"], [120, "2 h"], [180, "3 h"], [240, "4 h"]];
-export const BUBBLE_LIFE = 60;
+// notes by account (owner 2026-12-07): signed out up to 30 min, logged in up to 1 h, Pro / Business up to 4 h
+export const BUBBLE_LIVES: [number, string][] = [[30, "30 min"], [60, "1 h"], [120, "2 h"], [240, "4 h"]];
+export const BUBBLE_LIFE = 30;
+export type NoteTier = "guest" | "free" | "paid";
+export const NOTE_MAX: Record<NoteTier, number> = { guest: 30, free: 60, paid: 240 };
+/** the life a note gets: what was asked for if this tier may have it, else the longest it may have */
+export const noteLife = (asked: unknown, tier: NoteTier) => {
+  const max = NOTE_MAX[tier];
+  const n = Number(asked);
+  return BUBBLE_LIVES.some(([m]) => m === n) && n <= max ? n : Math.min(max, tier === "guest" ? 30 : 60);
+};
 export const REPORTS_TO_REMOVE = 3; // distinct devices, enforced in orbit_report
 
 // Stored copy layout (R2): the same ciphertext as the direct transfer, 8 MB chunks + 16-byte tag each,
