@@ -1,7 +1,7 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { writeTicket } from "@/lib/edge";
 import { planOf } from "@/lib/account";
-import { PERKS, livesFor } from "@/lib/plans";
+import { PERKS, SIGNED_IN_QUOTA, livesFor } from "@/lib/plans";
 import { ANON_AREA, anonNet, areaFor, areasParam, clean, geo, isB64, isHex, netHash, newId, reap, rpc, sha256 } from "@/lib/server";
 import { validSkin } from "@/lib/skin-list";
 import { LIVES, burnedUp, cleanGroup, cleanHandle, getMeta, isAnonSpace, isWorkspace, member, tagName, untag, validFrom, validTask } from "@/lib/spaces";
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
 
   let name = (clean(b.name, 60) || "untitled").replace(/^⟪/, "(");
   // long lives are for the public void (a space keeps its own clock; anonymous sends stay short)
-  const long = b.anon !== true && b.space == null && livesFor(plan).some(([m]) => m === Number(b.life)) ? Number(b.life) : 0;
+  const long = b.anon !== true && b.space == null && livesFor(plan, !!user).some(([m]) => m === Number(b.life)) ? Number(b.life) : 0;
   const life = long || (LIVES.includes(Number(b.life)) ? Number(b.life) : 30);
   // anonymous (lib/anon.ts): no device, no place, no style, no preview, a rotating rate-limit key
   let anon = b.anon === true;
@@ -98,10 +98,10 @@ export async function POST(req: NextRequest) {
   // (every logged-in send is recorded, Free too: renaming the bubble name renames what is still floating, migration 042)
   if (user && account && !anon) {
     const ok = await rpc<string>("orbit_send_open", {
-      p: { id, user: user.id, pool: account.pool, name: untagged(name), fileName, size, life: long || life, quota: perks.quota },
+      p: { id, user: user.id, pool: account.pool, name: untagged(name), fileName, size, life: long || life, quota: perks.quota || SIGNED_IN_QUOTA },
     }).catch(() => "ok");
     if (ok === "quota")
-      return NextResponse.json({ error: `Your ${perks.quotaLabel} of storage is full. Delete something, or pick 30 minutes or less.` }, { status: 507 });
+      return NextResponse.json({ error: `Your ${perks.quota ? perks.quotaLabel : "5 GB"} of storage is full. Delete something, or pick 30 minutes or less.` }, { status: 507 });
   }
   // no storage: the sender's device serves the file directly (lib/p2p.ts)
   const pathname = `p2p/${id}`;

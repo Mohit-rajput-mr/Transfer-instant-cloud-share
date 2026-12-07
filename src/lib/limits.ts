@@ -4,7 +4,7 @@ export const MAX_LABEL = "20 GB";
 export const UPLOADS_PER_HOUR = 300; // per network, enforced in orbit_create
 /** how long a bubble may float, in minutes: 30 min by default, up to 8 h */
 // notes by account (owner 2026-12-07): signed out up to 30 min, logged in up to 1 h, Pro / Business up to 4 h
-export const BUBBLE_LIVES: [number, string][] = [[30, "30 min"], [60, "1 h"], [120, "2 h"], [240, "4 h"]];
+export const BUBBLE_LIVES: [number, string][] = [[5, "5 min"], [10, "10 min"], [20, "20 min"], [30, "30 min"], [60, "1 h"], [240, "4 h"]];
 export const BUBBLE_LIFE = 30;
 export type NoteTier = "guest" | "free" | "paid";
 export const NOTE_MAX: Record<NoteTier, number> = { guest: 30, free: 60, paid: 240 };

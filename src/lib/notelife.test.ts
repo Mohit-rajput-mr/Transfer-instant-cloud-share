@@ -16,6 +16,8 @@ describe("how long a note may stay (owner 2026-12-07)", () => {
   it("Pro / Business: up to 4 h, never more", () => {
     expect(noteLife(240, "paid")).toBe(240);
     expect(noteLife(480, "paid")).toBe(60);
-    expect(noteLife(120, "paid")).toBe(120);
+    expect(noteLife(120, "paid")).toBe(60);
+    expect(noteLife(5, "guest")).toBe(5);
+    expect(noteLife(10, "free")).toBe(10);
   });
 });

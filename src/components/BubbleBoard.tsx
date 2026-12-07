@@ -542,12 +542,13 @@ export function BubbleCompose(props: {
           {pickLife && (
             <div className="tb-keep bub-keep" role="radiogroup" aria-label="Bubble stays for">
               <span className="mono">Stays for</span>
-              {BUBBLE_LIVES.map(([m, l]) => (
+              {BUBBLE_LIVES.map(([m, l]) => [
+                m === 60 && <i key="br" className="bub-keep-br" aria-hidden />,
                 <button type="button" key={m} role="radio" aria-checked={life === m} className={`${life === m ? "on" : ""}${m > maxLife ? " locked" : ""}`}
                   onClick={() => (m > maxLife ? setLockMsg(m) : (setLife(m), setLockMsg(null)))} title={m > maxLife ? (m <= NOTE_MAX.free ? "Log in (free) to keep notes 1 h" : "Pro keeps notes up to 4 h") : undefined}>
                   {m > maxLife ? "🔒 " : ""}{l}
-                </button>
-              ))}
+                </button>,
+              ])}
             </div>
           )}
           {pickLife && lockMsg !== null && (

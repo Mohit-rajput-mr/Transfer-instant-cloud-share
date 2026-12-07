@@ -5,8 +5,8 @@ import { dlProgress } from "@/lib/dlprog";
 import {
   deviceId, deviceLabel, dropOwnerKey, ext, formatBytes, formatClock, hasGot, markGot, ownerKey, timeAgo, type Orb, type OwnerView, homePath,
 } from "@/lib/client";
-import { usePlan } from "@/lib/auth";
-import { livesFor } from "@/lib/plans";
+import { usePlan, useSession } from "@/lib/auth";
+import { SIGNED_IN_LIFE, livesFor } from "@/lib/plans";
 import { previewUrl } from "@/lib/preview";
 import { release } from "@/lib/p2p";
 import { newContainer } from "@/lib/client";
@@ -572,8 +572,12 @@ export function SendPanel(props: {
   const [life, setLife] = useState(() => pref("life", 30));
   // the plan (Free when signed out): bigger files and longer lives for Pro and Business; none in a space or anonymous
   const { plan, perks } = usePlan();
+  const session = useSession();
   const longOk = !props.anon && !props.inSpace;
-  const lives = [...LIVES, ...(longOk ? livesFor(plan).map(([m]) => m) : [])];
+  const lives = [...LIVES, ...(longOk ? livesFor(plan, !!session).map(([m]) => m) : [])];
+  // what logging in / Pro would add, shown locked (owner 2026-12-07: free features that need a login, told kindly)
+  const teaser = !longOk ? [] : !session ? [SIGNED_IN_LIFE, 7 * 24 * 60] : plan === "free" ? [7 * 24 * 60] : [];
+  const [lockLife, setLockLife] = useState<number | null>(null);
   // a stored long life the plan no longer allows (signed out, plan ended, in a space): back to 30 minutes
   const lifeNow = lives.includes(life) ? life : 30;
   const MAX_FILE_BYTES = perks.maxFile;
@@ -748,9 +752,23 @@ export function SendPanel(props: {
               <label><span className="mono">Disappears in</span><span className="mono dim">{lifeLong(lifeNow)}{plan === "free" && longOk ? " · Pro keeps up to 7 days" : ""}</span></label>
               <div className="chips lives" role="radiogroup" aria-label="Disappears in">
                 {lives.map((m) => (
-                  <button key={m} role="radio" aria-checked={lifeNow === m} className={`chip lg-press${lifeNow === m ? " on" : ""}`} onClick={() => setLife(m)}>{lifeShort(m)}</button>
+                  <button key={m} role="radio" aria-checked={lifeNow === m} className={`chip lg-press${lifeNow === m ? " on" : ""}`} onClick={() => (setLife(m), setLockLife(null))}>{lifeShort(m)}</button>
+                ))}
+                {teaser.map((m) => (
+                  <button key={`lock-${m}`} type="button" className="chip lg-press locked" onClick={() => setLockLife(m)} title={m === SIGNED_IN_LIFE ? "Log in (free) for 1-hour files" : "Pro keeps files up to 7 days"}>🔒 {lifeShort(m)}</button>
                 ))}
               </div>
+              {lockLife !== null && (
+                <div className="bub-lock" role="status">
+                  {lockLife === SIGNED_IN_LIFE ? (
+                    <p><b>Log in to keep files for 1 hour.</b> It&apos;s free, and your files stay just as private: nobody sees your account, and you can still send anonymously any time.</p>
+                  ) : (
+                    <p><b>Pro keeps files up to 7 days</b>, up to 100 GB each, with a send history. {session ? "" : "Log in first (free), then upgrade any time."}</p>
+                  )}
+                  <a className="pill solid" href={!session ? `/login?next=${encodeURIComponent(typeof location !== "undefined" ? location.pathname : "/")}` : "/upgrade"}>{!session ? "Log in · free" : "See Pro"}</a>
+                  <button type="button" className="pill" onClick={() => setLockLife(null)}>Not now</button>
+                </div>
+              )}
             </div>
             <div className="field">
               <label><span className="mono">Download limit</span><span className="mono dim">{max ? `gone after ${max}` : "unlimited"}</span></label>

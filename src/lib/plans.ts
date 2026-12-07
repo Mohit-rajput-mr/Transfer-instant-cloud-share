@@ -28,7 +28,11 @@ export const PERKS: Record<PlanId, Perks> = {
 export const LONG_LIVES: [number, string][] = [
   [60, "1 hour"], [6 * 60, "6 hours"], [DAY, "1 day"], [3 * DAY, "3 days"], [7 * DAY, "7 days"], [14 * DAY, "14 days"], [30 * DAY, "30 days"],
 ];
-export const livesFor = (plan: PlanId) => LONG_LIVES.filter(([m]) => m <= PERKS[plan].maxLife);
+// owner 2026-12-07: logging in (free) unlocks 1-hour files; signed out stays at 30 minutes
+export const SIGNED_IN_LIFE = 60;
+export const SIGNED_IN_QUOTA = 5 * GB;
+export const livesFor = (plan: PlanId, signedIn = plan !== "free") =>
+  LONG_LIVES.filter(([m]) => m <= (plan === "free" ? (signedIn ? SIGNED_IN_LIFE : 0) : PERKS[plan].maxLife));
 
 /** price per month as shown on the Upgrade page (USD) — must match the Paddle catalog */
 export const PRICES = { pro: { month: 8, year: 72 }, business: { month: 16, year: 144 } } as const;
