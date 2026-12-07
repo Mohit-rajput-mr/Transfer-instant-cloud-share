@@ -1,0 +1,557 @@
+{
+ "lines": [
+  {
+   "key": "a1",
+   "text": "Before jobs were invented, what did humans do with their whole day?",
+   "dur": 4.59,
+   "at": 0.35
+  },
+  {
+   "key": "a2",
+   "text": "Today, a little box on your nightstand beeped until you got up.",
+   "dur": 4.59,
+   "at": 5.44
+  },
+  {
+   "key": "a3",
+   "text": "From that second on, your day belonged to other people. The commute, the meetings, the to-do list.",
+   "dur": 6.37,
+   "at": 10.22
+  },
+  {
+   "key": "a5",
+   "text": "Now, go back fifty thousand years.",
+   "dur": 2.44,
+   "at": 16.99
+  },
+  {
+   "key": "a6",
+   "text": "A woman wakes up because the sun is up. No alarm. No boss. No calendar.",
+   "dur": 5.66,
+   "at": 19.84
+  },
+  {
+   "key": "a8",
+   "text": "And she asks a question you almost never get to ask. What do I feel like doing today?",
+   "dur": 6.73,
+   "at": 25.79
+  },
+  {
+   "key": "a9",
+   "text": "You're probably thinking, no way. Cave life was hungry, scary and short.",
+   "dur": 4.59,
+   "at": 33.02
+  },
+  {
+   "key": "a11",
+   "text": "That's what the textbooks said for centuries. Then scientists started digging, and the story flipped.",
+   "dur": 5.66,
+   "at": 37.81
+  },
+  {
+   "key": "a12",
+   "text": "Because here's the strange part. You own machines built only to save you time. A washer. A microwave. A car.",
+   "dur": 7.44,
+   "at": 43.86
+  },
+  {
+   "key": "a14",
+   "text": "So how did people with none of that have more free time than you? And where did your time go?",
+   "dur": 7.44,
+   "at": 51.51
+  },
+  {
+   "key": "b1",
+   "text": "The first clue comes out of the dirt.",
+   "dur": 3.16,
+   "at": 59.65
+  },
+  {
+   "key": "b2",
+   "text": "Archaeologists in the Middle East pulled two skeletons from the same patch of ground, buried a few thousand years apart.",
+   "dur": 7.44,
+   "at": 63.01
+  },
+  {
+   "key": "b3",
+   "text": "Skeleton one is tall. Thick, strong bones. Good teeth. Healthy joints.",
+   "dur": 4.23,
+   "at": 70.75
+  },
+  {
+   "key": "b4",
+   "text": "Skeleton two is shorter. Rotten teeth, a worn-out spine, and it died younger.",
+   "dur": 4.94,
+   "at": 75.28
+  },
+  {
+   "key": "b6",
+   "text": "So which one lived in the wild, and which one lived in the age of progress?",
+   "dur": 6.01,
+   "at": 80.62
+  },
+  {
+   "key": "b7",
+   "text": "Most people guess the strong one is the farmer, with his stored food and his roof.",
+   "dur": 6.01,
+   "at": 87.14
+  },
+  {
+   "key": "b8",
+   "text": "It's the other way around.",
+   "dur": 2.09,
+   "at": 93.45
+  },
+  {
+   "key": "b9",
+   "text": "The healthy skeleton was a hunter-gatherer. The worn-out one was an early farmer.",
+   "dur": 4.94,
+   "at": 95.94
+  },
+  {
+   "key": "b10",
+   "text": "And it's not a one-off. Wherever farming took over, people got shorter, sicker, and died sooner.",
+   "dur": 6.01,
+   "at": 101.08
+  },
+  {
+   "key": "b11",
+   "text": "In ancient Greece and Turkey, the average man shrank by about six inches.",
+   "dur": 4.94,
+   "at": 107.29
+  },
+  {
+   "key": "b13",
+   "text": "Bones remember how you lived. But they can't tell you what a normal day felt like. So let's live one.",
+   "dur": 7.44,
+   "at": 112.54
+  },
+  {
+   "key": "c1",
+   "text": "You wake at sunrise. Last night's fire is still glowing.",
+   "dur": 3.87,
+   "at": 120.48
+  },
+  {
+   "key": "c2",
+   "text": "People nibble cold meat and nuts and swap news. Clean water over there. Fresh tracks by the ridge.",
+   "dur": 6.73,
+   "at": 124.55
+  },
+  {
+   "key": "c3",
+   "text": "That chat is the whole meeting, and everyone gets a say.",
+   "dur": 4.23,
+   "at": 131.48
+  },
+  {
+   "key": "c4",
+   "text": "Nobody hunts today. There's still food from two days ago.",
+   "dur": 3.87,
+   "at": 136.01
+  },
+  {
+   "key": "c5",
+   "text": "So a few friends go gather roots and berries, and you sharpen a spear and soften an animal skin.",
+   "dur": 7.09,
+   "at": 140.08
+  },
+  {
+   "key": "c7",
+   "text": "Nobody told you to. Being good at it just earns respect.",
+   "dur": 4.23,
+   "at": 147.36
+  },
+  {
+   "key": "c8",
+   "text": "By early afternoon, the to-do list is empty.",
+   "dur": 3.16,
+   "at": 151.79
+  },
+  {
+   "key": "d1",
+   "text": "Two days on, the meat is finished. Time to hunt.",
+   "dur": 3.87,
+   "at": 155.45
+  },
+  {
+   "key": "d2",
+   "text": "And forget the movies. You can't outrun a gazelle.",
+   "dur": 3.51,
+   "at": 159.52
+  },
+  {
+   "key": "d3",
+   "text": "Instead, you jog after it in the midday heat. Slowly. For hours.",
+   "dur": 4.59,
+   "at": 163.24
+  },
+  {
+   "key": "d4",
+   "text": "Every time it sees you, it bolts. But it can't sweat, so every sprint heats it up.",
+   "dur": 6.37,
+   "at": 168.02
+  },
+  {
+   "key": "d5",
+   "text": "You can sweat. Millions of sweat glands, a built-in cooling system.",
+   "dur": 4.23,
+   "at": 174.59
+  },
+  {
+   "key": "d6",
+   "text": "Finally, the animal overheats and collapses, and you simply walk up to it.",
+   "dur": 4.94,
+   "at": 179.02
+  },
+  {
+   "key": "d7",
+   "text": "Our superpower was never speed. It was not needing to stop.",
+   "dur": 4.23,
+   "at": 184.26
+  },
+  {
+   "key": "d8",
+   "text": "Hunting days are the toughest. But one big animal feeds everyone for days.",
+   "dur": 4.94,
+   "at": 188.89
+  },
+  {
+   "key": "e1",
+   "text": "Sounds like a fairy tale? A scientist in the sixties had the same doubt.",
+   "dur": 5.3,
+   "at": 194.34
+  },
+  {
+   "key": "e2",
+   "text": "In nineteen sixty-three, anthropologist Richard Lee went to the Kalahari Desert in Botswana.",
+   "dur": 4.94,
+   "at": 199.84
+  },
+  {
+   "key": "e4",
+   "text": "He lived with San hunter-gatherers, in one of the driest, harshest places people live. No farms. No stores.",
+   "dur": 6.73,
+   "at": 204.98
+  },
+  {
+   "key": "e5",
+   "text": "Every textbook said they must work from sunrise to sunset just to survive.",
+   "dur": 4.94,
+   "at": 211.91
+  },
+  {
+   "key": "e6",
+   "text": "But Lee didn't guess. He wrote down what every person did with every hour, for weeks.",
+   "dur": 6.01,
+   "at": 217.05
+  },
+  {
+   "key": "e8",
+   "text": "The answer? About seventeen hours a week to get their food. Not per day. Per week.",
+   "dur": 6.01,
+   "at": 223.36
+  },
+  {
+   "key": "e10",
+   "text": "You'd pass seventeen hours of work before lunch on Wednesday.",
+   "dur": 3.87,
+   "at": 229.68
+  },
+  {
+   "key": "e11",
+   "text": "Just a lucky tribe? Researchers counted again, with the Hadza in Tanzania, the Ache in Paraguay, and the Martu in Australia.",
+   "dur": 7.8,
+   "at": 233.95
+  },
+  {
+   "key": "e13",
+   "text": "Three continents. Roughly fifteen to twenty hours a week.",
+   "dur": 3.51,
+   "at": 241.95
+  },
+  {
+   "key": "e14",
+   "text": "Add cooking and toolmaking, and it goes up. But still with no boss and no clock.",
+   "dur": 6.01,
+   "at": 245.66
+  },
+  {
+   "key": "e15",
+   "text": "And here's the twist. Their most valuable hours weren't the working ones.",
+   "dur": 4.59,
+   "at": 251.98
+  },
+  {
+   "key": "f1",
+   "text": "Afternoon. The camp slows down.",
+   "dur": 2.09,
+   "at": 257.06
+  },
+  {
+   "key": "f2",
+   "text": "People lie in the shade trading jokes. Kids climb on their parents. Friends braid each other's hair.",
+   "dur": 6.37,
+   "at": 259.35
+  },
+  {
+   "key": "f3",
+   "text": "Someone drills holes in seashells for a necklace. Someone carves a bone, just because it looks nice.",
+   "dur": 6.37,
+   "at": 265.92
+  },
+  {
+   "key": "f5",
+   "text": "And it really happened. In Blombos Cave, South Africa, archaeologists found pierced shell beads about seventy-five thousand years old.",
+   "dur": 7.09,
+   "at": 272.59
+  },
+  {
+   "key": "f6",
+   "text": "Someone carried those tiny shells for miles, and drilled each one with a stone point. Just to look beautiful.",
+   "dur": 7.09,
+   "at": 279.88
+  },
+  {
+   "key": "f7",
+   "text": "And in a German cave, researchers found a flute made from a vulture's wing bone. About forty thousand years old, with five finger holes.",
+   "dur": 8.87,
+   "at": 287.26
+  },
+  {
+   "key": "f9",
+   "text": "Somebody in the Ice Age had time to make music, and to practise it.",
+   "dur": 5.3,
+   "at": 296.34
+  },
+  {
+   "key": "g2",
+   "text": "Out here, there's no money. No police. No hospital.",
+   "dur": 3.51,
+   "at": 302.14
+  },
+  {
+   "key": "g3",
+   "text": "So who saves you when a hunt fails, or you get sick, or you can't walk for weeks?",
+   "dur": 6.73,
+   "at": 305.85
+  },
+  {
+   "key": "g4",
+   "text": "Other people. They were the only safety net.",
+   "dur": 3.16,
+   "at": 312.88
+  },
+  {
+   "key": "g5",
+   "text": "Be liked, and people share their food with you. Be disliked, and you're on your own.",
+   "dur": 6.01,
+   "at": 316.24
+  },
+  {
+   "key": "g6",
+   "text": "So those lazy-looking afternoons weren't wasted. They were insurance.",
+   "dur": 3.51,
+   "at": 322.45
+  },
+  {
+   "key": "g7",
+   "text": "Friends were their savings, their doctors and their old-age plan.",
+   "dur": 3.87,
+   "at": 326.16
+  },
+  {
+   "key": "h1",
+   "text": "Then the sun sets, and the best part of the day begins.",
+   "dur": 4.59,
+   "at": 330.54
+  },
+  {
+   "key": "h2",
+   "text": "Anthropologist Polly Wiessner studied years of recorded talk among Kalahari hunter-gatherers, sorted into day and night.",
+   "dur": 6.01,
+   "at": 335.42
+  },
+  {
+   "key": "h4",
+   "text": "By day, people talked business. Tracks, ripe plants, who isn't sharing.",
+   "dur": 4.23,
+   "at": 341.64
+  },
+  {
+   "key": "h5",
+   "text": "But around the fire, eighty-one percent of the talk turned into stories.",
+   "dur": 4.59,
+   "at": 346.06
+  },
+  {
+   "key": "h6",
+   "text": "Creation legends. Heroes from long ago. Jokes that went on for ages.",
+   "dur": 4.59,
+   "at": 350.85
+  },
+  {
+   "key": "h7",
+   "text": "You don't dream up gods and legends when you're starving and scared. You do it when you're full, warm and safe.",
+   "dur": 7.8,
+   "at": 355.64
+  },
+  {
+   "key": "h9",
+   "text": "Firelight gave humans their first truly free hours. And Wiessner argued that's where culture grew.",
+   "dur": 5.66,
+   "at": 363.64
+  },
+  {
+   "key": "i1",
+   "text": "Even sleep was different.",
+   "dur": 1.73,
+   "at": 369.79
+  },
+  {
+   "key": "i3",
+   "text": "Before electric light, many people slept in two parts. About four hours, then an hour awake in the calm dark, then a second sleep.",
+   "dur": 8.87,
+   "at": 371.72
+  },
+  {
+   "key": "i4",
+   "text": "Old diaries mention it, and in a nineteen ninety-two experiment, volunteers given long dark nights fell into the same pattern.",
+   "dur": 7.44,
+   "at": 380.79
+  },
+  {
+   "key": "i5",
+   "text": "So if you wake at two a.m., your body might not be broken. It might be remembering.",
+   "dur": 6.37,
+   "at": 388.44
+  },
+  {
+   "key": "j2",
+   "text": "Food in the morning. Friends in the afternoon. Stories at night. For hundreds of thousands of years, that was the routine.",
+   "dur": 7.8,
+   "at": 395.41
+  },
+  {
+   "key": "j3",
+   "text": "Then, about ten thousand years ago, someone planted a seed. And your free time started to vanish.",
+   "dur": 6.37,
+   "at": 403.51
+  },
+  {
+   "key": "j4",
+   "text": "In the Fertile Crescent, people began growing grain and keeping animals.",
+   "dur": 4.23,
+   "at": 410.28
+  },
+  {
+   "key": "j5",
+   "text": "Sounds like an upgrade. More food. More control.",
+   "dur": 3.16,
+   "at": 414.71
+  },
+  {
+   "key": "j6",
+   "text": "But farming was a trap. Here's how it snapped shut.",
+   "dur": 3.87,
+   "at": 418.06
+  },
+  {
+   "key": "j7",
+   "text": "More food meant more babies. More people needed more food. More food needed more fields. More fields meant more work.",
+   "dur": 7.44,
+   "at": 422.24
+  },
+  {
+   "key": "j8",
+   "text": "And once a village was too big to live by hunting, there was no going back. Ever.",
+   "dur": 6.37,
+   "at": 429.88
+  },
+  {
+   "key": "j9",
+   "text": "Plowing, planting, weeding, harvesting, guarding. Every season, forever.",
+   "dur": 3.16,
+   "at": 436.45
+  },
+  {
+   "key": "j10",
+   "text": "Remember skeleton two? Rotten teeth, worn-out spine? That was the price.",
+   "dur": 4.23,
+   "at": 439.81
+  },
+  {
+   "key": "k1",
+   "text": "And the trap kept closing.",
+   "dur": 2.09,
+   "at": 444.54
+  },
+  {
+   "key": "k3",
+   "text": "Farm villages grew into towns full of potters, weavers and toolmakers. Towns traded, towns became cities, and cities brought soldiers, priests and tax collectors.",
+   "dur": 8.87,
+   "at": 446.82
+  },
+  {
+   "key": "k4",
+   "text": "And something new appeared. A person's hours could now belong to somebody else.",
+   "dur": 4.94,
+   "at": 455.89
+  },
+  {
+   "key": "k6",
+   "text": "Nobody took our time in one big robbery. It slipped away a little with every generation, in a deal none of us ever signed.",
+   "dur": 8.87,
+   "at": 461.14
+  },
+  {
+   "key": "k7",
+   "text": "That alarm this morning? Just the latest payment.",
+   "dur": 3.16,
+   "at": 470.31
+  },
+  {
+   "key": "l1",
+   "text": "You'll spend around ninety thousand hours of your life at work.",
+   "dur": 4.23,
+   "at": 474.06
+  },
+  {
+   "key": "l2",
+   "text": "You make art if there's energy left after work. They made art on an ordinary afternoon.",
+   "dur": 6.01,
+   "at": 478.59
+  },
+  {
+   "key": "l3",
+   "text": "You network to get ahead. They hung out with the people they loved, and that was survival.",
+   "dur": 6.37,
+   "at": 484.81
+  },
+  {
+   "key": "l4",
+   "text": "You save for retirement, hoping one day to own your time.",
+   "dur": 4.23,
+   "at": 491.38
+  },
+  {
+   "key": "l5",
+   "text": "They had it from their very first morning.",
+   "dur": 3.16,
+   "at": 495.81
+  },
+  {
+   "key": "l7",
+   "text": "So tomorrow, before the alarm wins, ask their question. What do I feel like doing today?",
+   "dur": 6.01,
+   "at": 499.36
+  },
+  {
+   "key": "end",
+   "text": "Want more videos like this? Subscribe, and share it with a friend.",
+   "dur": 4.59,
+   "at": 506.28
+  }
+ ],
+ "duration": 515.66
+}
