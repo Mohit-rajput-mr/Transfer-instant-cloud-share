@@ -128,7 +128,7 @@ export async function load() {
   for (let i = 0; i < 7; i++) { const p = fit(pole.clone(true), 11); const z = -90 - i * 80, x = -60 + i * 12; p.position.set(x, groundY(x, z), z); p.rotation.y = 0.15; p.userData.d = Math.abs(GZ) - Math.hypot(x, z - GZ); HK.add(p); POLES.push(p); }
   for (let i = 0; i < 160; i++) { const g = fit((i % 2 ? g1 : g2).clone(true), 0.45 + hash(i, 6) * 0.35); const r = 6 + Math.pow(hash(i, 7), 0.7) * 22, a = hash(i, 8) * 6.283; g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); g.rotation.y = hash(i, 9) * 6; HK.add(g); GRASS.push(g); }
   const mk = async (id, dir) => { const P = await loadAvatar(dir, { name: id }); H.scene.add(P.root); P.root.visible = false; CAST[id] = P; return P; };
-  const A = await mk("woman", "rb-woman2"), B = await mk("man", "rb-red"), C = await mk("kid", "rb-child"), D = await mk("old", "rb-neighbor"), E = await mk("girl", "rb-mother-f");
+  const A = await mk("woman", "rb-woman2"), B = await mk("man", "rb-red"), C = await mk("kid", "rb-child"), D = await mk("old", "rb-neighbor"), E = await mk("girl", "rb-woman1");
   const RB = (P, n) => P.clip("rocketbox/" + n);
   for (const P of [B, C, D]) P.cl = { idle: await RB(P, "m_idle_breathe_01"), nerv: await RB(P, "m_idle_nervous_01") };
   for (const P of [A, E]) P.cl = { idle: await RB(P, "f_idle_breathe_01"), nerv: await RB(P, "f_idle_nervous_01") };
