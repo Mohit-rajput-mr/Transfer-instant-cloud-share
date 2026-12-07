@@ -1,0 +1,192 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "a1",
+   "text": "Do you know what really happens when you ask AI a question?",
+   "dur": 3.81,
+   "at": 0.35
+  },
+  {
+   "key": "a2",
+   "text": "It answers like a person.",
+   "dur": 1.61,
+   "at": 4.76
+  },
+  {
+   "key": "a3",
+   "text": "But inside, there isn't a single word. Only numbers.",
+   "dur": 3.35,
+   "at": 6.87
+  },
+  {
+   "key": "a4",
+   "text": "Let's follow your question into the machine.",
+   "dur": 2.84,
+   "at": 11.02
+  },
+  {
+   "key": "t1",
+   "text": "First, your sentence is cut into small pieces, called tokens.",
+   "dur": 3.94,
+   "at": 14.86
+  },
+  {
+   "key": "t2",
+   "text": "Each token becomes a long list of numbers.",
+   "dur": 2.71,
+   "at": 19.6
+  },
+  {
+   "key": "t3",
+   "text": "Think of it as an address on a giant map of meaning.",
+   "dur": 3.35,
+   "at": 22.91
+  },
+  {
+   "key": "t4",
+   "text": "Words that mean similar things live close together. King lives near queen. Cat lives near dog.",
+   "dur": 6.06,
+   "at": 26.86
+  },
+  {
+   "key": "n1",
+   "text": "Next, those numbers flow through a network of billions of tiny dials, called weights.",
+   "dur": 5.48,
+   "at": 33.83
+  },
+  {
+   "key": "n2",
+   "text": "One famous model, GPT-3, has 175 billion of them.",
+   "dur": 4.9,
+   "at": 40.01
+  },
+  {
+   "key": "n3",
+   "text": "And every dial does just one thing: multiply, then add.",
+   "dur": 3.55,
+   "at": 45.51
+  },
+  {
+   "key": "n4",
+   "text": "To write one single word, it does that 175 billion times.",
+   "dur": 5.03,
+   "at": 49.66
+  },
+  {
+   "key": "at1",
+   "text": "Inside every layer, each word looks back at the others, to find what matters.",
+   "dur": 4.97,
+   "at": 55.6
+  },
+  {
+   "key": "at2",
+   "text": "In \"I sat on the river bank\", the word bank looks at river, and knows this is not a money bank.",
+   "dur": 6.13,
+   "at": 61.16
+  },
+  {
+   "key": "p1",
+   "text": "After 96 layers, out comes a score for every word it knows.",
+   "dur": 4.32,
+   "at": 68.19
+  },
+  {
+   "key": "p2",
+   "text": "It picks a likely one, adds it to your answer, and runs the whole thing again.",
+   "dur": 5.03,
+   "at": 73.11
+  },
+  {
+   "key": "p3",
+   "text": "One word at a time. That's why AI answers appear as if someone is typing.",
+   "dur": 4.71,
+   "at": 78.75
+  },
+  {
+   "key": "r1",
+   "text": "So who set all those dials? Nobody did, by hand.",
+   "dur": 3.1,
+   "at": 84.46
+  },
+  {
+   "key": "r2",
+   "text": "In training, the model read a mountain of text, and kept guessing the next word.",
+   "dur": 5.16,
+   "at": 88.15
+  },
+  {
+   "key": "r3",
+   "text": "Every wrong guess nudged billions of dials, just a tiny bit.",
+   "dur": 3.87,
+   "at": 93.91
+  },
+  {
+   "key": "r4",
+   "text": "Hundreds of billions of guesses later, grammar, facts, even reasoning, appeared in the dials.",
+   "dur": 6.0,
+   "at": 98.39
+  },
+  {
+   "key": "g1",
+   "text": "And all that math needs a special chip: the GPU.",
+   "dur": 3.1,
+   "at": 105.39
+  },
+  {
+   "key": "g2",
+   "text": "A normal processor has a few big cores. An AI chip has thousands of small ones, all working at once.",
+   "dur": 6.45,
+   "at": 109.08
+  },
+  {
+   "key": "g3",
+   "text": "Inside, tensor cores multiply whole grids of numbers in a single step.",
+   "dur": 4.52,
+   "at": 116.13
+  },
+  {
+   "key": "g4",
+   "text": "The top AI chips pack eighty billion transistors, with stacks of super fast memory right beside them.",
+   "dur": 6.52,
+   "at": 121.25
+  },
+  {
+   "key": "g5",
+   "text": "To train one big model, thousands of these chips work together for weeks, in buildings full of machines.",
+   "dur": 6.71,
+   "at": 128.47
+  },
+  {
+   "key": "g6",
+   "text": "Even your phone has a small AI engine inside: the neural engine, doing trillions of operations every second.",
+   "dur": 6.97,
+   "at": 135.88
+  },
+  {
+   "key": "w1",
+   "text": "But remember: AI doesn't look up the truth. It predicts the most likely next word.",
+   "dur": 5.29,
+   "at": 143.84
+  },
+  {
+   "key": "w2",
+   "text": "So it can sound completely sure, and still be wrong.",
+   "dur": 3.35,
+   "at": 149.73
+  },
+  {
+   "key": "e1",
+   "text": "Sand learned to think. Now, it talks.",
+   "dur": 2.39,
+   "at": 154.09
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "dur": 2.32,
+   "at": 157.48
+  }
+ ],
+ "duration": 163.1
+}

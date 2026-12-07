@@ -1,0 +1,191 @@
+[
+ {
+  "key": "a1",
+  "text": "Do you know what really happens when you ask AI a question?",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "a2",
+  "text": "It answers like a person.",
+  "emo": 0.95,
+  "gap": 0.5
+ },
+ {
+  "key": "a3",
+  "text": "But inside, there isn't a single word. Only numbers.",
+  "emo": 1.05,
+  "gap": 0.8
+ },
+ {
+  "key": "a4",
+  "text": "Let's follow your question into the machine.",
+  "emo": 1.0,
+  "gap": 1.0
+ },
+ {
+  "key": "t1",
+  "text": "First, your sentence is cut into small pieces, called tokens.",
+  "emo": 1.0,
+  "gap": 0.8
+ },
+ {
+  "key": "t2",
+  "text": "Each token becomes a long list of numbers.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "t3",
+  "text": "Think of it as an address on a giant map of meaning.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "t4",
+  "text": "Words that mean similar things live close together. King lives near queen. Cat lives near dog.",
+  "emo": 1.0,
+  "gap": 0.9
+ },
+ {
+  "key": "n1",
+  "text": "Next, those numbers flow through a network of billions of tiny dials, called weights.",
+  "emo": 1.0,
+  "gap": 0.7
+ },
+ {
+  "key": "n2",
+  "text": "One famous model, GPT-3, has 175 billion of them.",
+  "emo": 1.05,
+  "gap": 0.6,
+  "say": "One famous model, G P T three, has one hundred seventy-five billion of them."
+ },
+ {
+  "key": "n3",
+  "text": "And every dial does just one thing: multiply, then add.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "n4",
+  "text": "To write one single word, it does that 175 billion times.",
+  "emo": 1.1,
+  "gap": 0.9,
+  "say": "To write one single word, it does that one hundred seventy-five billion times."
+ },
+ {
+  "key": "at1",
+  "text": "Inside every layer, each word looks back at the others, to find what matters.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "at2",
+  "text": "In \"I sat on the river bank\", the word bank looks at river, and knows this is not a money bank.",
+  "emo": 1.0,
+  "gap": 0.9
+ },
+ {
+  "key": "p1",
+  "text": "After 96 layers, out comes a score for every word it knows.",
+  "emo": 1.0,
+  "gap": 0.6,
+  "say": "After ninety-six layers, out comes a score for every word it knows."
+ },
+ {
+  "key": "p2",
+  "text": "It picks a likely one, adds it to your answer, and runs the whole thing again.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "p3",
+  "text": "One word at a time. That's why AI answers appear as if someone is typing.",
+  "emo": 1.05,
+  "gap": 1.0
+ },
+ {
+  "key": "r1",
+  "text": "So who set all those dials? Nobody did, by hand.",
+  "emo": 1.05,
+  "gap": 0.6
+ },
+ {
+  "key": "r2",
+  "text": "In training, the model read a mountain of text, and kept guessing the next word.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "r3",
+  "text": "Every wrong guess nudged billions of dials, just a tiny bit.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "r4",
+  "text": "Hundreds of billions of guesses later, grammar, facts, even reasoning, appeared in the dials.",
+  "emo": 1.1,
+  "gap": 1.0
+ },
+ {
+  "key": "g1",
+  "text": "And all that math needs a special chip: the GPU.",
+  "emo": 1.05,
+  "gap": 0.6
+ },
+ {
+  "key": "g2",
+  "text": "A normal processor has a few big cores. An AI chip has thousands of small ones, all working at once.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "g3",
+  "text": "Inside, tensor cores multiply whole grids of numbers in a single step.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "g4",
+  "text": "The top AI chips pack eighty billion transistors, with stacks of super fast memory right beside them.",
+  "emo": 1.05,
+  "gap": 0.7
+ },
+ {
+  "key": "g5",
+  "text": "To train one big model, thousands of these chips work together for weeks, in buildings full of machines.",
+  "emo": 1.0,
+  "gap": 0.7
+ },
+ {
+  "key": "g6",
+  "text": "Even your phone has a small AI engine inside: the neural engine, doing trillions of operations every second.",
+  "emo": 1.05,
+  "gap": 1.0
+ },
+ {
+  "key": "w1",
+  "text": "But remember: AI doesn't look up the truth. It predicts the most likely next word.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "w2",
+  "text": "So it can sound completely sure, and still be wrong.",
+  "emo": 1.05,
+  "gap": 1.0
+ },
+ {
+  "key": "e1",
+  "text": "Sand learned to think. Now, it talks.",
+  "emo": 1.1,
+  "gap": 1.0
+ },
+ {
+  "key": "end",
+  "text": "Orbi Transfer dot com. Now you know.",
+  "emo": 1.0,
+  "gap": 1.5
+ }
+]
