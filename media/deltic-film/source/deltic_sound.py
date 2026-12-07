@@ -160,13 +160,13 @@ def piston_bank():
     pk = max(np.abs(M.sum(0)).max() for bb in out["modes"] for M, _ in bb)
     out["modes"] = [[(M / pk, f1) for M, f1 in bb] for bb in out["modes"]]
     out["rush"] = [x / np.abs(x).max() for x in out["rush"]]
-    # owner v6: "use the reference's single bang for all" — 5 isolated bangs cut from the owner's reference (sounds/ref_bangs.json)
-    meta = json.load(open(os.path.join(HERE, "sounds/ref_bangs.json"))); w = wave.open(os.path.join(HERE, "sounds/ref_bangs.wav"))
+    # owner v6: "use the reference's single bang for all" — 5 isolated bangs cut from the owner's reference (sounds/own_bangs.json)
+    meta = json.load(open(os.path.join(HERE, "sounds/own_bangs.json"))); w = wave.open(os.path.join(HERE, "sounds/own_bangs.wav"))
     z = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32000; Ls = int(meta["slot"] * meta["sr"])
     out["ref"] = [z[i * Ls:(i + 1) * Ls] for i in range(meta["n"])]
     # owner v8: on a phone the 62 Hz body is inaudible → a "phone" version of each bang: + harmonics of its own ring (soft
     # saturation, heard as the same deep note through small speakers) + the reference's sharp crack (12.383 s) on top
-    wc = wave.open(os.path.join(HERE, "sounds/ref_crack.wav")); cr = np.frombuffer(wc.readframes(wc.getnframes()), "<i2") / 32000
+    wc = wave.open(os.path.join(HERE, "sounds/own_crack.wav")); cr = np.frombuffer(wc.readframes(wc.getnframes()), "<i2") / 32000
     hp = lambda v, f: signal.sosfilt(signal.butter(2, f, "highpass", fs=SR, output="sos"), v)
     out["refP"] = []
     for r_ in out["ref"]:
@@ -258,7 +258,7 @@ def slowmo(phi, base):
     crack = signal.sosfilt(signal.butter(2, 1800, "highpass", fs=SR, output="sos"), rng.standard_normal(len(tb))) * np.exp(-tb / 0.03)
     b = boom * 1.0 + roar * 0.8 + crack * 0.9
     if REFBANG:   # owner v6: the reference's own bang, plus the same bang played at half speed (an octave deeper) for the slow motion
-        meta = json.load(open(os.path.join(HERE, "sounds/ref_bangs.json"))); w_ = wave.open(os.path.join(HERE, "sounds/ref_bangs.wav"))
+        meta = json.load(open(os.path.join(HERE, "sounds/own_bangs.json"))); w_ = wave.open(os.path.join(HERE, "sounds/own_bangs.wav"))
         z = np.frombuffer(w_.readframes(w_.getnframes()), "<i2") / 32000; Ls = int(meta["slot"] * meta["sr"]); rb_ = z[Ls:2 * Ls]; rb_ = rb_ + 0.9 * signal.sosfilt(signal.butter(2, 160, "highpass", fs=SR, output="sos"), np.tanh(5 * rb_)) / 1.5
         slow = signal.resample(rb_, 2 * len(rb_)); b = np.zeros(len(tb)); b[:len(rb_)] += rb_; b[:len(slow)] += 0.8 * slow; b += 0.25 * roar   # slight bass (owner rule): the punch comes from the roar and the crack
     ir = rng.standard_normal(int(3.0 * SR)) * np.exp(-np.arange(int(3.0 * SR)) / SR / 0.7); ir[0] = 0; ir = lp(ir, 2500); tail = signal.fftconvolve(b, ir)[:len(tb) + 2 * SR]
