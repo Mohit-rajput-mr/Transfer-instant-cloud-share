@@ -859,7 +859,7 @@ window.render = (t) => {
   ctx.restore();
   // section tag
   const sec = Object.keys(SECT).find((s) => T[s] && t >= T[s].at - LEAD && t < T[s].at + 3);
-  if (sec) { const kk = pop(t, T[sec].at - LEAD + 0.1); ctx.save(); ctx.translate(70, 70); ctx.scale(kk, kk); ctx.rotate(-0.03);
+  if (sec && !window.NOTEXT) { const kk = pop(t, T[sec].at - LEAD + 0.1); ctx.save(); ctx.translate(70, 70); ctx.scale(kk, kk); ctx.rotate(-0.03);
     shape(() => ctx.roundRect(0, -36, ctx.measureText ? 40 + SECT[sec].length * 30 : 400, 72, 10), "#fff3d6", 5); text(SECT[sec], 20, 2, 54, { align: "left", col: "#8a3b1e" }); ctx.restore(); }
   // fade in/out
   if (t < 0.4) { ctx.fillStyle = `rgba(0,0,0,${1 - t / 0.4})`; ctx.fillRect(0, 0, W, H); }

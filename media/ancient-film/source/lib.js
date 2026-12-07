@@ -115,6 +115,7 @@ export function limb(pts, wdt, fill) {
 
 // ---------- lettering ----------
 export function text(s, x, y, size = 64, opts = {}) {
+  if (window.NOTEXT) return;
   const { col = INK, align = "center", font = "Caveat Brush", rot = 0, k = 1, stroke = 0, strokeCol = PAPER, alpha = 1, base = "middle" } = opts;
   if (k <= 0.001 || alpha <= 0) return;
   ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k, k);
