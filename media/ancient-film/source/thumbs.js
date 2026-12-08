@@ -1,5 +1,5 @@
 // YouTube thumbnail compositions (no text: the big caption is added afterwards in PIL). ?n=1..5
-import { W, H, INK, setup, begin, finish, ctx, at, ell, circ, line, card, blob, shape } from "./lib.js";
+import { W, H, INK, setup, begin, finish, ctx, at, ell, circ, line, card, blob, shape, curve } from "./lib.js";
 import { person, P, SKIN } from "./chars.js";
 import { HZ, sky, land, hut, fire, rack, room, desk, alarm, skeleton, acacia, cloud, clockFace, field, coin } from "./props.js";
 
@@ -16,6 +16,9 @@ const CHILL = { aL: [2.6, 0.9], aR: [-2.6, -0.9] };
 const rock = (x, y, s) => { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); blob([[-260, 0], [-240, -170], [-90, -260], [120, -250], [250, -140], [270, 0]], "#9a9a94", 6); blob([[-150, -180], [-60, -230], [60, -225], [-20, -190]], "#b4b4ad", 0); ctx.restore(); };
 const camp = (t, kind = "day") => { sky(kind, t); land(kind, t, { treeAt: [[1500, HZ + 4, 1.1], [1850, HZ, 0.6]], grass: 30 }); };
 const tiny = (o, x, y, s = 0.32, extra = {}) => pp(o, x, y, s, extra);
+
+const lie = (o, x, y, s, rot = 0) => { ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2 + rot); ctx.scale(s, s); person(o); ctx.restore(); };
+const zzz = (x, y, s = 1, col = "#fff") => { [[0, 0, 90], [90, -110, 120], [200, -250, 160]].forEach(([dx, dy, z]) => { ctx.save(); ctx.font = `${z * s}px "Caveat Brush"`; ctx.textAlign = "center"; ctx.lineWidth = 14; ctx.strokeStyle = INK; ctx.strokeText("Z", x + dx * s, y + dy * s); ctx.fillStyle = col; ctx.fillText("Z", x + dx * s, y + dy * s); ctx.restore(); }); };
 
 const SHOTS = {
   // 1: relaxed close-up leaning on a rock, tiny camp playing behind (the "they had all day" promise)
@@ -152,6 +155,65 @@ const SHOTS = {
     ctx.save(); ctx.beginPath(); ctx.rect(W / 2, 0, W / 2, H); ctx.clip(); camp(t);
     pp({ ...MAYA, pose: P("spear"), hold: { R: "spear" }, face: { mood: "laugh" } }, 1440, 1250, 1.7); ctx.restore();
     line(W / 2, -10, W / 2, H + 10, 12);
+  },
+  // ---- 21-30: "Life before jobs" — one lazy guy (Kano) sleeping / resting ----
+  21: (t) => { // hammock between two trees
+    camp(t); hut(1700, HZ + 110, 0.5);
+    for (const x of [230, 1330]) { shape(() => ctx.roundRect(x - 26, 420, 52, 700, 20), "#7a5232", 6); blob([[x - 200, 470], [x - 120, 360], [x + 40, 340], [x + 200, 400], [x + 190, 480], [x - 60, 500]], "#6d9a4a", 6); }
+    curve([[250, 640], [500, 900], [800, 950], [1100, 900], [1310, 640]], 8);
+    lie({ ...KANO, pose: CHILL, face: { mood: "sleep" } }, 1120, 830, 1.75, 0.08);
+    shape(() => { ctx.moveTo(250, 640); ctx.quadraticCurveTo(780, 1150, 1310, 640); ctx.quadraticCurveTo(780, 1000, 250, 640); }, "#d9a35c", 6);
+    for (let i = 1; i < 8; i++) line(250 + i * 132, 640 + Math.sin(i / 8 * Math.PI) * 340, 250 + i * 132, 640 + Math.sin(i / 8 * Math.PI) * 250, 4);
+    zzz(470, 700, 0.9);
+  },
+  22: (t) => { // flat on his back in the shade, hands behind head
+    camp(t); acacia(1250, 1000, 3.4);
+    lie({ ...KANO, pose: CHILL, face: { mood: "sleep" } }, 1500, 860, 2.1);
+    zzz(380, 720, 0.9);
+  },
+  23: (t) => { // napping on top of a warm rock
+    camp(t); hut(1650, HZ + 110, 0.55); rock(820, 1180, 2.0);
+    lie({ ...KANO, pose: CHILL, face: { mood: "sleep" } }, 1210, 600, 1.7, -0.05);
+    zzz(300, 560, 0.9);
+  },
+  24: (t) => { // asleep by the night fire
+    camp(t, "night"); fire(1450, 940, 1.3, t, 1);
+    lie({ ...KANO, pose: CHILL, face: { mood: "sleep" } }, 1130, 900, 2.0);
+    zzz(380, 600, 1.1, "#fff3d6");
+  },
+  25: (t) => { // in the long grass, knee up, watching clouds
+    camp(t); cloud(560, 560, 1.4); cloud(1150, 470, 1.1);
+    lie({ ...KANO, pose: CHILL, face: { mood: "smile", blink: 1 } }, 1550, 930, 2.1);
+    for (let i = 0; i < 26; i++) { const x = 300 + i * 60; curve([[x, 1080], [x + 8, 1040 - (i % 3) * 15], [x + 22, 1010 - (i % 4) * 12]], 6, "#6d8a3a"); }
+  },
+  26: (t) => { // dozing against a tree trunk
+    camp(t); acacia(700, 1180, 3.6); hut(1600, HZ + 110, 0.55);
+    pp({ ...KANO, sit: true, pose: { aL: [0.3, 0.6], aR: [-0.3, -0.6], lL: [1.4, 0.1], lR: [1.2, 0.3], tilt: 0.3, lean: -0.1 }, face: { mood: "sleep" } }, 930, 1330, 1.9);
+    zzz(1300, 800, 0.9);
+  },
+  27: (t) => { // floating on a log in the lake
+    camp(t); shape(() => ctx.rect(0, 780, W, 400), "#5f9fc0", 0); for (let i = 0; i < 9; i++) curve([[100 + i * 210, 870 + (i % 3) * 60], [160 + i * 210, 855 + (i % 3) * 60], [220 + i * 210, 870 + (i % 3) * 60]], 5, "#d8eef7");
+    shape(() => ctx.roundRect(200, 900, 1300, 120, 60), "#8a5a34", 7); ell(1500, 960, 40, 60, "#c79a62", 6);
+    lie({ ...KANO, pose: CHILL, face: { mood: "sleep" } }, 1300, 790, 1.9);
+    zzz(380, 620, 0.9);
+  },
+  28: (t) => { // briefcase as a pillow, alarm clock ignored
+    camp(t); hut(1680, HZ + 110, 0.55);
+    shape(() => ctx.roundRect(150, 830, 320, 200, 20), "#5a3a22", 7); shape(() => ctx.roundRect(255, 790, 110, 50, 14), "none", 9);
+    lie({ ...KANO, pose: CHILL, face: { mood: "sleep" } }, 1180, 820, 1.9);
+    ctx.save(); ctx.translate(1420, 950); ctx.rotate(0.5); alarm(0, 0, 1.1, t, 1, "6:30"); ctx.restore();
+    zzz(260, 640, 0.9);
+  },
+  29: (t) => { // leaning back, feet up on a rock, snacking
+    camp(t); rock(900, 1190, 0.7); hut(1700, HZ + 110, 0.5);
+    pp({ ...KANO, sit: true, pose: { ...CHILL, lL: [1.6, 0.1], lR: [1.5, 0.1], lean: -0.45 }, face: { mood: "smile", blink: 1 } }, 640, 1080, 1.9);
+    for (const [x, y, c] of [[180, 1010, "#d94a3a"], [240, 1030, "#e7b93a"], [210, 970, "#7fb24a"], [280, 1000, "#d94a3a"]]) circ(x, y, 34, c, 5);
+  },
+  30: (t) => { // sun-lounging on the sand, leaf over his eyes
+    sky("dawn", t); shape(() => ctx.rect(0, HZ, W, H), "#e8c98a", 0);
+    lie({ ...KANO, pose: CHILL, face: { mood: "sleep" } }, 1450, 900, 2.1);
+    ctx.save(); ctx.translate(640, 830); ctx.rotate(0.4); ell(0, 0, 120, 55, "#6d9a4a", 6); line(-120, 0, 120, 0, 4); ctx.restore();
+    zzz(300, 700, 0.9);
   },
 };
 
