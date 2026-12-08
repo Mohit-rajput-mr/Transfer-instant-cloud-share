@@ -1,9 +1,12 @@
 # YouTube — Before Jobs Existed
 
-## Title (pick one, all < 100 chars)
-1. What Did Humans Actually Do All Day Before Jobs Existed?
-2. Hunter-Gatherers Worked 17 Hours a Week. So What Did They Do All Day?
-3. Before Jobs Existed: A Normal Day 50,000 Years Ago
+## Title (main pick first, all < 100 chars)
+1. Life Before Jobs: What Did Humans Actually Do All Day?
+2. Life Before Jobs Existed (They Worked 17 Hours a Week)
+3. What Did Humans Do All Day Before Jobs Existed?
+
+## Thumbnail
+thumbs/life-before-jobs-1080p/01-hammock.jpg
 
 ## Description
 Before alarms, bosses and calendars, what did a normal human do all day? Old skeletons, a 1960s stopwatch study in the Kalahari and 75,000-year-old beads tell a story the textbooks got backwards — and it ends with the alarm clock on your nightstand.
@@ -38,4 +41,7 @@ Animation, voice, music and sound are our own.
 
 Want more videos like this? Subscribe, and share it with a friend.
 
-#history #humanhistory #hunterGatherers #explained #animation
+#history #humanhistory #huntergatherers #explained #animation
+
+## Tags (YouTube tag box, comma separated, < 500 chars)
+life before jobs, before jobs existed, what did humans do all day, hunter gatherers, hunter gatherer life, stone age life, prehistoric life, ancient humans, 17 hour work week, original affluent society, agricultural revolution, farming was a mistake, human history, history explained, animated history, 50000 years ago, work life balance, why do we work, richard lee kalahari, anthropology
