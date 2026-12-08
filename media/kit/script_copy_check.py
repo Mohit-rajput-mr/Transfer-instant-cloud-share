@@ -14,7 +14,7 @@ films = {"absurd":"absurd-film/source/script.json","blackout":"blackout-film/sou
  "chicken":"chicken-film/source/script.json","chocolate":"chocolate-film/source/script.json","gotthard":"gotthard-film/v2/script.json",
  "hamster":"hamster-film/source/script.json","jokeguns":"jokeguns-film/source/script.json","beachhole":"beachhole-film/source/script.json",
  "splinter":"splinter-film/source/script.json","stitches":"stitches-film/source/script.json","sand-chip":"sand-chip-film/source/script.json",
- "f35":"f35-helmet-film/source/script.json"}
+ "f35":"f35-helmet-film/source/script.json","trauma":"trauma-film/source/script.json"}
 import os
 for f, p in films.items():
     if not os.path.exists(p): p = glob.glob(f"{f}*-film/source/script.json") or glob.glob(f"{f}*/source/script.json"); p = p[0] if p else None
