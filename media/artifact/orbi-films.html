@@ -22,6 +22,8 @@ h2{font:800 clamp(30px,3.6vw,42px)/1.05 "Sofia Sans Condensed",sans-serif;letter
 .meta{color:var(--mute);margin:0 0 18px}
 .btn{display:inline-flex;align-items:center;gap:10px;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:14px 22px;font:600 17px "Instrument Sans",sans-serif;cursor:pointer;min-height:48px;text-decoration:none}
 .btn:hover{filter:brightness(1.08)}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}.btn[disabled]{opacity:.6;cursor:wait}
+.poster{width:100%;height:100%;object-fit:cover;display:block}.play{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:34px;cursor:pointer}.screen{position:relative}
+.help{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:15px;color:var(--mute)}.help b{color:var(--ink)}
 .alt{display:inline-block;margin-left:14px;color:var(--ink)}
 .status{color:var(--mute);font-size:14px;min-height:22px;margin-top:10px}
 ul{padding-left:18px;margin:20px 0 0;color:var(--ink)}li{margin-bottom:6px}
@@ -29,34 +31,48 @@ ul{padding-left:18px;margin:20px 0 0;color:var(--ink)}li{margin-bottom:6px}
 </style>
 <div class="band">
   <h1>Orbi Films</h1>
-  <p class="lead">Every finished film, ready to watch and download in full 1080 × 1920.</p>
+  <p class="lead">Every finished film, ready to watch and save to your phone (1080 × 1920).</p>
   <div id="list"></div>
 </div>
 <script>
 {
 const FILMS = [
-  { id: "usb", title: "The USB tape trick", date: "8 Dec 2026", len: "1:18", file: "OrbiTransfer-usb-tape-9x16.mp4", src: "/_blob/9010c9a8f1c5a37efd8e39c3c32cc7df", size: "31 MB",
-    notes: ["Juice jacking explained: why tape on the 2 middle USB pins blocks data but not power", "Own script, 3D sets, AI voice, synthesized sound", "Honest catch included: many phones charge slower"] },
+  { id: "engine", title: "Engine Lab World", date: "8 Dec 2026", len: "2:34", file: "OrbiTransfer-engine-lab-world-9x16.mp4", size: "86 MB",
+    poster: "/_blob/20b37cf3ae7f6484ec23c6ef67c7bb10",
+    parts: ["/_blob/301bf28beec492a14f49f0886bb088fc", "/_blob/bb9820f9050aac89fc5fe440b01eaff0", "/_blob/f86b6436ffbe5329f135f5c3d397b0b6"], total: 85536680,
+    notes: ["10 vehicles from a Vespa to the B-36 bomber, each with its own engine sound", "2 gear changes, then a full-power pull in 3rd"] },
 ];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 document.getElementById("list").innerHTML = FILMS.map((f) => `<section class="film">
-  <div class="screen"><video controls playsinline preload="metadata" src="${esc(f.src)}"></video></div>
+  <div class="screen" id="sc-${esc(f.id)}"><img class="poster" src="${esc(f.poster)}" alt=""><button class="play" data-play="${esc(f.id)}" aria-label="Play">▶</button></div>
   <div><h2>${esc(f.title)}</h2><p class="meta">${esc(f.date)} · ${esc(f.len)} · 9:16 · ${esc(f.size)}</p>
-  <button class="btn" data-id="${esc(f.id)}">Download MP4</button><a class="alt" href="${esc(f.src)}" target="_blank" rel="noopener">Open file</a>
+  <button class="btn" data-id="${esc(f.id)}">⬇ Save to phone</button>
   <div class="status" id="st-${esc(f.id)}"></div>
+  <div class="help">${isIOS ? "<b>iPhone:</b> after saving, open the <b>Files</b> app → Downloads → tap the video → Share → <b>Save Video</b>. It then appears in Photos, ready to upload." : "<b>Android:</b> the saved video goes to Downloads and shows up in your Gallery / Google Photos, ready to upload. <b>iPhone:</b> Files app → Downloads → Share → Save Video."}</div>
   <ul>${f.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div></section>`).join("");
+const cache = {};
+async function getBlob(f, st) {   // the file is stored in parts (32 MB limit each); join them back into the exact original MP4
+  if (cache[f.id]) return cache[f.id];
+  const chunks = []; let got = 0;
+  for (const u of f.parts) { const r = await fetch(u); if (!r.ok || !r.body) throw new Error("fetch");
+    const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; st.textContent = `Loading… ${Math.round(got / f.total * 100)}% (${(got / 1e6).toFixed(0)} of ${(f.total / 1e6).toFixed(0)} MB)`; } }
+  return (cache[f.id] = new Blob(chunks, { type: "video/mp4" }));
+}
 let dl = null;
 window.claude?.use?.("downloads").then((d) => { dl = d; }).catch(() => {});
 document.getElementById("list").addEventListener("click", async (e) => {
+  const pb = e.target.closest("button[data-play]");
+  if (pb) { const f = FILMS.find((x) => x.id === pb.dataset.play), st = document.getElementById("st-" + f.id); pb.disabled = true;
+    try { const b = await getBlob(f, st); st.textContent = ""; const v = document.createElement("video"); v.controls = true; v.playsInline = true; v.src = URL.createObjectURL(b);
+      const sc = document.getElementById("sc-" + f.id); sc.innerHTML = ""; sc.appendChild(v); v.play().catch(() => {}); } catch { st.textContent = "Couldn't load the video. Check the connection and try again."; pb.disabled = false; }
+    return; }
   const b = e.target.closest("button[data-id]"); if (!b) return;
   const f = FILMS.find((x) => x.id === b.dataset.id), st = document.getElementById("st-" + f.id);
-  if (!dl) { st.textContent = "Download isn't available in this view — use “Open file” and save it from there."; return; }
-  b.disabled = true; st.textContent = "Fetching the file…";
-  try {
-    const r = await fetch(f.src); if (!r.ok) throw new Error("fetch");
-    const blob = await r.blob(); st.textContent = "Confirm the save…";
-    await dl.save({ filename: f.file, data: blob }); st.textContent = "Saved.";
-  } catch (err) { st.textContent = err && err.code === "declined" ? "Save cancelled." : "Couldn't save here — use “Open file” instead."; }
+  if (!dl) { st.textContent = "Saving isn't available in this view. Open this page in the Claude app or a browser."; return; }
+  b.disabled = true;
+  try { const blob = await getBlob(f, st); st.textContent = "Confirm the save…"; await dl.save({ filename: f.file, data: blob }); st.textContent = "Saved ✓ — see the note below to find it."; }
+  catch (err) { st.textContent = err && err.code === "declined" ? "Save cancelled." : err && err.code === "host_unavailable" ? "This app can't save files. Open the page in your phone's browser instead." : "Couldn't save here. Try again, or open the page in a browser."; }
   b.disabled = false;
 });
 }
