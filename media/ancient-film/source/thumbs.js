@@ -1,5 +1,5 @@
 // YouTube thumbnail compositions (no text: the big caption is added afterwards in PIL). ?n=1..5
-import { W, H, INK, setup, begin, finish, ctx, at, ell, circ, line, card, blob, shape, curve } from "./lib.js";
+import { W, H, INK, setup, begin, finish, ctx, at, ell, circ, line, card, blob, shape, curve, poly } from "./lib.js";
 import { person, P, SKIN } from "./chars.js";
 import { HZ, sky, land, hut, fire, rack, room, desk, alarm, skeleton, acacia, cloud, clockFace, field, coin } from "./props.js";
 
@@ -157,14 +157,45 @@ const SHOTS = {
     line(W / 2, -10, W / 2, H + 10, 12);
   },
   // ---- 21-30: "Life before jobs" — one lazy guy (Kano) sleeping / resting ----
-  21: (t) => { // hammock between two trees
-    camp(t); hut(1700, HZ + 110, 0.5);
-    for (const x of [230, 1330]) { shape(() => ctx.roundRect(x - 26, 420, 52, 700, 20), "#7a5232", 6); blob([[x - 200, 470], [x - 120, 360], [x + 40, 340], [x + 200, 400], [x + 190, 480], [x - 60, 500]], "#6d9a4a", 6); }
-    curve([[250, 640], [500, 900], [800, 950], [1100, 900], [1310, 640]], 8);
-    lie({ ...KANO, pose: CHILL, face: { mood: "sleep" } }, 1120, 830, 1.75, 0.08);
-    shape(() => { ctx.moveTo(250, 640); ctx.quadraticCurveTo(780, 1150, 1310, 640); ctx.quadraticCurveTo(780, 1000, 250, 640); }, "#d9a35c", 6);
-    for (let i = 1; i < 8; i++) line(250 + i * 132, 640 + Math.sin(i / 8 * Math.PI) * 340, 250 + i * 132, 640 + Math.sin(i / 8 * Math.PI) * 250, 4);
-    zzz(470, 700, 0.9);
+  21: (t) => { // hammock between two big trees in a stone-age camp
+    sky("day", t); land("day", t, { treeAt: [[1080, HZ, 0.55]], grass: 30 });
+    // rocky cliff with a cave + hand-print paintings (back left)
+    blob([[40, HZ + 40], [60, 380], [200, 300], [380, 330], [510, 420], [600, HZ + 40]], "#a39a8c", 6);
+    blob([[140, 360], [240, 320], [330, 345], [260, 380]], "#b9b1a4", 0);
+    blob([[250, HZ + 40], [260, 520], [330, 470], [410, 500], [430, HZ + 40]], "#2e2620", 5);
+    for (const [x, y, r] of [[470, 470, 0.3], [510, 505, -0.2], [200, 440, 0.1]]) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.globalAlpha = 0.8; ell(0, 0, 13, 16, "#b5452f", 0); for (let k = 0; k < 5; k++) ell(-14 + k * 7, -20 - (k % 4 ? 6 : 0), 3.5, 10, "#b5452f", 0); ctx.restore(); }
+    // camp: hut, fire with smoke, meat rack, stretched hide
+    hut(1560, HZ + 200, 1.15); fire(1330, HZ + 250, 0.7, t, 1);
+    ctx.save(); ctx.globalAlpha = 0.35; for (let i = 0; i < 3; i++) curve([[1330 + i * 10, HZ + 170], [1300 + i * 20, HZ + 80], [1350 + i * 14, HZ - 20], [1320 + i * 16, HZ - 120]], 10, "#8d8a84"); ctx.restore();
+    rack(1790, HZ + 230, 0.75, 3);
+    // two big trees
+    const tree = (x, sc) => { ctx.save(); ctx.translate(x, 1080); ctx.scale(sc, sc);
+      shape(() => { ctx.moveTo(-55, 0); ctx.bezierCurveTo(-40, -200, -50, -420, -30, -600); ctx.lineTo(30, -600); ctx.bezierCurveTo(45, -420, 40, -200, 60, 0); ctx.closePath(); }, "#7a5232", 6);
+      ctx.save(); ctx.globalAlpha = 0.35; for (let i = 0; i < 6; i++) curve([[-20 + (i % 3) * 18, -80 - i * 90], [-14 + (i % 3) * 18, -120 - i * 90], [-22 + (i % 3) * 18, -150 - i * 90]], 4); ctx.restore();
+      line(-30, -560, -150, -680, 22, "#7a5232"); line(30, -560, 150, -700, 22, "#7a5232");
+      blob([[-300, -640], [-260, -760], [-120, -830], [40, -840], [200, -800], [300, -700], [260, -630], [80, -610], [-120, -615]], "#6d9a4a", 6);
+      blob([[-200, -760], [-80, -810], [60, -815], [-40, -780]], "#86b25a", 0);
+      ctx.restore(); };
+    tree(150, 1.0); tree(1420, 1.0);
+    // spear leaning on the left tree, stone axe + clay pot on the ground
+    line(240, 1080, 120, 520, 9, "#7a5232"); poly([[120, 520], [98, 460], [132, 500]], "#8d8a84", 4);
+    ctx.save(); ctx.translate(760, 1060); ctx.rotate(-0.4); line(0, 0, 0, -120, 10, "#7a5232"); blob([[-10, -150], [-60, -120], [-50, -80], [-10, -95]], "#8d8a84", 5); ctx.restore();
+    blob([[970, 1050], [930, 1000], [945, 950], [985, 935], [975, 910], [1045, 910], [1035, 935], [1075, 950], [1090, 1000], [1050, 1050]], "#a8603a", 5); curve([[948, 975], [1010, 990], [1084, 975]], 3);
+    // ropes
+    line(175, 640, 330, 780, 6, "#5a3a22"); line(1395, 640, 1170, 790, 6, "#5a3a22");
+    for (const x of [150, 1420]) { shape(() => ctx.roundRect(x - 48, 625, 96, 26, 8), "#5a3a22", 4); }
+    // back of the sling
+    const L = [330, 780], R = [1170, 790];
+    shape(() => { ctx.moveTo(L[0], L[1]); ctx.quadraticCurveTo(760, 830, R[0], R[1]); ctx.quadraticCurveTo(760, 1060, L[0], L[1]); }, "#b88a4e", 6);
+    // the sleeper: reclined, head propped up at the left end, head kept upright
+    ctx.save(); ctx.translate(1260, 850); ctx.rotate(-Math.PI / 2 + 0.17); ctx.scale(1.5, 1.5);
+    person({ ...KANO, pose: { ...CHILL, lL: [0.32, 0.05], lR: [0.42, 0.05], tilt: 1.1 }, face: { mood: "sleep" } }); ctx.restore();
+    // front of the sling covering the body, woven texture
+    const front = () => { ctx.moveTo(L[0], L[1]); ctx.quadraticCurveTo(650, 850, 900, 830); ctx.quadraticCurveTo(1080, 818, R[0], R[1]); ctx.quadraticCurveTo(760, 1060, L[0], L[1]); };
+    shape(front, "#d9a35c", 6);
+    ctx.save(); ctx.beginPath(); front(); ctx.clip(); ctx.globalAlpha = 0.35;
+    for (let i = -10; i < 30; i++) { line(300 + i * 40, 780, 300 + i * 40 + 180, 1060, 3); line(300 + i * 40, 1060, 300 + i * 40 + 180, 780, 3); } ctx.restore();
+    zzz(420, 620, 0.9);
   },
   22: (t) => { // flat on his back in the shade, hands behind head
     camp(t); acacia(1250, 1000, 3.4);
