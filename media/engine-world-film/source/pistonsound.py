@@ -105,6 +105,31 @@ def grain_bank(key):
 T_BLIP, T_REV, T_LIM = 3.1, 4.2, 11.3      # World: idle → blip at 3.1 s → launch at 4.2 s → gears until 11.3 s (7 s of pulling)
 
 
+# Gear-change sound per vehicle (owner 2026-12-08): only vehicles whose shift is heard get one; 2 shifts, then 3rd gear pulls.
+#   moto = motorcycle foot-shift click · lever = car stick + clutch · crash = heavy WWII box · bov = stick + turbo blow-off hiss ·
+#   paddle = none here (its ignition-cut 'brap' is in pops) · None = no sound (automatic tank, propeller plane)
+SHIFT = {"vespa": "moto", "bmw": "moto", "beetle": "lever", "jeep": "crash", "gtr": "bov", "ferrari": "paddle", "m5": "paddle",
+         "leopard": None, "cadillac": "soft", "b36": None}
+_SFX = {}
+def shift_fx(style):
+    if style in _SFX: return _SFX[style]
+    def clip(src, a, b, rate=1.0):
+        x = load(src)[int(a * SR):int(b * SR)]
+        if rate != 1.0: x = signal.resample_poly(x, 100, int(round(100 * rate)))
+        x = x * np.minimum(1, np.linspace(0, len(x) / SR / 0.004, len(x))) * np.minimum(1, np.linspace(len(x) / SR / 0.03, 0, len(x)))
+        return x / (np.abs(x).max() + 1e-9)
+    if style == "lever": y = clip("157451", 0, 0.6) * 0.5
+    elif style == "soft": y = clip("157451", 0, 0.6, 0.85) * 0.3
+    elif style == "crash": y = clip("697836", 2.65, 3.1, 0.8) * 0.6
+    elif style == "moto": y = clip("629324", 0.38, 0.62, 1.15) * 0.45
+    elif style == "bov":
+        n = int(0.45 * SR); hs = signal.sosfilt(signal.butter(4, [1800, 6500], "bandpass", fs=SR, output="sos"), rng.standard_normal(n))
+        hs = hs / np.abs(hs).max() * np.exp(-np.arange(n) / SR / 0.12) * np.minimum(1, np.arange(n) / SR / 0.01) * 0.35
+        lv = clip("157451", 0, 0.6) * 0.4; y = np.zeros(max(n, len(lv))); y[:len(lv)] += lv; y[:n] += hs
+    else: y = None
+    _SFX[style] = y; return y
+
+
 def gear_plan(e, kind, t0, t1, tank=False):
     """rpm target, gear (1..n) and 'shifting' flags from t0 to t1 at IS: in each gear the rpm climbs (faster in low gears,
     torque curve shaped), at the shift point the clutch opens, rpm drops by the ratio step (r × g[k+1] / g[k]), next gear pulls.
@@ -141,7 +166,7 @@ def run(key, Lsec, finale=False, delay=0.0):
     """rpm, load, fire-on, pops, gear for one engine; returns arrays at IS and the event list"""
     e = E[key]; idle, red = e["idle"], e["red"]; kind = KIND[key]; n = len(e["fire"]); C = e["cyc"]; ev_rev = n / (C / 360)
     N = int(Lsec * IS); t = np.arange(N) / IS - delay
-    rpm = np.zeros(N); ld = np.zeros(N); fire = np.zeros(N, bool); crank = np.zeros(N, bool); gear = np.zeros(N, int); pops = []
+    rpm = np.zeros(N); ld = np.zeros(N); fire = np.zeros(N, bool); crank = np.zeros(N, bool); gear = np.zeros(N, int); pops = []; shift_t = []
     crk = {"kick": 420, "cord": 650, "car": 200, "diesel": 170, "tank": 140, "plane": 110, "loco": 70, "heli": 180}[kind]
     geared = e.get("gears") and kind not in STEADY and not finale
     if not finale:
@@ -152,7 +177,8 @@ def run(key, Lsec, finale=False, delay=0.0):
     lift = lim1; koff = lift + 1.1; steady = kind in STEADY and not finale
     if geared:
         GR, GG, GS, shifts = gear_plan(e, kind, rev0, lim1, tank=kind == "tank"); g0 = int(rev0 * IS)
-        if e.get("dct"): pops += [round(sh + 0.02 + delay, 3) for sh in shifts]   # dual-clutch upshift: an ignition-cut 'brap' + flame
+        if e.get("dct"): pops += [round(sh + 0.02 + delay, 3) for sh in shifts]
+        shift_t = [round(sh + delay, 3) for sh in shifts]   # dual-clutch upshift: an ignition-cut 'brap' + flame
     r = 0.0 if not finale else idle
     for i in range(N):
         ti = t[i]; dt = 1 / IS
@@ -189,7 +215,7 @@ def run(key, Lsec, finale=False, delay=0.0):
         m = 1.0
         if crank[i]: m = 1 + 0.55 / np.sqrt(n) * np.cos(np.radians(a) * ev_rev)
         a += rpm[i] * 6 / IS * m; th[i] = a
-    return dict(rpm=rpm, ld=ld, fire=fire, crank=crank, th=th, gear=gear, pops=sorted(p for p in pops if p < Lsec - 0.3))
+    return dict(rpm=rpm, ld=ld, fire=fire, crank=crank, th=th, gear=gear, pops=sorted(p for p in pops if p < Lsec - 0.3), shifts=shift_t)
 
 
 def events(key, R):
@@ -416,6 +442,10 @@ def main():
         banks[k] = grain_bank(k)
         pre = 2.6 if k == keys[0] else 0.0; Lk = L + pre                              # engine 1 stands still under the title, then starts
         R = run(k, Lk, delay=pre); y, th = render(k, R, Lk, banks[k]); y = y / (np.sqrt(np.mean(y[int((2.5 + pre) * SR):int((T_LIM + pre) * SR)] ** 2)) + 1e-9) * 0.1
+        sfx = shift_fx(SHIFT.get(k))
+        if sfx is not None:
+            for sh in R["shifts"]:
+                i0 = int(sh * SR); y[i0:i0 + len(sfx)] += sfx[:max(0, len(y) - i0)] * 0.1   # 0.1 = the section's RMS level
         parts.append((t0, y))
         d = lambda a: [round(float(v), 1) for v in a]
         fr = R["fire"]; iv = []; on = None
