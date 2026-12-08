@@ -25,7 +25,7 @@
   Don't pick vehicles, places or topics aimed at South Asian markets (India, Pakistan, Bangladesh, Sri Lanka, Myanmar…),
   even in "worldwide" lineups.
 - **Every finished video goes in an Artifact page (owner 2026-12-08, hard rule):** publish an artifact with the film playing and a
-  download button (full 1080p file in the artifact asset store, `assets` + `downloads` capabilities), and give the owner the link. One shelf page for all films: https://claude.ai/artifact/5uKqT5Z8rq85YqBvvt5muy (page source in the scratchpad: art/orbi-films.html — add a FILMS entry + upload the mp4 as an asset; ~30 MB cap per asset, so a CRF-22 1080p encode).
+  download button (full 1080p file in the artifact asset store, `assets` + `downloads` capabilities), and give the owner the link. One shelf page for all films: https://claude.ai/artifact/5uKqT5Z8rq85YqBvvt5muy (page source: media/artifact/orbi-films.html; publish it with `url` — add a FILMS entry + upload the mp4 as an asset; ~30 MB cap per asset, so a CRF-22 1080p encode).
 - **Always answer the owner SHORT.** Main points only, one line each. No long reports, no tables unless asked.
 - Live branch: `claude/festive-keller-rln4jk`. Vercel project `orbit` is linked to GitHub: a push to that branch deploys
   production by itself (check `https://orbitransfer.com/api/version`). Merge other branches into it; never deploy another branch.
