@@ -109,14 +109,15 @@ def gear_plan(e, kind, t0, t1, tank=False):
     """rpm target, gear (1..n) and 'shifting' flags from t0 to t1 at IS: in each gear the rpm climbs (faster in low gears,
     torque curve shaped), at the shift point the clutch opens, rpm drops by the ratio step (r × g[k+1] / g[k]), next gear pulls.
     The climb rate is scaled so the last gear reaches the top 0.6 s before t1 (then it is held there)."""
-    g = e["gears"]; red, idle = e["red"], e["idle"]; dct = e.get("dct"); up = red * (0.9 if tank or kind == "kick" else 0.95)
+    # owner 2026-12-08: every vehicle shows exactly 2 shifts (1→2→3), then 3rd gear is one long full-power pull to the top
+    g = e["gears"][:3]; red, idle = e["red"], e["idle"]; dct = e.get("dct"); up = red * (0.9 if tank or kind == "kick" else 0.95)
     ts = 0.14 if dct else (0.55 if tank else 0.34); launch = idle + (red - idle) * 0.25; dt = 1 / IS
     def sim(c, rec=False):
         r, t, k = launch, t0, 0; R_, G_, S_, shifts = [], [], [], []
         while True:
             while r < up:
                 x = (r - idle) / (red - idle); tq = 0.72 + 0.28 * np.sin(np.pi * min(1.0, max(0.0, x)) * 0.9)
-                r += c * g[k] ** 1.25 * tq * dt * (red - idle); t += dt
+                r += c * g[k] ** 1.25 * tq * dt * (red - idle) * (0.5 if k == len(g) - 1 else 1.0); t += dt   # 3rd gear: a long full-power pull
                 if rec: R_.append(r); G_.append(k + 1); S_.append(False)
                 if t > t1 + 30: return t, (R_, G_, S_, shifts)
             if k == len(g) - 1: return t, (R_, G_, S_, shifts)
