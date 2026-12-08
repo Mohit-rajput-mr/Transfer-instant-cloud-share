@@ -1,0 +1,78 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "l1",
+   "text": "This tiny strip of tape, stuck across the middle of a USB plug, can protect your whole phone.",
+   "dur": 6.157,
+   "at": 0.35
+  },
+  {
+   "key": "l2",
+   "text": "It isn't a repair. It goes right on top of the two gold contacts in the centre.",
+   "dur": 4.835,
+   "at": 7.31
+  },
+  {
+   "key": "l3",
+   "text": "Here's why. You're at the airport, and you plug into a free charging station.",
+   "dur": 4.856,
+   "at": 12.94
+  },
+  {
+   "key": "l4",
+   "text": "Your battery fills up. But inside the kiosk, a hidden chip can start talking to your phone.",
+   "dur": 5.539,
+   "at": 18.5
+  },
+  {
+   "key": "l5",
+   "text": "It's called juice jacking. In twenty twenty-three, the FBI even warned travellers to avoid free public chargers.",
+   "dur": 8.547,
+   "at": 24.94
+  },
+  {
+   "key": "l6",
+   "text": "Look inside the plug. A normal USB plug has four metal pins.",
+   "dur": 5.496,
+   "at": 34.38
+  },
+  {
+   "key": "l7",
+   "text": "The two on the outside carry the power: five volts, and ground.",
+   "dur": 4.003,
+   "at": 40.48
+  },
+  {
+   "key": "l8",
+   "text": "The two in the middle carry the data: your photos, your passwords, and anything that wants to sneak in.",
+   "dur": 7.203,
+   "at": 45.18
+  },
+  {
+   "key": "l9",
+   "text": "Tape over those two, and the data road is cut. The power still gets through.",
+   "dur": 4.664,
+   "at": 53.18
+  },
+  {
+   "key": "l10",
+   "text": "One catch: without those pins, a lot of phones charge more slowly.",
+   "dur": 4.156,
+   "at": 59.05
+  },
+  {
+   "key": "l11",
+   "text": "Shops sell a fifteen-dollar gadget called a USB data blocker that does the same job. The tape costs about two cents.",
+   "dur": 7.907,
+   "at": 64.0
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "dur": 3.491,
+   "at": 73.11
+  }
+ ],
+ "duration": 78.4
+}

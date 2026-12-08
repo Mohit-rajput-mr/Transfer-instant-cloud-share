@@ -1,0 +1,14 @@
+[
+ {"key": "l1", "text": "This tiny strip of tape, stuck across the middle of a USB plug, can protect your whole phone.", "emo": 1.1, "gap": 0.8},
+ {"key": "l2", "text": "It isn't a repair. It goes right on top of the two gold contacts in the centre.", "emo": 1.0, "gap": 0.8},
+ {"key": "l3", "text": "Here's why. You're at the airport, and you plug into a free charging station.", "emo": 1.0, "gap": 0.7},
+ {"key": "l4", "text": "Your battery fills up. But inside the kiosk, a hidden chip can start talking to your phone.", "emo": 1.05, "gap": 0.9},
+ {"key": "l5", "text": "It's called juice jacking. In twenty twenty-three, the FBI even warned travellers to avoid free public chargers.", "emo": 1.0, "gap": 0.9},
+ {"key": "l6", "text": "Look inside the plug. A normal USB plug has four metal pins.", "emo": 1.0, "gap": 0.6},
+ {"key": "l7", "text": "The two on the outside carry the power: five volts, and ground.", "emo": 0.95, "gap": 0.7},
+ {"key": "l8", "text": "The two in the middle carry the data: your photos, your passwords, and anything that wants to sneak in.", "emo": 1.05, "gap": 0.8},
+ {"key": "l9", "text": "Tape over those two, and the data road is cut. The power still gets through.", "emo": 1.05, "gap": 1.2},
+ {"key": "l10", "text": "One catch: without those pins, a lot of phones charge more slowly.", "emo": 0.95, "gap": 0.8},
+ {"key": "l11", "text": "Shops sell a fifteen-dollar gadget called a USB data blocker that does the same job. The tape costs about two cents.", "emo": 1.05, "gap": 1.2},
+ {"key": "end", "text": "Orbi Transfer dot com. Now you know.", "emo": 0.95, "gap": 0}
+]

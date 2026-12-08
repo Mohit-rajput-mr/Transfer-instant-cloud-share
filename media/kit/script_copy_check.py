@@ -10,7 +10,7 @@ def strings(o):
             yield from strings(v)
     elif isinstance(o, list):
         for v in o: yield from strings(v)
-films = {"absurd":"absurd-film/source/script.json","blackout":"blackout-film/source/script.json","blood":"blood-film/source/script.json",
+films = {"usbtape":"usb-tape-film/source/script.json","absurd":"absurd-film/source/script.json","blackout":"blackout-film/source/script.json","blood":"blood-film/source/script.json",
  "chicken":"chicken-film/source/script.json","chocolate":"chocolate-film/source/script.json","gotthard":"gotthard-film/v2/script.json",
  "hamster":"hamster-film/source/script.json","jokeguns":"jokeguns-film/source/script.json","beachhole":"beachhole-film/source/script.json",
  "splinter":"splinter-film/source/script.json","stitches":"stitches-film/source/script.json","sand-chip":"sand-chip-film/source/script.json",
