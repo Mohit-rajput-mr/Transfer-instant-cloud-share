@@ -67,7 +67,7 @@
 21. Not one passenger hurt. Orbi Transfer dot com. Now you know.
 
 ## Build
-- 60 fps farm render (request "fps": 60), 1080×1920, ~80 s.
+- 30 fps (owner 2026-12-08), 1080×1920, ~80 s, GitHub Actions render farm (30 shards).
 - Models: licensed E5 Shinkansen (Sketchfab CC-BY / free, per MODEL_SOURCING_RULES — no token needed for downloadable CC models via direct links), bogie, substation; DEM terrain for Tōhoku.
 - Voice: kit/vo.py; sound: rumble, rail hiss, breaker clunk, air brake, sparks; own music bed.
 - Deliver on Orbi Films artifact page.
