@@ -1,0 +1,21 @@
+[
+ {"key": "l1", "text": "Thirty bullet trains, flat out. Then the ground under Japan tears open.", "emo": 1.15, "gap": 0.5},
+ {"key": "l2", "text": "This is the minute after.", "emo": 1.05, "gap": 0.5},
+ {"key": "l3", "text": "You're in seat seven A, at three hundred and twenty. Coffee on the tray, not a ripple.", "emo": 1.0, "gap": 0.4},
+ {"key": "l4", "text": "Far out at sea, one plate slips under another.", "emo": 1.05, "gap": 0.4},
+ {"key": "l5", "text": "The clock starts. On board, nothing at all.", "emo": 1.0, "gap": 0.3},
+ {"key": "l6", "text": "Yet the train is already getting ready to slow down, before a single tremor arrives.", "emo": 1.05, "gap": 0.4},
+ {"key": "l7", "text": "A quake sends out two waves. A quick, gentle one first, and a slow, heavy one behind it. The second one breaks things.", "emo": 1.05, "gap": 0.4},
+ {"key": "l8", "text": "Fourteen seconds. The quick wave reaches a seismometer on the coastline.", "emo": 1.0, "gap": 0.3},
+ {"key": "l9", "text": "One second of that wiggle is all it needs to guess how big this is.", "emo": 1.0, "gap": 0.4},
+ {"key": "l10", "text": "And the alarm doesn't call anyone. It just pulls the plug.", "emo": 1.1, "gap": 0.3},
+ {"key": "l11", "text": "Fifteen seconds. Every substation along the line goes dark.", "emo": 1.05, "gap": 0.3},
+ {"key": "l12", "text": "For a bullet train, no power means emergency. It slams on its own brakes, and so does every other train nearby.", "emo": 1.05, "gap": 0.4},
+ {"key": "l13", "text": "Seventeen seconds. Your coffee slides forward. That's your only warning.", "emo": 1.0, "gap": 0.4},
+ {"key": "l14", "text": "Thirty-eight seconds. The heavy wave hits the viaduct. You've been braking for twenty-one seconds already.", "emo": 1.1, "gap": 0.3},
+ {"key": "l15", "text": "Sixty seconds. Still close to two hundred, on ground that won't stay still.", "emo": 1.05, "gap": 0.4},
+ {"key": "l16", "text": "If a wheel jumps the rail, a steel hook under the bogie catches it, and keeps you on the line.", "emo": 1.05, "gap": 0.4},
+ {"key": "l17", "text": "March twenty eleven. Japan's biggest quake on record. Twenty-seven trains running on that line.", "emo": 1.0, "gap": 0.3},
+ {"key": "l18", "text": "Not one passenger hurt.", "emo": 1.05, "gap": 0.8},
+ {"key": "end", "text": "Orbi Transfer dot com. Now you know.", "emo": 0.95, "gap": 0}
+]
