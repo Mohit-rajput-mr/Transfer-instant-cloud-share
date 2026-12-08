@@ -1,12 +1,12 @@
 # Engine Lab World — photo credits (Wikimedia Commons)
 
-- Bajaj auto-rickshaw (tuk-tuk) — Bernard Gagnon — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Auto_rickshaw_in_Ahmedabad.jpg
-- Royal Enfield Bullet 350 — Yann — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Enfield_Bullet_350,_Kathgodam,_India.jpg
+- Vespa PX 125 — Voxelair — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Vespa_PX_125_(2013).jpg
+- BMW R 1200 GS — Mark Werner Hamilton — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:BMW_R1200GS_2008.jpg
 - Volkswagen Beetle — Greg Gjerdingen — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:63_Volkswagen_Beetle_(6252393976).jpg
 - Willys MB (WWII jeep) — Handelsgeselschaft — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Jeep_Willys_MB.jpg
-- Toyota Supra (A80) — User3204 — CC BY 3.0 — https://commons.wikimedia.org/wiki/File:1996_Toyota_Supra_A80_(front).jpg
+- Nissan Skyline GT-R R34 — Calreyn88 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:2001_Nissan_Skyline_GT-R_V-Spec_II_R34_(79241).jpg
 - Ferrari 360 Modena — Calreyn88 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:2001_Ferrari_360_Modena_(26217).jpg
-- Lamborghini Huracán — Alexander-93 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Lamborghini_Hurac%C3%A1n_Tecnica_1X7A7432.jpg
+- BMW M5 (E60) — MrWalkr — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:2007_BMW_M5_E60.jpg
 - Leopard 2A4 main battle tank — Staffotografen Directie Voorlichting, Ministerie van Defensie — CC0 — https://commons.wikimedia.org/wiki/File:Vier_Leopard_2A4_tanks_COKL.jpg
-- Bugatti Chiron — MrWalkr — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Bugatti_Chiron_2017.jpg
+- Cadillac V-16 (1930) — sv1ambo — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:1930_Cadillac_V-16_Dual_Cowl_Sports_Phaeton_(8700145197).jpg
 - Convair B-36 Peacemaker — SDASM Archives — Public domain — https://commons.wikimedia.org/wiki/File:Convair_B-36.jpg

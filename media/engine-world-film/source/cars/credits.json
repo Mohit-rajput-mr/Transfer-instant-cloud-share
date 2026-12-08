@@ -1,11 +1,19 @@
 {
  "vespa": {
   "file": "cars/vespa.jpg",
-  "label": "FOUND IN"
+  "label": "FOUND IN",
+  "car": "Vespa PX 125",
+  "author": "Voxelair",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Vespa_PX_125_(2013).jpg"
  },
  "bmw": {
   "file": "cars/bmw.jpg",
-  "label": "FOUND IN"
+  "label": "FOUND IN",
+  "car": "BMW R 1200 GS",
+  "author": "Mark Werner Hamilton",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_R1200GS_2008.jpg"
  },
  "beetle": {
   "car": "Volkswagen Beetle",
@@ -25,7 +33,11 @@
  },
  "gtr": {
   "file": "cars/gtr.jpg",
-  "label": "FOUND IN"
+  "label": "FOUND IN",
+  "car": "Nissan Skyline GT-R R34",
+  "author": "Calreyn88",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2001_Nissan_Skyline_GT-R_V-Spec_II_R34_(79241).jpg"
  },
  "ferrari": {
   "car": "Ferrari 360 Modena",
@@ -37,7 +49,11 @@
  },
  "m5": {
   "file": "cars/m5.jpg",
-  "label": "FOUND IN"
+  "label": "FOUND IN",
+  "car": "BMW M5 (E60)",
+  "author": "MrWalkr",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2007_BMW_M5_E60.jpg"
  },
  "leopard": {
   "car": "Leopard 2A4 main battle tank",
@@ -49,7 +65,11 @@
  },
  "cadillac": {
   "file": "cars/cadillac.jpg",
-  "label": "FOUND IN"
+  "label": "FOUND IN",
+  "car": "Cadillac V-16 (1930)",
+  "author": "sv1ambo",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:1930_Cadillac_V-16_Dual_Cowl_Sports_Phaeton_(8700145197).jpg"
  },
  "b36": {
   "car": "Convair B-36 Peacemaker",
