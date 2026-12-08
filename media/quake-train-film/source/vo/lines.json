@@ -1,0 +1,120 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "l1",
+   "text": "Thirty bullet trains, flat out. Then the ground under Japan tears open.",
+   "dur": 6.115,
+   "at": 0.35
+  },
+  {
+   "key": "l2",
+   "text": "This is the minute after.",
+   "dur": 1.933,
+   "at": 6.96
+  },
+  {
+   "key": "l3",
+   "text": "You're in seat seven A, at three hundred and twenty. Coffee on the tray, not a ripple.",
+   "dur": 5.581,
+   "at": 9.4
+  },
+  {
+   "key": "l4",
+   "text": "Far out at sea, one plate slips under another.",
+   "dur": 3.32,
+   "at": 15.38
+  },
+  {
+   "key": "l5",
+   "text": "The clock starts. On board, nothing at all.",
+   "dur": 3.149,
+   "at": 19.1
+  },
+  {
+   "key": "l6",
+   "text": "Yet the train is already getting ready to slow down, before a single tremor arrives.",
+   "dur": 5.219,
+   "at": 22.55
+  },
+  {
+   "key": "l7",
+   "text": "A quake sends out two waves. A quick, gentle one first, and a slow, heavy one behind it. The second one breaks things.",
+   "dur": 8.056,
+   "at": 28.17
+  },
+  {
+   "key": "l8",
+   "text": "Fourteen seconds. The quick wave reaches a seismometer on the coastline.",
+   "dur": 4.472,
+   "at": 36.62
+  },
+  {
+   "key": "l9",
+   "text": "One second of that wiggle is all it needs to guess how big this is.",
+   "dur": 3.555,
+   "at": 41.4
+  },
+  {
+   "key": "l10",
+   "text": "And the alarm doesn't call anyone. It just pulls the plug.",
+   "dur": 2.833,
+   "at": 45.35
+  },
+  {
+   "key": "l11",
+   "text": "Fifteen seconds. Every substation along the line goes dark.",
+   "dur": 4.109,
+   "at": 48.48
+  },
+  {
+   "key": "l12",
+   "text": "For a bullet train, no power means emergency. It slams on its own brakes, and so does every other train nearby.",
+   "dur": 6.733,
+   "at": 52.89
+  },
+  {
+   "key": "l13",
+   "text": "Seventeen seconds. Your coffee slides forward. That's your only warning.",
+   "dur": 4.643,
+   "at": 60.03
+  },
+  {
+   "key": "l14",
+   "text": "Thirty-eight seconds. The heavy wave hits the viaduct. You've been braking for twenty-one seconds already.",
+   "dur": 6.695,
+   "at": 65.07
+  },
+  {
+   "key": "l15",
+   "text": "Sixty seconds. Still close to two hundred, on ground that won't stay still.",
+   "dur": 5.052,
+   "at": 72.06
+  },
+  {
+   "key": "l16",
+   "text": "If a wheel jumps the rail, a steel hook under the bogie catches it, and keeps you on the line.",
+   "dur": 6.051,
+   "at": 77.52
+  },
+  {
+   "key": "l17",
+   "text": "March twenty eleven. Japan's biggest quake on record. Twenty-seven trains running on that line.",
+   "dur": 6.712,
+   "at": 83.97
+  },
+  {
+   "key": "l18",
+   "text": "Not one passenger hurt.",
+   "dur": 1.72,
+   "at": 90.98
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "dur": 3.491,
+   "at": 93.5
+  }
+ ],
+ "duration": 98.79
+}

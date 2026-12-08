@@ -72,7 +72,7 @@ export function dot(p, color, size = 0.12) {
   s.position.copy(p); s.scale.set(size, size, 1); s.renderOrder = 5; MAP.add(s); return s;
 }
 // 27 trains spread along the line (the 2011 count on the Tōhoku Shinkansen), substations every ~25 km
-export const TRAINS = Array.from({ length: 27 }, (_, i) => { const u = 0.03 + (i / 26) * 0.94 + Math.sin(i * 7.3) * 0.012; const s = dot(LINE.getPointAt(u).add(new THREE.Vector3(0, 0.01, 0)), 0x4dffa0, 0.1); s.userData.u = u; s.visible = false; return s; });
+export const TRAINS = Array.from({ length: 27 }, (_, i) => { const u = 0.03 + (i / 26) * 0.94 + Math.sin(i * 7.3) * 0.012; const s = dot(LINE.getPointAt(u).add(new THREE.Vector3(0, 0.01, 0)), 0x4dffa0, 0.15); s.userData.u = u; s.visible = false; return s; });
 export const SUBS = Array.from({ length: 24 }, (_, i) => { const u = (i + 0.5) / 24; const s = dot(LINE.getPointAt(u), 0xffd24a, 0.075); s.userData.u = u; s.visible = false; return s; });
 export const SENSOR = ll(38.3, 141.505, 0.012);   // coastal seismometer (Oshika peninsula / Kinkasan area, where JR East's coast sensors sit)
 export const sensorDot = dot(SENSOR, 0x7fd8ff, 0.14); sensorDot.visible = false;
