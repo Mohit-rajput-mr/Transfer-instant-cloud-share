@@ -20,6 +20,24 @@ const tiny = (o, x, y, s = 0.32, extra = {}) => pp(o, x, y, s, extra);
 const lie = (o, x, y, s, rot = 0) => { ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2 + rot); ctx.scale(s, s); person(o); ctx.restore(); };
 const zzz = (x, y, s = 1, col = "#fff") => { [[0, 0, 90], [90, -110, 120], [200, -250, 160]].forEach(([dx, dy, z]) => { ctx.save(); ctx.font = `${z * s}px "Caveat Brush"`; ctx.textAlign = "center"; ctx.lineWidth = 14; ctx.strokeStyle = INK; ctx.strokeText("Z", x + dx * s, y + dy * s); ctx.fillStyle = col; ctx.fillText("Z", x + dx * s, y + dy * s); ctx.restore(); }); };
 
+// side-view head lying on its back, face to the sky (local: crown to the left, chin to the right, nose up)
+const skyHead = (o, x, y, s, rot = 0) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  shape(() => ctx.roundRect(30, -24, 80, 46, 16), o.skin, 5); // neck
+  const skull = () => { ctx.moveTo(-30, -46); ctx.quadraticCurveTo(-6, -58, 8, -54); ctx.quadraticCurveTo(14, -58, 24, -76); ctx.quadraticCurveTo(34, -78, 32, -60); ctx.quadraticCurveTo(38, -56, 40, -54); ctx.quadraticCurveTo(48, -54, 50, -50); ctx.quadraticCurveTo(62, -50, 64, -40); ctx.quadraticCurveTo(66, -18, 48, -6); ctx.quadraticCurveTo(30, 40, -20, 44); ctx.quadraticCurveTo(-78, 44, -80, 0); ctx.quadraticCurveTo(-78, -38, -30, -46); };
+  blob([[-20, -56], [-60, -58], [-96, -30], [-104, 10], [-92, 46], [-54, 62], [-10, 56], [-40, 0]], o.hairCol, 5); // shaggy hair spilling back
+  shape(skull, o.skin, 5);
+  ctx.save(); ctx.beginPath(); skull(); ctx.clip();
+  shape(() => { ctx.moveTo(-40, -60); ctx.quadraticCurveTo(-90, -40, -90, 0); ctx.quadraticCurveTo(-90, 60, -30, 56); ctx.quadraticCurveTo(-52, 20, -50, -6); ctx.quadraticCurveTo(-48, -36, -20, -52); ctx.closePath(); }, o.hairCol, 0); // hair at the back of the head
+  shape(() => { ctx.moveTo(44, -60); ctx.lineTo(80, -60); ctx.lineTo(80, 0); ctx.lineTo(40, 0); ctx.quadraticCurveTo(52, -20, 46, -40); ctx.closePath(); }, o.hairCol, 0); // short beard on the chin + jaw
+  ctx.restore(); shape(skull, null, 5);
+  blob([[38, -50], [54, -62], [72, -54], [82, -30], [74, -4], [56, 6], [44, -8], [50, -30]], o.hairCol, 5); // beard
+  ell(-16, 4, 10, 13, o.skin, 4); curve([[-19, -1], [-13, 4], [-18, 9]], 3); // ear
+  curve([[-4, -38], [6, -32], [16, -36]], 5); line(1, -34, -1, -27, 3); line(10, -33, 11, -26, 3); // closed eye + lashes
+  curve([[-12, -48], [2, -52], [14, -48]], 6); // brow
+  ell(44, -52, 4.5, 4, "#6b2a22", 3); // snoring mouth
+  ctx.save(); ctx.globalAlpha = 0.3; ell(16, -20, 13, 8, "#e0675a", 0); ctx.restore();
+  ctx.restore(); };
+
 const SHOTS = {
   // 1: relaxed close-up leaning on a rock, tiny camp playing behind (the "they had all day" promise)
   1: (t) => {
@@ -188,10 +206,10 @@ const SHOTS = {
     const L = [330, 780], R = [1170, 790];
     shape(() => { ctx.moveTo(L[0], L[1]); ctx.quadraticCurveTo(760, 830, R[0], R[1]); ctx.quadraticCurveTo(760, 1060, L[0], L[1]); }, "#b88a4e", 6);
     // the sleeper: reclined, head propped up at the left end, head kept upright
-    ctx.save(); ctx.translate(1260, 850); ctx.rotate(-Math.PI / 2 + 0.17); ctx.scale(1.5, 1.5);
-    person({ ...KANO, pose: { ...CHILL, lL: [0.32, 0.05], lR: [0.42, 0.05], tilt: 1.1 }, face: { mood: "sleep" } }); ctx.restore();
+    ctx.save(); ctx.translate(1130, 835); ctx.rotate(-Math.PI / 2 + 0.17); ctx.scale(1.5, 1.5);
+    person({ ...KANO, pose: { aL: [0.35, -1.95], aR: [-0.35, 1.95], lL: [0.32, 0.05], lR: [0.42, 0.05], tilt: 0.75 }, face: { mood: "sleep" } }); ctx.restore();
     // front of the sling covering the body, woven texture
-    const front = () => { ctx.moveTo(L[0], L[1]); ctx.quadraticCurveTo(650, 850, 900, 830); ctx.quadraticCurveTo(1080, 818, R[0], R[1]); ctx.quadraticCurveTo(760, 1060, L[0], L[1]); };
+    const front = () => { ctx.moveTo(L[0], L[1]); ctx.quadraticCurveTo(620, 900, 900, 835); ctx.quadraticCurveTo(1080, 818, R[0], R[1]); ctx.quadraticCurveTo(760, 1060, L[0], L[1]); };
     shape(front, "#d9a35c", 6);
     ctx.save(); ctx.beginPath(); front(); ctx.clip(); ctx.globalAlpha = 0.35;
     for (let i = -10; i < 30; i++) { line(300 + i * 40, 780, 300 + i * 40 + 180, 1060, 3); line(300 + i * 40, 1060, 300 + i * 40 + 180, 780, 3); } ctx.restore();

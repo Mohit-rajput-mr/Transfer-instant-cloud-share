@@ -85,7 +85,7 @@ export function person(o = {}) {
   // neck + head
   const hy = shY - 70 + (kid ? 6 : 0);
   ctx.save(); ctx.translate(0, hy); ctx.rotate(p.tilt || 0);
-  head(o, f, skin, hair, hairCol, beard, female, kid, old, t);
+  if (!o.noHead) head(o, f, skin, hair, hairCol, beard, female, kid, old, t);
   ctx.restore();
   hands.L = arm(1, p.aL);
   // held items
