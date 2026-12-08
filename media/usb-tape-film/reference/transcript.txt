@@ -1,0 +1,16 @@
+0.0 Someone placed a two-millimeter strip of tape
+2.4 over the two middle pins inside a USB charging cable,
+5.6 not to fix it right over the gold contacts.
+8.3 When plugged into a public airport charger,
+10.5 the phone charged at full speed
+12.2 while blocking a hidden data-stealing chip.
+14.6 You see, every standard USB cable
+16.7 uses four separate pins.
+18.3 The two outer pins carry pure electricity
+20.7 while the two inner pins carry all your photo,
+23.1 passwords, and malware.
+24.6 Covering just those two center pins
+26.7 physically cuts the data bridge
+28.3 while letting power flow freely,
+29.9 turning any ordinary cable into a $15 USB data blocker
+34.2 for less than two cents.
