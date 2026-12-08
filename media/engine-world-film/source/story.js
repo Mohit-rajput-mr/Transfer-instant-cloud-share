@@ -122,7 +122,7 @@ H.frame("", async (t) => {
   // camera: a slow 3/4 orbit; radials get a more frontal view (their layout is round)
   const front = /radial|rotary|deltic|duke|b36/.test(e.key); const a = (front ? 1.2 : 0.35) - 0.25 + 0.5 * ease(clamp(u / L)), R = 1.66 + (/b36/.test(e.key) ? 0.22 : 0) - heat * 0.08 - 0.06 * ease(clamp((u - 4) / 6));
   const shake = heat > 0.85 ? (Math.sin(t * 91) + Math.sin(t * 57)) * 0.0025 : 0;
-  const Z = /supra|ferrari|huracan|leopard|chiron/.test(e.key) ? 0.87 : 0.75;   // owner: engines ~1/3 bigger on screen; the long ones less so they stay inside the frame
+  const Z = /gtr|ferrari|m5|leopard|cadillac/.test(e.key) ? 0.87 : 0.75;   // owner: engines ~1/3 bigger on screen; the long ones less so they stay inside the frame
   look(V(Math.sin(a) * R * Z + shake, 0.47 + 0.31 * Z + shake, Math.cos(a) * R * Z), V(0, 0.47, 0), 42);
   if (t >= INTRO || i > 0) { hud(t, i, e, rpm, u); hudShow("fire", win(u, 0.4, L - 0.2, 0.3, 0.3)); dots(e, th, firing(S, u)); }
   else { carCard(e, 1, 0); hudShow("top", prog(t, 0.2, 1.2)); H.$("cnt").textContent = ""; hudShow("name", win(t, 0.3, INTRO - 0.1, 0.4, 0.3)); H.$("nm").textContent = `1 → ${ENGINES[ORDER[N - 1]].cyl.length} CYLINDERS`; H.$("nm").style.fontSize = "84px"; H.$("sp").textContent = `${N} ENGINES · FROM A STANDING START`; H.$("ln").textContent = "Turn the sound up."; }

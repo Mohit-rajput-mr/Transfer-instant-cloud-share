@@ -1,18 +1,10 @@
 {
- "tuktuk": {
-  "car": "Bajaj auto-rickshaw (tuk-tuk)",
-  "label": "FOUND IN",
-  "author": "Bernard Gagnon",
-  "license": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Auto_rickshaw_in_Ahmedabad.jpg",
-  "file": "cars/tuktuk.jpg"
+ "vespa": {
+  "file": "cars/vespa.jpg",
+  "label": "FOUND IN"
  },
- "enfield": {
-  "car": "Royal Enfield Bullet 350",
-  "author": "Yann",
-  "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Enfield_Bullet_350,_Kathgodam,_India.jpg",
-  "file": "cars/enfield.jpg",
+ "bmw": {
+  "file": "cars/bmw.jpg",
   "label": "FOUND IN"
  },
  "beetle": {
@@ -31,12 +23,8 @@
   "file": "cars/jeep.jpg",
   "label": "FOUND IN"
  },
- "supra": {
-  "car": "Toyota Supra (A80)",
-  "author": "User3204",
-  "license": "CC BY 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:1996_Toyota_Supra_A80_(front).jpg",
-  "file": "cars/supra.jpg",
+ "gtr": {
+  "file": "cars/gtr.jpg",
   "label": "FOUND IN"
  },
  "ferrari": {
@@ -47,12 +35,8 @@
   "file": "cars/ferrari.jpg",
   "label": "FOUND IN"
  },
- "huracan": {
-  "car": "Lamborghini Huracán",
-  "author": "Alexander-93",
-  "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Lamborghini_Hurac%C3%A1n_Tecnica_1X7A7432.jpg",
-  "file": "cars/huracan.jpg",
+ "m5": {
+  "file": "cars/m5.jpg",
   "label": "FOUND IN"
  },
  "leopard": {
@@ -63,12 +47,8 @@
   "source": "https://commons.wikimedia.org/wiki/File:Vier_Leopard_2A4_tanks_COKL.jpg",
   "file": "cars/leopard.jpg"
  },
- "chiron": {
-  "car": "Bugatti Chiron",
-  "author": "MrWalkr",
-  "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Bugatti_Chiron_2017.jpg",
-  "file": "cars/chiron.jpg",
+ "cadillac": {
+  "file": "cars/cadillac.jpg",
   "label": "FOUND IN"
  },
  "b36": {

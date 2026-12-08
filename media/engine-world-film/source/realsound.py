@@ -12,13 +12,14 @@ T0, FIN = 0.0, 7.0                          # sections start at 0 (the title is 
 J = json.loads(subprocess.run(["node", "engines_json.cjs"], capture_output=True, text=True, check=True).stdout); E = J["E"]
 # key: recording, pieces (s), firing window inside the section (s from its start; None = whole), pops from ("own" / "car" / "plane")
 SEG = {
-  "tuktuk":  ("261055", [(2.0, 16.0)], None, "car"),
-  "enfield": ("274962", [(1.0, 10.0)], None, "car"),
+  "vespa":   ("237144", [(0.5, 55.0)], None, "car"),
+  "bmw":     ("463842", [(2.0, 32.0)], None, "car"),
   "beetle":  ("331707", [(22.0, 45.0)], None, "car"),
   "jeep":    ("234902", [(0.0, 21.0)], None, "car"),
-  "supra":   ("496171", [(1.0, 20.0)], None, "car"),
+  "gtr":     ("194701", [(24.0, 45.0)], None, "car"),
   "ferrari": ("241083", [(4.0, 17.0)], None, "car"),
-  "huracan": ("564373", [(1.5, 14.0)], None, "car"),
+  "m5":      ("478597", [(1.0, 19.0)], None, "car"),
+  "cadillac": ("438037", [(0.0, 32.0)], None, "car"),
   "leopard": ("161895", [(5.0, 75.0)], None, "car"),
   "b36":     ("142900", [(8.0, 20.5)], None, "plane"),
 }

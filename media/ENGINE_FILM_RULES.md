@@ -9,6 +9,10 @@ Source of truth: `media/engine-usa-film/source/` (story.js = the layout, pistons
 - Only the engines change (new builders / new entries in engines.js + sounds/ + a VOICE row). The owner gives the list
   and the design; everything else is decided by us, without asking.
 
+## No repeats (owner 2026-12-08)
+- Never reuse a vehicle already shown in an earlier engine film (check every `media/engine-*/source/cars/credits.json`
+  before picking). A new version = all-new vehicles.
+
 ## Sound — we are the sound supervisor
 - **NO metal vibration, ever.** No metal 'ting', ring, sheet-metal rattle or resonator shimmer on the bangs
   (`METAL = 0`, `bulk()` has no rattle). The owner said it made every engine sound fake.

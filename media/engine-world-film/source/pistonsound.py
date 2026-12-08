@@ -38,19 +38,19 @@ PITCH = {"single": 1.16, "jawa": 1.16, "vtwin": 1.12, "rotary": 1.14, "flat4": 1
 #   pipe = (Hz, gain) exhaust/intake resonance peak · bass = (amount, shelf Hz) · top = treble shelf · wind = (lo Hz, hi Hz, level) of the air
 #   the engine moves (intake roar, prop wash, turbo hiss, rotor wash) breathing with every bang.
 VOICE = {
-  "tuktuk":  dict(pitch=1.25, crack=1.0, air=0.9, pipe=(700, 1.0),  bass=(1.0, 180), top=0.1,  wind=(1800, 6500, 0.03)),  # 145 cc 2-stroke: buzzy, nasal 'ring-ding', rattly
-  "enfield": dict(pitch=1.04, crack=1.4, air=1.0, pipe=(420, 0.8),  bass=(0.8, 140), top=0.55, wind=(200, 900, 0.05)),    # long-stroke single: the deep slow 'thump'
+  "vespa":   dict(pitch=1.08, crack=0.9, air=0.8, pipe=(700, 1.0),  bass=(0.9, 180), top=0.1,  wind=(1800, 6000, 0.03)),  # 198 cc 2-stroke scooter: buzzy, nasal ring-ding
+  "bmw":     dict(pitch=0.62, crack=1.0, air=0.4, pipe=(300, 1.0),  bass=(1.2, 140), top=0.1,  wind=(300, 1500, 0.05)),   # 1,170 cc boxer twin: deep even thud, airbox honk
   "beetle":  dict(pitch=1.14, crack=1.1, air=1.2, pipe=(750, 0.6),  bass=(0.8, 170), top=0.5,  wind=(1200, 4500, 0.08)),  # air-cooled boxer: chattery, flat, cooling-fan whirr
   "jeep":    dict(pitch=1.08, crack=1.1, air=1.0, pipe=(520, 0.7),  bass=(0.4, 150), top=0.7,  wind=(200, 1200, 0.06)),   # low-compression WWII I4: soft, putty, low
-  "supra":   dict(pitch=1.14, crack=1.0, air=1.1, pipe=(600, 0.9),  bass=(1.0, 160), top=0.6,  wind=(2500, 8000, 0.06)),  # I6 twin-turbo: smooth rasp + turbo whistle
+  "gtr":     dict(pitch=1.12, crack=1.0, air=1.1, pipe=(650, 0.9),  bass=(0.9, 160), top=0.6,  wind=(2500, 8000, 0.07)),  # RB26 I6 twin-turbo: smooth rasp + turbo whistle
   "ferrari": dict(pitch=1.24, crack=1.0, air=0.8, pipe=(900, 1.2),  bass=(1.0, 180), top=0.5,  wind=(1500, 6000, 0.07)),  # flat-plane V8: even, high scream
-  "huracan": dict(pitch=1.20, crack=1.2, air=1.1, pipe=(900, 1.1),  bass=(0.9, 170), top=0.8,  wind=(800, 4000, 0.07)),   # V10: shrieking, F1-like
+  "m5":      dict(pitch=1.22, crack=1.3, air=1.6, pipe=(1400, 1.4), bass=(0.5, 170), top=1.6,  wind=(800, 4000, 0.07)),   # S85 V10: high-revving howl
   "leopard": dict(pitch=1.00, crack=1.5, air=1.4, pipe=(200, 0.7),  bass=(1.2, 110), top=0.4,  wind=(2000, 7000, 0.09)),  # 47.6 L tank diesel V12: clatter, twin-turbo whistle, huge
-  "chiron":  dict(pitch=1.08, crack=1.0, air=1.0, pipe=(380, 0.9),  bass=(1.1, 130), top=0.8, wind=(1500, 6000, 0.16)),  # W16: deep, muffled, quad-turbo whoosh
+  "cadillac": dict(pitch=0.62, crack=0.4, air=0.5, pipe=(260, 0.9), bass=(1.6, 120), top=0.1,  wind=(200, 900, 0.04)),    # 1930 V16: silky, muffled, many soft pulses
   "b36":     dict(pitch=1.02, crack=0.8, air=1.1, pipe=(230, 0.8),  bass=(2.5, 110), top=0.15, wind=(80, 500, 0.12)),     # 28-cyl radial: rumbling drone + big prop
 }
 PITCH = {k: v["pitch"] for k, v in VOICE.items()}
-BIG = {"leopard": 1.0, "b36": 1.0, "chiron": 0.2}   # how heavy the body/hall is
+BIG = {"leopard": 1.0, "b36": 1.0, "cadillac": 0.3}   # how heavy the body/hall is
 TRAINFX = float(os.environ.get("TRAINFX", 1))  # owner: rail clack + slight wind on the trains
 METAL = 0   # owner 2026-12-05: NO metal vibration, ever (it made every engine sound fake)
 BOOST = float(os.environ.get("BOOST", 1))    # global bass scale × each engine's VOICE bass (slight bass, owner)
@@ -59,8 +59,8 @@ STEADY = ("plane", "loco", "heli")   # World: the tank has a gearbox and shifts 
 rng = np.random.default_rng(11)
 # aircraft: propeller reduction gear and blade count (blade-pass tone = rpm × gear × blades)
 PROP = {"b36": (0.375, 3)}
-TAU = {"tuktuk": 0.019, "enfield": 0.03, "beetle": 0.026, "jeep": 0.03, "supra": 0.025, "ferrari": 0.02, "huracan": 0.022, "leopard": 0.05, "chiron": 0.03, "b36": 0.035}          # one bang's decay (bigger engine, longer)
-KIND = {"tuktuk": "kick", "enfield": "car", "beetle": "car", "jeep": "car", "supra": "car", "ferrari": "car", "huracan": "car", "leopard": "tank", "chiron": "car", "b36": "plane"}
+TAU = {"vespa": 0.019, "bmw": 0.03, "beetle": 0.026, "jeep": 0.03, "gtr": 0.025, "ferrari": 0.02, "m5": 0.021, "leopard": 0.05, "cadillac": 0.035, "b36": 0.035}          # one bang's decay (bigger engine, longer)
+KIND = {"vespa": "kick", "bmw": "car", "beetle": "car", "jeep": "car", "gtr": "car", "ferrari": "car", "m5": "car", "leopard": "tank", "cadillac": "car", "b36": "plane"}
 
 
 def lpc(x, order):
@@ -72,7 +72,7 @@ def lpc(x, order):
     r[0] *= 1.001; a = linalg.solve_toeplitz(r[:order], -r[1:order + 1]); return np.concatenate([[1.0], a])
 
 
-DESIGNED = {"chiron": [(220, 100), (650, 240), (1500, 500), (3200, 900)], "rotary": [(260, 140), (720, 260), (1600, 500), (3300, 1000)], "duke": [(180, 90), (520, 200), (1300, 420), (2700, 800)]}   # v10: raised (rotary = buzzy rasp, duke = whirring), the old 105–130 Hz peaks made both a dull boom
+DESIGNED = {"m5": [(550, 220), (1500, 450), (3200, 900), (5800, 1600)], "rotary": [(260, 140), (720, 260), (1600, 500), (3300, 1000)], "duke": [(180, 90), (520, 200), (1300, 420), (2700, 800)]}   # v10: raised (rotary = buzzy rasp, duke = whirring), the old 105–130 Hz peaks made both a dull boom
 
 
 def grain_bank(key):
@@ -266,7 +266,7 @@ def render(key, R, Lsec, bank):
         y[:NS] += (thump * 1.4 + tone(np.maximum(rpm / 60 * 1.3 * 2, 0.1), 5, 1.3) * 0.08) * np.clip(rpm / red, 0, 1) ** 2 * lvl
     if e["turbo"]:            # supercharger / turbo whine, rises with boost
         if key == "leopard": fw, am = 900 + 2600 * np.clip(rpm / red, 0, 1) ** 1.5, 0.045
-        elif key == "chiron": fw, am = 1500 + 3800 * np.clip(rpm / red, 0, 1) ** 1.5, 0.05
+        elif key == "gtr": fw, am = 1800 + 4500 * np.clip(rpm / red, 0, 1) ** 1.5, 0.05
         else: fw, am = 1800 + 3200 * np.clip(rpm / red, 0, 1) ** 1.5, 0.035
         boost = signal.lfilter([0.0005], [1, -0.9995], ld * np.clip(rpm / red, 0, 1))
         y[:NS] += np.sin(2 * np.pi * np.cumsum(fw) / SR) * boost / (boost.max() + 1e-9) * am * lvl * 4

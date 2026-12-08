@@ -26,24 +26,6 @@
   "duration": 39.2143,
   "description": "Biplane engine sputters. Backfires, misses, sounds very broken."
  },
- "261055": {
-  "id": 261055,
-  "url": "https://freesound.org/people/kalhan/sounds/261055/",
-  "name": "Auto Rickshaw - Start Lever (One), Idling, Gain Change (Pretty Unusable), Engine Off.wav",
-  "description": "Bajaj Auto Rickshaw, Recorded on Tascam DR-100mk2, recorded by FVC students as a part of NID Sound Design workshop.",
-  "license": "https://creativecommons.org/licenses/by/4.0/",
-  "duration": 41.4571,
-  "username": "kalhan"
- },
- "274962": {
-  "id": 274962,
-  "url": "https://freesound.org/people/rsn267/sounds/274962/",
-  "name": "350cc  bike firing.mp3",
-  "description": "A  350cc Royal Enfield classic bike firing sample...Recorded using a Zoom H4n",
-  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-  "duration": 20.1023,
-  "username": "rsn267"
- },
  "331707": {
   "id": 331707,
   "url": "https://freesound.org/people/be_a_hero_not_a_patriot/sounds/331707/",
@@ -62,15 +44,6 @@
   "duration": 69.7596,
   "username": "deleted_user_1995570"
  },
- "496171": {
-  "id": 496171,
-  "url": "https://freesound.org/people/editboy23/sounds/496171/",
-  "name": "Import car revs on Chassis Dyno with Turbo.wav",
-  "description": "This is a Toyota Supra on a chassis dyno being revved to the max.  It has a turbo on it and you can hear it whining.  It gets extremely loud to the point of distortion, but it will be a great sound for somebody who needs an engine rev without the vehicle passing by.",
-  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-  "duration": 35.4688,
-  "username": "editboy23"
- },
  "241083": {
   "id": 241083,
   "url": "https://freesound.org/people/PritzProductions/sounds/241083/",
@@ -80,15 +53,6 @@
   "duration": 37.8771,
   "username": "PritzProductions"
  },
- "564373": {
-  "id": 564373,
-  "url": "https://freesound.org/people/JaimeLopes/sounds/564373/",
-  "name": "Lambo Start Up Sound",
-  "description": "Starting a Lamborghini Hurac\u00e1n EVO Spyder.\n\nRecorded on a Tascam DR-07 with the internal mics. There are some kids in the background later on, but the startup should be clean...\n\n--",
-  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-  "duration": 22.2282,
-  "username": "JaimeLopes"
- },
  "161895": {
   "id": 161895,
   "url": "https://freesound.org/people/JoniHeinonen/sounds/161895/",
@@ -97,5 +61,50 @@
   "license": "http://creativecommons.org/licenses/by/3.0/",
   "duration": 81.0,
   "username": "JoniHeinonen"
+ },
+ "237144": {
+  "id": 237144,
+  "url": "https://freesound.org/people/GiovanniProvenzale/sounds/237144/",
+  "name": "Vespa Piaggio ignition start 01.wav",
+  "description": "zoom h4",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "duration": 66.4878,
+  "username": "GiovanniProvenzale"
+ },
+ "463842": {
+  "id": 463842,
+  "url": "https://freesound.org/people/thisisjoewells/sounds/463842/",
+  "name": "motorcytle-idle-and-reving-BMW.aif",
+  "description": "A BMW motorcycle engine; ignition, idle, revving.  Model R-1200-GS.  I hope it is useful!",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 33.033,
+  "username": "thisisjoewells"
+ },
+ "194701": {
+  "id": 194701,
+  "url": "https://freesound.org/people/martian/sounds/194701/",
+  "name": "skyline int drive skids 015.clip.wav",
+  "description": "nissan skyline sports car,  whilst recording some passes - I decided to hitch a ride with the driver and grab some internals..\r\n\r\nas you can see he tries to impress me an spins the car out..  \r\n\r\nnear death moment- i have to ask him to slow down for the next take!\r\n\r\n",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 90.7524,
+  "username": "martian"
+ },
+ "478597": {
+  "id": 478597,
+  "url": "https://freesound.org/people/Kinoton/sounds/478597/",
+  "name": "Car, BMW M6, Start, Idle, Accelerate",
+  "description": "Car, BMW M6, exterior, engine start, idle, accelerate quickly to medium speed, from rear, approach, shut off. \n\nRecorder: MixPre-6;\nMicrophone: MKH 416;\nProcessing: multiband compressor",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 41.5498,
+  "username": "Kinoton"
+ },
+ "438037": {
+  "id": 438037,
+  "url": "https://freesound.org/people/craigsmith/sounds/438037/",
+  "name": "G13.1-10-1937 Cadillac V-12.wav",
+  "description": "Car at 60 mph. Loud engine. Wall of sound. Then turns off.",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 37.1036,
+  "username": "craigsmith"
  }
 }
