@@ -7,6 +7,6 @@
 - Toyota Supra (A80) — User3204 — CC BY 3.0 — https://commons.wikimedia.org/wiki/File:1996_Toyota_Supra_A80_(front).jpg
 - Ferrari 360 Modena — Calreyn88 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:2001_Ferrari_360_Modena_(26217).jpg
 - Lamborghini Huracán — Alexander-93 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Lamborghini_Hurac%C3%A1n_Tecnica_1X7A7432.jpg
-- Leopard 2 main battle tank — TBD — TBD — 
-- Bugatti Chiron — TBD — TBD — 
-- Convair B-36 Peacemaker — TBD — TBD — 
+- Leopard 2A4 main battle tank — Staffotografen Directie Voorlichting, Ministerie van Defensie — CC0 — https://commons.wikimedia.org/wiki/File:Vier_Leopard_2A4_tanks_COKL.jpg
+- Bugatti Chiron — MrWalkr — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Bugatti_Chiron_2017.jpg
+- Convair B-36 Peacemaker — SDASM Archives — Public domain — https://commons.wikimedia.org/wiki/File:Convair_B-36.jpg

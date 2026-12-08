@@ -48,7 +48,7 @@
   "label": "FOUND IN"
  },
  "huracan": {
-  "car": "Lamborghini Hurac\u00e1n",
+  "car": "Lamborghini Huracán",
   "author": "Alexander-93",
   "license": "CC BY-SA 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Lamborghini_Hurac%C3%A1n_Tecnica_1X7A7432.jpg",
@@ -56,27 +56,27 @@
   "label": "FOUND IN"
  },
  "leopard": {
-  "car": "Leopard 2 main battle tank",
+  "car": "Leopard 2A4 main battle tank",
   "label": "FOUND IN",
-  "author": "TBD",
-  "license": "TBD",
-  "source": "",
+  "author": "Staffotografen Directie Voorlichting, Ministerie van Defensie",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Vier_Leopard_2A4_tanks_COKL.jpg",
   "file": "cars/leopard.jpg"
  },
  "chiron": {
   "car": "Bugatti Chiron",
-  "author": "TBD",
-  "license": "TBD",
-  "source": "",
+  "author": "MrWalkr",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Bugatti_Chiron_2017.jpg",
   "file": "cars/chiron.jpg",
   "label": "FOUND IN"
  },
  "b36": {
   "car": "Convair B-36 Peacemaker",
   "label": "SIX ON EVERY",
-  "author": "TBD",
-  "license": "TBD",
-  "source": "",
+  "author": "SDASM Archives",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Convair_B-36.jpg",
   "file": "cars/b36.jpg"
  }
 }
