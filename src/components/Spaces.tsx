@@ -3,6 +3,7 @@ import { hueOf } from "@/lib/dlprog";
 import { homePath } from "@/lib/client";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BsIncognito } from "react-icons/bs";
+import { LuTriangleAlert } from "react-icons/lu";
 import { ANON_MINUTES, lastMinutes } from "@/lib/anon";
 import { useDialog } from "@/lib/dialog";
 import { useLogin } from "@/lib/auth";
@@ -325,6 +326,8 @@ function CreateForm(props: { title0: string; handle0: string; anon: boolean; onB
   const passOk = !passNeeded || (pass.length >= min && pass === pass2);
   const ok = passOk && (isAnon || (title.trim().length > 0 && handle.trim().length > 0)) && !(work && !isAnon && !signedIn);
   const mismatch = pass2.length > 0 && pass !== pass2;
+  // warnings under the fields (owner 2026-12-08): too short, not the same
+  const tooShort = pass.length > 0 && pass.length < min;
   const go = async () => {
     if (!ok || busy) return;
     if (isAnon) return props.onAnon(mins, pass);
@@ -357,13 +360,15 @@ function CreateForm(props: { title0: string; handle0: string; anon: boolean; onB
             <input value={title} maxLength={32} onChange={(e) => setTitle(e.target.value)} onKeyDown={enter} placeholder="Studio, Family, Team…" autoComplete="off" autoFocus />
           </label>
         )}
-        <label className="sp-field">
-          <span>Passcode{!isAnon && <em> · optional</em>}</span>
-          <input type="password" value={pass} maxLength={64} onChange={(e) => setPass(e.target.value)} onKeyDown={enter} placeholder={isAnon ? `${ANON_PASS_MIN}+ characters` : "Empty = open to anyone"} autoComplete="new-password" autoFocus={isAnon} />
+        <label className={`sp-field${tooShort ? " bad" : ""}`}>
+          <span>Passcode<em> · {isAnon ? `at least ${min} characters` : `optional · at least ${min} characters`}</em></span>
+          <input type="password" value={pass} maxLength={64} onChange={(e) => setPass(e.target.value)} onKeyDown={enter} placeholder={isAnon ? `${min}+ characters` : "Empty = open to anyone"} autoComplete="new-password" autoFocus={isAnon} aria-invalid={tooShort} />
+          {tooShort && <small className="sp-warn" role="alert"><LuTriangleAlert aria-hidden />Too short: {min - pass.length} more character{min - pass.length === 1 ? "" : "s"} needed</small>}
         </label>
         <label className={`sp-field${mismatch ? " bad" : ""}`}>
           <span>Confirm passcode</span>
-          <input type="password" value={pass2} maxLength={64} onChange={(e) => setPass2(e.target.value)} onKeyDown={enter} placeholder={passNeeded ? "Type it again" : "—"} disabled={!passNeeded} autoComplete="new-password" />
+          <input type="password" value={pass2} maxLength={64} onChange={(e) => setPass2(e.target.value)} onKeyDown={enter} placeholder={passNeeded ? "Type it again" : "—"} disabled={!passNeeded} autoComplete="new-password" aria-invalid={mismatch} />
+          {mismatch && <small className="sp-warn" role="alert"><LuTriangleAlert aria-hidden />The passcodes don&apos;t match</small>}
         </label>
         {!isAnon && (
           <label className="sp-field wide-f">
@@ -387,7 +392,7 @@ function CreateForm(props: { title0: string; handle0: string; anon: boolean; onB
         </div>
       )}
       <p className="sp-hint mono dim">
-        {mismatch ? "The passcodes don't match" : isAnon ? "Gets a 4-letter code · burns with your anonymous time" : work ? `${pass ? "Private" : "Open"} workspace · never closes · files, notes and tasks stay · 5 GB` : pass ? "Private · closes after 8 hours" : "Open · closes after 8 hours"}
+        {isAnon ? "Gets a 4-letter code · burns with your anonymous time" : work ? `${pass ? "Private" : "Open"} workspace · never closes · files, notes and tasks stay · 5 GB` : pass ? "Private · closes after 8 hours" : "Open · closes after 8 hours"}
       </p>
       {err && <p className="err">{err}</p>}
       {needLogin ? (
