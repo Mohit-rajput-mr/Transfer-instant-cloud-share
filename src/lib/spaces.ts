@@ -78,7 +78,21 @@ function open<T>(buf: Buffer): T {
 // its name can be taken again (createSpace re-opens the row: migration 025 orbit_space_reopen ends the old one).
 // Anonymous spaces burn with their anonymous session instead.
 export const SPACE_LIFE_MS = 8 * 3600_000;
-export const closesAt = (m: SpaceMeta) => (!m.anon && !isWorkspace(m) ? m.at + SPACE_LIFE_MS : null);
+// owner 2026-12-08: anyone may open a workspace; without an account it closes after 4 hours (log in to keep it)
+export const GUEST_WORKSPACE_MS = 4 * 3600_000;
+export const closesAt = (m: SpaceMeta) => (m.anon || isWorkspace(m) ? null : m.at + (m.work ? GUEST_WORKSPACE_MS : SPACE_LIFE_MS));
+
+/** a workspace someone opened without an account becomes that account's: it never closes, and what is in it stays */
+export async function keepWorkspace(slug: string, userId: string): Promise<SpaceMeta | null> {
+  const m = await getMeta(slug);
+  if (!m || m.anon || !m.work) return null;
+  if (m.user) return m.user === userId ? m : null;
+  const next: SpaceMeta = { ...m, user: userId };
+  const ok = await rpc<boolean>("orbit_space_set_meta", { p_slug: slug, p_meta: seal(next).toString("base64") }).catch(() => false);
+  if (!ok) return null;
+  metaCache.set(slug, { at: Date.now(), meta: next });
+  return next;
+}
 const isClosed = (m: SpaceMeta) => {
   const c = closesAt(m);
   return c !== null && Date.now() >= c;

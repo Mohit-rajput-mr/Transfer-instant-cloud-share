@@ -63,10 +63,10 @@ export async function POST(req: NextRequest) {
   const pass = typeof b?.pass === "string" ? b.pass.slice(0, 64) : "";
   if (!validSlug(slugify(title)) || !handle || !deviceId) return NextResponse.json({ error: "Give the space a name and yourself a name" }, { status: 400 });
   if (priv && pass.length < 4) return NextResponse.json({ error: "Private spaces need a passcode of 4+ characters" }, { status: 400 });
-  // a workspace needs an account (owner 2026-12-07): it never closes and keeps everything in it, so it belongs to someone
+  // a workspace (owner 2026-12-08): anyone may open one; without an account it closes after 4 hours, with one it is
+  // kept for good (log in later and press "Keep it": /api/spaces/[slug]/keep)
   const work = b?.work === true;
   const user = work ? await userOf(req) : null;
-  if (work && !user) return NextResponse.json({ error: "Log in to create a workspace: it is kept on your account", login: true }, { status: 401 });
   const made = await createSpace(title, priv, priv ? pass : null, { work, host: handle, user: user?.id });
   if (!made) return NextResponse.json({ error: "That name is taken. Search for it to join, or pick another" }, { status: 409 });
   const { meta, owner } = made;

@@ -117,7 +117,7 @@ async function post<T>(url: string, body: unknown, extra: Record<string, string>
 export type SpaceHit = { slug: string; title: string; priv: boolean; /** the creator's name in it */ host?: string | null };
 export const searchSpaces = async (q: string) =>
   ((await (await fetch(`/api/spaces?q=${encodeURIComponent(q)}`)).json().catch(() => ({ items: [] }))) as { items: SpaceHit[] }).items ?? [];
-// a workspace is made with the account that is logged in (it never closes and stays on that account)
+// a workspace made while logged in is kept on that account for good; without one it closes after 4 hours
 export const createSpace = async (title: string, handle: string, priv: boolean, pass: string, work = false) =>
   post<SpaceSession>("/api/spaces", { title, handle, priv, pass, work, deviceId: persistentId() }, work ? await (await import("./auth")).authHeader() : {});
 export const joinSpace = (slug: string, handle: string, pass?: string) =>
@@ -125,9 +125,14 @@ export const joinSpace = (slug: string, handle: string, pass?: string) =>
 export type SpaceInfo = {
   title: string; priv: boolean; work?: boolean; handle: string; chan: string; owner: boolean; host?: string | null; members: { id: string; handle: string; you: boolean }[];
   anon?: boolean;
-  /** anonymous spaces: when it and its member list are deleted (ms) */
+  /** when it closes (ms; null: never) */
   ends?: number | null;
+  /** a workspace kept on an account: it never closes */
+  kept?: boolean;
 };
+/** the creator, logged in, keeps a 4-hour workspace on their account for good (owner 2026-12-08) */
+export const keepWorkspace = async (s: SpaceSession) =>
+  post<{ ok: true }>(`/api/spaces/${s.slug}/keep`, { deviceId: idFor(s), token: s.token, owner: s.owner }, await (await import("./auth")).authHeader());
 export const enterSpace = (s: SpaceSession) => post<SpaceInfo>(`/api/spaces/${s.slug}/enter`, { deviceId: idFor(s), token: s.token, owner: s.owner });
 export const kickMember = (s: SpaceSession, target: string) =>
   post(`/api/spaces/${s.slug}/kick`, { deviceId: idFor(s), token: s.token, owner: s.owner, target });

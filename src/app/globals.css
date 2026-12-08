@@ -4293,3 +4293,15 @@ html:not(#_) .pop.spaces-pop { width: min(clamp(360px, 62vw, 920px), calc(100vw 
 .sp-warn svg { width: 14px; height: 14px; flex: none; }
 .sp-field.bad .sp-warn { color: #ff6b5e; }
 .sp-field.bad input { border-color: #ff6b5e; }
+
+/* Work bar: a workspace opened without an account closes in 4 hours; its creator can keep it (owner 2026-12-08) */
+.w-clock { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 4px 0 10px; border-radius: 999px; border: 1px solid var(--w-border-2, rgba(255,255,255,.14)); background: var(--w-raised, #1d1d20); color: var(--w-text, #eee); font: 500 12px/1 var(--w-font, var(--sans)); white-space: nowrap; }
+.w-clock svg { width: 14px; height: 14px; color: #ffb020; }
+.w-clock b { font-variant-numeric: tabular-nums; font-weight: 700; }
+.w-clock.late { border-color: #ff6b5e; }
+.w-clock.late svg, .w-clock.late b { color: #ff6b5e; }
+.w-keep { height: 24px; padding: 0 10px; border-radius: 999px; border: 0; background: var(--w-text, #fff); color: var(--w-bg, #000); font: 600 12px/24px var(--w-font, var(--sans)); text-decoration: none; cursor: pointer; }
+.w-keep:disabled { opacity: .6; }
+/* login page: why you were sent here */
+.login-why { display: grid; gap: 4px; margin: 8px 0 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,176,32,.45); background: rgba(255,176,32,.08); font: 14px/1.5 var(--sans); color: #ddd; }
+.login-why b { color: #ffb020; }

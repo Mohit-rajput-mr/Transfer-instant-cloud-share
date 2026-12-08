@@ -314,7 +314,7 @@ function CreateForm(props: { title0: string; handle0: string; anon: boolean; onB
   // a workspace needs an account (owner 2026-12-07): it never closes and is kept on that account
   const login = useLogin();
   const signedIn = !!login.session && login.verified !== false;
-  const needLogin = kind !== "anon" && work && login.ready && !signedIn;
+  const needLogin = false;
   const [mins, setMins] = useState<number>(() => lastMinutes());
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -324,7 +324,7 @@ function CreateForm(props: { title0: string; handle0: string; anon: boolean; onB
   // named: the passcode is optional (empty = an open space anyone can enter); anonymous: required
   const passNeeded = isAnon || pass.length > 0;
   const passOk = !passNeeded || (pass.length >= min && pass === pass2);
-  const ok = passOk && (isAnon || (title.trim().length > 0 && handle.trim().length > 0)) && !(work && !isAnon && !signedIn);
+  const ok = passOk && (isAnon || (title.trim().length > 0 && handle.trim().length > 0));
   const mismatch = pass2.length > 0 && pass !== pass2;
   // warnings under the fields (owner 2026-12-08): too short, not the same
   const tooShort = pass.length > 0 && pass.length < min;
@@ -387,12 +387,12 @@ function CreateForm(props: { title0: string; handle0: string; anon: boolean; onB
         )
       ) : (
         <div className="seg" role="radiogroup" aria-label="How people see it">
-          <button role="radio" aria-checked={!work} className={!work ? "on" : ""} onClick={() => setWork(false)}>Flexible · any view</button>
-          <button role="radio" aria-checked={work} className={work ? "on" : ""} onClick={() => setWork(true)}>Workspace · on your account</button>
+          <button role="radio" aria-checked={!work} className={!work ? "on" : ""} onClick={() => setWork(false)}>Classic</button>
+          <button role="radio" aria-checked={work} className={work ? "on" : ""} onClick={() => setWork(true)}>Workspace</button>
         </div>
       )}
       <p className="sp-hint mono dim">
-        {isAnon ? "Gets a 4-letter code · burns with your anonymous time" : work ? `${pass ? "Private" : "Open"} workspace · never closes · files, notes and tasks stay · 5 GB` : pass ? "Private · closes after 8 hours" : "Open · closes after 8 hours"}
+        {isAnon ? "Gets a 4-letter code · burns with your anonymous time" : work ? (signedIn ? `${pass ? "Private" : "Open"} workspace · Work look for everyone · on your account, never closes · 5 GB` : `${pass ? "Private" : "Open"} workspace · Work look for everyone · closes in 4 hours · log in to keep it`) : `${pass ? "Private" : "Open"} · everyone sees the Classic look · closes after 8 hours`}
       </p>
       {err && <p className="err">{err}</p>}
       {needLogin ? (

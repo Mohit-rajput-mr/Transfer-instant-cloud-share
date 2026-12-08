@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { LuCircleHelp, LuFile, LuX, LuFolderUp, LuGlobe, LuListChecks, LuLock, LuMapPin, LuMenu, LuMessageSquareText, LuMoon, LuOrbit, LuRocket, LuShare2, LuStickyNote, LuSun, LuType, LuUpload, LuUser, LuWifi } from "react-icons/lu";
+import { LuTimer, LuCircleHelp, LuFile, LuX, LuFolderUp, LuGlobe, LuListChecks, LuLock, LuMapPin, LuMenu, LuMessageSquareText, LuMoon, LuOrbit, LuRocket, LuShare2, LuStickyNote, LuSun, LuType, LuUpload, LuUser, LuWifi } from "react-icons/lu";
 import { BsIncognito } from "react-icons/bs";
 import type { Kind } from "@/lib/skin-list";
 import { useTheme } from "@/lib/theme";
@@ -28,8 +28,39 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
   );
 }
 
+/** "Closes in 3:59:12 · Keep it": a workspace opened without an account lasts 4 hours (owner 2026-12-08) */
+function WorkClock(c: { ends: number; canKeep: boolean; signedIn: boolean; onKeep: () => void; busy?: boolean }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(0, c.ends - now);
+  const h = Math.floor(left / 3600_000), m = Math.floor((left % 3600_000) / 60_000), s = Math.floor((left % 60_000) / 1000);
+  const clock = `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  const tip = c.canKeep
+    ? c.signedIn ? "Keep this workspace on your account: it never closes and everything in it stays" : "Log in to keep this workspace: it never closes and everything in it stays"
+    : "Opened without an account: it closes when the timer ends, with everything in it";
+  return (
+    <span className={`w-clock${left < 15 * 60_000 ? " late" : ""}`} role="timer" title={tip}>
+      <LuTimer aria-hidden />
+      <span>Closes in <b>{clock}</b></span>
+      {c.canKeep &&
+        (c.signedIn ? (
+          <button type="button" className="w-keep" onClick={c.onKeep} disabled={c.busy}>{c.busy ? "Keeping…" : "Keep it"}</button>
+        ) : (
+          <a className="w-keep" href={`/login?why=workspace&next=${encodeURIComponent("/work")}`}>Log in to keep it</a>
+        ))}
+    </span>
+  );
+}
+
 export function WorkBar(p: {
   space: string | null;
+  /** inside a named space: its look is fixed by its host, so no switch (owner 2026-12-08) */
+  lockLook?: boolean;
+  /** a workspace without an account: when it closes, and Keep (the creator only) */
+  clock?: { ends: number; canKeep: boolean; signedIn: boolean; onKeep: () => void; busy?: boolean } | null;
   isPrivate: boolean;
   online: number;
   scope: Scope;
@@ -70,8 +101,9 @@ export function WorkBar(p: {
             {p.space ? (p.isPrivate ? <><LuLock aria-hidden />private</> : "space") : <><LuGlobe aria-hidden />worldwide</>}
           </span>
         )}
+        {p.clock && <WorkClock {...p.clock} />}
         {/* back to the orbit look, in the page (no reload: uploads and the live connection keep going) */}
-        <button className="w-classic-btn" onClick={() => switchView("/")} title="Switch to the Classic orbit view"><LuOrbit aria-hidden /><span>Switch to Classic</span></button>
+        {!p.lockLook && <button className="w-classic-btn" onClick={() => switchView("/")} title="Switch to the Classic orbit view"><LuOrbit aria-hidden /><span>Switch to Classic</span></button>}
       </div>
 
       <div className="w-tabs" role="tablist" aria-label="Show">
@@ -108,7 +140,7 @@ export function WorkBar(p: {
   );
 }
 
-export function WorkRail(p: { inSpace: boolean; onHome: () => void; onSpaces: () => void; onTasks: () => void; taskCount: number; onBoard: () => void; noteCount: number }) {
+export function WorkRail(p: { lockLook?: boolean; inSpace: boolean; onHome: () => void; onSpaces: () => void; onTasks: () => void; taskCount: number; onBoard: () => void; noteCount: number }) {
   return (
     <nav className="w-rail" aria-label="Workspace">
       <div className="w-rail-top">
@@ -121,7 +153,7 @@ export function WorkRail(p: { inSpace: boolean; onHome: () => void; onSpaces: ()
         <ThemeToggle />
         <Link href="/about" title="About" aria-label="About"><LuCircleHelp /></Link>
         {/* in place (lib/view.ts), never a <Link>: a failed fetch on a choked line would turn it into a full reload */}
-        <button className="w-classic" onClick={() => switchView("/")} title="Classic Orbit view" aria-label="Classic Orbit view"><LuOrbit /></button>
+        {!p.lockLook && <button className="w-classic" onClick={() => switchView("/")} title="Classic Orbit view" aria-label="Classic Orbit view"><LuOrbit /></button>}
       </div>
     </nav>
   );

@@ -543,7 +543,7 @@ export function BubbleCompose(props: {
               <span className="mono">Stays for</span>
               {BUBBLE_LIVES.map(([m, l]) =>
                 m > maxLife ? (
-                  <a key={m} className="locked" href={tier === "guest" ? `/login?next=${encodeURIComponent(typeof location !== "undefined" ? location.pathname : "/")}` : "/upgrade"}
+                  <a key={m} className="locked" href={tier === "guest" ? `/login?why=notes&next=${encodeURIComponent(typeof location !== "undefined" ? location.pathname : "/")}` : "/upgrade"}
                     title={m <= NOTE_MAX.free ? "1 hour with a free account" : "4 hours with Pro"} aria-label={m <= NOTE_MAX.free ? "1 hour: free with an account" : "4 hours: with Pro"}>
                     {l.replace(" min", "m").replace(" h", "h")}<i className="lk" aria-hidden><LuLock /></i>
                   </a>

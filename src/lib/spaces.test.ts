@@ -10,6 +10,10 @@ describe("space life", () => {
     expect(closesAt(meta({ priv: true }))).toBe(1_000_000 + SPACE_LIFE_MS);
   });
   it("anonymous spaces burn with their session instead", () => expect(closesAt(meta({ anon: true }))).toBeNull());
+  it("a workspace without an account closes after 4 hours; on an account it never closes", () => {
+    expect(closesAt(meta({ work: true }))).toBe(1_000_000 + 4 * 3600_000);
+    expect(closesAt(meta({ work: true, user: "u1" }))).toBeNull();
+  });
 });
 
 describe("name tags on objects", () => {

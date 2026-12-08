@@ -15,6 +15,8 @@ import { SCOPE_NAME, type Scope } from "@/lib/scope";
 /** Phones: a sidebar that slides in from the right, holding everything that doesn't fit the slim top bar. */
 export default function MobileMenu(props: {
   space: string | null;
+  /** inside a named space: its look (Classic or Workspace) is fixed, so no switch */
+  lockLook?: boolean;
   kind: Kind;
   onKind: (k: Kind) => void;
   onSend: () => void;
@@ -110,9 +112,9 @@ export default function MobileMenu(props: {
               <LuChevronRight className="sd-go" aria-hidden />
             </Link>
             {/* in place (lib/view.ts), no reload: the menu closes and the look flips under it */}
-            {props.work
+            {!props.lockLook && (props.work
               ? row(<LuOrbit />, "Switch to Classic", "the orbit look", () => (close(), switchView("/")))
-              : row(<LuBriefcase />, "Switch to Work", "the calm editor look", () => (close(), switchView("/work")))}
+              : row(<LuBriefcase />, "Switch to Work", "the calm editor look", () => (close(), switchView("/work"))))}
             {!props.work && row(<LuCircleHelp />, "How it works", "drop · lock · beam · burn", go(props.onHow))}
             <Link className="sd-row lg-press" href="/about" onClick={close}>
               <span className="sd-ic"><LuInfo /></span>

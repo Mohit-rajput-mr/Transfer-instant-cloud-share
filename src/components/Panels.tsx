@@ -755,7 +755,7 @@ export function SendPanel(props: {
                   <button key={m} role="radio" aria-checked={lifeNow === m} className={`chip lg-press${lifeNow === m ? " on" : ""}`} onClick={() => setLife(m)}>{lifeShort(m)}</button>
                 ))}
                 {teaser.map((m) => (
-                  <a key={`lock-${m}`} className="chip lg-press locked" href={!session ? `/login?next=${encodeURIComponent(typeof location !== "undefined" ? location.pathname : "/")}` : "/upgrade"}
+                  <a key={`lock-${m}`} className="chip lg-press locked" href={!session ? `/login?why=files&next=${encodeURIComponent(typeof location !== "undefined" ? location.pathname : "/")}` : "/upgrade"}
                     title={m === SIGNED_IN_LIFE ? "1 hour with a free account" : "Up to 7 days with Pro"} aria-label={m === SIGNED_IN_LIFE ? "1 hour: free with an account" : "7 days: with Pro"}>
                     {lifeShort(m)}<i className="lk" aria-hidden><LuLock /></i>
                   </a>

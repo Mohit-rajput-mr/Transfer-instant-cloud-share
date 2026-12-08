@@ -32,7 +32,7 @@ const release = (id: string) => {
 import { downloading } from "@/lib/downloads";
 import { removeLater } from "@/lib/transfer";
 import { warm } from "@/lib/peek";
-import { anonLink, anonTitle, createAnonPassSpace, joinGhost, createSpace, joinAnonByName, joinAnonSpace, joinSpace, enterSpace as fetchRoom, forget, kickMember, leaveSpace, lastSpace, remember, savedSpaces, setActiveSpace, setCurrent, spaceHeaders, type SpaceInfo, type SpaceSession } from "@/lib/space";
+import { anonLink, anonTitle, createAnonPassSpace, joinGhost, keepWorkspace, createSpace, joinAnonByName, joinAnonSpace, joinSpace, enterSpace as fetchRoom, forget, kickMember, leaveSpace, lastSpace, remember, savedSpaces, setActiveSpace, setCurrent, spaceHeaders, type SpaceInfo, type SpaceSession } from "@/lib/space";
 import { BsIncognito } from "react-icons/bs";
 import AnonSeal from "./AnonSeal";
 import KnockBell from "./KnockBell";
@@ -44,6 +44,7 @@ import { addTask, assignTask, burnTask, carryTasks, wireObject, editTask, isMyTa
 import { cleanOrb, ORB_ID, readSync, type SyncMsg } from "@/lib/sync";
 import { addDl, pruneDl, shownDl, type DlEnd, type DlNote, type Downloader } from "@/lib/dlprog";
 import { isGhost } from "@/lib/ghost";
+import { useSession } from "@/lib/auth";
 import { joinLive, liveOn, roomsFor, type Chan, type Live } from "@/lib/live";
 import { around } from "@/lib/area";
 import { anonCellNow, asked, dropGps, fixNow, follow, forgetFix, fromIp, locate, locOff, markAsked, markSent, permission, setAnonCell, setLocOff, where } from "@/lib/where";
@@ -989,8 +990,8 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
         setActiveSpace(s);
         spaceRef.current = s;
         setSpace(s);
-        // a Workspace-only space is only ever shown in the Work view
-        if (s.work && !workRef.current) switchView("/work");
+        // a space has one look for everyone (owner 2026-12-08): a Workspace opens in Work, a Classic space in Classic
+        if (!!s.work !== workRef.current) switchView(s.work ? "/work" : "/");
       }
       setSpaceReady(true);
       if (anonInv) {
@@ -1022,10 +1023,10 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
   }, [refresh]);
   const enterSpace = useCallback((s: SpaceSession) => {
     remember(s);
-    // a Workspace-only space opens the Work view first, so the step-out below never sees it in Classic
-    if (s.work && !workRef.current) {
-      workRef.current = true;
-      switchView("/work");
+    // a space has one look for everyone: it opens in that look first (Workspace → Work, Classic → Classic)
+    if (!!s.work !== workRef.current) {
+      workRef.current = !!s.work;
+      switchView(s.work ? "/work" : "/");
     }
     switchSpace(s);
     setPanel(null);
@@ -1064,18 +1065,21 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
     setSpacesOpen(false);
     if (parked?.slug === s.slug) setParked(null);
     if (spaceRef.current?.slug !== s.slug) enterSpace(s);
-    else if (s.work && !work) switchView("/work");
+    else if (!!s.work !== work) switchView(s.work ? "/work" : "/");
   };
   const wasWork = useRef(work);
   useEffect(() => {
     const was = wasWork.current;
     wasWork.current = work;
     workRef.current = work;
-    const forced = !!(space?.work || (room?.work && space));
-    if (!work && was && space && forced) {
-      setParked(space);
-      switchSpace(null);
-    } else if (work && parked) {
+    // inside a space the look is fixed (owner 2026-12-08): a flip by any other way (a typed address, back / forward)
+    // is turned back to the space's own look instead of leaving the space
+    const want = !!(space?.work || (room?.work && space));
+    if (space && !space.anon && work !== want && was !== work) {
+      switchView(want ? "/work" : "/");
+      return;
+    }
+    if (work && parked) {
       const p = parked;
       setParked(null);
       if (!spaceRef.current) switchSpace(p);
@@ -1537,6 +1541,24 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
     if (myId && spaceRef.current && channel.current) channel.current.track({ id: myId }).catch(() => {});
   }, [myId]);
   // the member list: on entering, every 15 s, and right after someone is removed
+  // a workspace opened without an account (4 hours): its creator logs in and keeps it for good (owner 2026-12-08)
+  const [keeping, setKeeping] = useState(false);
+  const signedIn = useSession();
+  const keepIt = async () => {
+    const sp = spaceRef.current;
+    if (!sp || keeping) return;
+    setKeeping(true);
+    try {
+      await keepWorkspace(sp);
+      toast(`${sp.title} is kept on your account: it never closes`);
+      await loadRoomRef.current();
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setKeeping(false);
+    }
+  };
+  const loadRoomRef = useRef<() => Promise<void>>(async () => {});
   const loadRoom = useCallback(async () => {
     const sp = spaceRef.current;
     if (!sp) return setRoom(null);
@@ -1549,6 +1571,7 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
       if ((e as { status?: number }).status === 403 && spaceRef.current === sp) removedRef.current(sp);
     }
   }, []);
+  loadRoomRef.current = loadRoom;
   // presence (who is live) arrives instantly; a live id we have no name for means someone just joined, so fetch the
   // member list right away (debounced) rather than waiting for the 45 s tick or a reload
   const onPresence = useCallback((ids: string[]) => {
@@ -2845,6 +2868,8 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
       {work ? (
         <>
           <WorkBar
+            lockLook={!!space && !space.anon}
+            clock={space && !space.anon && space.work && room?.ends && !room.kept ? { ends: room.ends, canKeep: !!space.owner, signedIn: !!signedIn, busy: keeping, onKeep: keepIt } : null}
             space={inArchive ? "Archive" : space?.title ?? null}
             isPrivate={inArchive || !!space?.priv}
             online={online}
@@ -2865,6 +2890,7 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
             onMenu={() => setPanel({ kind: "menu" })}
           />
           <WorkRail
+            lockLook={!!space && !space.anon}
             inSpace={!!space}
             onHome={() => (space ? (switchSpace(null), toast("Back in the public workspace")) : setArea(home))}
             onSpaces={() => setPanel({ kind: "space" })}
@@ -2903,7 +2929,7 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
             <button onClick={openTasks}>Tasks{tasks.length ? ` ${tasks.filter((t) => !t.doneAt).length}` : ""}</button>
             <Link href="/about">About</Link>
             {/* in place (lib/view.ts): no reload, uploads and sockets carry on */}
-            <button onClick={() => switchView("/work")}>Switch to Work</button>
+            {!(space && !space.anon) && <button onClick={() => switchView("/work")}>Switch to Work</button>}
             <Link href="/upgrade" className="nav-up"><LuRocket aria-hidden />Upgrade</Link>
             <AccountChip className="nav-acc" />
           </nav>
@@ -3324,6 +3350,7 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
       {panel?.kind === "style" && <StylePicker onClose={() => setPanel(null)} toast={toast} />}
       {panel?.kind === "menu" && (
         <MobileMenu
+          lockLook={!!space && !space.anon}
           space={space?.title ?? null}
           kind={kind}
           onKind={setKind}
