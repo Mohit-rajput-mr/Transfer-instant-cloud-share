@@ -1,7 +1,7 @@
 // YouTube thumbnail compositions (no text: the big caption is added afterwards in PIL). ?n=1..5
 import { W, H, INK, setup, begin, finish, ctx, at, ell, circ, line, card, blob, shape } from "./lib.js";
 import { person, P, SKIN } from "./chars.js";
-import { HZ, sky, land, hut, fire, rack, room, desk, alarm, skeleton, acacia, cloud } from "./props.js";
+import { HZ, sky, land, hut, fire, rack, room, desk, alarm, skeleton, acacia, cloud, clockFace, field, coin } from "./props.js";
 
 setup(1);
 const n = +(new URLSearchParams(location.search).get("n") || 1);
@@ -85,6 +85,73 @@ const SHOTS = {
   10: (t) => {
     camp(t, "dusk"); fire(W / 2, 900, 1.3, t, 1);
     [[KANO, 520, 0.1], [MAYA, 760, 0.4], [ELDER, 1160, 0.7], [KID, 1380, 0.2], [AYOU, 1600, 0.55]].forEach(([o, x, ph]) => pp({ ...o, pose: P("cheer", ph), face: { mood: "laugh" } }, x, 1040, 1.15));
+  },
+  // 11: office worker close-up, shocked, papers flying
+  11: (t) => {
+    room({}); desk(1400, 900);
+    for (let i = 0; i < 9; i++) { ctx.save(); ctx.translate(1050 + (i * 137) % 760, 180 + (i * 89) % 560); ctx.rotate((i % 5 - 2) * 0.3); shape(() => ctx.rect(-60, -80, 120, 160), "#fbf6ec", 5); for (let k = 0; k < 4; k++) line(-40, -50 + k * 30, 40, -50 + k * 30, 4, "#b9ad98"); ctx.restore(); }
+    pp({ ...YOU, pose: { aL: [2.4, 0.6], aR: [-2.4, -0.6] }, face: { mood: "shock", look: [0.6, -0.2], sweat: 1 } }, 560, 1500, 2.7);
+  },
+  // 12: hunter-gatherer laughing and pointing at the viewer
+  12: (t) => {
+    camp(t); hut(1500, HZ + 120, 0.8); fire(1250, HZ + 180, 0.6, t, 1); tiny(MAYA, 1700, HZ + 200, 0.4, { pose: P("cheer", 0.2), face: { mood: "laugh" } });
+    pp({ ...KANO, pose: { aL: [0.2, 0.2], aR: [-1.5, -0.1] }, face: { mood: "laugh", look: [0, 0] } }, 700, 1480, 2.6);
+  },
+  // 13: hunter-gatherer smashing an alarm clock with a rock
+  13: (t) => {
+    camp(t, "dawn");
+    ctx.save(); ctx.translate(1250, 860); ctx.rotate(0.25); alarm(0, 0, 2.2, t, 1, "6:30"); ctx.restore();
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; line(1250 + Math.cos(a) * 260, 760 + Math.sin(a) * 220, 1250 + Math.cos(a) * 360, 760 + Math.sin(a) * 300, 10, "#ffcf3a"); }
+    blob([[300, 300], [420, 260], [520, 310], [500, 420], [340, 430]], "#8d8a82", 7);
+    pp({ ...ELDER, pose: { aL: [0.2, 0.1], aR: [-2.6, -0.5] }, face: { mood: "angry", look: [1, 0.3] } }, 620, 1460, 2.4);
+  },
+  // 14: office worker inside a cage, free hunter-gatherer outside
+  14: (t) => {
+    camp(t);
+    ctx.save(); ctx.beginPath(); ctx.rect(120, 120, 900, 1000); ctx.clip(); room({}); desk(560, 900); pp({ ...YOU, pose: P("sad"), face: { mood: "sad", tears: 1 } }, 560, 1350, 2.0); ctx.restore();
+    for (let i = 0; i < 8; i++) line(160 + i * 120, 120, 160 + i * 120, 1100, 20, "#2f2f2f"); line(110, 120, 1030, 120, 28, "#2f2f2f");
+    pp({ ...MAYA, pose: P("cheer", 0.25), face: { mood: "laugh" } }, 1500, 1120, 1.7);
+  },
+  // 15: sad farmer in a huge wheat field, hunter partying on the hill
+  15: (t) => {
+    sky("noon", t); shape(() => ctx.rect(0, HZ, W, H), "#c9a64e", 0); field(-100, 2100, 820, 6, t, 1, 1.0);
+    pp({ ...MAYA, outfit: "farmer", top: "#9c8a6a", pants: "#6b5a40", pose: P("tired"), hold: { R: "hoe" }, face: { mood: "tired", sweat: 1 } }, 600, 1460, 2.4);
+    tiny(KANO, 1500, HZ + 40, 0.5, { pose: P("cheer", 0.3), face: { mood: "laugh" } }); tiny(KID, 1650, HZ + 40, 0.5, { pose: P("cheer", 0.6), face: { mood: "laugh" } });
+  },
+  // 16: elder storyteller lit by the fire, big glowing face
+  16: (t) => {
+    camp(t, "night"); fire(1300, 1000, 2.0, t, 1);
+    ctx.save(); const g = ctx.createRadialGradient(1100, 700, 50, 1100, 700, 900); g.addColorStop(0, "rgba(255,170,60,0.35)"); g.addColorStop(1, "rgba(255,170,60,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+    pp({ ...ELDER, pose: { aL: [0.6, 0.3], aR: [-2.2, -0.6] }, face: { mood: "grin", talk: 0.7, look: [1, 0] } }, 620, 1480, 2.6);
+  },
+  // 17: a week calendar with just two short work days
+  17: (t) => {
+    room({});
+    card(1250, 560, 1100, 640, -0.02);
+    ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].forEach((d, i) => { const x = 790 + i * 150; shape(() => ctx.rect(x - 65, 330, 130, 420), i < 2 ? "#f08a7a" : "#bfe3a8", 5); });
+    pp({ ...KANO, pose: P("hips"), face: { mood: "grin", look: [1, -0.2] } }, 330, 1400, 2.1);
+  },
+  // 18: giant skull with a red circle on rotten teeth, dirt behind
+  18: (t) => {
+    shape(() => ctx.rect(0, 0, W, H), "#8f643f", 0); for (let i = 0; i < 40; i++) ell((i * 211) % W, (i * 137) % H, 18, 10, "#6e4c31", 0);
+    skeleton(980, 600, 2.3, 0, t, [-215, 14, 50]);
+    pp({ ...AYOU, pose: P("point"), face: { mood: "shock", look: [-1, 0] } }, 1680, 1300, 1.6, { dir: -1 });
+  },
+  // 19: hunter-gatherer napping in the shade, a big clock melting
+  19: (t) => {
+    camp(t); acacia(1150, 1080, 3.2);
+    pp({ ...KANO, sit: true, pose: CHILL, face: { mood: "sleep" } }, 1560, 1240, 1.6);
+    ctx.save(); ctx.translate(480, 520); ctx.scale(1, 1.25); clockFace(0, 0, 260, 0.38); ctx.restore();
+  },
+  // 20: worker crushed under a giant briefcase vs happy hunter with a spear
+  20: (t) => {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W / 2, H); ctx.clip(); room({});
+    pp({ ...YOU, pose: { aL: [2.8, 0.2], aR: [-2.8, -0.2] }, face: { mood: "tired", sweat: 1 } }, 480, 1250, 1.6);
+    shape(() => ctx.roundRect(160, 230, 640, 360, 30), "#5a3a22", 8); shape(() => ctx.roundRect(400, 170, 160, 80, 20), "none", 14); for (let i = 0; i < 3; i++) coin(820 - i * 10, 760 + i * 110, 50);
+    ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(W / 2, 0, W / 2, H); ctx.clip(); camp(t);
+    pp({ ...MAYA, pose: P("spear"), hold: { R: "spear" }, face: { mood: "laugh" } }, 1440, 1250, 1.7); ctx.restore();
+    line(W / 2, -10, W / 2, H + 10, 12);
   },
 };
 
