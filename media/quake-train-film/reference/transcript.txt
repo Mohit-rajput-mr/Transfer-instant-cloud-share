@@ -1,0 +1,29 @@
+[  0.0-  3.7] An earthquake hits Japan with dozens of bullet trains at full speed.
+[  4.4-  6.2] Here's the next 60 seconds.
+[  6.7- 11.5] Imagine you're on one doing 320 kilometers an hour coffee on your tray table.
+[ 11.5- 15.0] 100 kilometers out at sea, the ocean floor snaps.
+[ 15.0- 17.1] Zero seconds, you feel nothing.
+[ 17.1- 21.3] But your train is about to break anyway before the earthquake even reaches it.
+[ 21.3- 24.5] Because an earthquake is two waves, a fast weak one,
+[ 24.5- 27.0] and a slower one behind it that does the damage.
+[ 27.0- 28.3] 14 seconds.
+[ 28.3- 30.6] The fast wave hits a sensor on the coast.
+[ 30.6- 33.8] One second of it is enough to judge the size of this quake.
+[ 33.8- 35.2] And here's the strange part.
+[ 35.2- 38.1] It doesn't wait for the driver, it cuts the power.
+[ 38.1- 39.4] 15 seconds.
+[ 39.4- 43.0] Substations go dark along the line, and that is the break.
+[ 43.0- 45.6] A bullet train treats lost power as an emergency,
+[ 45.6- 48.0] so every train in the zone breaks itself.
+[ 48.0- 49.1] 17 seconds.
+[ 49.1- 51.7] Your coffee leans forward, that's the first you'll know of it.
+[ 52.2- 53.4] 38 seconds.
+[ 53.4- 55.3] The real shaking reaches the track,
+[ 55.3- 59.0] and your train has already been breaking for 21 seconds.
+[ 59.0- 62.1] But it can't stop in time, 60 seconds.
+[ 62.1- 65.1] You're still doing nearly 200 on moving ground.
+[ 65.1- 67.0] So what if the wheels jump the rail?
+[ 67.0- 72.2] Under the train, an L-shaped steel guide hooks against the rail and steers it to a stop.
+[ 72.2- 73.8] It's been tested for real.
+[ 73.8- 78.7] In 2011, the biggest quake Japan ever measured hit 27 trains on one line,
+[ 78.7- 81.0] not one passenger, was hurt.
