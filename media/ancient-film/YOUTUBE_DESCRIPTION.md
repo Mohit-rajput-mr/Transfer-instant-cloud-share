@@ -41,6 +41,8 @@ Animation, voice, music and sound are our own.
 
 Want more videos like this? Subscribe, and share it with a friend.
 
+For business: transferorbi@gmail.com
+
 #history #humanhistory #huntergatherers #explained #animation
 
 ## Tags (YouTube tag box, comma separated, < 500 chars)
