@@ -78,9 +78,13 @@ hum(at("l7") + 0.2, at("l10"), 100, 1.0)
 for k in np.arange(at("l8") + 0.2, fr("l9", 0.3), 0.21): place(blip(rng.uniform(1200, 2400), 0.8), k, pan=rng.uniform(-0.4, 0.4))
 place(peel(L["l9"]["dur"] * 0.32, 1.0), at("l9")); place(tick(0.7), fr("l9", 0.33))
 t0 = fr("l9", 0.3) - 0.6   # same as story.js data(t, 1, 1, t0): icon n reaches its stop at t0 + n*0.16 + (stopZ + 8 mm) / 7 mm/s
-TAPE_BACK = 6.9 - 4.3; sz = 1.05
-for n in range(12):
-    slot = n // 2; stop = TAPE_BACK - sz * 0.55 - (slot % 3) * 0.2; ts = t0 + n * 0.16 + (stop + 8) / 7
+TAPE_BACK = 6.9 - 4.3; FRONT = 6.9 + 4.3; sz = 1.05
+KINDS = ["photo", "pass", "bug", "key", "photo", "bug", "pass", "photo"]
+DIR = [-1 if KINDS[n % 8] == "bug" else 1 for n in range(12)]
+for n in range(12):    # same as story.js data(): stolen files stop at the tape's back edge, bugs at its front edge
+    slot = sum(1 for x in DIR[:n] if x == DIR[n])
+    if DIR[n] > 0: stop = TAPE_BACK - sz * 0.55 - (slot % 3) * 0.2; ts = t0 + n * 0.16 + (stop + 8) / 7
+    else: stop = FRONT + sz * 0.55 + (slot % 2) * 0.2; ts = t0 + n * 0.16 + (22 - stop) / 7
     if ts < at("l10"): place(bonk(0.55, 190 + 25 * (n % 5)), ts, pan=-0.2 if n % 2 else 0.2)
 place(ding(988, 0.7), fr("l9", 0.36))
 # ---- l10: back at the kiosk: soft low "slow" tone

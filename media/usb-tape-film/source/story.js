@@ -36,18 +36,27 @@ const icon = (kind) => canvasTex(256, 256, (g, w, h) => { const col = kind === "
 const ICONS = { photo: icon("photo"), key: icon("key"), pass: icon("pass"), bug: icon("bug") };
 const KINDS = ["photo", "pass", "bug", "key", "photo", "bug", "pass", "photo"];
 const DATA = Array.from({ length: 24 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ICONS[KINDS[i % KINDS.length]], transparent: true, depthTest: false })); s.renderOrder = 10; s.visible = false; scene.add(s); s.userData.kind = KINDS[i % KINDS.length]; return s; });
-const hideFx = () => { PTAG.forEach((s) => (s.visible = false)); POW.forEach((m) => (m.visible = false)); DATA.forEach((s) => (s.visible = false)); };
+const hideFx = () => { DTAG.forEach((s) => (s.visible = false)); PTAG.forEach((s) => (s.visible = false)); POW.forEach((m) => (m.visible = false)); DATA.forEach((s) => (s.visible = false)); };
 /** power: dots run along the outer pins (1, 4) out of the mouth into the phone side */
-function power(t, k = 1, speed = 9 * mm) { if (k <= 0) return; POW.forEach((m, n) => { const i = n % 2 ? 3 : 0, ph = ((t * speed + (n >> 1) * 1.15 * mm) % (20 * mm)) - 4 * mm; const z = 0.6 * mm + ph;
-  m.visible = true; m.position.copy(pin(i, z, 0.18 * mm)); m.scale.setScalar(k * (0.8 + 0.4 * Math.sin(n * 3.1 + t * 9)) * clamp(1 - (z - 13 * mm) / (3 * mm))); }); }
+function power(t, k = 1, speed = 9 * mm) { if (k <= 0) return; POW.forEach((m, n) => { const i = n % 2 ? 3 : 0, ph = ((t * speed + (n >> 1) * 1.15 * mm) % (20 * mm)); const z = 16.6 * mm - ph; /* kiosk (mouth) → phone (cable) */
+  m.visible = true; m.position.copy(pin(i, z, 0.18 * mm)); m.scale.setScalar(k * (0.8 + 0.4 * Math.sin(n * 3.1 + t * 9)) * clamp((16.6 * mm - z) / (3 * mm))); }); }
 /** data: icons ride the inner pins (2, 3) both ways; blocked = they bump into the tape's back edge and pile up */
-function data(t, k = 1, blocked = 0, t0 = 0) { DATA.slice(0, 12).forEach((s, n) => { const i = n % 2 ? 2 : 1, sz = 1.05 * mm; s.visible = k > 0; if (!s.visible) return;
-  const ph = (t * 6 * mm + n * 2.2 * mm) % (24 * mm); let z = -6 * mm + ph, y = 0.9 * mm, x = 0;
-  if (blocked > 0) { const wall = TAPE_BACK - sz * 0.55; const tt = t - t0 - n * 0.16; const zz = -8 * mm + Math.max(0, tt) * 7 * mm;   // queue up behind the tape
-    const slot = Math.floor(n / 2); const stopZ = wall - (slot % 3) * 0.2 * mm; z = Math.min(zz, stopZ);
-    if (zz >= stopZ) { const since = (zz - stopZ) / (7 * mm); y += (slot % 3) * 1.1 * mm + Math.max(0, 0.6 * mm * Math.sin(Math.min(since * 14, Math.PI)) * Math.exp(-since * 3)); x = Math.sin(t * 30 + n) * 0.08 * mm * Math.exp(-since * 2); s.material.rotation = Math.sin(t * 7 + n) * 0.15; } }
+/** data: stolen files (photos, passwords, keys) ride the inner pins from the phone side (cable) to the kiosk (mouth); malware (bugs) rides
+ * the other way, kiosk → phone. blocked: each meets the tape — stolen data piles at its back edge, bugs at its front edge */
+const DIR = DATA.slice(0, 12).map((s) => (s.userData.kind === "bug" ? -1 : 1));
+const SLOT = DIR.map((d, n) => DIR.slice(0, n).filter((x) => x === d).length);
+function data(t, k = 1, blocked = 0, t0 = 0) { DATA.slice(0, 12).forEach((s, n) => { const i = n % 2 ? 2 : 1, sz = 1.05 * mm, d = DIR[n]; s.visible = k > 0; if (!s.visible) return;
+  const ph = (t * 6 * mm + n * 2.2 * mm) % (24 * mm); let z = d > 0 ? -6 * mm + ph : 18 * mm - ph, y = 0.9 * mm, x = 0;
+  if (blocked > 0) { const tt = t - t0 - n * 0.16, run = Math.max(0, tt) * 7 * mm, slot = SLOT[n];
+    const stopZ = d > 0 ? TAPE_BACK - sz * 0.55 - (slot % 3) * 0.2 * mm : TAPE_Z + 4.3 * mm + sz * 0.55 + (slot % 2) * 0.2 * mm;
+    const zz = d > 0 ? -8 * mm + run : 22 * mm - run; z = d > 0 ? Math.min(zz, stopZ) : Math.max(zz, stopZ);
+    if (d > 0 ? zz >= stopZ : zz <= stopZ) { const since = Math.abs(zz - stopZ) / (7 * mm); y += (slot % 3) * 1.1 * mm + Math.max(0, 0.6 * mm * Math.sin(Math.min(since * 14, Math.PI)) * Math.exp(-since * 3)); x = Math.sin(t * 30 + n) * 0.08 * mm * Math.exp(-since * 2); s.material.rotation = Math.sin(t * 7 + n) * 0.15; } }
   else s.material.rotation = 0;
-  s.position.copy(pin(i, z, y)).add(V(x, 0, 0)); s.scale.setScalar(sz * k); s.material.opacity = clamp((z + 6 * mm) / (2 * mm)) * clamp((16 * mm - z) / (3 * mm)); }); }
+  s.position.copy(pin(i, z, y)).add(V(x, 0, 0)); s.scale.setScalar(sz * k); s.material.opacity = clamp((z + 6 * mm) / (2 * mm)) * clamp((18 * mm - z) / (3 * mm)); }); }
+// which way is which: ↑ PHONE (cable end, top of frame) / ↓ KIOSK (the mouth, bottom of frame)
+const dirT = (txt) => canvasTex(512, 128, (g, w, h) => { g.fillStyle = "rgba(10,14,24,0.8)"; g.beginPath(); g.roundRect(6, 12, w - 12, h - 24, 30); g.fill(); g.fillStyle = "#fff"; g.font = "900 58px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, w / 2, h / 2 + 3); });
+const DTAG = ["↑ TO PHONE", "↓ TO KIOSK"].map((txt) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dirT(txt), transparent: true, depthTest: false })); s.renderOrder = 11; s.visible = false; scene.add(s); return s; });
+function dirTags(t, a) { const e = out(prog(t, a, a + 0.4)); if (e <= 0) return; DTAG.forEach((s, j) => { s.visible = true; s.material.opacity = e; s.position.copy(pin(0, j ? 15.5 * mm : -3.2 * mm, 1.0 * mm)).setX(PP.x); s.scale.set(5.2 * mm, 1.3 * mm, 1); }); }
 const pinGlow = (pw, dt) => contactsMat.forEach((m, i) => { const outer = i === 0 || i === 3; m.emissive.setRGB(outer ? 0.05 * pw : 0.02 * dt, outer ? 0.6 * pw : 0.25 * dt, outer ? 0.25 * pw : 0.9 * dt); });
 
 // ---------- HUD ----------
@@ -79,7 +88,7 @@ const KW = (x, y, z) => KIOSK.localToWorld(V(x, y, z));
 // data packets inside the kiosk: chip → port → cable → phone
 let kPath = null;
 function kioskData(t, k, sz = 0.009) { if (k <= 0) return; if (!kPath) { const pts = [V(0.02, 0.925, 0.074), V(0.01, 1.03, 0.12), PORTS[1].position.clone()]; for (let i = 0; i <= 12; i++) pts.push(kCable.curve.getPoint(i / 12)); kPath = new THREE.CatmullRomCurve3(pts); }
-  DATA.slice(12).forEach((s, n) => { const u = (t * 0.22 + n / 12) % 1; s.visible = true; s.position.copy(KIOSK.localToWorld(kPath.getPoint(u))); s.scale.setScalar(sz * k); s.material.opacity = clamp(u * 10) * clamp((1 - u) * 10) * k; s.material.rotation = 0; }); }
+  DATA.slice(12).forEach((s, n) => { const f = (t * 0.22 + n / 12) % 1, u = s.userData.kind === "bug" ? f : 1 - f; /* stolen files phone → chip, malware chip → phone */ s.visible = true; s.position.copy(KIOSK.localToWorld(kPath.getPoint(u))); s.scale.setScalar(sz * k); s.material.opacity = clamp(u * 10) * clamp((1 - u) * 10) * k; s.material.rotation = 0; }); }
 
 // =====================================================================================================================
 H.frame("", async (t) => {
@@ -124,18 +133,18 @@ H.frame("", async (t) => {
   // ---- l7: outer pins = power (green dots run along 1 and 4)
   else if (t < at("l8")) { deskLight(); SHELL_TOP.visible = false; TABS.forEach((b) => (b.visible = false)); const k = smooth(prog(t, at("l7") + 0.2, at("l7") + 0.8)); pinGlow(k, 0); power(t, k);
     move(t, at("l7"), at("l8"), [PP.clone().add(V(0.0, 0.028, 0.03)), M, 30], [PP.clone().add(V(-0.006, 0.026, 0.028)), M, 30], 0.1); dof(M, 0.00004);
-    pinTags(t, -9, [0, 3]); pinTags(t, -9, [1, 2], 0.35);
+    pinTags(t, -9, [0, 3]); pinTags(t, -9, [1, 2], 0.35); dirTags(t, at("l7") + 0.3);
     bigShow("big", t, fr("l7", 0.3), at("l8"), "POWER", "+5 V  ·  GROUND", "#3ddc84"); }
   // ---- l8: inner pins = data (photos, passwords... and a bug sneaking in)
   else if (t < at("l9")) { deskLight(); SHELL_TOP.visible = false; TABS.forEach((b) => (b.visible = false)); const k = smooth(prog(t, at("l8") + 0.1, at("l8") + 0.7)); pinGlow(0.4, k); power(t, 0.6); data(t, k);
     move(t, at("l8"), at("l9"), [PP.clone().add(V(-0.006, 0.026, 0.028)), M, 30], [PP.clone().add(V(0.005, 0.024, 0.027)), M, 31], 0.1); dof(M, 0.00004);
-    pinTags(t, -9);
+    dirTags(t, -9);
     bigShow("big", t, fr("l8", 0.2), at("l9"), "DATA", "PHOTOS · PASSWORDS · MALWARE", "#4aa3ff"); }
   // ---- l9: tape slides over 2 + 3 — data bumps into it and piles up, power keeps flowing
   else if (t < at("l10")) { deskLight(); SHELL_TOP.visible = false; TABS.forEach((b) => (b.visible = false)); const tk = prog(t, at("l9"), fr("l9", 0.32)); tapeAt(tk, prog(t, fr("l9", 0.34), fr("l9", 0.55))); if (tk > 0 && tk < 1) blur(3);
     const blocked = t > fr("l9", 0.3); pinGlow(1, blocked ? 0.15 : 1); power(t, 1); data(t, 1, blocked ? 1 : 0, fr("l9", 0.3) - 0.6);
     move(t, at("l9"), at("l10"), [PP.clone().add(V(0.006, 0.026, 0.033)), M, 31], [PP.clone().add(V(0.016, 0.02, 0.026)), M.clone().add(V(0, 0, -1.5 * mm)), 31], 0.1); dof(M, 0.00004);
-    pinTags(t, -9);
+    dirTags(t, -9);
     bigShow("big", t, fr("l9", 0.36), at("l10"), "DATA CUT", "POWER STILL ON", "#ffb74d"); }
   // ---- l10: the catch — many phones fall back to slow charging without the data pins
   else if (t < at("l11")) { airLight(); kioskCable(1); kioskSkin.opacity = 1; kioskSkin.depthWrite = true; INSIDE.visible = false;
