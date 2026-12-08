@@ -1,0 +1,82 @@
+{
+ "tuktuk": {
+  "car": "Bajaj auto-rickshaw (tuk-tuk)",
+  "label": "FOUND IN",
+  "author": "Bernard Gagnon",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Auto_rickshaw_in_Ahmedabad.jpg",
+  "file": "cars/tuktuk.jpg"
+ },
+ "enfield": {
+  "car": "Royal Enfield Bullet 350",
+  "author": "Yann",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Enfield_Bullet_350,_Kathgodam,_India.jpg",
+  "file": "cars/enfield.jpg",
+  "label": "FOUND IN"
+ },
+ "beetle": {
+  "car": "Volkswagen Beetle",
+  "author": "Greg Gjerdingen",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:63_Volkswagen_Beetle_(6252393976).jpg",
+  "file": "cars/beetle.jpg",
+  "label": "FOUND IN"
+ },
+ "jeep": {
+  "car": "Willys MB (WWII jeep)",
+  "author": "Handelsgeselschaft",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Jeep_Willys_MB.jpg",
+  "file": "cars/jeep.jpg",
+  "label": "FOUND IN"
+ },
+ "supra": {
+  "car": "Toyota Supra (A80)",
+  "author": "User3204",
+  "license": "CC BY 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:1996_Toyota_Supra_A80_(front).jpg",
+  "file": "cars/supra.jpg",
+  "label": "FOUND IN"
+ },
+ "ferrari": {
+  "car": "Ferrari 360 Modena",
+  "author": "Calreyn88",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2001_Ferrari_360_Modena_(26217).jpg",
+  "file": "cars/ferrari.jpg",
+  "label": "FOUND IN"
+ },
+ "huracan": {
+  "car": "Lamborghini Hurac\u00e1n",
+  "author": "Alexander-93",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lamborghini_Hurac%C3%A1n_Tecnica_1X7A7432.jpg",
+  "file": "cars/huracan.jpg",
+  "label": "FOUND IN"
+ },
+ "leopard": {
+  "car": "Leopard 2 main battle tank",
+  "label": "FOUND IN",
+  "author": "TBD",
+  "license": "TBD",
+  "source": "",
+  "file": "cars/leopard.jpg"
+ },
+ "chiron": {
+  "car": "Bugatti Chiron",
+  "author": "TBD",
+  "license": "TBD",
+  "source": "",
+  "file": "cars/chiron.jpg",
+  "label": "FOUND IN"
+ },
+ "b36": {
+  "car": "Convair B-36 Peacemaker",
+  "label": "SIX ON EVERY",
+  "author": "TBD",
+  "license": "TBD",
+  "source": "",
+  "file": "cars/b36.jpg"
+ }
+}
