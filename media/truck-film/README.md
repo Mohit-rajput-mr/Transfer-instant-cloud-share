@@ -1,13 +1,15 @@
-# The truck that finally started (9:16, ~18 s)
+# The truck that finally started (9:16, ~16 s)
 
-Our own 3D take on a POV skit the owner sent (Instagram reel). Own caption, staging and sound; nothing copied from the reel
-(its audio could not be fetched from the cloud and would not be copied anyway — REFERENCE_FILM_RULES).
+v2 (current): a shot-for-shot 3D rebuild of the owner's reel (same locked camera, room layout, body motion read off the
+reel at 4 fps). Owner's call (2026-12-09): the reel's own audio is used unchanged, no voice, no own sfx. The audio is muxed
+locally onto the farm render and is NOT committed here. v1 (own story with truck + voice) lives in `story_v1.js` / `truck_sfx_v1.py`.
 
-- Source: `source/story.js` (shots), `source/truck_sfx.py` (all sound: starter, coughs, V8 catch, drive-off, room, voice placement).
-- Sound: `python3 truck_sfx.py && python3 make_events.py && EXTRA_GAIN=1.8 MUSIC_GAIN=0 TAIL_FADE=1.5 python3 kit/synth.py`.
+- Source: `source/story.js` (room, man, door, DOORKEYS hand/lean/knee keys, caption).
+- Mux: `ffmpeg -i farm.mp4 -i reel_audio.wav -map 0:v -map 1:a -c:v libx264 -crf 22 -c:a aac -af apad -t <video len> out.mp4`.
 
 ## Credits
-- "GMC Sierra 1993" by David_Holiday, CC BY 4.0 (Objaverse uid ab944e1b70474fa5b54e1403bfde3a2a).
-- People: Microsoft Rocketbox avatars + mocap (MIT).
-- Sofa, table, TV, plant, street lamp, textures, sky: Poly Haven (CC0).
-- Voices: Chatterbox (open model), our own lines.
+- Man: Microsoft Rocketbox avatar + mocap (MIT), own wardrobe recolour.
+- Sofa, ceiling fan, laminate floor, grass: Poly Haven (CC0).
+- Caption font: Inter (SIL OFL).
+- Audio: the owner's reference reel (used at the owner's request).
+- v1 only: "GMC Sierra 1993" by David_Holiday, CC BY 4.0; Chatterbox voices.
