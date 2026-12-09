@@ -9,10 +9,12 @@ cabin.js (seat 7A, cup, coffee surface), rock.js (subduction + P/S wave block), 
 bogie with L-guide, pantograph, undervoltage relay).
 
 ## Model note
-No free licensed E5 model could be downloaded (Printables blocked by a bot check; Sketchfab needs a token; others paid/NC),
-so per MODEL_SOURCING_RULES §4 the train is shown only wide / from the side / from inside, and close-ups use buildable parts.
+v2 (2026-12-09): the train is the owner-supplied licensed model "Shinkansen e5 V.2.0" (models/e5.glb), repainted in the
+real E5 livery (Tokiwa green #00775A, Tsutsuji pink #E4007F line, Hiun white #F2F3F2) with the green/pink line swept down
+the nose like the real train; smooth-shaded (no facet lines). train.js builds the 10-car set from it.
 
 ## Credits
+- "Shinkansen e5 V.2.0" by hilalhikmahvv — Sketchfab, CC BY 4.0 (repainted, re-proportioned, smooth-shaded)
 - Sentinel-2 cloudless — https://s2maps.eu by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2020), CC BY 4.0
 - Terrain: AWS Terrain Tiles (Mapzen terrarium; SRTM, ETOPO1, GMTED and others)
 - Aerial photo: 出典：国土地理院 (GSI Japan seamless photo)

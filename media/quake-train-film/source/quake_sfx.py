@@ -80,12 +80,15 @@ def train_bed(a, b, inside, g=1.0):
     s = filt(noise(n), 40, 260 if inside else 1600) * (0.6 if inside else 0.9) + filt(noise(n), 2000, 7000) * (0.0 if inside else 0.25)
     s *= sp * np.minimum(1, np.minimum((x - a) / 0.08, (b - x) / 0.08)).clip(0); place(s * 0.35 * g, a)
 SH = {   # shot windows copied from story.js
+ "landO": (0.0, fr("l1", 0.55)),   # v2 opener: the E5 nose at 320, close
  "landA": (at("l2"), fr("l3", 0.42)), "cabA": (fr("l3", 0.42), at("l4")), "cabB": (fr("l5", 0.5), at("l6")), "landB": (at("l6"), fr("l6", 0.45)),
  "cabC": (at("l13"), at("l14")), "landC": (fr("l14", 0.3), at("l16")), "cabD": (at("l18"), DUR) }
 for k, (a, b) in SH.items(): train_bed(a, b, k.startswith("cab"), 1.4 if k.startswith("cab") else 1.0)
 # whooshes on the cuts
 for c in [fr("l1", 0.55), at("l2"), at("l3"), fr("l3", 0.42), at("l4"), at("l5"), at("l6"), fr("l6", 0.45), at("l7"), at("l8"), fr("l8", 0.45), at("l9"), fr("l10", 0.4), at("l11"), fr("l11", 0.55), at("l12"), fr("l12", 0.27), fr("l12", 0.52), fr("l12", 0.78), at("l13"), at("l14"), fr("l14", 0.3), at("l15"), at("l16"), at("l17"), at("l18")]:
     place(whoosh(0.5, 600, 6000) * 0.35, c - 0.25, pan=0.3 if int(c) % 2 else -0.3)
+# v2: the head-on approach in l6 roars past
+place(whoosh(1.6, 200, 4000) * 0.6, fr("l6", 0.45) - 1.2)
 # ---- l1: the sea floor tears
 place(crack(1.0), fr("l1", 0.6)); place(rumble(3.5, 1.6), fr("l1", 0.58))
 # ---- l4: the locked plates slip (uSnap from k .62)

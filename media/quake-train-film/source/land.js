@@ -83,37 +83,10 @@ export const wireM = new THREE.MeshStandardMaterial({ color: 0x3a2c22, metalness
 export const WIRES = [];
 for (const z of TRACK_Z) for (const h of [5.3, 6.7]) { const w = new THREE.Mesh(new THREE.BoxGeometry(VLEN, 0.03, 0.03), wireM); w.position.set(0, DECK + 0.29 + h, z); w.userData.h = h; VIA.add(w); WIRES.push(w); }
 
-// ---- the train: 10 cars × 25 m. Body = an extruded E5-like cross-section (3.35 m wide, roof 3.65 m above rail);
-// paint by height in the shader: Tokiwa green above, a thin Tsutsuji-pink line, Hiun white below, a window band.
-const prof = new THREE.Shape(); { const w = 1.675, pts = [[-w, 0.35], [-w, 2.1], [-1.55, 2.95], [-1.1, 3.45], [-0.5, 3.62], [0.5, 3.62], [1.1, 3.45], [1.55, 2.95], [w, 2.1], [w, 0.35]];
-  prof.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts.slice(1)) prof.lineTo(x, y); prof.lineTo(pts[0][0], pts[0][1]); }
+// ---- the train: the licensed E5 model (train.js), 10 cars, head car nose tip at local +13.25
+import { makeTrain } from "./train.js";
 export const trainU = { uLit: { value: 0.35 }, uSun: { value: SUN } };
-const bodyM = new THREE.ShaderMaterial({ uniforms: trainU,
-  vertexShader: `varying vec3 vL, vN, vW; void main(){ vL = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `uniform float uLit; uniform vec3 uSun; varying vec3 vL, vN, vW;
-  void main(){ float y = vL.y; vec3 green = vec3(0.0,0.26,0.2), white = vec3(0.8,0.81,0.8), pink = vec3(0.85,0.22,0.38);
-    vec3 c = y > 2.42 ? green : white; if (y > 2.32 && y < 2.42) c = pink;
-    // window band: 0.6 × 0.45 m windows every 1.04 m (one per seat row)
-    float wx = fract(vL.x / 1.04); if (y > 1.8 && y < 2.18 && wx > 0.3 && wx < 0.75 && abs(vN.y) < 0.5) c = mix(vec3(0.04,0.05,0.07), vec3(1.0,0.82,0.55), uLit * 0.5) + vec3(0.12,0.14,0.17) * smoothstep(1.8, 2.18, y);
-    if (fract(vL.x / 24.6 + 0.5) < 0.004) c *= 0.4;
-    vec3 n = normalize(vN); float l = 0.45 + 0.75 * max(dot(n, uSun), 0.0) + 0.25 * max(n.y, 0.0);
-    vec3 h = normalize(uSun - normalize(vW - cameraPosition)); float sp = pow(max(dot(n, h), 0.0), 60.0) * 0.6;
-    gl_FragColor = vec4(c * l + sp, 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }` });
-const carG = new THREE.ExtrudeGeometry(prof, { depth: 24.6, bevelEnabled: false }); carG.rotateY(Math.PI / 2); carG.translate(-12.3, 0, 0);
-// the lead car: same section, tapering over its last 15 m into a long low nose (seen only small and from afar)
-function noseGeo() { const g = new THREE.ExtrudeGeometry(prof, { depth: 24.6, steps: 60, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(-12.3, 0, 0);
-  const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), k = THREE.MathUtils.clamp((x + 2.7) / 15, 0, 1), e = k * k;
-    const y = p.getY(i), z = p.getZ(i); const top = 3.62 - 2.6 * Math.pow(k, 1.4); const sy = 0.35 + (y - 0.35) * (top - 0.35) / 3.27;
-    const cab = Math.exp(-Math.pow((k - 0.45) / 0.18, 2)) * 0.55 * Math.max(0, 1 - Math.abs(z) / 0.9); p.setXYZ(i, x, sy + (y > 2.5 ? cab : 0), z * (1 - 0.55 * e)); }
-  g.computeVertexNormals(); return g; }
-export const TRAIN = new THREE.Group(); LAND.add(TRAIN);
-const under = new THREE.MeshStandardMaterial({ color: 0x2b2e31, roughness: 0.7 });
-for (let i = 0; i < 10; i++) { const car = new THREE.Mesh(i === 0 ? noseGeo() : carG, bodyM); car.position.x = -i * 25; car.castShadow = true; TRAIN.add(car);
-  const skirt = new THREE.Mesh(new THREE.BoxGeometry(24.4, 0.5, 3.1), under); skirt.position.set(-i * 25, 0.3, 0); TRAIN.add(skirt);
-  if (i === 2 || i === 6) { const pg = new THREE.Group(); const a = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 0.08), mastM); a.rotation.z = 0.5; a.position.set(0, 4.1, 0); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.06, 1.9), mastM); hd.position.set(0.85, 4.6, 0); pg.add(a, hd); pg.position.x = -i * 25; TRAIN.add(pg); } }
-TRAIN.position.set(0, DECK + 0.29, TRACK_Z[1]);
+export const TRAIN = makeTrain(10); LAND.add(TRAIN);
+TRAIN.position.set(0, DECK + 0.375, TRACK_Z[1]);
 /** place the train: head at x, on track z, shaking dy / dz */
-export function trainAt(x, sway = 0, bounce = 0) { TRAIN.position.set(x, DECK + 0.29 + bounce, TRACK_Z[1] + sway); }
+export function trainAt(x, sway = 0, bounce = 0) { TRAIN.position.set(x, DECK + 0.375 + bounce, TRACK_Z[1] + sway); TRAIN.rotation.x = sway * 0.02; }

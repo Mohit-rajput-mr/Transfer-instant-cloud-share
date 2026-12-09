@@ -77,7 +77,7 @@ export const rockMat = new THREE.ShaderMaterial({ uniforms: rockU,
       c *= 1.0 + pk * 0.55;                                                   // P: squeezed rock lighter, stretched darker
       c = mix(c, vec3(0.9,0.08,0.04), clamp(sk, 0.0, 1.0) * 0.55);            // S: the strong shaking, red
       c += vec3(1.0,0.75,0.6) * exp(-pow((dist - uP) / 0.25, 2.0)) * 0.35;   // a faint line on the P front
-      c += vec3(1.0,0.4,0.15) * exp(-dist * dist * 0.08) * uRing * 2.0;
+      c += vec3(1.0,0.4,0.15) * exp(-dist * dist * 0.08) * uRing * 0.0;   // no glow blob (owner: cartoonish)
       float l = 0.5 + 0.55 * max(dot(n, normalize(vec3(-0.4, 0.8, 0.6))), 0.0);
       gl_FragColor = vec4(pow(c, vec3(1.25)) * l * 1.1, 1.0);
       #include <tonemapping_fragment>

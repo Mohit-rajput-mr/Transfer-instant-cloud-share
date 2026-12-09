@@ -42,10 +42,11 @@ const terrain = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: mapU,
     float d = length(vW.xz - uC);
     // S wave: a thick red front with a tinted inside (the strong shaking)
     if (uS > 0.0) { float band = smoothstep(0.16, 0.0, abs(d - uS)); float inside = step(d, uS) * smoothstep(uS, uS * 0.2, d);
-      c = mix(c, vec3(1.0,0.12,0.06), band * 0.75 + inside * 0.22); c += vec3(0.9,0.1,0.03) * band * 0.6; }
+      band = smoothstep(0.022, 0.006, abs(d - uS));
+      c = mix(c, c * vec3(1.05,0.72,0.66), inside * 0.55); c = mix(c, vec3(0.78,0.1,0.07), band * 0.95); }
     // P wave: a thin bright front
-    if (uP > 0.0) { float line = smoothstep(0.03, 0.0, abs(d - uP)); c = mix(c, vec3(1.0,0.85,0.8), line * 0.9); c += vec3(1.0,0.45,0.35) * line * 0.8; }
-    c += vec3(1.0,0.4,0.2) * uFlash * exp(-d * d * 18.0) * 3.0;
+    if (uP > 0.0) { float line = smoothstep(0.012, 0.004, abs(d - uP)); c = mix(c, vec3(0.92,0.9,0.86), line * 0.85); }
+    // (no epicentre flash or glow: owner 2026-12-09, cartoonish)
     gl_FragColor = vec4(c * uDim, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -60,15 +61,15 @@ const back = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBas
 // ---- the Tōhoku Shinkansen (Tokyo → Shin-Aomori), real station coordinates
 export const STATIONS = [["Tokyo", 35.681, 139.767], ["Ōmiya", 35.906, 139.624], ["Utsunomiya", 36.559, 139.898], ["Nasushiobara", 36.932, 140.021], ["Shin-Shirakawa", 37.124, 140.188], ["Kōriyama", 37.398, 140.388], ["Fukushima", 37.754, 140.459], ["Shiroishi-Zaō", 38.002, 140.614], ["Sendai", 38.26, 140.882], ["Furukawa", 38.571, 140.968], ["Kurikoma-Kōgen", 38.747, 141.073], ["Ichinoseki", 38.926, 141.137], ["Mizusawa-Esashi", 39.145, 141.188], ["Kitakami", 39.288, 141.112], ["Shin-Hanamaki", 39.405, 141.17], ["Morioka", 39.701, 141.136], ["Iwate-Numakunai", 39.968, 141.22], ["Ninohe", 40.262, 141.302], ["Hachinohe", 40.509, 141.431], ["Shichinohe-Towada", 40.722, 141.153], ["Shin-Aomori", 40.827, 140.694]];
 export const LINE = new THREE.CatmullRomCurve3(STATIONS.map(([, a, b]) => ll(a, b, 0.012)));
-const lineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.86, 0.25).multiplyScalar(1.6), toneMapped: false, transparent: true });
+const lineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.86, 0.25).multiplyScalar(0.95), toneMapped: false, transparent: true });
 export const lineMesh = new THREE.Mesh(new THREE.TubeGeometry(LINE, 600, 0.012, 6), lineMat); MAP.add(lineMesh);
 export { lineMat };
-/** glowing map dots (sprites): stations, substations, trains, the coast sensor */
+/** map dots (sprites): stations, substations, trains, the coast sensor */
 const dotTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.28, "rgba(255,255,255,1)"); r.addColorStop(0.36, "rgba(255,255,255,0.55)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fillStyle = "rgba(20,20,20,0.9)"; g.fill(); g.beginPath(); g.arc(64, 64, 42, 0, 7); g.fillStyle = "#fff"; g.fill();   // crisp marker, dark rim, no halo
   const t = new THREE.CanvasTexture(c); return t; })();
 export function dot(p, color, size = 0.12) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: new THREE.Color(color).multiplyScalar(2), toneMapped: false, transparent: true, depthTest: false }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: new THREE.Color(color).multiplyScalar(0.75), toneMapped: false, transparent: true, depthTest: false }));
   s.position.copy(p); s.scale.set(size, size, 1); s.renderOrder = 5; MAP.add(s); return s;
 }
 // 27 trains spread along the line (the 2011 count on the Tōhoku Shinkansen), substations every ~25 km

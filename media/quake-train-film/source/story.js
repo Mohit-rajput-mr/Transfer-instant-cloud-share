@@ -3,6 +3,7 @@ import { THREE, H } from "./kit/hd.js";
 import { loaded } from "./common.js";
 import { MAP, mapU, EPI, LINE, TRAINS, SUBS, SENSOR as SENS_P, sensorDot, YOU, KM, lineMat } from "./map.js";
 import { LAND, landU, VIA, TRAIN, trainAt, WIRES, trainU, DECK, SUN } from "./land.js";
+import { NOSE_TIP } from "./train.js";
 import { CABIN, cabU, CUP, coffeeU, TRAY_Y } from "./cabin.js";
 import { ROCK, rockU, BLOCK, BLOCK2, SEA, seaTopMesh, TOWN, HYPO } from "./rock.js";
 import { SENSOR, sensU, SCREEN, drawScreen, seis, SUBST, subU, BOGIE, BG, bogU, PANTO, panU, RELAY, relU } from "./mech.js";
@@ -57,7 +58,7 @@ const MID = EPI.clone().lerp(YOU.position, 0.5);
 // ---------- land helpers
 function landState(t, o = {}) {
   WIRES.forEach((w) => (w.visible = true));
-  set(LAND, { near: 0.5, far: 20000, key: 2.4, hemi: 0.9, env: 0.4, shadow: false, exp: 1.0 });
+  set(LAND, { near: 0.5, far: 20000, key: 2.4, hemi: 0.9, env: 0.4, shadow: false, exp: 0.82 });
   H.key.position.copy(SUN).multiplyScalar(100); H.key.color.set(0xffe6c8);
   landU.uT.value = t; landU.uCam.value.copy(H.cam.position);
   const q = T(t);
@@ -90,14 +91,16 @@ H.frame("Now you know", async (t) => {
   const q = T(t);
   // ---- l1: thirty trains on the map at dusk → the sea floor tears
   if (t < fr("l1", 0.55)) {
-    mapState(t, { trains: true, you: false, sensor: false });
-    move(t, 0, fr("l1", 0.55), [MID.clone().add(V(-1.2, 7.5, 6.5)), MID.clone().add(V(-0.6, 0, -0.6)), 34], [MID.clone().add(V(0.2, 5.2, 4.6)), MID.clone().add(V(-0.4, 0, -0.3)), 32]);
+    // v2 opener: the E5 nose at 320 km/h, the camera racing just ahead of it, low on the viaduct edge
+    landState(t); const x = 200 + 88.9 * t, tip = x + NOSE_TIP;
+    trainAt(x, 0, Math.sin(t * 17) * 0.004);
+    move(t, 0, fr("l1", 0.55), [V(tip + 14, DECK + 2.6, -3.2), V(tip - 4, DECK + 1.8, 2.25), 34], [V(tip + 4, DECK + 1.9, -2.6), V(tip - 12, DECK + 2.1, 2.25), 42], 0);
   } else if (t < at("l2")) {
     const k = prog(t, fr("l1", 0.55), at("l2"));
     mapState(t, { flash: Math.max(0, 1 - Math.abs(k - 0.12) * 6), you: false, sensor: false });
     mapU.uP.value = k * 2.2 * P_SPEED * 3; mapU.uS.value = k * 2.2 * S_SPEED * 3;   // a preview of the two rings
-    move(t, fr("l1", 0.55), at("l2"), [EPI.clone().add(V(0.6, 2.6, 2.4)), EPI, 34], [EPI.clone().add(V(0.9, 3.6, 3.4)), EPI.clone().add(V(-0.3, 0, -0.2)), 34]);
-    H.flash(t, fr("l1", 0.62), 0.5, 4, "#ffd0b0");
+    move(t, fr("l1", 0.55), at("l2"), [EPI.clone().add(V(-0.6, 5.2, 4.4)), EPI.clone().add(V(-0.9, 0, -0.3)), 34], [EPI.clone().add(V(-0.8, 6.4, 5.6)), EPI.clone().add(V(-1.1, 0, -0.5)), 34]);
+    
     H.callout("epi", t, fr("l1", 0.7), at("l2"), EPI, 560, 1500);
   }
   // ---- l2: the train on its viaduct, high and wide; the title
@@ -111,8 +114,9 @@ H.frame("Now you know", async (t) => {
   else if (t < fr("l3", 0.42)) {
     landState(t); const x = 1200 + ms(t) * (t - at("l3"));
     trainAt(x);
-    move(t, at("l3"), fr("l3", 0.42), [V(x - 40, DECK + 18, 95), V(x - 110, DECK + 2, 0), 30], [V(x - 10, DECK + 10, 80), V(x - 90, DECK + 2, 0), 32], 0);
-    H.callout("you", t, at("l3") + 0.3, fr("l3", 0.42), V(x - 6 * 25, DECK + 4, 2.25), 300, 640);
+    // a low chase beside the nose, sliding back along the cars to seat 7A's car
+    move(t, at("l3"), fr("l3", 0.42), [V(x + NOSE_TIP + 6, DECK + 3.0, -4.0), V(x - 2, DECK + 2.0, 2.25), 38], [V(x - 6 * 26.5 + 30, DECK + 3.5, 18), V(x - 6 * 26.5, DECK + 2.5, 2.25), 34], 0);
+    H.callout("you", t, fr("l3", 0.2), fr("l3", 0.42), V(x - 6 * 26.5, DECK + 4, 2.25), 300, 640);
   } else if (t < fr("l3", 0.72)) {
     cabState(t);
     move(t, fr("l3", 0.42), fr("l3", 0.72), [V(0.85, 1.12, 0.42), V(-0.35, 0.97, 0.18), 38], [V(0.7, 1.05, 0.34), V(-0.35, 0.95, 0.16), 34]);
@@ -142,7 +146,9 @@ H.frame("Now you know", async (t) => {
   else if (t < fr("l6", 0.45)) {
     landState(t); const x = 2000 + ms(t) * (t - at("l6"));
     trainAt(x);
-    move(t, at("l6"), fr("l6", 0.45), [V(x + 300, 420, 260), V(x - 150, DECK, 0), 26], [V(x + 380, 360, 200), V(x - 100, DECK, 0), 26], 0);
+    // head-on: the nose comes straight at a camera hung beside the line
+    const tip = x + NOSE_TIP, k6 = prog(t, at("l6"), fr("l6", 0.45));
+    move(t, at("l6"), fr("l6", 0.45), [V(tip + 70, DECK + 2.8, -1.2), V(tip, DECK + 1.6, 2.25), 26], [V(tip + 70 - 45 * k6, DECK + 2.4, -1.4), V(tip, DECK + 1.6, 2.25), 26], 0);
   } else if (t < at("l7")) {
     mapState(t);
     move(t, fr("l6", 0.45), at("l7"), [MID.clone().add(V(0.6, 4.8, 4.2)), MID, 32], [MID.clone().add(V(0.9, 5.4, 4.6)), MID.clone().add(V(0.1, 0, 0)), 32]);
