@@ -50,7 +50,7 @@ const trimM = new THREE.MeshStandardMaterial({ color: 0xf3f1ec, roughness: 0.45 
 for (const [x, w] of [[(-RW / 2 + WX0) / 2, WX0 + RW / 2], [(WX1 + RW / 2) / 2, RW / 2 - WX1]]) box(w, 0.1, 0.02, trimM, x, 0.05, bz + 0.01, ROOM);
 const fw = 0.06; box(WX1 - WX0 + 2 * fw, fw, 0.18, trimM, (WX0 + WX1) / 2, WY1 + fw / 2, bz - 0.06, ROOM); box(WX1 - WX0 + 0.16, 0.035, 0.26, trimM, (WX0 + WX1) / 2, WY0 - 0.017, bz + 0.03, ROOM);
 box(fw, WY1 - WY0, 0.18, trimM, WX0 - fw / 2, (WY0 + WY1) / 2, bz - 0.06, ROOM); box(fw, WY1 - WY0, 0.18, trimM, WX1 + fw / 2, (WY0 + WY1) / 2, bz - 0.06, ROOM);
-box(0.045, WY1 - WY0, 0.1, trimM, (WX0 + WX1) / 2, (WY0 + WY1) / 2, bz - 0.06, ROOM); box(WX1 - WX0, 0.045, 0.1, trimM, (WX0 + WX1) / 2, lerp(WY0, WY1, 0.8), bz - 0.06, ROOM);
+box(0.045, WY1 - WY0, 0.1, trimM, (WX0 + WX1) / 2, (WY0 + WY1) / 2, bz - 0.06, ROOM); box(WX1 - WX0, 0.045, 0.1, trimM, (WX0 + WX1) / 2, lerp(WY0, WY1, 0.8), bz - 0.06, ROOM).castShadow = false;
 const glass = new THREE.Mesh(new THREE.PlaneGeometry(WX1 - WX0, WY1 - WY0), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transparent: true, opacity: 0.08, clearcoat: 1, depthWrite: false }));
 glass.position.set((WX0 + WX1) / 2, (WY0 + WY1) / 2, bz - 0.08); ROOM.add(glass);
 // a framed print on the left wall and a rug
@@ -90,7 +90,9 @@ const TRUCK = new THREE.Group(); OUT.add(TRUCK);
   const b2 = new THREE.Box3().setFromObject(raw), c = b2.getCenter(V()); raw.position.sub(V(c.x, b2.min.y, c.z)); TRUCK.add(raw);
   const lines = []; raw.traverse((o) => { if (o.isLine || o.isLineSegments) lines.push(o); }); lines.forEach((o) => (o.visible = false));   // SketchUp edge lines off
   const glassM = new THREE.MeshPhysicalMaterial({ color: 0x0b0e12, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.32, clearcoat: 1, depthWrite: false });
-  raw.traverse((o) => { if (o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0 && !o.material.map) o.material = glassM; }); }
+  raw.traverse((o) => { if (o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0 && !o.material.map) o.material = glassM; });
+  raw.traverse((o) => { const n = o.isMesh && o.geometry.attributes.normal; if (!n) return;   // SketchUp export: zero-length normals → NaN shading → black blocks after the blur pass
+    for (let i = 0; i < n.count; i++) { const x = n.getX(i), y = n.getY(i), z = n.getZ(i), l = Math.hypot(x, y, z); if (!(l > 1e-6)) n.setXYZ(i, 0, 1, 0); else if (Math.abs(l - 1) > 1e-3) n.setXYZ(i, x / l, y / l, z / l); } n.needsUpdate = true; }); }
 TRUCK.rotation.y = -PI / 2; TRUCK.position.set(-0.6, 0, -9.0);                 // model front (+z) → world −x
 const TRUCKB = new THREE.Box3().setFromObject(TRUCK); console.log("truck", TRUCKB.min.toArray().map((v) => v.toFixed(2)), TRUCKB.max.toArray().map((v) => v.toFixed(2)));
 const tloc = (fx, y, side) => V(lerp(TRUCKB.max.x, TRUCKB.min.x, fx), y, side);   // fx 0 = rear … 1 = nose
@@ -158,14 +160,14 @@ H.frame("Now you know", async (t) => { if (window.DEBUGTOP) { H.look(V(2.2, 1.0,
   const shake = (ck * 0.012) + (fired ? 0.006 * Math.sin(t * 2 * PI * 11) + 0.03 * Math.exp(-(t - T.fire) * 4) * Math.sin((t - T.fire) * 50) : 0);
   TRUCK.rotation.z = shake * 0.4; TRUCK.position.y = Math.abs(shake) * 0.5; TRUCK.position.x = -0.6 - go * 9.5;
   for (const [i, h] of HL.entries()) { h.position.copy(tloc(0.99, 0.82, -9.0 + (i ? 0.62 : -0.62))).add(V(-go * 9.5 - 0.0, 0, 0)); h.target.position.copy(h.position).add(V(-8, -0.6, -go * 2)); LENS[i].position.copy(h.position).add(V(-0.05, 0, 0)); }
-  TAIL.position.copy(tloc(0.0, 0.9, -9.0)).add(V(0.15 - go * 9.5, 0, 0)); DASH.position.copy(tloc(0.62, 1.25, -9.0)).add(V(-go * 9.5, 0, 0)); DOME.position.copy(tloc(0.58, 1.75, -9.0 + 0.3)).add(V(-go * 9.5, 0, 0)); DOME.intensity = 2.4 * (1 - go);
+  TAIL.position.copy(tloc(0.0, 0.9, -9.0)).add(V(0.15 - go * 9.5, 0, 0)); DASH.position.copy(tloc(0.62, 1.25, -9.0)).add(V(-go * 9.5, 0, 0)); DOME.position.copy(tloc(0.58, 1.5, -9.0 + 0.3)).add(V(-go * 9.5, 0, 0)); DOME.intensity = 2.4 * (1 - go);
   thiefAt(t, ck); THIEF.root.position.x -= go * 9.5; THIEF.root.updateMatrixWorld(true);
   const winLook = TRUCK.position.clone().add(V(0, 1.0, 0));
   H.$("h_cap").style.opacity = t < at("end") - 0.2 ? 1 : 0;
 
   // ---- S1 wide: living room at night, him on the sofa, the truck in the window; crank #1
   if (t < 3.1) { manAt(t, SEAT, 0, { sitK: 1, headTo: t > T.c1[0] + 0.5 ? winLook : V(-0.6, 0.9, 2.3) });
-    const k = prog(t, 0, 3.1); H.look(V(-0.6, 1.4, lerp(2.0, 1.85, k)), V(-0.6, 1.25, -2.0), 52); }
+    const k = prog(t, 0, 3.1); H.look(V(lerp(1.0, 0.85, k), 1.3, lerp(1.7, 1.55, k)), V(-0.75, 1.0, -1.9), 50); }
   // ---- S2 outside: the thief at the wheel, crank #2 (dash flicker, the body dips with each stroke), a puff of smoke
   else if (t < T.s3) { manAt(t, SEAT, 0, { sitK: 1, headTo: winLook }); const k = prog(t, 3.1, T.s3);
     const c = tloc(0.62, 1.2, -9.0); H.look(c.clone().add(V(lerp(-0.5, -0.25, k), 0.4, -3.6)), c.clone().add(V(0.1, -0.1, 0.5)), 38); }
@@ -175,7 +177,7 @@ H.frame("Now you know", async (t) => { if (window.DEBUGTOP) { H.look(V(2.2, 1.0,
   // ---- S4 wide: he gets up (sit → stand) and turns to the window; crank #3 starts
   else if (t < T.c3[0] + 0.6) { const k = smooth(prog(t, T.s4, T.s4 + 0.9)), turn = smooth(prog(t, T.s4 + 0.4, T.c3[0] + 0.6));
     const pos = SEAT.clone().lerp(WIN, k); manAt(t, pos, lerp(0, PI, turn), { sitK: 1 - k, lean: 0.4 * turn, headTo: winLook });
-    H.look(V(-0.6, 1.4, 1.85), V(-0.6, 1.25, -2.0), 52); }
+    H.look(V(0.85, 1.35, 1.55), V(-0.7, 1.1, -1.9), 50); }
   // ---- S5 over his shoulder at the window: hands on the glass; the truck shudders, sputters
   else if (t < T.fire) { manAt(t, WIN, PI, { lean: 0.55, headTo: winLook }); const k = prog(t, T.c3[0] + 0.6, T.fire);
     const h = MAN.wpos("Bip01 Head"); H.look(h.clone().add(V(0.55, 0.12, 1.3 - 0.25 * k)), h.clone().add(V(-0.3, -0.25, -1.3)), 44); }
