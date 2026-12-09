@@ -1,6 +1,6 @@
 # Facts (every claim on screen / in voice)
-- Rifle bullet ~940 m/s (5.56×45 mm NATO M855 from a 20" barrel, ~3,000 ft/s) → 100 m in ≈0.106 s ("a tenth of a second").
-  Source: US Army TM 43-0001-27 / common ballistics tables.
+- Opening (bullet round a steel ring and back) is a visual metaphor taken from the reference's format; no numeric claim.
+  Bullet modelled as a .357 jacketed flat-nose: Ø 9.1 mm × 15.5 mm, 6 lands, right twist (S&W 1:18.75").
 - Lally, van Jaarsveld, Potts & Wardle (2010), "How are habits formed: Modelling habit formation in the real world",
   European Journal of Social Psychology 40(6):998–1009, University College London. 96 volunteers, one new daily eating,
   drinking or activity habit, 12 weeks; median time to reach 95% of the automaticity plateau = 66 days (range 18–254);

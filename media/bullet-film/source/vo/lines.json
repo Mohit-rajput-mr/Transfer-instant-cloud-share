@@ -1,0 +1,90 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "l1",
+   "text": "Fire a bullet into a steel ring, and it has only one way out.",
+   "dur": 4.195,
+   "at": 0.35
+  },
+  {
+   "key": "l2",
+   "text": "All the way around, and straight back at you.",
+   "dur": 2.744,
+   "at": 4.74
+  },
+  {
+   "key": "l3",
+   "text": "Painful. But it's nowhere near what hurts you most.",
+   "dur": 3.917,
+   "at": 7.99
+  },
+  {
+   "key": "l4",
+   "text": "What hurts most moves about an inch a day.",
+   "dur": 2.616,
+   "at": 12.51
+  },
+  {
+   "key": "l5",
+   "text": "One more scroll at midnight. One skipped workout. One, I'll start next week.",
+   "dur": 5.752,
+   "at": 15.52
+  },
+  {
+   "key": "l6",
+   "text": "None of them hurt. So you never step aside.",
+   "dur": 3.555,
+   "at": 21.67
+  },
+  {
+   "key": "l7",
+   "text": "Here's what changes everything.",
+   "dur": 1.933,
+   "at": 25.93
+  },
+  {
+   "key": "l8",
+   "text": "Researchers in London followed ninety-six people building one new habit.",
+   "dur": 4.835,
+   "at": 28.26
+  },
+  {
+   "key": "l9",
+   "text": "Not twenty-one days. Typically, sixty-six.",
+   "dur": 3.256,
+   "at": 33.45
+  },
+  {
+   "key": "l10",
+   "text": "And missing a single day didn't break it.",
+   "dur": 2.851,
+   "at": 37.2
+  },
+  {
+   "key": "l11",
+   "text": "So turn it around. Fire your slow bullets at the person you want to be.",
+   "dur": 4.28,
+   "at": 40.65
+  },
+  {
+   "key": "l12",
+   "text": "Ten pages. Ten push-ups. Every single day.",
+   "dur": 4.241,
+   "at": 45.33
+  },
+  {
+   "key": "l13",
+   "text": "Day one, nothing happens. Day sixty-six, you stop trying. You just are.",
+   "dur": 6.541,
+   "at": 49.97
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "dur": 2.872,
+   "at": 57.32
+  }
+ ],
+ "duration": 62.59
+}

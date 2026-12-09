@@ -62,7 +62,7 @@ function heatMat(base) { base.onBeforeCompile = (sh) => { sh.uniforms.uS = HEAT.
       vec3 c = mix(vec3(0.55, 0.06, 0.0), vec3(1.0, 0.55, 0.18), h); totalEmissiveRadiance += c * h * h * 2.2 * uK; }`); };
   base.defines = { USE_UV: "" }; return base; }
 const pipeMat = heatMat(new THREE.MeshPhysicalMaterial({ color: 0xc9cdd2, metalness: 1, roughness: 0.2, roughnessMap: brushed, clearcoat: 0.2 }));
-const boreMat = heatMat(new THREE.MeshStandardMaterial({ color: 0x8d9298, metalness: 1, roughness: 0.42, roughnessMap: brushed, side: THREE.BackSide }));
+const boreMat = heatMat(new THREE.MeshStandardMaterial({ color: 0x8d9298, metalness: 1, roughness: 0.42, roughnessMap: brushed, side: THREE.BackSide })); boreMat.userData.studio = true;
 const RING = new THREE.Group(); scene.add(RING);
 const PIPE = new THREE.Mesh(new THREE.TubeGeometry(new Arc(), 600, ROD, 40), pipeMat); PIPE.castShadow = PIPE.receiveShadow = true; RING.add(PIPE);
 const BORE = new THREE.Mesh(new THREE.TubeGeometry(new Arc(), 600, RID, 32), boreMat); RING.add(BORE);
@@ -162,7 +162,7 @@ function tags(t, list) { let svg = ""; list.forEach(([id, a, b, p, txt, x, y, co
   tagLine.innerHTML = svg; }
 // the study: 96 people
 const PERSON = (x, y, c) => `<g transform="translate(${x},${y})" fill="${c}"><circle cx="0" cy="-26" r="11"/><path d="M-16 18 v-20 a16 16 0 0 1 32 0 v20 z"/></g>`;
-hudEl("grid", `<div style="font:700 30px M;letter-spacing:.28em;color:#9fb0c4;text-align:center">UNIVERSITY COLLEGE LONDON · 2010</div>
+hudEl("grid", `<div style="position:absolute;left:-60px;top:-230px;width:1080px;height:1920px;background:rgba(0,0,0,.62)"></div><div style="font:700 30px M;letter-spacing:.28em;color:#9fb0c4;text-align:center">UNIVERSITY COLLEGE LONDON · 2010</div>
   <div style="font:900 96px/1 D;color:#fff;text-align:center;margin-top:16px"><span id="gridN">96</span> <span style="font-size:60px">PEOPLE</span></div>
   <svg id="gridS" width="960" height="760" viewBox="0 0 960 760" style="display:block;margin:40px auto 0"></svg>`, { left: "60px", width: "960px", top: "230px" });
 const gridPts = []; for (let r = 0; r < 12; r++) for (let c = 0; c < 8; c++) gridPts.push([60 + c * 120, 50 + r * 60]);
@@ -170,10 +170,10 @@ function gridShow(t, a, b, hi = 0) { const k = win(t, a, b, 0.25, 0.3); if (k <=
   const n = Math.round(clamp((t - a) / 1.4) * 96); H.$("gridN").textContent = n;
   H.$("gridS").innerHTML = gridPts.slice(0, n).map(([x, y], i) => PERSON(x, y + 10, i < hi ? RED : "#e9eef5")).join(""); }
 // the curve: automaticity rises and levels off; median 66 days to 95 % of the plateau (Lally et al. 2010)
-hudEl("curve", `<div style="font:700 28px M;letter-spacing:.24em;color:#9fb0c4;text-align:center">HOW AUTOMATIC THE HABIT FEELS</div>
+hudEl("curve", `<div style="position:absolute;left:-50px;top:-200px;width:1080px;height:1920px;background:rgba(0,0,0,.62)"></div><div style="font:700 28px M;letter-spacing:.24em;color:#9fb0c4;text-align:center">HOW AUTOMATIC THE HABIT FEELS</div>
   <svg id="curveS" width="980" height="900" viewBox="0 0 980 900" style="display:block;margin:26px auto 0"></svg>
   <div style="font:600 24px M;color:#7f8c9a;text-align:center;margin-top:6px">Lally et al., European Journal of Social Psychology, 2010</div>`, { left: "50px", width: "980px", top: "200px" });
-const CX0 = 90, CX1 = 930, CY0 = 760, CY1 = 120, DMAX = 120;
+const CX0 = 90, CX1 = 930, CY0 = 780, CY1 = 330, DMAX = 120;
 const cx = (d) => CX0 + (d / DMAX) * (CX1 - CX0), cy = (a) => CY0 - a * (CY0 - CY1);
 const auto = (d) => 1 - Math.exp(-d * Math.log(20) / 66);                      // reaches 95 % at day 66
 function curveShow(t, a, b, { draw = 1, cross21 = 0, big66 = 0, miss = 0 }) { const k = win(t, a, b, 0.25, 0.3); if (k <= 0) return; hudShow("curve", k);
@@ -185,7 +185,7 @@ function curveShow(t, a, b, { draw = 1, cross21 = 0, big66 = 0, miss = 0 }) { co
   if (cross21 > 0) { const x = cx(21), y = cy(auto(21)); s += `<line x1="${x}" y1="${CY0}" x2="${x}" y2="${y}" stroke="#8a96a3" stroke-width="3" stroke-dasharray="8 8"/><text x="${x}" y="${y - 40}" fill="#c9d2dc" font-family="D" font-weight="900" font-size="110" text-anchor="middle" opacity="${cross21}">21</text>`;
     const c = clamp((cross21 - 0.5) * 2); s += `<line x1="${x - 70}" y1="${y - 110}" x2="${lerp(x - 70, x + 70, c)}" y2="${lerp(y - 110, y - 40, c)}" stroke="${RED}" stroke-width="12" stroke-linecap="round"/>`; }
   if (big66 > 0) { const x = cx(66), y = cy(auto(66)); s += `<line x1="${x}" y1="${CY0}" x2="${x}" y2="${y}" stroke="${RED}" stroke-width="4" stroke-dasharray="10 8" opacity="${big66}"/><circle cx="${x}" cy="${y}" r="16" fill="${RED}" opacity="${big66}"/>
-    <text x="${x}" y="${y - 50}" fill="${RED}" font-family="D" font-weight="900" font-size="${lerp(220, 170, out(big66))}" text-anchor="middle" opacity="${big66}">66</text>`; }
+    <text x="${x}" y="${y - 50}" fill="${RED}" font-family="D" font-weight="900" font-size="${lerp(220, 170, out(big66))}" text-anchor="start" opacity="${big66}" dx="40" dy="40">66</text>`; }
   if (miss > 0) { const x = cx(30.5), y = cy(auto(30) - 0.025); s += `<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#ffd24a" stroke-width="5" opacity="${miss}"/><text x="${x + 30}" y="${y + 70}" fill="#ffd24a" font-family="M" font-weight="700" font-size="30" opacity="${miss}">MISSED A DAY</text>`; }
   H.$("curveS").innerHTML = s; }
 
@@ -233,7 +233,7 @@ await Promise.all([...TEXP, ...HTEXP]);
 gunSmoke(0, V(0, -50, 0), V(0, 1, 0), { n: 1 });   // (warms the sprite system)
 
 H.frame("Now you know", async (t) => {
-  camRange(0.02, 120); H.cam.up.set(0, 1, 0); H.grade.uniforms.uVig.value = 0.3;
+  camRange(0.02, 120); H.cam.up.set(0, 1, 0); window.NOSUB = t > fr("l3", 0.32) && t < at("l4"); H.grade.uniforms.uVig.value = 0.3;
   for (const b of SLOW) b.visible = false; BUL.visible = false; BLIGHT.intensity = 0; FLASH.visible = false; FLIGHT.intensity = 0; HEAT.k.value = 0; HEAT.s.value = -1;
   MAN.root.visible = FUT.root.visible = false; RV.visible = false; RING.visible = true; tagLine.innerHTML = "";
   if (!smokeSet && at("l1") >= 0) { smokeSet = true; gunSmoke(T0(), endA.clone().addScaledVector(ringDir(TH0), -0.02), ringDir(TH0).negate(), { n: 8, k: 0.6 });
@@ -242,7 +242,7 @@ H.frame("Now you know", async (t) => {
   // bullet on the arc (inside the pipe) — heat follows it
   const s = arcS(t), inPipe = t >= T0() && t < T1();
   if (t >= T0() && t < at("l3")) { HEAT.k.value = 1 - clamp((t - T2()) / 1.2); HEAT.s.value = t < T1() ? s : 1 + (t - T1()) * 2; }
-  if (inPipe) { const th = ARC.s2th(s); BUL.visible = true; BUL.position.copy(ringAt(th)); BUL.lookAt(ringAt(th).add(ringDir(th))); BUL.rotateZ(t * 40); BLIGHT.position.copy(BUL.position); BLIGHT.intensity = 0.6; }
+  if (inPipe) { const th = ARC.s2th(s); BUL.visible = true; BUL.position.copy(ringAt(th)); BUL.lookAt(ringAt(th).add(ringDir(th))); BUL.rotateZ(t * 40); BLIGHT.position.copy(BUL.position); BLIGHT.intensity = 0.002; }
   else if (t >= T1() && t < T2() + 0.05) { const u = clamp((t - T1()) / (T2() - T1())); BUL.visible = true; BUL.position.copy(endB).lerp(HIT, u); BUL.lookAt(HIT.clone().add(dirB)); }
   // muzzle flash (inside the mouth of the pipe — light spills out of the gap)
   const fk = clamp(1 - (t - T0()) / 0.07); if (t >= T0() && fk > 0) { FLIGHT.position.copy(endA); FLIGHT.intensity = 25 * fk; FLASH.visible = true; FLASH.position.copy(endA); FLASH.lookAt(H.cam.position); FLASH.scale.setScalar(0.6 + fk); FLASH.material.opacity = fk; }
@@ -250,7 +250,7 @@ H.frame("Now you know", async (t) => {
   // ---- l1 a: wide — the man, the ring, the room
   if (t < fr("l1", 0.26)) { roomLight(); manPose(MAN, t, { look: endA.clone().add(V(0, 0, 0.5)) }); RV.visible = true;
     const k = ease(prog(t, 0, fr("l1", 0.26)));
-    H.look(V(lerp(2.6, 2.3, k), lerp(2.0, 1.9, k), lerp(3.6, 3.3, k)), V(-0.9, 0.85, -0.1), 40); }
+    H.look(V(lerp(1.3, 1.1, k), lerp(1.75, 1.7, k), lerp(4.6, 4.2, k)), V(-0.55, 0.8, 0), 42); }
   // ---- l1 b: macro — the muzzle in the pipe's mouth, the shot
   else if (t < fr("l1", 0.55)) { roomLight(); manPose(MAN, t, { look: endA.clone().add(V(0, 0, 0.5)) }); RV.visible = true;
     const d = ringDir(TH0), side = V(1, 0, 0); const k = prog(t, fr("l1", 0.26), fr("l1", 0.55));
@@ -265,11 +265,11 @@ H.frame("Now you know", async (t) => {
   // ---- l2 a: inside the pipe — the bullet comes round the bend at us, sparks off the wall
   else if (t < fr("l2", 0.3)) { roomLight(); RING.visible = true; manPose(MAN, t, {}); RV.visible = true;
     const sb = s, sc = Math.min(1, sb + 0.035); const th = ARC.s2th(sc); const cp = ringAt(th).add(V(0, 0.004, 0));
-    H.look(cp, ringAt(ARC.s2th(sb)), 70); camRange(0.002, 30); BLIGHT.intensity = 1.2; HEAT.k.value = 0.35;
+    H.look(cp, ringAt(ARC.s2th(sb)), 70); camRange(0.002, 30); BLIGHT.intensity = 0.004; HEAT.k.value = 0.35;
     if ((t * 30 | 0) % 2 === 0) burst("spark", t, 3, (i) => ({ p: BUL.position.clone(), v: V((hash(i + t) - 0.5) * 0.8, (hash(i, 2) - 0.5) * 0.8, (hash(i, 3) - 0.5) * 0.8), drag: 2, life: 0.12, spin: 0 })); }
   // ---- l2 b: top down — the heat races round the ring and back to him
   else if (t < fr("l2", 0.7)) { roomLight(); manPose(MAN, t, { look: ringAt(ARC.s2th(s)) }); RV.visible = true; const k = prog(t, fr("l2", 0.3), fr("l2", 0.7));
-    H.cam.up.set(0, 0, -1); H.look(V(O.x + 0.2, 6.6, 0.1), V(O.x + 0.2, 0.9, 0), 34); }
+    H.cam.up.set(0, 0, -1); H.look(V(O.x + 0.95, 10.5, 0.1), V(O.x + 0.95, 0.9, 0), 34); }
   // ---- l2 c / l3 a: behind him — out of the far end, into his hip; he jerks, hand to the hip
   else if (t < fr("l3", 0.32)) { roomLight(); const hit = t > T2() ? t - T2() : 0; manPose(MAN, t, { hit, look: hit ? HIT.clone().add(V(-0.2, -0.3, -0.6)) : endA.clone() }); RV.visible = true;
     const k = ease(prog(t, fr("l2", 0.7), fr("l3", 0.32)));
@@ -290,10 +290,13 @@ H.frame("Now you know", async (t) => {
   else if (t < at("l6")) { darkLight(0); RING.visible = false; manPose(MAN, t, { gun: false, look: chest().add(V(0, 0, 1)) }); dustAt(t, MPOS);
     const days = 30 + prog(t, at("l5"), at("l6")) * 120;
     for (let i = 0; i < 3; i++) { const b = SLOW[i], h = slowHome(i); b.visible = true; b.position.copy(MPOS).add(V(0, h.y, 0)).addScaledVector(h.d, h.r - days * 0.0254 * 0.004); b.lookAt(MPOS.clone().add(V(0, h.y, 0))); b.rotateZ(t * 0.4 + i); }
-    const k = ease(prog(t, at("l5"), at("l6")));
-    H.look(V(lerp(-0.5, -0.35, k), lerp(1.3, 1.32, k), lerp(3.4, 3.0, k)), V(0.15, 1.3, 0.6), 30);
-    H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = 2.3; H.bokeh.uniforms.aperture.value = 0.0012; H.bokeh.uniforms.maxblur.value = 0.006;
-    tags(t, [["t0", fr("l5", 0.0), at("l6"), SLOW[0].position, "One more scroll", 540, 420], ["t1", fr("l5", 0.33), at("l6"), SLOW[1].position, "Skipped workout", 760, 600], ["t2", fr("l5", 0.62), at("l6"), SLOW[2].position, "“I'll start next week”", 360, 760]]);
+    const c1 = fr("l5", 0.33), c2 = fr("l5", 0.62), i = t < c1 ? 0 : t < c2 ? 1 : 2, a = [at("l5"), c1, c2][i], bnd = [c1, c2, at("l6")][i];
+    const b = SLOW[i], h = slowHome(i), k = ease(prog(t, a, bnd)); const side = V(0, 1, 0).cross(h.d).normalize();
+    H.look(b.position.clone().addScaledVector(side, lerp(0.045, 0.035, k) * (i === 1 ? -1 : 1)).addScaledVector(h.d, lerp(0.16, 0.12, k)).add(V(0, 0.018, 0)), b.position.clone().addScaledVector(h.d, -0.02), 34);
+    H.bokeh.uniforms.focus.value = 0.15;
+    H.bokeh.enabled = true; H.bokeh.uniforms.aperture.value = 0.03; H.bokeh.uniforms.maxblur.value = 0.014;
+    const TX = ["One more scroll", "Skipped workout", "“I'll start next week”"];
+    tags(t, [[["t0", "t1", "t2"][i], a + 0.1, bnd + 0.05, b.position, TX[i], 540, 640]]);
     dayShow(t, at("l5"), at("l6") + 0.1, days); }
   // ---- l6: wide — dozens of them, all round him, closing in; he doesn't move
   else if (t < at("l7")) { darkLight(0); RING.visible = false; manPose(MAN, t, { gun: false }); dustAt(t, MPOS);
@@ -320,19 +323,19 @@ H.frame("Now you know", async (t) => {
       b.position.copy(p0).lerp(p1, turn).add(V(0, 0, go * (1.2 + hash(i, 10) * 0.8)));
       const aim0 = MPOS.clone().add(V(0, h.y * 0.5 + 0.6, 0)), aim1 = b.position.clone().add(V(0, 0, 1)); b.lookAt(aim0.lerp(aim1, turn)); b.rotateZ(t * 0.6); }
     const k = ease(prog(t, at("l11"), at("l13")));
-    H.look(V(lerp(0.9, 0.7, k), 1.75, lerp(-1.6, -1.2, k)), V(0.1, 1.25, lerp(2.5, 3.2, k)), 36);
+    H.look(V(lerp(0.75, 0.6, k), 1.72, lerp(-1.4, -1.1, k)), V(0.1, 1.3, lerp(3.2, 4.0, k)), lerp(30, 26, k));
     H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = lerp(2.2, 4.4, k); H.bokeh.uniforms.aperture.value = 0.0009; H.bokeh.uniforms.maxblur.value = 0.006;
     if (t < at("l12")) kin(t, fr("l11", 0.45), at("l12"), ["Aim", "them", "at", "who", "you", "*want", "to", "be"], 300, 84);
     else { const c = SLOW.slice(3, 6); tags(t, [["t0", fr("l12", 0.0), at("l13"), c[0].position, "10 pages", 300, 430, "#ffc98c"], ["t1", fr("l12", 0.28), at("l13"), c[1].position, "10 push-ups", 780, 560, "#ffc98c"], ["t2", fr("l12", 0.56), at("l13"), c[2].position, "Every day", 540, 720, "#ffc98c"]]); } }
   // ---- l13: day 1 → 66: the bullets reach him; his light comes up; push in
   else { const kk = prog(t, at("l13"), at("end")); darkLight(1 + kk * 0.6); RING.visible = false; manPose(MAN, t, { gun: false, look: FPOS.clone().add(V(0, 1.6, 0)) }); dustAt(t, FPOS);
     base(FUT, t + 3.1, { pos: FPOS, yaw: PI }); FUT.root.updateMatrixWorld(true); rot(FUT, "Bip01 Spine2", -0.08 * (1 + kk), 0, 0); rot(FUT, "Bip01 Head", -0.08, 0, 0);
-    for (let i = 3; i < NB; i++) { const b = SLOW[i]; const arrive = clamp(kk * 1.3 - hash(i, 11) * 0.3); if (arrive >= 1) continue; b.visible = true;
+    for (let i = 3; i < NB; i++) { const b = SLOW[i]; const arrive = clamp(kk * 1.3 - hash(i, 11) * 0.3); if (arrive >= 0.82) continue; b.visible = true;
       const p0 = MPOS.clone().add(V((hash(i, 7) - 0.5) * 1.6, 0.6 + hash(i, 8) * 1.2, 2.1 + hash(i, 10) * 0.8)); const p1 = FPOS.clone().add(V((hash(i, 7) - 0.5) * 0.3, 1.0 + hash(i, 8) * 0.5, -0.12));
       b.position.copy(p0).lerp(p1, smooth(arrive)); b.lookAt(p1); }
     const k = ease(kk); H.look(V(lerp(-0.4, 0.05, k), lerp(1.55, 1.65, k), lerp(2.2, 3.7, k)), FPOS.clone().add(V(0, lerp(1.2, 1.6, k), 0)), lerp(36, 26, k));
     const day = 1 + Math.floor(clamp(prog(t, at("l13"), fr("l13", 0.6))) * 65); dayShow(t, at("l13"), at("end") + 0.2, day, day >= 66 ? "#ffc98c" : "#fff");
-    if (t > fr("l13", 0.75)) kin(t, fr("l13", 0.75), at("end") + 0.1, ["You", "just", "*are"], 1450, 96); }
+  }
 
   updateFX(t, V(0.05, 0, 0));
 });
