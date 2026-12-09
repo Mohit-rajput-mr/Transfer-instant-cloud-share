@@ -191,7 +191,9 @@ function manAt(t) {
 // =====================================================================================================================
 // HUD — the heading, top centre, in the reel's plain white caption style
 // =====================================================================================================================
-hudEl("cap", `<div style="width:900px;text-align:center;font:500 60px/1.2 D;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)">POV: someone's stealing your truck but you're excited to see it finally start</div>`, { left: "90px", top: "190px" });
+{ const st = document.createElement("style"); st.textContent = '@font-face{font-family:"IGCap";src:url("assets/inter-500.woff2") format("woff2");font-weight:500}'; document.head.appendChild(st); await document.fonts.load('500 56px "IGCap"'); }
+// the reel's caption: Instagram's "Classic" text style — medium-weight grotesque, white, thin dark outline, centred, same line breaks
+hudEl("cap", `<div style="width:1080px;text-align:center;font:500 63px/1.17 IGCap;letter-spacing:-0.3px;color:#fff;-webkit-text-stroke:2.2px rgba(0,0,0,.55);paint-order:stroke fill;text-shadow:0 1px 3px rgba(0,0,0,.35)">POV: someone’s stealing<br>your truck but you’re excited<br>to see it finally start</div>`, { left: "0px", top: "172px" });
 
 await Promise.all([...TEXP, ...HTEXP]);
 H.frame("Now you know", async (t) => {
