@@ -27,7 +27,7 @@ const fit = (o, len, axis = "max") => { const b = new THREE.Box3().setFromObject
 // =====================================================================================================================
 // TIMELINE — reel seconds (the sound script reads the same numbers)
 // =====================================================================================================================
-export const T = { crank: 0.55, hear: 1.15, rise0: 1.55, rise1: 2.15, walk0: 2.05, walk1: 3.2, reach: 2.95, open0: 3.3, open1: 3.95, step0: 3.75, step1: 4.25, hop: 10.35, cut: 12.2 };
+export const T = { hear: 1.1, rise0: 1.4, rise1: 2.0, walk0: 1.88, walk1: 2.55, reach: 2.45, open0: 3.3, open1: 3.85, step0: 3.55, step1: 4.0, hop: 10.25, cut: 12.13 };   // measured from the reel at 4 fps
 window.T_CUES = T;
 
 // =====================================================================================================================
@@ -81,6 +81,13 @@ const DW = DZ1 - DZ0 - 0.01, DT = 0.044;
   for (const s of [1, -1]) { const k = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), nM); k.rotation.z = -s * PI / 2; k.position.set(s * DT / 2, 0.95, DW - 0.07); k.castShadow = true; DOOR.add(k);
     const db = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.012, 32), nM); db.rotation.z = PI / 2; db.position.set(s * (DT / 2 + 0.006), 1.12, DW - 0.07); DOOR.add(db); }
   for (const y of [0.25, 1.0, 1.75]) box(0.004, 0.1, 0.03, nM, DT / 2, y, 0.0, DOOR); }
+{ const aM = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, metalness: 0.6, roughness: 0.4 }), gM = new THREE.MeshPhysicalMaterial({ color: 0x0c0f14, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.35, clearcoat: 1, depthWrite: false });
+  const x = XL - 0.13, zc = (DZ0 + DZ1) / 2, w = DZ1 - DZ0 - 0.02;   // the glass storm door he presses against (the reel's door has one)
+  box(0.03, DH - 0.02, 0.05, aM, x, DH / 2, DZ0 + 0.035, ROOM); box(0.03, DH - 0.02, 0.05, aM, x, DH / 2, DZ1 - 0.035, ROOM);
+  for (const y of [0.06, 0.95, 1.05, DH - 0.06]) box(0.03, y < 0.1 || y > 2 ? 0.1 : 0.03, w, aM, x, y, zc, ROOM);
+  for (const y of [0.55, 1.45]) box(0.015, 0.018, w, aM, x + 0.01, y, zc, ROOM);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.08, DH - 0.2), gM); g.rotation.y = PI / 2; g.position.set(x, DH / 2, zc); ROOM.add(g);
+  box(0.03, 0.14, 0.03, aM, x + 0.03, 1.0, DZ1 - 0.08, ROOM); }
 export const KNOB = () => DOOR.localToWorld(V(DT / 2 + 0.07, 0.95, DW - 0.07));
 const doorAng = (t) => PI * 0.52 * smooth(prog(t, T.open0, T.open1)) + 0.03 * Math.sin(prog(t, T.open1, T.open1 + 0.5) * PI);
 
@@ -130,25 +137,55 @@ MAN.cl.walk = await MAN.clip("rocketbox/m_walk_fast_01");
   MAN.root.traverse((m) => { if (!m.isMesh) return; for (const mt of [].concat(m.material)) if (mt.map && /body_color/.test(mt.map.image?.src || mt.map.name || "") ) { nt.flipY = mt.map.flipY; nt.colorSpace = mt.map.colorSpace; nt.wrapS = mt.map.wrapS; nt.wrapT = mt.map.wrapT; mt.map = nt; mt.needsUpdate = true; } }); }
 // a phone in his hands while he lounges
 const PHONE = new THREE.Group(); scene.add(PHONE);
-{ const b = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.155, 0.009), new THREE.MeshStandardMaterial({ color: 0x1a1c20, metalness: 0.5, roughness: 0.3 })); const s = new THREE.Mesh(new THREE.PlaneGeometry(0.068, 0.146), new THREE.MeshBasicMaterial({ color: 0x6f8fb8 })); s.position.z = 0.0047; PHONE.add(b, s); }
+{ const cM = new THREE.MeshStandardMaterial({ color: 0x23324a, roughness: 0.7 }), pM = new THREE.MeshStandardMaterial({ color: 0xf1ece0, roughness: 0.9 });   // an open paperback
+  for (const s of [-1, 1]) { const h = new THREE.Group(); h.rotation.y = s * 0.32; const c = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.2, 0.003), cM); c.position.set(s * 0.065, 0, -0.008); const pg = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.192, 0.012), pM); pg.position.set(s * 0.064, 0, 0); h.add(c, pg); PHONE.add(h); } }
 
 const SEAT = V(SB.min.x + 0.5, 0, SB.min.z + 0.72), SEAT_YAW = 0.55;     // left end, angled toward the TV (front right)
-const UP = V(SB.min.x + 0.85, 0, SB.max.z + 0.42);                         // where he stands after getting up
+const UP = V(SB.min.x + 0.3, 0, SB.max.z + 0.38);                         // where he stands after getting up
 const DOORWAY = V(XL + 0.32, 0, (DZ0 + DZ1) / 2 + 0.05);                    // stood in the opening, facing out (−x)
 const PRE = V(XL + 0.62, 0, DZ1 - 0.12);                                    // in front of the closed door, reaching the knob
 function sitPose(P, k, recline = 1) {
-  rot(P, "Bip01 L Thigh", -1.05 * k, 0, 0.1 * k); rot(P, "Bip01 R Thigh", -0.95 * k, 0, -0.25 * k);
-  rot(P, "Bip01 L Calf", 0.5 * k, 0, 0); rot(P, "Bip01 R Calf", 0.75 * k, 0, 0);
+  // reel: near (left) leg stretched out long toward the floor, far leg bent with the foot planted
+  rot(P, "Bip01 L Thigh", -1.25 * k, 0, 0.18 * k); rot(P, "Bip01 R Thigh", -1.0 * k, 0, -0.2 * k);
+  rot(P, "Bip01 L Calf", 0.18 * k, 0, 0); rot(P, "Bip01 R Calf", 1.05 * k, 0, 0); rot(P, "Bip01 L Foot", -0.25 * k, 0, 0);
   rot(P, "Bip01 Spine", -0.32 * k * recline, 0, 0.2 * k * recline); rot(P, "Bip01 Spine1", -0.12 * k * recline, 0, 0.08 * k * recline);
 }
 function lapHands(P, k, t) { if (k <= 0) return; P.root.updateMatrixWorld(true); const fw = V(0, 0, 1).applyQuaternion(P.root.quaternion), rt = V(-1, 0, 0).applyQuaternion(P.root.quaternion);
-  const sp = P.wpos("Bip01 Spine2"); const c = sp.clone().addScaledVector(fw, 0.34).add(V(0, -0.2, 0));
+  const sp = P.wpos("Bip01 Spine2"); const c = sp.clone().addScaledVector(fw, 0.36).add(V(0, -0.06, 0));
   PHONE.position.copy(c).add(V(0, 0.03, 0)); PHONE.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(V(), fw.clone().multiplyScalar(-1).add(V(0, 1.4, 0)), V(0, 1, 0))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, PI, 0)));
-  for (const [sd, s] of [["L", -1], ["R", 1]]) { const w0 = P.wpos(`Bip01 ${sd} Hand`); const tg = c.clone().addScaledVector(rt, s * 0.055).add(V(0, -0.02 + 0.004 * Math.sin(t * 3 + s), 0));
+  for (const [sd, s] of [["L", -1], ["R", 1]]) { const w0 = P.wpos(`Bip01 ${sd} Hand`); const tg = c.clone().addScaledVector(rt, s * 0.12).add(V(0, -0.02 + 0.004 * Math.sin(t * 3 + s), 0));
     handTo(P, sd, w0.lerp(tg, k), fw.clone().add(V(0, 0.6, 0)), V(0, 1, 0).add(fw.clone().multiplyScalar(-0.5)), rt.clone().multiplyScalar(s * 0.8).add(V(0, -1, 0))); curl(P, sd, 0.45 * k); } }
 const yawTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const ang = (a, b, k) => { let d = b - a; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; return a + d * k; };
 
+// DOOR KEYS (reel, 4 fps read): [t, L hand, lean, R hand, ?, spine lean, step back (m), knee bend]; hand = [mode, y, z]:
+// "g" = palm on the storm-door glass/frame at height y, z;  "c" = fists at the chest;  "f" = hand at the face;  "s" = hanging at the side
+const G = (y, z) => ["g", y, z], S = ["s", 0, 0], C = ["c", 0, 0], F = ["f", 0, 0];
+const DOORKEYS = [
+  [3.85, G(1.5, -0.98), 0, S, 0, 0.1, 0, 0],
+  [4.05, G(1.55, -0.98), 0, S, 0, 0.18, 0, 0],      // left palm to the glass, right arm still down
+  [4.8, G(1.72, -1.0), 0, G(1.25, -1.3), 0, 0.22, 0, 0],
+  [5.2, G(1.75, -1.0), 0, G(1.98, -1.5), 0, 0.25, 0, 0],   // right hand up on the frame top, leaning in
+  [6.0, G(1.72, -1.02), 0, G(1.98, -1.5), 0, 0.32, 0, 0],  // head close to the glass
+  [7.3, G(1.75, -1.0), 0, G(1.98, -1.5), 0, 0.26, 0, 0],
+  [7.7, G(1.86, -1.0), 0, G(2.0, -1.48), 0, 0.24, 0, 0],   // both hands high
+  [8.3, G(1.3, -1.05), 0, G(1.32, -1.45), 0, 0.2, 0, 0],   // both drop to chest height on the glass
+  [9.1, G(1.3, -1.05), 0, F, 0, 0.18, 0, 0],               // right hand to his face: it's really going
+  [9.8, G(1.32, -1.05), 0, F, 0, 0.18, 0, 0],
+  [10.05, G(1.3, -1.05), 0, G(1.3, -1.45), 0, 0.2, 0, 0],
+  [10.3, C, 0, C, 0, 0.05, 0.12, 0.35],                    // the excited bounce: knees bend, fists at the chest…
+  [10.55, C, 0, C, 0, -0.05, 0.38, 0.15],                   // …step back into the room
+  [10.8, C, 0, C, 0, 0.0, 0.3, 0.3],
+  [11.05, G(1.65, -1.02), 0, G(1.8, -1.45), 0, 0.22, 0.05, 0],   // straight back to the glass, hands up
+  [11.55, G(1.75, -1.0), 0, G(1.95, -1.48), 0, 0.26, 0, 0],
+  [11.8, F, 0, F, 0, 0.2, 0, 0.05],                         // hands to his face
+  [12.4, F, 0, F, 0, 0.2, 0, 0.05],                          // still holding his face at the cut
+  [12.8, G(1.7, -1.0), 0, G(2.0, -1.48), 0, 0.22, 0, 0],
+  [20, G(1.7, -1.0), 0, G(2.0, -1.48), 0, 0.22, 0, 0]];
+const kv = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t <= K[i][0]) return lerp(K[i - 1][1], K[i][1], smooth((t - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return K[K.length - 1][1]; };
+const RISE_Y = [[1.4, -0.47], [1.6, -0.42], [1.76, -0.3], [1.92, -0.1], [2.08, 0]];        // hips: cushion → crouch → standing
+const RISE_LEAN = [[1.4, 0], [1.58, 0.75], [1.76, 1.0], [1.95, 0.45], [2.15, 0.08]];        // torso forward (rad, spread over the spine)
+const RISE_CROUCH = [[1.45, 0], [1.62, 0.6], [1.76, 1.0], [1.95, 0.35], [2.1, 0]];         // knees bent while he pushes off
 function manAt(t) {
   MAN.root.visible = true;
   const outLook = V(XL - 6, 0.9, -2.5);
@@ -162,29 +199,43 @@ function manAt(t) {
   const kR = smooth(prog(t, T.rise0, T.rise1)), kW = prog(t, T.walk0, T.walk1);
   let pos, yaw, layers;
   if (t < T.walk1) {
-    const p1 = SEAT.clone().lerp(UP, kR);
+    const p1 = SEAT.clone().lerp(UP, smooth(prog(t, T.rise0 + 0.12, T.walk0)));
     const path = (u) => { const a = UP, c = V(UP.x - 0.9, 0, UP.z + 0.25), b = PRE; return a.clone().multiplyScalar((1 - u) ** 2).add(c.clone().multiplyScalar(2 * u * (1 - u))).add(b.clone().multiplyScalar(u * u)); };
-    const u = smooth(kW); pos = kW > 0 ? path(u) : p1; pos.y = -0.47 * (1 - kR) + 0.04 * Math.sin(kR * PI);
+    const u = smooth(kW); pos = kW > 0 ? path(u) : p1; pos.y = kv(RISE_Y, t);
     const tgt = path(Math.min(1, u + 0.05)); const yW = yawTo(pos, tgt);
     yaw = ang(SEAT_YAW, kW > 0.02 ? yW : ang(SEAT_YAW, -PI / 2 - 0.3, kR), smooth(prog(t, T.rise0 + 0.2, T.walk0 + 0.25)));
     const wW = smooth(prog(t, T.walk0, T.walk0 + 0.25)) * (1 - smooth(prog(t, T.walk1 - 0.25, T.walk1)));
-    layers = [[MAN.cl.idle, t + 2, 1 - wW + 1e-3], [MAN.cl.walk, (t - T.walk0) * 1.15, wW]];
+    layers = [[MAN.cl.idle, t + 2, 1 - wW + 1e-3], [MAN.cl.walk, (t - T.walk0) * 1.4, wW]];
   } else if (t < T.step0) { pos = PRE.clone(); yaw = ang(-PI / 2 - 0.3, -PI / 2, smooth(prog(t, T.walk1, T.reach + 0.5))); layers = [[MAN.cl.idle, t + 2, 1]]; }
   else { const k = smooth(prog(t, T.step0, T.step1)); pos = PRE.clone().lerp(DOORWAY, k); pos.y = 0.03 * Math.sin(k * PI); yaw = -PI / 2;
-    const hop = t > T.hop ? Math.sin(clamp((t - T.hop) / 0.5) * PI) : 0; pos.y += 0.14 * hop; layers = [[MAN.cl.idle, t + 2, 1]]; }
+    const K = DOORKEYS; let a = 0; while (a < K.length - 2 && t > K[a + 1][0]) a++; const u = smooth(clamp((t - K[a][0]) / (K[a + 1][0] - K[a][0])));
+    pos.x += lerp(K[a][6], K[a + 1][6], u); pos.y -= 0.16 * lerp(K[a][7], K[a + 1][7], u); layers = [[MAN.cl.idle, t + 2, 1]]; }
   base(MAN, t, { pos, yaw, layers });
-  if (kR < 1) { sitPose(MAN, 1 - kR, 1 - kR); rot(MAN, "Bip01 Spine1", 0.55 * Math.sin(kR * PI), 0, 0); }
+  if (kR < 1) {   // reel 1.4–2.05: weight forward, deep lunge off the cushion (head low, knees bent), then up into the first stride
+    const sk = 1 - smooth(prog(t, T.rise0, T.rise0 + 0.3)), lean = kv(RISE_LEAN, t), cr = kv(RISE_CROUCH, t);
+    sitPose(MAN, sk, sk); rot(MAN, "Bip01 Spine", 0.4 * lean, 0, 0); rot(MAN, "Bip01 Spine1", 0.45 * lean, 0, 0); rot(MAN, "Bip01 Spine2", 0.2 * lean, 0, 0); rot(MAN, "Bip01 Neck", -0.45 * lean, 0, 0);
+    if (cr > 0) { rot(MAN, "Bip01 L Thigh", -1.15 * cr, 0, 0.1 * cr); rot(MAN, "Bip01 R Thigh", -0.7 * cr, 0, -0.1 * cr); rot(MAN, "Bip01 L Calf", 1.25 * cr, 0, 0); rot(MAN, "Bip01 R Calf", 1.0 * cr, 0, 0); rot(MAN, "Bip01 L Foot", -0.3 * cr, 0, 0); } }   // reel 1.5–1.9: big forward lunge off the cushion, head low
   if (kR < 0.35) lapHands(MAN, 1 - kR / 0.35, t); else { PHONE.position.copy(SEAT).add(V(0.15, 0.47, 0.05)); PHONE.quaternion.setFromEuler(new THREE.Euler(-PI / 2, 0, 0.6)); }   // dropped on the cushion
   // the knob: left hand reaches, turns, pulls the door open along its arc, lets go
   const reach = smooth(prog(t, T.reach, T.open0)) * (1 - smooth(prog(t, T.open1 - 0.1, T.open1 + 0.2)));
   const inDoor = t > T.step0 ? smooth(prog(t, T.step0 + 0.2, T.step1 + 0.3)) : 0;
   if (reach > 0) { const w0 = MAN.wpos("Bip01 L Hand"); handTo(MAN, "L", w0.lerp(KNOB().add(V(0.04, 0, 0)), reach), V(-1, 0, 0), V(0, 0, -1), V(0.3, -1, 0.5)); curl(MAN, "L", 0.85 * reach); rot(MAN, "Bip01 Spine1", 0.12 * reach, 0.15 * reach, 0); }
-  if (inDoor > 0) {                                          // hands up on the door frame, leaning out to see the truck
-    const lean = 0.28 + 0.06 * Math.sin(t * 1.7) + 0.12 * (t > T.hop ? Math.sin(clamp((t - T.hop) / 0.7) * PI) : 0);
-    rot(MAN, "Bip01 Spine1", lean * inDoor, 0.1 * Math.sin(t * 0.9) * inDoor, 0); rot(MAN, "Bip01 Spine2", 0.1 * inDoor, 0, 0);
-    const hy = 1.62 + 0.05 * Math.sin(t * 2.1) + 0.12 * (t > T.hop ? Math.sin(clamp((t - T.hop) / 0.5) * PI) : 0);
-    for (const [sd, z, pole] of [["L", DZ1 - 0.02, V(0, -1, 0.6)], ["R", DZ0 + 0.04, V(0, -1, -0.6)]]) { const w0 = MAN.wpos(`Bip01 ${sd} Hand`); handTo(MAN, sd, w0.lerp(V(XL + 0.02, hy + (sd === "R" ? 0.08 : 0), z), inDoor), V(0, 1, 0), V(0, 0, sd === "L" ? -1 : 1), pole); curl(MAN, sd, 0.5 * inDoor); }
-    lookAt(MAN, outLook.clone().add(V(0, 0, 2.5 * Math.sin(t * 0.5))), inDoor);
+  if (inDoor > 0) {                                          // at the storm-door glass: every hand / lean / knee key read off the reel
+    const K = DOORKEYS; let a = 0; while (a < K.length - 2 && t > K[a + 1][0]) a++; const A = K[a], B = K[a + 1], u = smooth(clamp((t - A[0]) / (B[0] - A[0])));
+    const L_ = (i) => lerp(A[i], B[i], u);
+    const lean = L_(5), knee = L_(7);
+    rot(MAN, "Bip01 Spine1", lean * inDoor, 0.06 * Math.sin(t * 0.9) * inDoor, 0); rot(MAN, "Bip01 Spine2", 0.5 * lean * inDoor, 0, 0);
+    if (knee > 0) { for (const sd of ["L", "R"]) { rot(MAN, `Bip01 ${sd} Thigh`, -0.9 * knee, 0, 0); rot(MAN, `Bip01 ${sd} Calf`, 1.6 * knee, 0, 0); rot(MAN, `Bip01 ${sd} Foot`, -0.7 * knee, 0, 0); } }
+    const hd = MAN.wpos("Bip01 Head"), fw = V(-1, 0, 0);
+    const tgt = (m, y, z, sd) => m === "g" ? V(XL - 0.1, y, z) : m === "f" ? hd.clone().addScaledVector(fw, 0.16).add(V(0, -0.08, sd === "L" ? 0.05 : -0.05))
+      : m === "c" ? hd.clone().addScaledVector(fw, 0.3).add(V(0, -0.42, sd === "L" ? 0.1 : -0.1)) : null;
+    for (const [sd, i, pole] of [["L", 1, V(0.2, -1, 0.8)], ["R", 3, V(0.2, -1, -0.8)]]) {
+      const ma = A[i], mb = B[i], pa = tgt(ma[0], ma[1], ma[2], sd), pb = tgt(mb[0], mb[1], mb[2], sd); const w0 = MAN.wpos(`Bip01 ${sd} Hand`);
+      const p0 = pa || w0, p1 = pb || w0, wgt = (pa ? 1 - u : 0) + (pb ? u : 0); if (wgt <= 0.001) continue;
+      const tp = p0.clone().lerp(p1, u); tp.y += 0.015 * Math.sin(t * 2.3 + i);
+      const flat = (ma[0] === "g" || mb[0] === "g"); handTo(MAN, sd, w0.lerp(tp, wgt * inDoor), flat ? V(0, 1, 0) : V(-0.3, 1, 0), flat ? V(1, 0, 0) : V(0, 0, sd === "L" ? -1 : 1), pole);
+      curl(MAN, sd, (flat ? 0.15 : 0.85) * inDoor); }
+    lookAt(MAN, outLook.clone().add(V(0, 0, 2.0 * Math.sin(t * 0.5))), inDoor);
   } else if (t >= T.rise0) lookAt(MAN, V(XL, 1.3, -1.3), 1);
 }
 
