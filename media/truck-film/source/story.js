@@ -1,17 +1,17 @@
-// THE TRUCK THAT FINALLY STARTED — 9:16 comedy short (owner's reel idea, our own staging, caption and sound).
-// Night. A man on his couch hears a thief trying to start his old pickup in the driveway — the truck that hasn't started in
-// years. Crank… nothing. Crank… sputter. He stands, goes to the window, hands on the glass… it FIRES. He cheers.
-//  · truck: "1993 GMC Sierra" by David_Holiday (Objaverse, CC BY 4.0) — mismatched door panel, as found
-//  · man + thief: Microsoft Rocketbox avatars (MIT), Rocketbox mocap (idle, cheer)
-//  · sofa, coffee table, TV, plant, street lamp, floor/wall/asphalt/grass textures: Poly Haven (CC0)
+// THE TRUCK THAT FINALLY STARTED — v2: the owner's reel rebuilt in 3D shot-for-shot (owner 2026-12-09: "same camera angle,
+// same body action, frame by frame"). One locked-off phone camera high in the room's front-right corner, as in the reel.
+// Beats (reel seconds): lounging on the left end of a black sofa → hears the truck (1.2) → jumps up (1.6) → hurries to the
+// front door on the left wall (2.2) → grabs the knob, swings the door open (3.3) → stands in the doorway, hands up on the
+// frame, leaning out → an excited hop (10.4). Our own room dressing and wall art; no car is shown.
+//  · man: Microsoft Rocketbox avatar (MIT), own wardrobe recolour (cream tee, green pyjama pants); Rocketbox mocap (idle, walk)
+//  · sofa, cabinet, console, ceiling fan, floor/wall/ceiling textures: Poly Haven (CC0)
 import { THREE, H } from "./kit/hd.js";
 import { HTEXP } from "./kit/humans.js";
 import { GLTFLoader } from "./kit/lib/jsm/loaders/GLTFLoader.js";
 import { person, base, rot, lookAt, curl, handTo } from "./cast.js";
-import { burst, updateFX } from "./fx.js";
-const { V, clamp, lerp, smooth, ease, out, win, prog, hudEl, hudShow } = H;
+const { V, clamp, lerp, smooth, out, prog, hudEl, hudShow } = H;
 const at = H.at, scene = H.scene, PI = Math.PI;
-window.NOSUB = true; window.FADEIN = 0.2;
+window.NOSUB = true; window.FADEIN = 0.05;
 H.floor.visible = false;
 const texL = new THREE.TextureLoader(); const TEXP = [];
 const tex = (u, srgb = false, rx = 1, ry = rx) => { let ok; TEXP.push(new Promise((r) => (ok = r))); const t = texL.load(u, ok, undefined, ok); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -21,175 +21,189 @@ const gl = new GLTFLoader();
 async function glb(url) { const o = (await gl.loadAsync(url)).scene; o.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); return o; }
 const ph = (n) => `kit/ph/${n}/${n}_1k.gltf`;
 const box = (w, h, d, m, x, y, z, parent = scene) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
+const fit = (o, len, axis = "max") => { const b = new THREE.Box3().setFromObject(o), s = b.getSize(V()); const L = axis === "max" ? Math.max(s.x, s.y, s.z) : s[axis]; o.scale.multiplyScalar(len / L);
+  const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(V()); o.position.x -= c.x; o.position.z -= c.z; o.position.y -= b2.min.y; const g = new THREE.Group(); g.add(o); return g; };
 
 // =====================================================================================================================
-// TIMELINE (seconds) — every cue the sound script uses is here too
+// TIMELINE — reel seconds (the sound script reads the same numbers)
 // =====================================================================================================================
-export const T = { c1: [0.9, 2.5], c2: [3.3, 4.6], s3: 4.6, s4: 6.0, c3: [7.0, 9.9], fire: 9.9, s7: 11.3, away: 12.4 };
+export const T = { crank: 0.55, hear: 1.15, rise0: 1.55, rise1: 2.15, walk0: 2.05, walk1: 3.2, reach: 2.95, open0: 3.3, open1: 3.95, step0: 3.75, step1: 4.25, hop: 10.35, cut: 12.2 };
 window.T_CUES = T;
 
 // =====================================================================================================================
-// THE ROOM — 6 × 5 m living room, 2.6 m ceiling; big window in the back wall looking onto the driveway
+// THE ROOM — the reel's layout: back wall ahead (sofa, two prints), left wall with the front door near the corner and a
+// frosted-glass hall door nearer the camera, a raked ceiling rising to the right, laminate floor, black media unit bottom right
 // =====================================================================================================================
 const ROOM = new THREE.Group(); scene.add(ROOM);
-const RW = 6, RD = 5, RH = 2.6, WX0 = -1.7, WX1 = 0.5, WY0 = 0.85, WY1 = 2.25;   // window opening (back wall, z = -RD/2)
-const wallM = pbr("painted_plaster_wall", 2, 1, "1k", { color: 0xe9e4da });
-const floorM = pbr("wood_floor", 3, 3, "2k", { roughness: 0.9 });
-const fl = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), floorM); fl.rotation.x = -PI / 2; fl.receiveShadow = true; ROOM.add(fl);
-const ceil = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), new THREE.MeshStandardMaterial({ color: 0xe8e6e0, roughness: 0.95 })); ceil.rotation.x = PI / 2; ceil.position.y = RH; ROOM.add(ceil);
-// back wall in four pieces round the window
-const bz = -RD / 2;
-box(WX0 + RW / 2, RH, 0.15, wallM, (-RW / 2 + WX0) / 2, RH / 2, bz - 0.075, ROOM);
-box(RW / 2 - WX1, RH, 0.15, wallM, (WX1 + RW / 2) / 2, RH / 2, bz - 0.075, ROOM);
-box(WX1 - WX0, WY0, 0.15, wallM, (WX0 + WX1) / 2, WY0 / 2, bz - 0.075, ROOM);
-box(WX1 - WX0, RH - WY1, 0.15, wallM, (WX0 + WX1) / 2, (RH + WY1) / 2, bz - 0.075, ROOM);
-box(0.15, RH, RD, wallM, -RW / 2 - 0.075, RH / 2, 0, ROOM); box(0.15, RH, RD, wallM, RW / 2 + 0.075, RH / 2, 0, ROOM);
-box(RW, RH, 0.15, wallM, 0, RH / 2, RD / 2 + 0.075, ROOM);
-// skirting boards, window frame (white painted timber), sill, glass with a faint reflection
-const trimM = new THREE.MeshStandardMaterial({ color: 0xf3f1ec, roughness: 0.45 });
-for (const [x, w] of [[(-RW / 2 + WX0) / 2, WX0 + RW / 2], [(WX1 + RW / 2) / 2, RW / 2 - WX1]]) box(w, 0.1, 0.02, trimM, x, 0.05, bz + 0.01, ROOM);
-const fw = 0.06; box(WX1 - WX0 + 2 * fw, fw, 0.18, trimM, (WX0 + WX1) / 2, WY1 + fw / 2, bz - 0.06, ROOM); box(WX1 - WX0 + 0.16, 0.035, 0.26, trimM, (WX0 + WX1) / 2, WY0 - 0.017, bz + 0.03, ROOM);
-box(fw, WY1 - WY0, 0.18, trimM, WX0 - fw / 2, (WY0 + WY1) / 2, bz - 0.06, ROOM); box(fw, WY1 - WY0, 0.18, trimM, WX1 + fw / 2, (WY0 + WY1) / 2, bz - 0.06, ROOM);
-box(0.045, WY1 - WY0, 0.1, trimM, (WX0 + WX1) / 2, (WY0 + WY1) / 2, bz - 0.06, ROOM); box(WX1 - WX0, 0.045, 0.1, trimM, (WX0 + WX1) / 2, lerp(WY0, WY1, 0.8), bz - 0.06, ROOM).castShadow = false;
-const glass = new THREE.Mesh(new THREE.PlaneGeometry(WX1 - WX0, WY1 - WY0), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transparent: true, opacity: 0.08, clearcoat: 1, depthWrite: false }));
-glass.position.set((WX0 + WX1) / 2, (WY0 + WY1) / 2, bz - 0.08); ROOM.add(glass);
-// a framed print on the left wall and a rug
-const art = H.canvasTex(512, 640, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#1d3b5a"); gr.addColorStop(0.55, "#d98c4a"); gr.addColorStop(1, "#2a2320"); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = "#1a1612"; g.beginPath(); g.moveTo(0, h * 0.75); for (let x = 0; x <= w; x += 16) g.lineTo(x, h * (0.66 + 0.06 * Math.sin(x * 0.02) + 0.03 * Math.sin(x * 0.07))); g.lineTo(w, h); g.lineTo(0, h); g.fill(); });
-const frame_ = box(0.04, 0.9, 0.72, new THREE.MeshStandardMaterial({ color: 0x1b1a18, roughness: 0.5 }), -RW / 2 + 0.03, 1.6, -0.6, ROOM);
-const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.8), new THREE.MeshStandardMaterial({ map: art, roughness: 0.6 })); pic.rotation.y = PI / 2; pic.position.set(-RW / 2 + 0.055, 1.6, -0.6); ROOM.add(pic);
-const rugT = H.canvasTex(1024, 768, (g, w, h) => { g.fillStyle = "#4d5a63"; g.fillRect(0, 0, w, h); g.strokeStyle = "#cfc7b8"; g.lineWidth = 10; g.strokeRect(40, 40, w - 80, h - 80); for (let k = 0; k < 30000; k++) { g.fillStyle = `rgba(${hash(k) > 0.5 ? 255 : 0},${hash(k) > 0.5 ? 255 : 0},${hash(k) > 0.5 ? 255 : 0},0.04)`; g.fillRect(hash(k, 1) * w, hash(k, 2) * h, 3, 3); } });
-const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.9), new THREE.MeshStandardMaterial({ map: rugT, roughness: 1 })); rug.rotation.x = -PI / 2; rug.position.set(-0.6, 0.006, -0.8); rug.receiveShadow = true; ROOM.add(rug);
-// furniture (Poly Haven): sofa against the right side facing the TV on the left wall
-const fit = (o, len, axis = "max") => { const b = new THREE.Box3().setFromObject(o), s = b.getSize(V()); const L = axis === "max" ? Math.max(s.x, s.y, s.z) : s[axis]; o.scale.multiplyScalar(len / L); const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(V()); o.position.x -= c.x; o.position.z -= c.z; o.position.y -= b2.min.y; const w = new THREE.Group(); w.add(o); return w; };
-const SOFA = fit(await glb(ph("sofa_02")), 2.0); SOFA.rotation.y = 0; SOFA.position.set(-0.6, 0, -2.02); ROOM.add(SOFA);
-const TABLE = fit(await glb(ph("modern_coffee_table_01")), 1.1); TABLE.rotation.y = 0; TABLE.position.set(0.5, 0, -0.6); ROOM.add(TABLE);
-const TV = fit(await glb(ph("Television_01")), 0.75, "x"); TV.rotation.y = PI; TV.position.set(-0.6, 0.55, 2.3); ROOM.add(TV);
-box(1.5, 0.55, 0.45, new THREE.MeshStandardMaterial({ color: 0x2b2522, roughness: 0.6 }), -0.6, 0.275, 2.25, ROOM);   // TV cabinet
-const PLANT = fit(await glb(ph("potted_plant_02")), 1.1, "y"); PLANT.position.set(1.4, 0, -2.1); ROOM.add(PLANT);
-// lights: the TV's flicker (blue), a dim lamp glow from the hall, moonlight through the window
-const TVL = new THREE.PointLight(0x9cc0ff, 0, 7, 1.6); TVL.position.set(-0.6, 1.0, 1.9); scene.add(TVL);
-const HALL = new THREE.PointLight(0xffc68a, 6, 9, 1.7); HALL.position.set(2.6, 2.3, 2.2); scene.add(HALL);
-const FACEL = new THREE.PointLight(0xb8c8ff, 0, 4, 2); FACEL.position.set(-0.3, 1.75, -3.1); scene.add(FACEL);   // street-lamp spill on his face, outside shot only
+const XL = -1.9, XR = 3.3, ZB = -2.2, ZF = 3.8;                      // walls
+const CH = (x) => lerp(2.45, 3.25, (x - XL) / (XR - XL));            // ceiling height rises to the right (vaulted)
+const wallM = new THREE.MeshStandardMaterial({ color: 0xf1f1ef, roughness: 0.9, normalMap: tex("kit/ph/white_plaster_02/white_plaster_02_nor_gl_1k.jpg", false, 2, 1.2), normalScale: new THREE.Vector2(0.15, 0.15) });
+const wallM2 = wallM;
+const floorM = pbr("laminate_floor_03", 2.2, 3.4, "1k", { roughness: 0.7 }); floorM.map = tex("assets/floor_grey.jpg", true, 2.2, 3.4);   // the reel's grey laminate: Poly Haven laminate, desaturated
+const fl = new THREE.Mesh(new THREE.PlaneGeometry(XR - XL, ZF - ZB), floorM); fl.rotation.x = -PI / 2; fl.position.set((XL + XR) / 2, 0, (ZB + ZF) / 2); fl.receiveShadow = true; ROOM.add(fl);
+{ // ceiling: a sloped plane from the left wall (2.45 m) to the right (3.25 m), popcorn plaster
+  const w = Math.hypot(XR - XL, CH(XR) - CH(XL)); const c = new THREE.Mesh(new THREE.PlaneGeometry(w, ZF - ZB), new THREE.MeshStandardMaterial({ color: 0xe6e5e2, roughness: 1, normalMap: tex("kit/ph/white_plaster_02/white_plaster_02_nor_gl_1k.jpg", false, 5, 5), normalScale: new THREE.Vector2(0.6, 0.6) }));
+  c.rotation.order = "ZXY"; c.rotation.x = PI / 2; c.rotation.z = Math.atan2(CH(XR) - CH(XL), XR - XL); c.position.set((XL + XR) / 2, (CH(XL) + CH(XR)) / 2, (ZB + ZF) / 2); c.receiveShadow = true; ROOM.add(c); }
+// back wall: a trapezoid under the sloped ceiling
+const trap = (x0, x1, y0f, y1f) => { const s = new THREE.Shape(); s.moveTo(x0, 0); s.lineTo(x1, 0); s.lineTo(x1, y1f); s.lineTo(x0, y0f); s.closePath(); return new THREE.ShapeGeometry(s); };
+{ const g = trap(XL, XR, CH(XL), CH(XR)); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - XL) / 2.6, p.getY(i) / 2.6);
+  const m = new THREE.Mesh(g, wallM); m.position.z = ZB; m.receiveShadow = true; ROOM.add(m); }
+// right wall (mostly off frame) and front wall behind the camera
+box(0.1, 3.4, ZF - ZB, wallM, XR + 0.05, 1.7, (ZB + ZF) / 2, ROOM); box(XR - XL, 3.4, 0.1, wallM, (XL + XR) / 2, 1.7, ZF + 0.05, ROOM);
+// left wall with two openings: the FRONT DOOR (z −1.78…−0.88) and the hall door (z 0.25…1.15); wall height CH(XL)
+const DZ0 = -1.78, DZ1 = -0.88, DH = 2.03, HZ0 = 0.25, HZ1 = 1.15;
+const lw = (z0, z1, y0, y1) => { const b = box(0.12, y1 - y0, z1 - z0, wallM2, XL - 0.06, (y0 + y1) / 2, (z0 + z1) / 2, ROOM); return b; };
+lw(ZB, DZ0, 0, CH(XL)); lw(DZ1, HZ0, 0, CH(XL)); lw(HZ1, ZF, 0, CH(XL)); lw(DZ0, DZ1, DH, CH(XL)); lw(HZ0, HZ1, DH, CH(XL));
+// trim: white painted casing round both openings, skirting boards
+const trimM = new THREE.MeshStandardMaterial({ color: 0xf6f5f2, roughness: 0.4 });
+for (const [z0, z1] of [[DZ0, DZ1], [HZ0, HZ1]]) { box(0.03, DH + 0.07, 0.07, trimM, XL + 0.015, (DH + 0.07) / 2, z0 - 0.035, ROOM); box(0.03, DH + 0.07, 0.07, trimM, XL + 0.015, (DH + 0.07) / 2, z1 + 0.035, ROOM); box(0.03, 0.07, z1 - z0 + 0.14, trimM, XL + 0.015, DH + 0.035, (z0 + z1) / 2, ROOM);
+  box(0.12, DH, 0.02, trimM, XL - 0.06, DH / 2, z0 + 0.01, ROOM); box(0.12, DH, 0.02, trimM, XL - 0.06, DH / 2, z1 - 0.01, ROOM); box(0.12, 0.02, z1 - z0, trimM, XL - 0.06, DH - 0.01, (z0 + z1) / 2, ROOM); }
+for (const [z0, z1] of [[ZB, DZ0 - 0.07], [DZ1 + 0.07, HZ0 - 0.07], [HZ1 + 0.07, ZF]]) box(0.015, 0.09, z1 - z0, trimM, XL + 0.008, 0.045, (z0 + z1) / 2, ROOM);
+box(XR - XL, 0.09, 0.015, trimM, (XL + XR) / 2, 0.045, ZB + 0.008, ROOM);
+// the hall door: a frosted-glass panel door, closed
+{ const gM = new THREE.MeshPhysicalMaterial({ color: 0xdfe6ea, roughness: 0.35, transmission: 0.6, thickness: 0.01, transparent: true, opacity: 0.85 });
+  const fM = new THREE.MeshStandardMaterial({ color: 0xe9e9e6, roughness: 0.35 });
+  const zc = (HZ0 + HZ1) / 2; box(0.035, DH - 0.01, HZ1 - HZ0 - 0.01, fM, XL - 0.03, DH / 2, zc, ROOM);
+  const gp = new THREE.Mesh(new THREE.PlaneGeometry(HZ1 - HZ0 - 0.2, DH - 0.25), gM); gp.rotation.y = PI / 2; gp.position.set(XL - 0.01, DH / 2 + 0.03, zc); ROOM.add(gp);
+  const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.8, roughness: 0.3 })); hl.position.set(XL + 0.03, 1.0, HZ1 - 0.07); ROOM.add(hl); }
 
-// =====================================================================================================================
-// OUTSIDE — driveway (asphalt), lawn, a street lamp, the truck parked side-on, nose to the left
-// =====================================================================================================================
+// THE FRONT DOOR — white six-panel door on real hinges (pivot at the back edge), knob + deadbolt, opens into the room
+const DOOR = new THREE.Group(); DOOR.position.set(XL - 0.02, 0, DZ0 + 0.005); ROOM.add(DOOR);
+const DW = DZ1 - DZ0 - 0.01, DT = 0.044;
+{ const dM = new THREE.MeshStandardMaterial({ color: 0xf7f6f3, roughness: 0.38 });
+  box(DT, DH - 0.012, DW, dM, 0, (DH - 0.012) / 2, DW / 2, DOOR);
+  // raised panels both faces: 2 × 3 grid, each a bevelled rectangle
+  for (const s of [1, -1]) for (const [zc, yc, w, h] of [[0.25, 1.62, 0.3, 0.6], [0.62, 1.62, 0.3, 0.6], [0.25, 0.98, 0.3, 0.42], [0.62, 0.98, 0.3, 0.42], [0.25, 0.42, 0.3, 0.6], [0.62, 0.42, 0.3, 0.6]]) {
+    const z = zc * DW / 0.87; box(0.008, h, w, dM, s * (DT / 2 + 0.004), yc, z, DOOR); box(0.004, h + 0.04, 0.012, dM, s * (DT / 2 + 0.002), yc, z - w / 2 - 0.01, DOOR); box(0.004, h + 0.04, 0.012, dM, s * (DT / 2 + 0.002), yc, z + w / 2 + 0.01, DOOR);
+    box(0.004, 0.012, w + 0.04, dM, s * (DT / 2 + 0.002), yc - h / 2 - 0.01, z, DOOR); box(0.004, 0.012, w + 0.04, dM, s * (DT / 2 + 0.002), yc + h / 2 + 0.01, z, DOOR); }
+  const nM = new THREE.MeshStandardMaterial({ color: 0xb9b4a8, metalness: 1, roughness: 0.28 });
+  const prof = [[0, 0], [0.026, 0], [0.026, 0.004], [0.012, 0.012], [0.01, 0.035], [0.02, 0.045], [0.029, 0.058], [0.027, 0.07], [0.012, 0.078], [0, 0.079]].map(([r, y]) => new THREE.Vector2(r, y));
+  for (const s of [1, -1]) { const k = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), nM); k.rotation.z = -s * PI / 2; k.position.set(s * DT / 2, 0.95, DW - 0.07); k.castShadow = true; DOOR.add(k);
+    const db = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.012, 32), nM); db.rotation.z = PI / 2; db.position.set(s * (DT / 2 + 0.006), 1.12, DW - 0.07); DOOR.add(db); }
+  for (const y of [0.25, 1.0, 1.75]) box(0.004, 0.1, 0.03, nM, DT / 2, y, 0.0, DOOR); }
+export const KNOB = () => DOOR.localToWorld(V(DT / 2 + 0.07, 0.95, DW - 0.07));
+const doorAng = (t) => PI * 0.52 * smooth(prog(t, T.open0, T.open1)) + 0.03 * Math.sin(prog(t, T.open1, T.open1 + 0.5) * PI);
+
+// the black leather sofa on the back wall; he lounges on its left end
+const SOFA = fit(await glb(ph("sofa_02")), 2.5, "x"); SOFA.position.set(1.45, 0, ZB + 0.55); ROOM.add(SOFA);
+const SB = new THREE.Box3().setFromObject(SOFA);
+SOFA.traverse((m) => { if (m.isMesh && m.material) { m.material = m.material.clone(); if (m.material.color) m.material.color.multiplyScalar(0.55); } });
+// two framed prints above it — our own art: a pickup at sunset, and a lake cabin
+const artA = H.canvasTex(512, 640, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#f0a35c"); gr.addColorStop(0.5, "#f6d39a"); gr.addColorStop(0.51, "#3b6f8f"); gr.addColorStop(1, "#1f3c52"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#ffe9b8"; g.beginPath(); g.arc(w * 0.5, h * 0.5, 70, PI, 0); g.fill(); g.fillStyle = "#c2412d"; g.fillRect(w * 0.18, h * 0.6, w * 0.52, h * 0.1); g.fillRect(w * 0.42, h * 0.52, w * 0.2, h * 0.09); g.fillStyle = "#1b1b1b"; g.beginPath(); g.arc(w * 0.3, h * 0.71, 26, 0, 2 * PI); g.arc(w * 0.6, h * 0.71, 26, 0, 2 * PI); g.fill();
+  g.fillStyle = "#9fd2ef"; g.fillRect(w * 0.47, h * 0.535, w * 0.11, h * 0.05); g.font = "bold 54px sans-serif"; g.fillStyle = "#fff4dc"; g.textAlign = "center"; g.fillText("ROUTE 9", w / 2, h * 0.9); });
+const artB = H.canvasTex(512, 640, (g, w, h) => { g.fillStyle = "#e8f2f1"; g.fillRect(0, 0, w, h); g.fillStyle = "#79b7c9"; g.fillRect(0, h * 0.55, w, h * 0.45); g.fillStyle = "#2f5d47";
+  for (let i = 0; i < 9; i++) { const x = i * w / 8; g.beginPath(); g.moveTo(x - 40, h * 0.56); g.lineTo(x, h * (0.3 + 0.1 * hash(i))); g.lineTo(x + 40, h * 0.56); g.fill(); }
+  g.fillStyle = "#b0563e"; g.fillRect(w * 0.6, h * 0.45, 90, 70); g.fillStyle = "#5b2a1f"; g.beginPath(); g.moveTo(w * 0.6 - 10, h * 0.45); g.lineTo(w * 0.6 + 45, h * 0.39); g.lineTo(w * 0.6 + 100, h * 0.45); g.fill();
+  g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 3; for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(40 + 50 * i, h * (0.65 + 0.03 * i)); g.lineTo(110 + 50 * i, h * (0.65 + 0.03 * i)); g.stroke(); } });
+for (const [x, y, w, h, map] of [[0.55, 1.55, 0.42, 0.54, artA], [1.22, 1.6, 0.52, 0.66, artB]]) { box(w + 0.05, h + 0.05, 0.025, new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5 }), x, y, ZB + 0.013, ROOM);
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, roughness: 0.35 })); p.position.set(x, y, ZB + 0.027); ROOM.add(p); }
+// robot vacuum parked at the wall, a round dark rug by the door
+{ const g = new THREE.Group(); const top = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.085, 48), new THREE.MeshStandardMaterial({ color: 0xf0f0ee, roughness: 0.3 })); top.position.y = 0.05;
+  const bump = new THREE.Mesh(new THREE.CylinderGeometry(0.172, 0.172, 0.03, 48), new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6 })); bump.position.y = 0.03;
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 32), new THREE.MeshStandardMaterial({ color: 0x9a9a9a, metalness: 0.6, roughness: 0.3 })); lid.position.set(0, 0.098, 0.06);
+  g.add(top, bump, lid); g.traverse((m) => m.isMesh && (m.castShadow = m.receiveShadow = true)); g.position.set(-0.35, 0, ZB + 0.22); ROOM.add(g); }
+{ const rT = H.canvasTex(512, 512, (g, w) => { g.fillStyle = "#26282b"; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 2, 0, 2 * PI); g.fill(); for (let k = 0; k < 9000; k++) { g.fillStyle = `rgba(255,255,255,${hash(k) * 0.05})`; g.fillRect(hash(k, 2) * w, hash(k, 3) * w, 2, 2); } });
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(0.62, 64), new THREE.MeshStandardMaterial({ map: rT, roughness: 1, transparent: true, alphaTest: 0.5 })); rug.rotation.x = -PI / 2; rug.position.set(-1.15, 0.005, -0.25); rug.receiveShadow = true; ROOM.add(rug); }
+// ceiling fan, top right of frame
+{ const F = fit(await glb(ph("ceiling_fan")), 1.25, "x"); const fb = new THREE.Box3().setFromObject(F); F.position.set(1.9, CH(1.9) - (fb.max.y - fb.min.y) - 0.01, 0.8); ROOM.add(F); }
+// lights: warm ceiling light + fan light, cool fill from the hall glass, and the night porch light outside the door
+const L1 = new THREE.PointLight(0xffe2c0, 9, 14, 1.3); L1.position.set(0.5, 2.1, 0.6); L1.castShadow = true; L1.shadow.mapSize.set(1024, 1024); L1.shadow.bias = -0.0006; scene.add(L1);
+const L2 = new THREE.PointLight(0xffe6cc, 4, 10, 1.6); L2.position.set(1.6, 2.2, 1.6); scene.add(L2);
+
+// OUTSIDE THE FRONT DOOR — night: porch slab, step, lawn, the porch light; headlight wash sweeps by once the truck runs
 const OUT = new THREE.Group(); scene.add(OUT);
-const asph = new THREE.Mesh(new THREE.PlaneGeometry(8, 14), pbr("asphalt_02", 3, 5)); asph.rotation.x = -PI / 2; asph.position.set(-0.6, -0.02, -9.5); asph.receiveShadow = true; OUT.add(asph);
-const grass = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), pbr("sparse_grass", 20, 14, "2k", { color: 0x9fb08a })); grass.rotation.x = -PI / 2; grass.position.set(0, -0.03, -20); grass.receiveShadow = true; OUT.add(grass);
-const LAMP = fit(await glb(ph("street_lamp_01")), 5.2, "y"); LAMP.position.set(4.2, 0, -12.5); OUT.add(LAMP);
-const LAMPL = new THREE.SpotLight(0xffb36b, 160, 26, 0.95, 0.6, 1.4); LAMPL.position.set(3.4, 5.0, -12.3); LAMPL.target.position.set(0, 0, -9.5); LAMPL.castShadow = true; LAMPL.shadow.mapSize.set(1024, 1024); LAMPL.shadow.bias = -0.0004; scene.add(LAMPL, LAMPL.target);
-// the night sky beyond: deep blue gradient + far tree line
-const skyT = H.canvasTex(2048, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#050914"); gr.addColorStop(0.7, "#14223a"); gr.addColorStop(1, "#1d2a3c"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  g.fillStyle = "#04060a"; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 6) g.lineTo(x, h * (0.72 - 0.12 * hash(Math.floor(x / 22), 1) - 0.04 * Math.sin(x * 0.05))); g.lineTo(w, h); g.fill();
-  for (let k = 0; k < 220; k++) { g.fillStyle = `rgba(255,255,255,${0.2 + hash(k, 4) * 0.6})`; g.fillRect(hash(k, 5) * w, hash(k, 6) * h * 0.55, 1.5, 1.5); } });
-const SKY = new THREE.Mesh(new THREE.CylinderGeometry(45, 45, 30, 64, 1, true), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false })); SKY.position.set(0, 10, -8); OUT.add(SKY);
-// THE TRUCK
-const TRUCK = new THREE.Group(); OUT.add(TRUCK);
-{ const raw = await glb("assets/gmc_sierra_1993.glb"); const b = new THREE.Box3().setFromObject(raw), s = b.getSize(V()); raw.scale.multiplyScalar(5.55 / s.z);
-  const b2 = new THREE.Box3().setFromObject(raw), c = b2.getCenter(V()); raw.position.sub(V(c.x, b2.min.y, c.z)); TRUCK.add(raw);
-  const lines = []; raw.traverse((o) => { if (o.isLine || o.isLineSegments) lines.push(o); }); lines.forEach((o) => (o.visible = false));   // SketchUp edge lines off
-  const glassM = new THREE.MeshPhysicalMaterial({ color: 0x0b0e12, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.32, clearcoat: 1, depthWrite: false });
-  raw.traverse((o) => { if (o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0 && !o.material.map) o.material = glassM; });
-  raw.traverse((o) => { const n = o.isMesh && o.geometry.attributes.normal; if (!n) return;   // SketchUp export: zero-length normals → NaN shading → black blocks after the blur pass
-    for (let i = 0; i < n.count; i++) { const x = n.getX(i), y = n.getY(i), z = n.getZ(i), l = Math.hypot(x, y, z); if (!(l > 1e-6)) n.setXYZ(i, 0, 1, 0); else if (Math.abs(l - 1) > 1e-3) n.setXYZ(i, x / l, y / l, z / l); } n.needsUpdate = true; }); }
-TRUCK.rotation.y = -PI / 2; TRUCK.position.set(-0.6, 0, -9.0);                 // model front (+z) → world −x
-const TRUCKB = new THREE.Box3().setFromObject(TRUCK); console.log("truck", TRUCKB.min.toArray().map((v) => v.toFixed(2)), TRUCKB.max.toArray().map((v) => v.toFixed(2)));
-const tloc = (fx, y, side) => V(lerp(TRUCKB.max.x, TRUCKB.min.x, fx), y, side);   // fx 0 = rear … 1 = nose
-// headlights (two spots + lens glow sprites), tail lights, dash light inside the cab
-const HL = [0, 1].map((i) => { const s = new THREE.SpotLight(0xfff1d6, 0, 30, 0.42, 0.45, 1.2); s.position.copy(tloc(0.99, 0.82, -9.0 + (i ? 0.62 : -0.62))); s.target.position.copy(s.position).add(V(-8, -0.6, 0)); scene.add(s, s.target); return s; });
-HL[0].castShadow = true;
-const lensT = H.canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, "rgba(255,250,235,1)"); r.addColorStop(0.25, "rgba(255,235,200,0.5)"); r.addColorStop(1, "rgba(255,220,180,0)"); g.fillStyle = r; g.fillRect(0, 0, w, w); });
-const LENS = [0, 1].map((i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: lensT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.position.copy(HL[i].position).add(V(-0.05, 0, 0)); s.scale.setScalar(0.28); scene.add(s); return s; });
-const TAIL = new THREE.PointLight(0xff2a1a, 0, 4, 2); TAIL.position.copy(tloc(0.0, 0.9, -9.0)).add(V(0.15, 0, 0)); scene.add(TAIL);
-const DASH = new THREE.PointLight(0x9fd0ff, 0, 1.6, 2); DASH.position.copy(tloc(0.62, 1.25, -9.0)); scene.add(DASH);
-const DOME = new THREE.PointLight(0xffd9a0, 2.4, 2.2, 2); scene.add(DOME);   // the door is open → the cab dome light is on
-const EXH = tloc(0.02, 0.32, -9.0 + 0.55);                                    // tailpipe, passenger side rear
+box(1.6, 0.12, 2.2, pbr("concrete_floor_worn_001", 1.5, 2), XL - 0.95, -0.06, (DZ0 + DZ1) / 2, OUT);
+const lawn = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), pbr("sparse_grass", 12, 12, "2k", { color: 0x5a6a50 })); lawn.rotation.x = -PI / 2; lawn.position.set(XL - 16, -0.2, 0); lawn.receiveShadow = true; OUT.add(lawn);
+{ const skyT = H.canvasTex(1024, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#04070f"); gr.addColorStop(0.75, "#101a2c"); gr.addColorStop(1, "#16202e"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#03050a"; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 6) g.lineTo(x, h * (0.7 - 0.13 * hash(Math.floor(x / 20), 1))); g.lineTo(w, h); g.fill(); });
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(40, 14), new THREE.MeshBasicMaterial({ map: skyT, fog: false })); sky.rotation.y = PI / 2; sky.position.set(XL - 18, 5, -1); OUT.add(sky); }
+const PORCH = new THREE.PointLight(0xffc27a, 6, 6, 1.6); PORCH.position.set(XL - 0.35, 2.15, DZ1 + 0.35); scene.add(PORCH);
+const HEAD = new THREE.SpotLight(0xf2f4ff, 0, 30, 0.5, 0.7, 1.2); HEAD.position.set(XL - 9, 0.8, -6); HEAD.target.position.set(XL - 0.5, 0.9, -1.3); scene.add(HEAD, HEAD.target);
 
 // =====================================================================================================================
-// PEOPLE
+// THE MAN — Rocketbox avatar in the reel's outfit: cream tee + green pyjama pants (our own recolour of the texture)
 // =====================================================================================================================
-const MAN = await person("rb-neighbor", "man"); MAN.cl.cheer = await MAN.clip("rocketbox/m_cheer_01");
-const THIEF = await person("rb-hoodie", "thief");
-const SEAT = V(-0.6, 0, -1.78);          // on the sofa under the window, facing +z (the TV)
-const WIN = V(-0.2, 0, -1.42);           // standing behind… in front of the sofa, turned to the window, leaning over the back
-function sit(P, k) {    // k 1 = sitting on the sofa, 0 = standing (blend of real joint rotations)
-  rot(P, "Bip01 L Thigh", -1.45 * k, 0, 0.06 * k); rot(P, "Bip01 R Thigh", -1.45 * k, 0, -0.06 * k);
-  rot(P, "Bip01 L Calf", 1.5 * k, 0, 0); rot(P, "Bip01 R Calf", 1.5 * k, 0, 0); rot(P, "Bip01 L Foot", -0.1 * k, 0, 0); rot(P, "Bip01 R Foot", -0.1 * k, 0, 0); }
-function armsLap(P, k) { if (k <= 0) return; P.root.updateMatrixWorld(true); const fw = V(0, 0, 1).applyQuaternion(P.root.quaternion);   // hands resting on the thighs (IK), blended in by k
-  for (const sd of ["L", "R"]) { const th = P.bones[`Bip01 ${sd} Thigh`].getWorldPosition(V()), kn = P.bones[`Bip01 ${sd} Calf`].getWorldPosition(V()), wr0 = P.bones[`Bip01 ${sd} Hand`].getWorldPosition(V());
-    const tg = th.clone().lerp(kn, 0.62); tg.y += 0.1; const side = th.clone().sub(P.root.position).setY(0).normalize();
-    handTo(P, sd, wr0.lerp(tg, k), fw.clone().multiplyScalar(0.9).add(V(0, -0.4, 0)), V(0, -1, 0), side.multiplyScalar(1).add(V(0, -0.6, 0)).addScaledVector(fw, -0.5)); } }
-function manAt(t, pos, yaw, { sitK = 0, lean = 0, headTo = null, layers = null, clasp = 0, hands = 0 } = {}) {
-  base(MAN, t, { pos, yaw, layers }); MAN.root.position.y -= 0.47 * sitK; MAN.root.position.addScaledVector(V(Math.sin(yaw), 0, Math.cos(yaw)), -0.12 * sitK); MAN.root.updateMatrixWorld(true);
-  if (sitK > 0) { sit(MAN, sitK); armsLap(MAN, sitK * (1 - clasp)); }
-  if (lean) rot(MAN, "Bip01 Spine1", 0.35 * lean, 0, 0);
-  if (clasp) { rot(MAN, "Bip01 L UpperArm", -0.9 * clasp, 0, 0.75 * clasp); rot(MAN, "Bip01 R UpperArm", -0.9 * clasp, 0, -0.75 * clasp); rot(MAN, "Bip01 L Forearm", 0, 0, 1.6 * clasp); rot(MAN, "Bip01 R Forearm", 0, 0, -1.6 * clasp); curl(MAN, "L", 0.8 * clasp); curl(MAN, "R", 0.8 * clasp); }
-  if (hands) { rot(MAN, "Bip01 L UpperArm", -1.1 * hands, 0, 0.35 * hands); rot(MAN, "Bip01 R UpperArm", -1.1 * hands, 0, -0.35 * hands); rot(MAN, "Bip01 L Forearm", 0, 0, 0.9 * hands); rot(MAN, "Bip01 R Forearm", 0, 0, -0.9 * hands); }
-  if (headTo) { const d = headTo.clone().sub(MAN.root.position).applyQuaternion(MAN.root.quaternion.clone().invert()); const yaw = Math.atan2(d.x, d.z); if (Math.abs(yaw) > 1.2) rot(MAN, "Bip01 Spine2", 0, Math.sign(yaw) * 0.45, 0); lookAt(MAN, headTo, 1); } }
-// the thief, sitting behind the wheel (left-hand drive: driver's side faces the house), leaning on each crank
-function thiefAt(t, k = 0) { base(THIEF, t, { pos: tloc(0.6, -0.02, -9.0 + 0.36), yaw: -PI / 2 }); THIEF.root.updateMatrixWorld(true); sit(THIEF, 1); armsLap(THIEF, 0);
-  rot(THIEF, "Bip01 Spine1", 0.15 + 0.12 * k, 0, 0); rot(THIEF, "Bip01 Head", 0.1 * k, 0, 0); }
+const MAN = await person("rb-red", "man");
+MAN.cl.walk = await MAN.clip("rocketbox/m_walk_fast_01");
+{ const nt = texL.load("assets/man_body.jpg"); TEXP.push(new Promise((r) => { const i = setInterval(() => { if (nt.image && nt.image.complete !== false) { clearInterval(i); r(); } }, 30); }));
+  MAN.root.traverse((m) => { if (!m.isMesh) return; for (const mt of [].concat(m.material)) if (mt.map && /body_color/.test(mt.map.image?.src || mt.map.name || "") ) { nt.flipY = mt.map.flipY; nt.colorSpace = mt.map.colorSpace; nt.wrapS = mt.map.wrapS; nt.wrapT = mt.map.wrapT; mt.map = nt; mt.needsUpdate = true; } }); }
+// a phone in his hands while he lounges
+const PHONE = new THREE.Group(); scene.add(PHONE);
+{ const b = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.155, 0.009), new THREE.MeshStandardMaterial({ color: 0x1a1c20, metalness: 0.5, roughness: 0.3 })); const s = new THREE.Mesh(new THREE.PlaneGeometry(0.068, 0.146), new THREE.MeshBasicMaterial({ color: 0x6f8fb8 })); s.position.z = 0.0047; PHONE.add(b, s); }
+
+const SEAT = V(SB.min.x + 0.5, 0, SB.min.z + 0.72), SEAT_YAW = 0.55;     // left end, angled toward the TV (front right)
+const UP = V(SB.min.x + 0.85, 0, SB.max.z + 0.42);                         // where he stands after getting up
+const DOORWAY = V(XL + 0.32, 0, (DZ0 + DZ1) / 2 + 0.05);                    // stood in the opening, facing out (−x)
+const PRE = V(XL + 0.62, 0, DZ1 - 0.12);                                    // in front of the closed door, reaching the knob
+function sitPose(P, k, recline = 1) {
+  rot(P, "Bip01 L Thigh", -1.05 * k, 0, 0.1 * k); rot(P, "Bip01 R Thigh", -0.95 * k, 0, -0.25 * k);
+  rot(P, "Bip01 L Calf", 0.5 * k, 0, 0); rot(P, "Bip01 R Calf", 0.75 * k, 0, 0);
+  rot(P, "Bip01 Spine", -0.32 * k * recline, 0, 0.2 * k * recline); rot(P, "Bip01 Spine1", -0.12 * k * recline, 0, 0.08 * k * recline);
+}
+function lapHands(P, k, t) { if (k <= 0) return; P.root.updateMatrixWorld(true); const fw = V(0, 0, 1).applyQuaternion(P.root.quaternion), rt = V(-1, 0, 0).applyQuaternion(P.root.quaternion);
+  const sp = P.wpos("Bip01 Spine2"); const c = sp.clone().addScaledVector(fw, 0.34).add(V(0, -0.2, 0));
+  PHONE.position.copy(c).add(V(0, 0.03, 0)); PHONE.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(V(), fw.clone().multiplyScalar(-1).add(V(0, 1.4, 0)), V(0, 1, 0))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, PI, 0)));
+  for (const [sd, s] of [["L", -1], ["R", 1]]) { const w0 = P.wpos(`Bip01 ${sd} Hand`); const tg = c.clone().addScaledVector(rt, s * 0.055).add(V(0, -0.02 + 0.004 * Math.sin(t * 3 + s), 0));
+    handTo(P, sd, w0.lerp(tg, k), fw.clone().add(V(0, 0.6, 0)), V(0, 1, 0).add(fw.clone().multiplyScalar(-0.5)), rt.clone().multiplyScalar(s * 0.8).add(V(0, -1, 0))); curl(P, sd, 0.45 * k); } }
+const yawTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+const ang = (a, b, k) => { let d = b - a; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; return a + d * k; };
+
+function manAt(t) {
+  MAN.root.visible = true;
+  const outLook = V(XL - 6, 0.9, -2.5);
+  if (t < T.rise0) {                                       // lounging; at 1.15 his head snaps to the door
+    base(MAN, t + 2, { pos: SEAT.clone().add(V(0, -0.47, 0)), yaw: SEAT_YAW });
+    sitPose(MAN, 1); lapHands(MAN, 1, t); PHONE.visible = true;
+    const h = smooth(prog(t, T.hear, T.hear + 0.18)); lookAt(MAN, h > 0 ? V(XL, 1.2, -1.2) : MAN.wpos("Bip01 Head").add(V(0.2, -0.6, 0.6)), 1);
+    return;
+  }
+  // rise → turn → hurry to the door (blend sitting → standing → fast walk), root along a smooth path
+  const kR = smooth(prog(t, T.rise0, T.rise1)), kW = prog(t, T.walk0, T.walk1);
+  let pos, yaw, layers;
+  if (t < T.walk1) {
+    const p1 = SEAT.clone().lerp(UP, kR);
+    const path = (u) => { const a = UP, c = V(UP.x - 0.9, 0, UP.z + 0.25), b = PRE; return a.clone().multiplyScalar((1 - u) ** 2).add(c.clone().multiplyScalar(2 * u * (1 - u))).add(b.clone().multiplyScalar(u * u)); };
+    const u = smooth(kW); pos = kW > 0 ? path(u) : p1; pos.y = -0.47 * (1 - kR) + 0.04 * Math.sin(kR * PI);
+    const tgt = path(Math.min(1, u + 0.05)); const yW = yawTo(pos, tgt);
+    yaw = ang(SEAT_YAW, kW > 0.02 ? yW : ang(SEAT_YAW, -PI / 2 - 0.3, kR), smooth(prog(t, T.rise0 + 0.2, T.walk0 + 0.25)));
+    const wW = smooth(prog(t, T.walk0, T.walk0 + 0.25)) * (1 - smooth(prog(t, T.walk1 - 0.25, T.walk1)));
+    layers = [[MAN.cl.idle, t + 2, 1 - wW + 1e-3], [MAN.cl.walk, (t - T.walk0) * 1.15, wW]];
+  } else if (t < T.step0) { pos = PRE.clone(); yaw = ang(-PI / 2 - 0.3, -PI / 2, smooth(prog(t, T.walk1, T.reach + 0.5))); layers = [[MAN.cl.idle, t + 2, 1]]; }
+  else { const k = smooth(prog(t, T.step0, T.step1)); pos = PRE.clone().lerp(DOORWAY, k); pos.y = 0.03 * Math.sin(k * PI); yaw = -PI / 2;
+    const hop = t > T.hop ? Math.sin(clamp((t - T.hop) / 0.5) * PI) : 0; pos.y += 0.14 * hop; layers = [[MAN.cl.idle, t + 2, 1]]; }
+  base(MAN, t, { pos, yaw, layers });
+  if (kR < 1) { sitPose(MAN, 1 - kR, 1 - kR); rot(MAN, "Bip01 Spine1", 0.55 * Math.sin(kR * PI), 0, 0); }
+  if (kR < 0.35) lapHands(MAN, 1 - kR / 0.35, t); else { PHONE.position.copy(SEAT).add(V(0.15, 0.47, 0.05)); PHONE.quaternion.setFromEuler(new THREE.Euler(-PI / 2, 0, 0.6)); }   // dropped on the cushion
+  // the knob: left hand reaches, turns, pulls the door open along its arc, lets go
+  const reach = smooth(prog(t, T.reach, T.open0)) * (1 - smooth(prog(t, T.open1 - 0.1, T.open1 + 0.2)));
+  const inDoor = t > T.step0 ? smooth(prog(t, T.step0 + 0.2, T.step1 + 0.3)) : 0;
+  if (reach > 0) { const w0 = MAN.wpos("Bip01 L Hand"); handTo(MAN, "L", w0.lerp(KNOB().add(V(0.04, 0, 0)), reach), V(-1, 0, 0), V(0, 0, -1), V(0.3, -1, 0.5)); curl(MAN, "L", 0.85 * reach); rot(MAN, "Bip01 Spine1", 0.12 * reach, 0.15 * reach, 0); }
+  if (inDoor > 0) {                                          // hands up on the door frame, leaning out to see the truck
+    const lean = 0.28 + 0.06 * Math.sin(t * 1.7) + 0.12 * (t > T.hop ? Math.sin(clamp((t - T.hop) / 0.7) * PI) : 0);
+    rot(MAN, "Bip01 Spine1", lean * inDoor, 0.1 * Math.sin(t * 0.9) * inDoor, 0); rot(MAN, "Bip01 Spine2", 0.1 * inDoor, 0, 0);
+    const hy = 1.62 + 0.05 * Math.sin(t * 2.1) + 0.12 * (t > T.hop ? Math.sin(clamp((t - T.hop) / 0.5) * PI) : 0);
+    for (const [sd, z, pole] of [["L", DZ1 - 0.02, V(0, -1, 0.6)], ["R", DZ0 + 0.04, V(0, -1, -0.6)]]) { const w0 = MAN.wpos(`Bip01 ${sd} Hand`); handTo(MAN, sd, w0.lerp(V(XL + 0.02, hy + (sd === "R" ? 0.08 : 0), z), inDoor), V(0, 1, 0), V(0, 0, sd === "L" ? -1 : 1), pole); curl(MAN, sd, 0.5 * inDoor); }
+    lookAt(MAN, outLook.clone().add(V(0, 0, 2.5 * Math.sin(t * 0.5))), inDoor);
+  } else if (t >= T.rise0) lookAt(MAN, V(XL, 1.3, -1.3), 1);
+}
 
 // =====================================================================================================================
-// HUD — the caption (our own wording), on screen the whole time
+// HUD — the heading, top centre, in the reel's plain white caption style
 // =====================================================================================================================
-hudEl("cap", `<div style="width:960px;text-align:center;font:800 54px/1.18 D;color:#fff;text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.8)">POV: a thief is stealing your truck<br>that hasn't started since 2019</div>`, { left: "60px", top: "190px" });
-hudEl("yes", `<div style="width:1080px;text-align:center;font:900 130px/1 D;color:#ffd23f;text-shadow:0 6px 0 #000,0 0 30px rgba(0,0,0,.7);transform:rotate(-6deg)">IT STARTED!</div>`, { left: "0px", top: "1250px" });
+hudEl("cap", `<div style="width:900px;text-align:center;font:500 60px/1.2 D;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)">POV: someone's stealing your truck but you're excited to see it finally start</div>`, { left: "90px", top: "190px" });
 
-// =====================================================================================================================
-// SHOTS
-// =====================================================================================================================
 await Promise.all([...TEXP, ...HTEXP]);
-// exhaust: a puff on each failed crank, a big black-blue cloud when it catches, then idle smoke
-for (const [a] of [T.c1, T.c2]) burst("smoke", a + 0.9, 6, (i) => ({ p: EXH.clone(), v: V(0.6 + hash(i) * 0.6, 0.3, 0.4 + hash(i, 2) * 0.4), r: 0.06, grow: 1.6, drag: 3, buoy: 0.4, life: 2.2, a: 0.25, col: 0x8b8c90 }), 0.05);
-burst("smoke", T.fire, 40, (i) => ({ p: EXH.clone(), v: V(2.5 + hash(i) * 2, 0.4 + hash(i, 1), 1.5 * (hash(i, 2) - 0.2)), r: 0.12, grow: 2.6, drag: 2.4, buoy: 0.6, life: 3.5, a: 0.55, col: 0x3a3d44, fadeIn: 0.02 }), 0.01);
-burst("smoke", T.fire + 0.5, 50, (i) => ({ p: EXH.clone(), v: V(1.0 + hash(i) * 0.6, 0.25, 0.3), r: 0.06, grow: 1.8, drag: 3, buoy: 0.5, life: 2.4, a: 0.2, col: 0x9a9ca2 }), 0.06);
-const crank = (t, [a, b]) => t >= a && t < b ? 0.5 + 0.5 * Math.sin((t - a) * 2 * PI * 4.2) : 0;   // compression strokes while cranking
-H.frame("Now you know", async (t) => { if (window.DEBUGTOP) { H.look(V(2.2, 1.0, -1.6), V(-0.6, 0.8, -1.8), 40); manAt(t, SEAT, 0, { sitK: 1 }); return; }
-  H.cam.up.set(0, 1, 0); if (H.cam.near !== 0.03) { H.cam.near = 0.03; H.cam.far = 200; H.cam.updateProjectionMatrix(); }
-  scene.fog = new THREE.FogExp2(0x0b1018, 0.018); H.r.toneMappingExposure = 1.15; H.grade.uniforms.uVig.value = 0.42;
-  H.key.color.set(0x8aa4d6); H.key.intensity = 0.35; H.key.position.set(-8, 14, -18); H.key.target.position.set(0, 0, -6); H.key.castShadow = false;
-  H.hemi.color.set(0x5a6a8a); H.hemi.groundColor.set(0x1a1612); H.hemi.intensity = 0.22; H.envK.value = 0.12; H.rimA.intensity = 0; H.rimB.intensity = 0.1;
-  TVL.intensity = 5 + 3 * Math.sin(t * 7.1) * Math.sin(t * 2.3) + 1.5 * Math.sin(t * 13.7);
-  // the truck: cranking makes the dash flicker and the lights dip; firing → headlights, tail lights, shake; then it drives off
-  const ck = crank(t, T.c1) + crank(t, T.c2) + crank(t, T.c3) * (1 + 0.6 * (t > T.c3[1] - 0.8));
-  const fired = t >= T.fire, idle = fired ? 1 : 0, go = smooth(prog(t, T.away, T.away + 2.4));
-  DASH.intensity = (t > T.c1[0] - 0.4 ? 1.2 : 0) * (1 - 0.6 * ck);
-  for (const h of HL) h.intensity = fired ? 90 * (1 + 0.6 * Math.exp(-(t - T.fire) * 3)) : 0; LENS.forEach((s) => (s.visible = fired)); TAIL.intensity = fired ? 2.2 : 0;
-  const shake = (ck * 0.012) + (fired ? 0.006 * Math.sin(t * 2 * PI * 11) + 0.03 * Math.exp(-(t - T.fire) * 4) * Math.sin((t - T.fire) * 50) : 0);
-  TRUCK.rotation.z = shake * 0.4; TRUCK.position.y = Math.abs(shake) * 0.5; TRUCK.position.x = -0.6 - go * 9.5;
-  for (const [i, h] of HL.entries()) { h.position.copy(tloc(0.99, 0.82, -9.0 + (i ? 0.62 : -0.62))).add(V(-go * 9.5 - 0.0, 0, 0)); h.target.position.copy(h.position).add(V(-8, -0.6, -go * 2)); LENS[i].position.copy(h.position).add(V(-0.05, 0, 0)); }
-  TAIL.position.copy(tloc(0.0, 0.9, -9.0)).add(V(0.15 - go * 9.5, 0, 0)); DASH.position.copy(tloc(0.62, 1.25, -9.0)).add(V(-go * 9.5, 0, 0)); DOME.position.copy(tloc(0.58, 1.5, -9.0 + 0.3)).add(V(-go * 9.5, 0, 0)); DOME.intensity = 2.4 * (1 - go);
-  thiefAt(t, ck); THIEF.root.position.x -= go * 9.5; THIEF.root.updateMatrixWorld(true);
-  const winLook = TRUCK.position.clone().add(V(0, 1.0, 0));
-  H.$("h_cap").style.opacity = t < at("end") - 0.2 ? 1 : 0;
-
-  // ---- S1 wide: living room at night, him on the sofa, the truck in the window; crank #1
-  if (t < 3.1) { manAt(t, SEAT, 0, { sitK: 1, headTo: t > T.c1[0] + 0.5 ? winLook : V(-0.6, 0.9, 2.3) });
-    const k = prog(t, 0, 3.1); H.look(V(lerp(1.0, 0.85, k), 1.3, lerp(1.7, 1.55, k)), V(-0.75, 1.0, -1.9), 50); }
-  // ---- S2 outside: the thief at the wheel, crank #2 (dash flicker, the body dips with each stroke), a puff of smoke
-  else if (t < T.s3) { manAt(t, SEAT, 0, { sitK: 1, headTo: winLook }); const k = prog(t, 3.1, T.s3);
-    const c = tloc(0.62, 1.2, -9.0); H.look(c.clone().add(V(lerp(-0.5, -0.25, k), 0.4, -3.6)), c.clone().add(V(0.1, -0.1, 0.5)), 38); }
-  // ---- S3 close: his face to the window, he leans in, hands clasped — "come on…"
-  else if (t < T.s4) { const k = prog(t, T.s3, T.s4); manAt(t, SEAT, 0, { sitK: 1, lean: smooth(k) * 0.5, headTo: winLook });
-    const hd = MAN.wpos("Bip01 Head"); H.look(hd.clone().add(V(0.05, -0.04, -0.7)), hd.clone().add(V(0, -0.06, 0)), 40); }
-  // ---- S4 wide: he gets up (sit → stand) and turns to the window; crank #3 starts
-  else if (t < T.c3[0] + 0.6) { const k = smooth(prog(t, T.s4, T.s4 + 0.9)), turn = smooth(prog(t, T.s4 + 0.4, T.c3[0] + 0.6));
-    const pos = SEAT.clone().lerp(WIN, k); manAt(t, pos, lerp(0, PI, turn), { sitK: 1 - k, lean: 0.4 * turn, headTo: winLook });
-    H.look(V(0.85, 1.35, 1.55), V(-0.7, 1.1, -1.9), 50); }
-  // ---- S5 over his shoulder at the window: hands on the glass; the truck shudders, sputters
-  else if (t < T.fire) { manAt(t, WIN, PI, { lean: 0.55, headTo: winLook }); const k = prog(t, T.c3[0] + 0.6, T.fire);
-    const h = MAN.wpos("Bip01 Head"); H.look(h.clone().add(V(0.55, 0.12, 1.3 - 0.25 * k)), h.clone().add(V(-0.3, -0.25, -1.3)), 44); }
-  // ---- S6 outside: IT FIRES — headlights blaze, a black cloud from the tailpipe, the truck rocks
-  else if (t < T.s7) { manAt(t, WIN, PI, { hands: 1, lean: 0.55, headTo: winLook }); const k = prog(t, T.fire, T.s7);
-    const c = TRUCK.position.clone().add(V(-1.2, 1.0, 0)); H.look(c.clone().add(V(lerp(-4.2, -4.6, k), 0.1, 4.6)), c, 36);
-    if (t > T.fire + 0.25) hudShow("yes", win(t, T.fire + 0.25, T.s7, 0.08, 0.15), { transform: `scale(${lerp(1.4, 1, out(prog(t, T.fire + 0.25, T.fire + 0.5)))})` }); }
-  // ---- S7 from outside, looking in through the window: he cheers; the truck pulls away, its lights sweep the room
-  else { const tc = t - T.s7; manAt(t, WIN, PI, { layers: [[MAN.cl.cheer, tc + 0.3, 1]], headTo: winLook });
-    const k = prog(t, T.s7, at("end")); H.look(V(lerp(-0.4, -0.55, k), 1.55, bz - lerp(2.3, 2.7, k)), V(-0.6, 1.35, -1.4), 40);
-    HALL.intensity = 6; FACEL.intensity = 2.2; }
-  if (t < T.s7) FACEL.intensity = 0;
-  updateFX(t, V(0.1, 0, 0));
+H.frame("Now you know", async (t) => {
+  H.cam.up.set(0, 1, 0); if (H.cam.near !== 0.03) { H.cam.near = 0.03; H.cam.far = 120; H.cam.updateProjectionMatrix(); }
+  scene.fog = null; H.r.toneMappingExposure = 0.95; H.grade.uniforms.uVig.value = 0.18; H.bokeh && (H.bokeh.enabled = false);
+  H.key.color.set(0xffffff); H.key.intensity = 0.0; H.key.castShadow = false;
+  H.hemi.color.set(0xfff6ea); H.hemi.groundColor.set(0x5a534c); H.hemi.intensity = 0.55; H.envK.value = 0.35; H.rimA.intensity = 0; H.rimB.intensity = 0;
+  DOOR.rotation.y = doorAng(t);
+  HEAD.intensity = t > T.open1 ? 40 * (0.6 + 0.4 * Math.sin(t * 0.7)) : 0; HEAD.position.z = -6 + 4 * Math.sin((t - T.open1) * 0.25);
+  manAt(t);
+  // locked-off phone on a shelf in the front-right corner, slight handheld-free drift only from the stabiliser (none)
+  H.look(V(2.25, 1.85, 2.45), V(-0.35, 1.0, -1.6), 72);
+  hudShow("cap", t < T.cut + 0.05 ? 1 : 0);
 });
 await H.ready();

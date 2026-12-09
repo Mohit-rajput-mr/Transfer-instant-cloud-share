@@ -1,9 +1,10 @@
-# The truck that finally started — our own sound design (nothing copied from the reel). Times = story.js T.
+# The truck that finally started v2 — our own sound design, timed to the reel replica (story.js T). The truck is never seen:
+# heard through the closed front door (bass only), then open air once he swings it open.
 import json, wave
 import numpy as np
 SR = 48000
 D = json.load(open("vo/lines.json")); DUR = D["duration"]; N = int(DUR * SR); rng = np.random.default_rng(11)
-T = dict(c1=(0.9, 2.5), c2=(3.3, 4.6), s3=4.6, s4=6.0, c3=(7.0, 9.9), fire=9.9, s7=11.3, away=12.4)
+T = dict(c3=(0.4, 1.12), fire=1.12, rise0=1.55, walk0=2.05, walk1=3.2, open0=3.3, open1=3.95, blip=5.2, rev=7.1, away=8.6, hop=10.35)
 tt = np.arange(N) / SR
 def filt(x, lo=None, hi=None, order=4):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
@@ -37,7 +38,6 @@ def crank(a, b, last=False):
             m = int(0.35 * SR); v = np.arange(m) / SR
             cough = (np.sin(2 * np.pi * 55 * v) * np.exp(-v / 0.07) * 0.9 + filt(noise(m), 80, 1800) * env(m, 0.002, 0.06) * 0.8)
             place(eng, cough, b + dt, 0.8 - 0.2 * j)
-for c in (T["c1"], T["c2"]): crank(*c)
 crank(*T["c3"], last=True)
 # third crank: the last second it starts to stumble — half-firings poke through the starter
 for k in range(9):
@@ -50,8 +50,8 @@ f0 = T["fire"]
 def seg(t, a, b, v0, v1, shape=smooth): k = np.clip((t - a) / (b - a), 0, 1); return v0 + (v1 - v0) * shape(k)
 r = np.where(tt < f0, 0, seg(tt, f0, f0 + 0.35, 500, 2700))
 r = np.where(tt > f0 + 0.35, seg(tt, f0 + 0.35, f0 + 1.3, 2700, 850), r)
-r = np.where(tt > T["s7"] + 0.2, seg(tt, T["s7"] + 0.2, T["s7"] + 0.45, 850, 2100), r)          # he cheers, the thief blips it
-r = np.where(tt > T["s7"] + 0.45, seg(tt, T["s7"] + 0.45, T["s7"] + 0.95, 2100, 900), r)
+for b0, top in ((T["blip"], 2100), (T["rev"], 3000), (T["rev"] + 0.8, 2400)):   # the thief blips it, then gives it a proper rev
+    r = np.where(tt > b0, seg(tt, b0, b0 + 0.25, 850, top), r); r = np.where(tt > b0 + 0.25, seg(tt, b0 + 0.25, b0 + 0.8, top, 850), r)
 r = np.where(tt > T["away"], seg(tt, T["away"], T["away"] + 1.6, 900, 2400), r)                  # into gear, away it goes
 r = np.where(tt > T["away"] + 1.6, seg(tt, T["away"] + 1.6, T["away"] + 1.9, 2400, 1700), r)    # shift
 r = np.where(tt > T["away"] + 1.9, seg(tt, T["away"] + 1.9, DUR, 1700, 2300), r)
@@ -75,11 +75,10 @@ m = int(0.7 * SR); v = np.arange(m) / SR
 place(eng, np.sin(2 * np.pi * np.cumsum(2300 + 400 * np.sin(2 * np.pi * 7 * v)) / SR) * np.sin(np.pi * v / 0.7) ** 2 * 0.06, f0 + 0.1)
 
 # ---- distance + inside/outside: which shot are we in (same cuts as story.js)
-outside = ((tt >= 3.1) & (tt < T["s3"])) | ((tt >= T["fire"]) & (tt < T["s7"])) | (tt >= T["s7"])
-o = filt(outside.astype(float), None, 12, 2)   # soft 1/12 s crossfade
+o = smooth((tt - T["open0"]) / (T["open1"] - T["open0"]))   # the front door swinging open lets the street in
 go = smooth((tt - T["away"]) / 2.4)
 dist = 1 / (1 + 1.6 * go + 0.8 * (tt > T["away"] + 2.4) * (tt - T["away"] - 2.4))
-near = eng * dist
+near = eng * dist * 0.55   # still out on the driveway, ~10 m away
 muff = filt(eng, None, 600, 3) * 0.45      # through glass and walls: bass only
 truck = near * o + muff * (1 - o)
 dull = filt(truck, None, 2500, 2); g2 = go.clip(0, 1); truck = truck * (1 - g2) + dull * g2   # air takes the top off as it leaves
@@ -89,7 +88,7 @@ amb = np.zeros(N)
 syl = np.abs(filt(noise(N), 2, 6, 2)); syl /= syl.max()
 tv = filt(noise(N), 250, 2600) * (0.3 + syl) * 0.035
 hum = np.sin(2 * np.pi * 60 * tt) * 0.006 + filt(noise(N), 40, 200) * 0.01
-amb += (tv + hum) * (1 - o) * (tt < T["s7"])
+amb += hum
 crick = np.zeros(N)
 for k in range(3):
     fc = 4300 + 350 * k; rate = 15 + 2 * k; chirp = (np.sin(2 * np.pi * rate * tt + k) > 0.6) * (np.sin(2 * np.pi * 0.6 * tt + 2 * k) > -0.2)
@@ -97,17 +96,21 @@ for k in range(3):
 amb += crick * (0.35 + 0.65 * o) + filt(noise(N), 60, 1500) * 0.006
 # he gets up: sofa leather creak + two steps on the wood floor
 m = int(0.6 * SR); v = np.arange(m) / SR
-place(amb, filt(noise(m), 300, 1800) * np.sin(np.pi * v / 0.6) ** 2 * (0.6 + 0.4 * np.sin(2 * np.pi * 23 * v)) * 0.12, T["s4"] + 0.1)
-for t0 in (T["s4"] + 0.55, T["s4"] + 0.95, T["s4"] + 1.3):
-    m = int(0.15 * SR); v = np.arange(m) / SR
-    place(amb, (np.sin(2 * np.pi * 110 * v) * np.exp(-v / 0.03) * 0.3 + filt(noise(m), 200, 3000) * env(m, 0.001, 0.015) * 0.2), t0)
+place(amb, filt(noise(m), 300, 1800) * np.sin(np.pi * v / 0.6) ** 2 * (0.6 + 0.4 * np.sin(2 * np.pi * 23 * v)) * 0.16, T["rise0"])
+for i in range(5):   # quick steps on the laminate (bare feet/socks: soft heel thud + slap)
+    t0 = T["walk0"] + 0.12 + i * 0.24; m = int(0.15 * SR); v = np.arange(m) / SR
+    place(amb, (np.sin(2 * np.pi * 95 * v) * np.exp(-v / 0.03) * 0.35 + filt(noise(m), 400, 4000) * env(m, 0.001, 0.012) * 0.25), t0)
+# the front door: latch clack, weatherstrip unstick, hinge creak as it swings
+m = int(0.1 * SR); v = np.arange(m) / SR; place(amb, (filt(noise(m), 1500, 9000) * env(m, 0.0005, 0.008) + np.sin(2 * np.pi * 1900 * v) * np.exp(-v / 0.01) * 0.3) * 0.5, T["open0"] - 0.05)
+m = int(0.25 * SR); v = np.arange(m) / SR; place(amb, filt(noise(m), 80, 900) * env(m, 0.005, 0.06) * 0.4, T["open0"] + 0.08)
+m = int(0.55 * SR); v = np.arange(m) / SR; place(amb, np.sin(2 * np.pi * np.cumsum(620 + 180 * np.sin(2 * np.pi * 5 * v)) / SR) * np.sin(np.pi * v / 0.55) ** 2 * 0.05, T["open0"] + 0.15)
 
 def voice(name, t0, g, muffled=False):
     w = wave.open(f"vo/man_{name}.wav"); x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float) / 32768
     x = np.interp(np.arange(int(len(x) * SR / w.getframerate())) / SR, np.arange(len(x)) / w.getframerate(), x)
     if muffled: x = filt(x, 150, 1400, 3) * 1.3
     out = np.zeros(N); place(out, x, t0, g); return out
-vo = voice("come", T["s3"] + 0.15, 0.55) + voice("yes", T["fire"] + 0.45, 0.85, muffled=True) + voice("go", T["away"] + 0.35, 0.7, muffled=True)
+vo = voice("yes", T["open1"] + 0.3, 0.8) + voice("go", T["hop"] - 0.15, 0.8)
 
 mix = truck * 0.9 + amb + vo
 pk = np.abs(mix).max(); mix = mix / max(1, pk / 0.95)
