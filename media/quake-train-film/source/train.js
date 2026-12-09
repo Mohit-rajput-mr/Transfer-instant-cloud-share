@@ -13,10 +13,10 @@ const RAIL = 1.514, YS = 1.0, CAR = 26.5, HEAD_C = 26.45;   // model rail height
 export const LIVERY = { green: new THREE.Color("#007A70"), pink: new THREE.Color("#E4007F"), white: new THREE.Color("#F2F3F2"), glass: new THREE.Color().setRGB(0.015, 0.02, 0.03), dark: new THREE.Color().setRGB(0.06, 0.065, 0.07) };
 const gl = (await new GLTFLoader().loadAsync("models/e5.glb")).scene; gl.updateMatrixWorld(true);
 // ---- one geometry in train frame, with per-vertex colours from the model's colour swatches mapped to the real livery
-const parts = [];
+const parts = []; export let RAW_M = null;   // owner 2026-12-09: use the model exactly as sent — its own material, texture, normals, nose
 gl.traverse((o) => {
   if (!o.isMesh) return;
-  const g = o.geometry.clone().applyMatrix4(o.matrixWorld); const map = o.material.map, img = map.image;
+  const g = o.geometry.clone().applyMatrix4(o.matrixWorld); const map = o.material.map, img = map.image; RAW_M = RAW_M || o.material;
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const cx = c.getContext("2d"); cx.drawImage(img, 0, 0); const px = cx.getImageData(0, 0, c.width, c.height).data;
   const p = g.attributes.position, uv = g.attributes.uv, n = p.count, col = new Float32Array(n * 3), pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
@@ -34,6 +34,7 @@ gl.traverse((o) => {
     col.set([cc.r, cc.g, cc.b], i * 3);
   }
   const ng = new THREE.BufferGeometry(); ng.setAttribute("position", new THREE.BufferAttribute(pos, 3)); ng.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  ng.setAttribute("uv", uv.clone()); { const nm = g.attributes.normal, nn = new Float32Array(n * 3); for (let i = 0; i < n; i++) { nn[i * 3] = nm.getZ(i); nn[i * 3 + 1] = nm.getY(i); nn[i * 3 + 2] = -nm.getX(i); } ng.setAttribute("normal", new THREE.BufferAttribute(nn, 3)); }
   ng.setIndex(g.index ? Array.from(g.index.array).map((i) => i) : null); if (!g.index) ng.setIndex(Array.from({ length: n }, (_, i) => i));
   // reverse the winding (the axis swap above mirrored the mesh)
   const idx = ng.index.array; for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
@@ -42,10 +43,12 @@ gl.traverse((o) => {
 const ALL = mergeGeometries(parts.map((g) => g.toNonIndexed()));
 /** the triangles whose centre lies in [x0, x1) (model length coords), shifted so the car centre is 0 */
 function cut(x0, x1, centre) {
-  const p = ALL.attributes.position.array, c = ALL.attributes.color.array, P = [], C = [];
+  const p = ALL.attributes.position.array, c = ALL.attributes.color.array, uv = ALL.attributes.uv.array, nm = ALL.attributes.normal.array, P = [], C = [], U = [], N = [];
   for (let i = 0; i < p.length; i += 9) { const cxm = (p[i] + p[i + 3] + p[i + 6]) / 3; if (cxm < x0 || cxm >= x1 || (x1 < 100 && Math.max(p[i], p[i + 3], p[i + 6]) > x1 + 0.02)) continue;
-    for (let k = 0; k < 9; k += 3) { P.push(p[i + k] - centre, p[i + k + 1], p[i + k + 2]); C.push(c[i + k], c[i + k + 1], c[i + k + 2]); } }
+    for (let k = 0; k < 9; k += 3) { P.push(p[i + k] - centre, p[i + k + 1], p[i + k + 2]); C.push(c[i + k], c[i + k + 1], c[i + k + 2]); N.push(nm[i + k], nm[i + k + 1], nm[i + k + 2]); const t = (i + k) / 3 * 2; U.push(uv[t], uv[t + 1]); } }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+  if (RAW) return g;   // the model's own normals, untouched
   return toCreasedNormals(g, 1.35);   // smooth shading across all but the hardest edges (owner: no polygon lines). pnSmooth() made this mesh lumpy
 }
 /** PN-triangle tessellation (curved patches from the vertex normals): every flat facet of the low-poly model becomes a
@@ -81,7 +84,7 @@ function pnSmooth(g, L, xMin = -1e9) {
 }
 // which end of the model is which: pick the end whose last 2 m is lower as the 'head' end (both are noses; use +X)
 const NOSE0 = 24.7;                                        // model X where the rebuilt nose starts (head car)
-const OWN_NOSE = false;                                    // the model's own nose is too low-poly to smooth (Loop/PN tried): analytic smooth nose
+const RAW = true, OWN_NOSE = RAW || false;                                    // the model's own nose is too low-poly to smooth (Loop/PN tried): analytic smooth nose
 const headFlat = cut(13.2, OWN_NOSE ? 1e9 : NOSE0, HEAD_C), midFlat = cut(-13.2, 13.2, 0);
 // Loop subdivision (owner: no polygon edges): the low-poly facets become smooth curved surfaces; then crease-aware normals
 const subd = (g, n) => { const r = LoopSubdivision.modify(g, n, { split: true, uvSmooth: false, preserveEdges: false, flatOnly: false }); r.deleteAttribute("normal"); const o = toCreasedNormals(r, 1.0); console.log("subd", g.attributes.position.count / 3, "→", o.attributes.position.count / 3); return o; };
@@ -183,7 +186,7 @@ export function makeTrain(n = 10) {
   const G = new THREE.Group();
   for (let i = 0; i < n; i++) {
     const tail = i === n - 1 && n > 1;
-    const m = new THREE.Group(); for (const geo of (i === 0 || tail ? HEAD_BODY : midCar)) m.add(new THREE.Mesh(geo, i === 0 || tail ? headM : paintM)); if (!OWN_NOSE && (i === 0 || tail)) m.add(new THREE.Mesh(NOSE, noseM));
+    const m = new THREE.Group(); for (const geo of (i === 0 || tail ? HEAD_BODY : midCar)) m.add(new THREE.Mesh(geo, RAW ? RAW_M : i === 0 || tail ? headM : paintM)); if (!OWN_NOSE && (i === 0 || tail)) m.add(new THREE.Mesh(NOSE, noseM));
     m.position.x = -i * CAR; if (tail) m.rotation.y = Math.PI;
     m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); G.add(m);
   }
