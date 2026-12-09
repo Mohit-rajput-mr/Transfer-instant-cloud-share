@@ -9,8 +9,8 @@ cabin.js (seat 7A, cup, coffee surface), rock.js (subduction + P/S wave block), 
 bogie with L-guide, pantograph, undervoltage relay).
 
 ## Model note
-v2 (2026-12-09): the train is the owner-supplied licensed model "Shinkansen e5 V.2.0" (models/e5.glb), used exactly as
-sent (owner's instruction): its own geometry, nose, texture, colours and normals — only scaled to real size and repeated
+v2 (2026-12-09): the train is the owner-supplied licensed model "Shinkansen e5 V.2.0" (models/e5.glb), used as
+sent (owner): own geometry, nose, texture and normals; only its green recoloured to the real Tokiwa blue-green (owner) — only scaled to real size and repeated
 car by car to make the 10-car set (train.js, RAW = true). The repaint / rebuilt-nose code paths remain but are off.
 
 ## Credits
