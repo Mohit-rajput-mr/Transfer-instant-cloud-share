@@ -10,6 +10,6 @@ locally onto the farm render and is NOT committed here. v1 (own story with truck
 ## Credits
 - Man: Microsoft Rocketbox avatar + mocap (MIT), own wardrobe recolour.
 - Sofa, ceiling fan, laminate floor, grass: Poly Haven (CC0).
-- Caption font: Inter (SIL OFL).
+- Caption font: Figtree (SIL OFL).
 - Audio: the owner's reference reel (used at the owner's request).
 - v1 only: "GMC Sierra 1993" by David_Holiday, CC BY 4.0; Chatterbox voices.

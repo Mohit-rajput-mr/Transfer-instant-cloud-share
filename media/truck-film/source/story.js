@@ -172,20 +172,22 @@ const DOORKEYS = [
   [8.3, G(1.3, -1.05), 0, G(1.32, -1.45), 0, 0.2, 0, 0],   // both drop to chest height on the glass
   [9.1, G(1.3, -1.05), 0, F, 0, 0.18, 0, 0],               // right hand to his face: it's really going
   [9.8, G(1.32, -1.05), 0, F, 0, 0.18, 0, 0],
-  [10.05, G(1.3, -1.05), 0, G(1.3, -1.45), 0, 0.2, 0, 0],
-  [10.3, C, 0, C, 0, 0.05, 0.12, 0.35],                    // the excited bounce: knees bend, fists at the chest…
-  [10.55, C, 0, C, 0, -0.05, 0.38, 0.15],                   // …step back into the room
-  [10.8, C, 0, C, 0, 0.0, 0.3, 0.3],
-  [11.05, G(1.65, -1.02), 0, G(1.8, -1.45), 0, 0.22, 0.05, 0],   // straight back to the glass, hands up
-  [11.55, G(1.75, -1.0), 0, G(1.95, -1.48), 0, 0.26, 0, 0],
-  [11.8, F, 0, F, 0, 0.2, 0, 0.05],                         // hands to his face
-  [12.4, F, 0, F, 0, 0.2, 0, 0.05],                          // still holding his face at the cut
+  [10.05, F, 0, F, 0, 0.2, 0, 0],                           // reel 9.9–10.1: both hands up by his face at the glass
+  [10.25, C, 0, C, 0, 0.04, 0.3, 0.1],                      // steps back, fists at the chest…
+  [11.0, C, 0, C, 0, 0.04, 0.32, 0.1],                      // …and bounces on his knees, heels down, no jump (BOUNCE below)
+  [11.25, G(1.65, -1.02), 0, G(1.8, -1.45), 0, 0.22, 0.05, 0],   // straight back to the glass, hands up
+  [11.5, G(1.72, -1.0), 0, G(1.92, -1.48), 0, 0.24, 0, 0],
+  [11.68, C, 0, C, 0, 0.06, 0.16, 0.1],                     // fists back to the chest, bouncing again to the cut
+  [12.4, C, 0, C, 0, 0.06, 0.18, 0.1],
   [12.8, G(1.7, -1.0), 0, G(2.0, -1.48), 0, 0.22, 0, 0],
   [20, G(1.7, -1.0), 0, G(2.0, -1.48), 0, 0.22, 0, 0]];
 const kv = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t <= K[i][0]) return lerp(K[i - 1][1], K[i][1], smooth((t - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return K[K.length - 1][1]; };
 const RISE_Y = [[1.4, -0.47], [1.6, -0.42], [1.76, -0.3], [1.92, -0.1], [2.08, 0]];        // hips: cushion → crouch → standing
 const RISE_LEAN = [[1.4, 0], [1.58, 0.75], [1.76, 1.0], [1.95, 0.45], [2.15, 0.08]];        // torso forward (rad, spread over the spine)
 const RISE_CROUCH = [[1.45, 0], [1.62, 0.6], [1.76, 1.0], [1.95, 0.35], [2.1, 0]];         // knees bent while he pushes off
+// excited knee-bounce read off the reel at 15 fps: ~0.24 s per dip, heels stay down; 4 dips after the step back, 2–3 before the cut
+const BOUNCE = (t) => { const w = (a, b) => smooth(prog(t, a, a + 0.08)) * (1 - smooth(prog(t, b - 0.08, b))); const amp = Math.max(w(10.28, 11.08), w(11.66, 12.6));
+  return amp * 0.5 * (1 - Math.cos(2 * PI * (t - 10.28) / 0.24)); };
 function manAt(t) {
   MAN.root.visible = true;
   const outLook = V(XL - 6, 0.9, -2.5);
@@ -209,7 +211,7 @@ function manAt(t) {
   } else if (t < T.step0) { pos = PRE.clone(); yaw = ang(-PI / 2 - 0.3, -PI / 2, smooth(prog(t, T.walk1, T.reach + 0.5))); layers = [[MAN.cl.idle, t + 2, 1]]; }
   else { const k = smooth(prog(t, T.step0, T.step1)); pos = PRE.clone().lerp(DOORWAY, k); pos.y = 0.03 * Math.sin(k * PI); yaw = -PI / 2;
     const K = DOORKEYS; let a = 0; while (a < K.length - 2 && t > K[a + 1][0]) a++; const u = smooth(clamp((t - K[a][0]) / (K[a + 1][0] - K[a][0])));
-    pos.x += lerp(K[a][6], K[a + 1][6], u); pos.y -= 0.16 * lerp(K[a][7], K[a + 1][7], u); layers = [[MAN.cl.idle, t + 2, 1]]; }
+    pos.x += lerp(K[a][6], K[a + 1][6], u); pos.y -= 0.16 * (lerp(K[a][7], K[a + 1][7], u) + 0.42 * BOUNCE(t)); layers = [[MAN.cl.idle, t + 2, 1]]; }
   base(MAN, t, { pos, yaw, layers });
   if (kR < 1) {   // reel 1.4–2.05: weight forward, deep lunge off the cushion (head low, knees bent), then up into the first stride
     const sk = 1 - smooth(prog(t, T.rise0, T.rise0 + 0.3)), lean = kv(RISE_LEAN, t), cr = kv(RISE_CROUCH, t);
@@ -223,12 +225,12 @@ function manAt(t) {
   if (inDoor > 0) {                                          // at the storm-door glass: every hand / lean / knee key read off the reel
     const K = DOORKEYS; let a = 0; while (a < K.length - 2 && t > K[a + 1][0]) a++; const A = K[a], B = K[a + 1], u = smooth(clamp((t - A[0]) / (B[0] - A[0])));
     const L_ = (i) => lerp(A[i], B[i], u);
-    const lean = L_(5), knee = L_(7);
+    const bn = BOUNCE(t), lean = L_(5) + 0.08 * bn, knee = L_(7) + 0.42 * bn;
     rot(MAN, "Bip01 Spine1", lean * inDoor, 0.06 * Math.sin(t * 0.9) * inDoor, 0); rot(MAN, "Bip01 Spine2", 0.5 * lean * inDoor, 0, 0);
     if (knee > 0) { for (const sd of ["L", "R"]) { rot(MAN, `Bip01 ${sd} Thigh`, -0.9 * knee, 0, 0); rot(MAN, `Bip01 ${sd} Calf`, 1.6 * knee, 0, 0); rot(MAN, `Bip01 ${sd} Foot`, -0.7 * knee, 0, 0); } }
     const hd = MAN.wpos("Bip01 Head"), fw = V(-1, 0, 0);
     const tgt = (m, y, z, sd) => m === "g" ? V(XL - 0.1, y, z) : m === "f" ? hd.clone().addScaledVector(fw, 0.16).add(V(0, -0.08, sd === "L" ? 0.05 : -0.05))
-      : m === "c" ? hd.clone().addScaledVector(fw, 0.3).add(V(0, -0.42, sd === "L" ? 0.1 : -0.1)) : null;
+      : m === "c" ? hd.clone().addScaledVector(fw, 0.3).add(V(0, -0.42 + 0.05 * bn, sd === "L" ? 0.1 : -0.1)) : null;
     for (const [sd, i, pole] of [["L", 1, V(0.2, -1, 0.8)], ["R", 3, V(0.2, -1, -0.8)]]) {
       const ma = A[i], mb = B[i], pa = tgt(ma[0], ma[1], ma[2], sd), pb = tgt(mb[0], mb[1], mb[2], sd); const w0 = MAN.wpos(`Bip01 ${sd} Hand`);
       const p0 = pa || w0, p1 = pb || w0, wgt = (pa ? 1 - u : 0) + (pb ? u : 0); if (wgt <= 0.001) continue;
@@ -242,9 +244,10 @@ function manAt(t) {
 // =====================================================================================================================
 // HUD — the heading, top centre, in the reel's plain white caption style
 // =====================================================================================================================
-{ const st = document.createElement("style"); st.textContent = '@font-face{font-family:"IGCap";src:url("assets/inter-500.woff2") format("woff2");font-weight:500}'; document.head.appendChild(st); await document.fonts.load('500 56px "IGCap"'); }
-// the reel's caption: Instagram's "Classic" text style — medium-weight grotesque, white, thin dark outline, centred, same line breaks
-hudEl("cap", `<div style="width:1080px;text-align:center;font:500 63px/1.17 IGCap;letter-spacing:-0.3px;color:#fff;-webkit-text-stroke:2.2px rgba(0,0,0,.55);paint-order:stroke fill;text-shadow:0 1px 3px rgba(0,0,0,.35)">POV: someone’s stealing<br>your truck but you’re excited<br>to see it finally start</div>`, { left: "0px", top: "172px" });
+{ const st = document.createElement("style"); st.textContent = '@font-face{font-family:"IGCap";src:url("assets/figtree-var.woff2") format("woff2");font-weight:300 900}'; document.head.appendChild(st); await document.fonts.load('750 75px "IGCap"'); }
+// the reel's caption, measured against its frames (overlay-checked at 720p): bold geometric grotesque (Figtree, OFL — the free
+// look-alike of the app's caption face), white with a thin solid dark outline, same size, line breaks, line pitch and position
+hudEl("cap", `<div style="width:1080px;text-align:center;font:750 75px/90px IGCap;letter-spacing:-0.6px;color:#fff;text-shadow:2.40px 0.00px 0 rgba(0,0,0,.85),2.22px 0.92px 0 rgba(0,0,0,.85),1.70px 1.70px 0 rgba(0,0,0,.85),0.92px 2.22px 0 rgba(0,0,0,.85),0.00px 2.40px 0 rgba(0,0,0,.85),-0.92px 2.22px 0 rgba(0,0,0,.85),-1.70px 1.70px 0 rgba(0,0,0,.85),-2.22px 0.92px 0 rgba(0,0,0,.85),-2.40px 0.00px 0 rgba(0,0,0,.85),-2.22px -0.92px 0 rgba(0,0,0,.85),-1.70px -1.70px 0 rgba(0,0,0,.85),-0.92px -2.22px 0 rgba(0,0,0,.85),-0.00px -2.40px 0 rgba(0,0,0,.85),0.92px -2.22px 0 rgba(0,0,0,.85),1.70px -1.70px 0 rgba(0,0,0,.85),2.22px -0.92px 0 rgba(0,0,0,.85)">POV: someone’s stealing<br>your truck but you’re excited<br>to see it finally start</div>`, { left: "0px", top: "288px" });
 
 await Promise.all([...TEXP, ...HTEXP]);
 H.frame("Now you know", async (t) => {
