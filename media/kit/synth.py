@@ -200,6 +200,11 @@ if os.path.exists("extra.wav"):
     w = wave.open("extra.wav"); x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float).reshape(-1, 2).T / 32768
     sfx[:, : min(N, x.shape[1])] += x[:, :N] * float(os.environ.get("EXTRA_GAIN", "1"))
 
+# MUSIC_WAV=file.wav — a film's own composed bed (48 kHz stereo) replaces the generic one (still ducked under the voice)
+if os.environ.get("MUSIC_WAV"):
+    w = wave.open(os.environ["MUSIC_WAV"]); x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float).reshape(-1, 2).T / 32768
+    music[:] = 0; music[:, : min(N, x.shape[1])] = x[:, :N]
+
 # ---------------- voice ----------------
 vo = np.zeros(N)
 lines = json.load(open("vo/lines.json"))
