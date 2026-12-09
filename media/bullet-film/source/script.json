@@ -1,16 +1,87 @@
 [
- {"key": "l1", "text": "A rifle bullet crosses a football field in a tenth of a second.", "emo": 1.0, "gap": 0.35},
- {"key": "l2", "text": "If one ever hits you, you'll know instantly.", "emo": 1.05, "gap": 0.6},
- {"key": "l3", "text": "But that is not the bullet that hurts you most.", "emo": 1.1, "gap": 0.6},
- {"key": "l4", "text": "The one that does moves about an inch a day.", "emo": 0.95, "gap": 0.4},
- {"key": "l5", "text": "One more scroll at midnight. One skipped workout. One, I'll start next week.", "emo": 1.0, "gap": 0.4},
- {"key": "l6", "text": "None of them hurt. So you never step aside.", "emo": 0.95, "gap": 0.7},
- {"key": "l7", "text": "Here's what changes everything.", "emo": 1.15, "gap": 0.4},
- {"key": "l8", "text": "Researchers in London followed ninety-six people building one new habit.", "emo": 1.0, "gap": 0.35},
- {"key": "l9", "text": "Not twenty-one days. Typically, sixty-six.", "emo": 1.1, "gap": 0.5},
- {"key": "l10", "text": "And missing a single day didn't break it.", "emo": 1.05, "gap": 0.6},
- {"key": "l11", "text": "So turn it around. Fire your slow bullets at the person you want to be.", "emo": 1.1, "gap": 0.4},
- {"key": "l12", "text": "Ten pages. Ten push-ups. Every single day.", "emo": 1.0, "gap": 0.4},
- {"key": "l13", "text": "Day one, nothing happens. Day sixty-six, you stop trying. You just are.", "emo": 1.05, "gap": 0.8},
- {"key": "end", "text": "Orbi Transfer dot com. Now you know.", "say": "Orbee Transfer dot com. Now you know.", "emo": 1.0, "gap": 0.6}
+ {
+  "key": "l1",
+  "text": "Fire a bullet into a steel ring, and it has only one way out.",
+  "emo": 1.0,
+  "gap": 0.2
+ },
+ {
+  "key": "l2",
+  "text": "All the way around, and straight back at you.",
+  "emo": 1.1,
+  "gap": 0.5
+ },
+ {
+  "key": "l3",
+  "text": "Painful. But it's nowhere near what hurts you most.",
+  "emo": 1.1,
+  "gap": 0.6
+ },
+ {
+  "key": "l4",
+  "text": "What hurts most moves about an inch a day.",
+  "emo": 0.95,
+  "gap": 0.4
+ },
+ {
+  "key": "l5",
+  "text": "One more scroll at midnight. One skipped workout. One, I'll start next week.",
+  "emo": 1.0,
+  "gap": 0.4
+ },
+ {
+  "key": "l6",
+  "text": "None of them hurt. So you never step aside.",
+  "emo": 0.95,
+  "gap": 0.7
+ },
+ {
+  "key": "l7",
+  "text": "Here's what changes everything.",
+  "emo": 1.15,
+  "gap": 0.4
+ },
+ {
+  "key": "l8",
+  "text": "Researchers in London followed ninety-six people building one new habit.",
+  "emo": 1.0,
+  "gap": 0.35
+ },
+ {
+  "key": "l9",
+  "text": "Not twenty-one days. Typically, sixty-six.",
+  "emo": 1.1,
+  "gap": 0.5
+ },
+ {
+  "key": "l10",
+  "text": "And missing a single day didn't break it.",
+  "emo": 1.05,
+  "gap": 0.6
+ },
+ {
+  "key": "l11",
+  "text": "So turn it around. Fire your slow bullets at the person you want to be.",
+  "emo": 1.1,
+  "gap": 0.4
+ },
+ {
+  "key": "l12",
+  "text": "Ten pages. Ten push-ups. Every single day.",
+  "emo": 1.0,
+  "gap": 0.4
+ },
+ {
+  "key": "l13",
+  "text": "Day one, nothing happens. Day sixty-six, you stop trying. You just are.",
+  "emo": 1.05,
+  "gap": 0.8
+ },
+ {
+  "key": "end",
+  "text": "Orbi Transfer dot com. Now you know.",
+  "say": "Orbee Transfer dot com. Now you know.",
+  "emo": 1.0,
+  "gap": 0.6
+ }
 ]
