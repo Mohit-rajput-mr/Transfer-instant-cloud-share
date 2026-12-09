@@ -11,10 +11,12 @@ bogie with L-guide, pantograph, undervoltage relay).
 ## Model note
 v2 (2026-12-09): the train is the owner-supplied licensed model "Shinkansen e5 V.2.0" (models/e5.glb), repainted in the
 real E5 livery (Tokiwa green #00775A, Tsutsuji pink #E4007F line, Hiun white #F2F3F2) with the green/pink line swept down
-the nose like the real train; smooth-shaded (no facet lines). train.js builds the 10-car set from it.
+the nose like the real train. The model's own nose is too low-poly to smooth (PN patches fold, Loop subdivision inflates
+its non-manifold mesh), so the nose is an analytic smooth loft of the real E5 shape (train.js noseGeo) on the model's body.
 
 ## Credits
-- "Shinkansen e5 V.2.0" by hilalhikmahvv — Sketchfab, CC BY 4.0 (repainted, re-proportioned, smooth-shaded)
+- "Shinkansen e5 V.2.0" by hilalhikmahvv — Sketchfab, CC BY 4.0 (body: repainted, re-proportioned; nose replaced)
+- three-subdivide LoopSubdivision.js (MIT, Stephens Nunnally) — kit/lib/jsm, tried, not used in v2
 - Sentinel-2 cloudless — https://s2maps.eu by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2020), CC BY 4.0
 - Terrain: AWS Terrain Tiles (Mapzen terrarium; SRTM, ETOPO1, GMTED and others)
 - Aerial photo: 出典：国土地理院 (GSI Japan seamless photo)

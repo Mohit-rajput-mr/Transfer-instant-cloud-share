@@ -6,10 +6,11 @@
 // Frame: +X forward, +Y up (rail top = 0), Z across. The head car is centred on 0, its tip at X = +13.25.
 import { THREE, H } from "./kit/hd.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { LoopSubdivision } from "three/addons/LoopSubdivision.js";   // three-subdivide 1.1.5 (MIT, Stephens Nunnally)
 import { mergeVertices, toCreasedNormals, mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 const RAIL = 1.514, YS = 1.0, CAR = 26.5, HEAD_C = 26.45;   // model rail height, height scale, car length, head car centre (model)
-// real E5 livery (sRGB): Tokiwa green ≈ #00775A, Tsutsuji pink ≈ #E4007F, Hiun white ≈ #F2F3F2
-export const LIVERY = { green: new THREE.Color("#00775A"), pink: new THREE.Color("#E4007F"), white: new THREE.Color("#F2F3F2"), glass: new THREE.Color().setRGB(0.015, 0.02, 0.03), dark: new THREE.Color().setRGB(0.06, 0.065, 0.07) };
+// real E5 livery (sRGB): Tokiwa green (blue-green on the real train, owner 2026-12-09) ≈ #007A70, Tsutsuji pink ≈ #E4007F, Hiun white ≈ #F2F3F2
+export const LIVERY = { green: new THREE.Color("#007A70"), pink: new THREE.Color("#E4007F"), white: new THREE.Color("#F2F3F2"), glass: new THREE.Color().setRGB(0.015, 0.02, 0.03), dark: new THREE.Color().setRGB(0.06, 0.065, 0.07) };
 const gl = (await new GLTFLoader().loadAsync("models/e5.glb")).scene; gl.updateMatrixWorld(true);
 // ---- one geometry in train frame, with per-vertex colours from the model's colour swatches mapped to the real livery
 const parts = [];
@@ -42,7 +43,7 @@ const ALL = mergeGeometries(parts.map((g) => g.toNonIndexed()));
 /** the triangles whose centre lies in [x0, x1) (model length coords), shifted so the car centre is 0 */
 function cut(x0, x1, centre) {
   const p = ALL.attributes.position.array, c = ALL.attributes.color.array, P = [], C = [];
-  for (let i = 0; i < p.length; i += 9) { const cxm = (p[i] + p[i + 3] + p[i + 6]) / 3; if (cxm < x0 || cxm >= x1) continue;
+  for (let i = 0; i < p.length; i += 9) { const cxm = (p[i] + p[i + 3] + p[i + 6]) / 3; if (cxm < x0 || cxm >= x1 || (x1 < 100 && Math.max(p[i], p[i + 3], p[i + 6]) > x1 + 0.02)) continue;
     for (let k = 0; k < 9; k += 3) { P.push(p[i + k] - centre, p[i + k + 1], p[i + k + 2]); C.push(c[i + k], c[i + k + 1], c[i + k + 2]); } }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
   return toCreasedNormals(g, 1.35);   // smooth shading across all but the hardest edges (owner: no polygon lines). pnSmooth() made this mesh lumpy
@@ -80,8 +81,11 @@ function pnSmooth(g, L, xMin = -1e9) {
 }
 // which end of the model is which: pick the end whose last 2 m is lower as the 'head' end (both are noses; use +X)
 const NOSE0 = 24.7;                                        // model X where the rebuilt nose starts (head car)
-const OWN_NOSE = true;                                     // owner 2026-12-09: use the model's own nose, repainted
-const headBody = cut(13.2, OWN_NOSE ? 1e9 : NOSE0, HEAD_C), midCar = cut(-13.2, 13.2, 0);
+const OWN_NOSE = false;                                    // the model's own nose is too low-poly to smooth (Loop/PN tried): analytic smooth nose
+const headFlat = cut(13.2, OWN_NOSE ? 1e9 : NOSE0, HEAD_C), midFlat = cut(-13.2, 13.2, 0);
+// Loop subdivision (owner: no polygon edges): the low-poly facets become smooth curved surfaces; then crease-aware normals
+const subd = (g, n) => { const r = LoopSubdivision.modify(g, n, { split: true, uvSmooth: false, preserveEdges: false, flatOnly: false }); r.deleteAttribute("normal"); const o = toCreasedNormals(r, 1.0); console.log("subd", g.attributes.position.count / 3, "→", o.attributes.position.count / 3); return o; };
+const headBody = [headFlat], midCar = [midFlat];
 // ---- the rebuilt nose: lofted from the body section at its start
 // the body section (measured on the model: sides near-vertical from just above the rail to ~3.2 m, a rounded roof to 3.69 m)
 const W0 = 1.75 * (3.35 / 3.52), SEC = { ybot: 0.22, ytop: 3.69 };
@@ -122,15 +126,16 @@ function noseGeo() {
   g.computeVertexNormals(); return g;
 }
 const G = (c) => `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`;
-export const paintM = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.08, side: THREE.DoubleSide });
+export const paintM = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.0, clearcoat: 0.55, clearcoatRoughness: 0.12, envMapIntensity: 0.55, side: THREE.DoubleSide });
 // the body sides: green above the window sill line, the pink line, white below (the model's own swatches miss the pink line)
 paintM.onBeforeCompile = (sh) => {
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLP2;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLP2 = position;");
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vLP2;").replace("#include <color_fragment>", `#include <color_fragment>
     { float y = vLP2.y; float lum = dot(diffuseColor.rgb, vec3(0.3,0.59,0.11));
-      bool paint = lum > 0.035 && abs(vLP2.z) > 1.45 && y > 0.45 && y < 3.1;   // the model's dark window band too (glass stays: lum < 0.03)
+      bool paint = lum > 0.1 && abs(vLP2.z) > 1.45 && y > 0.45 && y < 3.1;   // the model's dark window band too (glass stays: lum < 0.03)
       if (paint) { vec3 c = mix(${G(LIVERY.white)}, ${G(LIVERY.pink)}, smoothstep(1.946, 1.954, y)); c = mix(c, ${G(LIVERY.green)}, smoothstep(2.036, 2.044, y));
-        if (y > 2.04) diffuseColor.rgb = ${G(LIVERY.green)}; else diffuseColor.rgb = c; } }`);
+        if (y > 2.04) diffuseColor.rgb = ${G(LIVERY.green)}; else diffuseColor.rgb = c; }
+      if (lum <= 0.1 && abs(vLP2.z) > 1.45 && y > 2.0 && y < 3.1) diffuseColor.rgb = vec3(0.004, 0.006, 0.009); }   // window panes: deep tinted glass`);
 };
 /** head / tail cars: the same paint, plus the real E5 nose livery — the green/pink line leaves the window-sill height where
  *  the nose starts and sweeps down towards the tip (the model's own nose sides are white) */
@@ -141,15 +146,16 @@ headM.onBeforeCompile = (sh) => {
     { float y = vLP2.y, x = vLP2.x; float lum = dot(diffuseColor.rgb, vec3(0.3,0.59,0.11));
       float k = smoothstep(0.6, 13.3, x); float line = 1.95 - 1.15 * pow(k, 1.25);
       bool body = abs(vLP2.z) > 1.45 || x > 0.6;
-      if (body && lum > 0.035 && y > 0.3 && y < 3.1 + 0.0 * k) {
+      if (body && lum > 0.1 && y > 0.3 && y < 3.1 + 0.0 * k) {
         vec3 c = mix(${G(LIVERY.white)}, ${G(LIVERY.pink)}, smoothstep(line - 0.005, line + 0.005, y));
         c = mix(c, ${G(LIVERY.green)}, smoothstep(line + 0.085, line + 0.095, y));
         diffuseColor.rgb = c; }
-      if (x > 0.6 && y >= 3.1 && lum > 0.035) diffuseColor.rgb = ${G(LIVERY.green)}; }`);
+      if (x > 0.6 && y >= 3.1 && lum > 0.035) diffuseColor.rgb = ${G(LIVERY.green)};
+      if (lum <= 0.1 && abs(vLP2.z) > 1.45 && y > 2.0 && y < 3.1) diffuseColor.rgb = vec3(0.004, 0.006, 0.009); }`);
 };
 headM.customProgramCacheKey = () => "e5head";
 /** the nose: same clear-coated paint, the livery drawn per pixel from (s along the nose, height, across) */
-export const noseM = new THREE.MeshPhysicalMaterial({ roughness: 0.3, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.06, side: THREE.DoubleSide });
+export const noseM = new THREE.MeshPhysicalMaterial({ roughness: 0.36, metalness: 0.0, clearcoat: 0.55, clearcoatRoughness: 0.12, envMapIntensity: 0.55, side: THREE.DoubleSide });
 noseM.onBeforeCompile = (sh) => {
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aux; varying vec3 vAux; varying vec3 vLP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAux = aux; vLP = position;");
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vAux; varying vec3 vLP;").replace("#include <color_fragment>", `#include <color_fragment>
@@ -161,10 +167,10 @@ noseM.onBeforeCompile = (sh) => {
       vec3 c = mix(${G(LIVERY.white)}, ${G(LIVERY.pink)}, smoothstep(r0 - ew, r0 + ew, ry));
       c = mix(c, ${G(LIVERY.green)}, smoothstep(r0 + dr - ew, r0 + dr + ew, ry));
       // windscreen: a rounded pane on the canopy front, a thin black frame round it
-      float e = pow((s - 0.385) / 0.065, 2.0) + pow(zn / 0.62, 2.4);
-      float onTop = smoothstep(0.62, 0.7, ry);
-      c = mix(c, vec3(0.02), onTop * (1.0 - smoothstep(1.0, 1.08, e)) * 0.9);
-      c = mix(c, vec3(0.004,0.008,0.012), onTop * (1.0 - smoothstep(0.86, 0.9, e)));
+      float e = pow((s - 0.475) / 0.07, 2.0) + pow(zn / 0.8, 3.0);
+      float onTop = smoothstep(0.56, 0.58, ry);
+      c = mix(c, vec3(0.03,0.035,0.04), onTop * (1.0 - smoothstep(0.985, 1.0, e)));
+      c = mix(c, vec3(0.002,0.004,0.006), onTop * (1.0 - smoothstep(0.88, 0.895, e)));
       // slit headlights low on both sides of the nose
       float hl = smoothstep(0.72, 0.73, s) * (1.0 - smoothstep(0.87, 0.88, s)) * smoothstep(r0 - 0.2, r0 - 0.18, ry) * (1.0 - smoothstep(r0 - 0.08, r0 - 0.06, ry)) * smoothstep(0.35, 0.4, zn);
       c = mix(c, vec3(0.9,0.92,0.95), hl);
@@ -177,11 +183,11 @@ export function makeTrain(n = 10) {
   const G = new THREE.Group();
   for (let i = 0; i < n; i++) {
     const tail = i === n - 1 && n > 1;
-    const m = new THREE.Group(); m.add(new THREE.Mesh(i === 0 || tail ? HEAD_BODY : midCar, i === 0 || tail ? headM : paintM)); if (!OWN_NOSE && (i === 0 || tail)) m.add(new THREE.Mesh(NOSE, noseM));
+    const m = new THREE.Group(); for (const geo of (i === 0 || tail ? HEAD_BODY : midCar)) m.add(new THREE.Mesh(geo, i === 0 || tail ? headM : paintM)); if (!OWN_NOSE && (i === 0 || tail)) m.add(new THREE.Mesh(NOSE, noseM));
     m.position.x = -i * CAR; if (tail) m.rotation.y = Math.PI;
     m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); G.add(m);
   }
   return G;
 }
-headBody.computeBoundingBox();
-export const NOSE_TIP = OWN_NOSE ? headBody.boundingBox.max.x : NOSE0 - HEAD_C + NL;
+headFlat.computeBoundingBox();
+export const NOSE_TIP = OWN_NOSE ? headFlat.boundingBox.max.x : NOSE0 - HEAD_C + NL;
