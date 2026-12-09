@@ -43,7 +43,7 @@ gl.traverse((o) => {
 // owner 2026-12-09: model unchanged except its green → the real E5 Tokiwa blue-green (texture pixels only)
 if (RAW_M && RAW_M.map) { const img = RAW_M.map.image, c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const cx = c.getContext("2d"); cx.drawImage(img, 0, 0);
   const d = cx.getImageData(0, 0, c.width, c.height), px = d.data;
-  for (let k = 0; k < px.length; k += 4) { const r = px[k], g = px[k + 1], b = px[k + 2]; if (g > 90 && g > r * 1.25 && g > b * 1.2) { const L = g / 255; px[k] = 0; px[k + 1] = Math.round(0x8a * L); px[k + 2] = Math.round(0x7c * L); } }
+  for (let k = 0; k < px.length; k += 4) { const r = px[k], g = px[k + 1], b = px[k + 2]; if (g > 90 && g > r * 1.25 && g > b * 1.2) { const L = g / 255; px[k] = Math.round(0x22 * L); px[k + 1] = Math.round(0xc8 * L); px[k + 2] = Math.round(0xb6 * L); /* turquoise-teal as on the real train (owner photo) */ } }
   cx.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = RAW_M.map.flipY; t.colorSpace = RAW_M.map.colorSpace; t.wrapS = RAW_M.map.wrapS; t.wrapT = RAW_M.map.wrapT; t.anisotropy = 8;
   RAW_M = RAW_M.clone(); RAW_M.map = t; }
 const ALL = mergeGeometries(parts.map((g) => g.toNonIndexed()));
