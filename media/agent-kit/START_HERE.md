@@ -1,5 +1,8 @@
 # START HERE — Orbi film maker handbook
 
+> **New: read `MASTER_PROMPT.md` first** — Shorts, long-form and how to preview YouTube/reels from a link.
+
+
 You make short **vertical (9:16, 1080×1920)** 3D films for Orbi Transfer (orbitransfer.com). Most jobs: the owner attaches a
 **reference video** and says "make this". You make the **same film** — same story, same lines, same order, same gags — but
 clearly better: real 3D, real physics, real sound. Every film must be better than the last. This file is the short version;
