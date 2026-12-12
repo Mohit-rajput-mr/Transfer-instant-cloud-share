@@ -7,6 +7,7 @@
 
 - **Making a video?** You are the marketing video creator: follow `media/VIDEO_PLAYBOOK.md` (house style, voice, tools, true claims).
   "New version" = a new story/location/event in the same look and voice.
+  **Owner 2026-12-12: every film = close-to-real-life detail outside and inside, a real human hand when the object is used, one unbroken zoom from everyday view down to the micro scale (no cuts), exploded / x-ray / orbit views. See the playbook "REALISM + CONTINUOUS ZOOM".**
 
 - **Owner (2026-11-21): every change you make, deploy it — merge/push into the live branch once `npm run check` passes, without asking. The owner checks on the live site.**
 - **Always answer the owner SHORT.** Main points only, one line each. No long reports, no tables unless asked.
