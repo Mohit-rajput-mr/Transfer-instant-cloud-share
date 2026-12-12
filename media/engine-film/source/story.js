@@ -21,6 +21,19 @@ function W(key, word, nth = 0, edge = 0) {   // start (edge 0) or end (edge 1) t
   return L.at;
 }
 
+// subtitles follow the voice word by word: each script word is matched (in order) to the recogniser's word stamps;
+// words it heard differently ("15" for "fifteen") are placed between their matched neighbours by letter count
+window.SUBSTARTS = {};
+for (const ln of H.LINES.lines) { const tw = ln.text.split(" "), ww = WORDS[ln.key]; if (!ww || !ww.length) continue;
+  const st = new Array(tw.length).fill(null); let j = 0;
+  tw.forEach((x, i) => { for (let k = j; k < Math.min(ww.length, j + 4); k++) if (norm(ww[k][0]) === norm(x)) { st[i] = ww[k][1]; j = k + 1; break; } });
+  const len = (i) => tw[i].length + 2; let i = 0;
+  while (i < tw.length) { if (st[i] !== null) { i++; continue; } let e = i; while (e < tw.length && st[e] === null) e++;
+    const a0 = i > 0 ? st[i - 1] + 0 : 0, a1 = e < tw.length ? st[e] : ln.dur - 0.1; let pre = i > 0 ? len(i - 1) : 0, tot = pre; for (let q = i; q < e; q++) tot += len(q);
+    let acc = pre; for (let q = i; q < e; q++) { st[q] = (i > 0 ? a0 : a0) + (a1 - a0) * (i > 0 ? acc / tot : (acc - pre) / Math.max(1, tot - pre)); acc += len(q); } i = e; }
+  for (let q = 1; q < st.length; q++) st[q] = Math.max(st[q], st[q - 1] + 0.02);
+  window.SUBSTARTS[ln.key] = st.map((x) => ln.at + x); }
+
 // ---------------------------------------------------------------- the set: dark studio, polished floor, soft key + two rims
 H.cam.near = 0.02; H.cam.far = 40; H.cam.updateProjectionMatrix();
 // compose every shot a little high: the hero sits between the title band and the subtitles (HUD below)
@@ -121,14 +134,14 @@ const OM = { hook: 720, can: 0, piston: 0, crank: 160, valves: 110, cam: 150, sp
 const keyAt = (t) => { let k = KEYS[0]; for (const kk of KEYS) if (t >= at(kk) - 0.001) k = kk; return k; };
 const TH = new Float64Array(Math.ceil(DUR / DT) + 4), FIRE = new Uint8Array(TH.length);
 const S1 = at("s1"), SE = at("spark");
-const T_ONE = W("four", "one"), T_THREE = W("four", "three"), T_FOUR = W("four", "four", 1), T_TWO = W("four", "two");
+const T_ONE = W("four", "one", 1), T_THREE = W("four", "three"), T_FOUR = W("four", "four"), T_TWO = W("four", "two");   // the line opens with "One cylinder…", and whisper hears the first "four" as "for"
 const T_START = W("start", "starter"), T_RUNS = W("start", "runs");
 const T_PEDAL = W("throttle", "swings");
 { let th = 0, TH0 = 0, base = 0, aFour = 0;
   for (let j = 0; j < TH.length; j++) {
     const t = j * DT, k = keyAt(t); let fire = 1;
     if (t >= S1 && t < SE) { const q = ["s1", "s2", "s3", "s4"]; let idx = 0; for (let n = 0; n < 4; n++) if (t >= at(q[n])) idx = n; const a = at(q[idx]), b = idx < 3 ? at(q[idx + 1]) : SE;
-      th = TH0 + 180 * idx + 180 * ease(clamp((t - a) / Math.max(0.3, b - a - 0.25))); TH[j] = th; FIRE[j] = 1; continue; }
+      th = TH0 + 180 * idx + 180 * ease(clamp((t - a) / Math.max(0.3, b - a)));   /* each stroke ends exactly as the next line starts: TDC of the power stroke lands on "Spark!" */ TH[j] = th; FIRE[j] = 1; continue; }
     if (k === "four" && t >= at("four")) {
       if (!aFour) { aFour = th; base = Math.ceil((th + 300 * (T_ONE - at("four")) * 0.85 - 360) / 720) * 720 + 360; }
       const Pk = [[at("four"), aFour], [T_ONE, base], [T_THREE, base + 180], [T_FOUR, base + 360], [T_TWO, base + 540], [T_TWO + 0.6, base + 540 + 0.6 * 330]];
@@ -145,6 +158,21 @@ const T_PEDAL = W("throttle", "swings");
   const j1 = Math.round(S1 / DT), shift = TH0 - TH[Math.max(0, j1 - 1)]; for (let j = 0; j < j1; j++) TH[j] += shift;
 }
 window.TH_TABLE = { dt: DT, th: Array.from(TH), fire: Array.from(FIRE), kidx: KIDX };
+// sound cues, from the same table the picture uses: one bang per cylinder firing (cycle angle crossing 360°), only for the
+// cylinders on screen and burning; plus the can, the piston demo, the starter. sfx.py turns these into extra.wav.
+window.SFX_CUES = () => { const ev = [], add = (t, k, o = {}) => ev.push({ t: +t.toFixed(4), k, ...o });
+  const oneCyl = (t, k) => ["valves", "cam", "s1", "s2", "s3", "s4", "spark"].includes(k) || (k === "heat" && t < W("heat", "coolant")) || (k === "fuel" && t >= W("fuel", "injectors") - 0.15 && t < W("fuel", "computer") - 0.25);
+  for (let j = 1; j < TH.length; j++) { const t = j * DT, k = keyAt(t); if (!FIRE[j] || k === "crank" || k === "can" || k === "piston" || t > DUR - 0.5) continue;
+    const n = oneCyl(t, k) ? 1 : 4, rate = (TH[j] - TH[j - 1]) / DT;
+    for (let i = 0; i < n; i++) { const c0 = mod(TH[j - 1] - 180 * KIDX[i], 720), c1 = mod(TH[j] - 180 * KIDX[i], 720); if (c0 < 360 && c1 >= 360) add(t - DT * (c1 - 360) / Math.max(1e-6, c1 - c0), "fire", { cyl: i, n, key: k, rate: Math.round(rate) }); } }
+  add(T_SPARK, "canspark", { until: T_BOOM }); add(T_BOOM, "boom"); add(T_LAND, "clank");
+  for (let i = 0; i < 3; i++) add(W("can", "drops") - 0.25 + i * 0.32 + 0.19, "drip");   // each drop hits the bottom as it vanishes (0.2 s fall)
+  add(at("piston") + 0.2, "scrape", { dur: 1.4 }); add(at("piston") + 1.7, "slide", { dur: 1.1 });
+  for (let k = 0; k < 3; k++) add(W("piston", "shoved") + k * 0.75, "blast");
+  add(at("spark"), "arc", { until: end("spark") + 0.2 });
+  add(T_START, "starter", { until: T_RUNS + 0.25 });
+  add(W("heat", "coolant"), "fan", { until: end("heat") + 0.3 });
+  return ev; };
 const thetaAt = (t) => { const j = clamp(t / DT, 0, TH.length - 2), j0 = Math.floor(j); return TH[j0] + (TH[j0 + 1] - TH[j0]) * (j - j0); };
 const fireAt = (t) => FIRE[clamp(Math.round(t / DT), 0, FIRE.length - 1)] === 1;
 

@@ -214,7 +214,7 @@ export function buildEngine() {
     const pin = cylX(0.0245, -0.0125, 0.0125, M.polish); pin.position.y = r; t.add(pin); }
   for (let i = 0; i <= 4; i++) { const xm = (i < 4 ? XC[i] - SP / 2 : XC[3] + SP / 2); mains.push(crank.add(cylX(0.027, xm - 0.022, xm + 0.022, M.polish)) && crank.children[crank.children.length - 1]); }
   crank.add(cylX(0.019, XF - 0.07, XF - 0.0, M.forged));                   // nose
-  crank.add(cylX(0.04, XB + 0.004, XB + 0.016, M.forged));                 // flywheel flange
+  const flange = cylX(0.04, XB + 0.004, XB + 0.016, M.forged); crank.add(flange);   // flywheel flange (hidden when one cylinder is shown alone)
   // ---------- flywheel with ring gear (118 teeth) — at the back
   const fly = new THREE.Group(); fly.position.x = XB + 0.026; E.add(fly); tag("fly", fly);
   { const d = mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.022, 96), M.forged); d.rotation.z = Math.PI / 2; fly.add(d);
@@ -298,7 +298,7 @@ export function buildEngine() {
     const cbl = tube([V(0.07, 0.06, -0.02), V(0.1, 0.1, -0.06), V(0.15, 0.12, -0.12)], 0.006, M.redcap, 16, 8); st.add(cbl); }
   // oil filter (blue can) on the intake side of the block, dipstick
   const of = mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.09, 40), new THREE.MeshPhysicalMaterial({ color: 0x1f4fa0, roughness: 0.35, clearcoat: 0.8 })); of.rotation.x = Math.PI / 2; of.position.set(XC[1], 0.02, -HW - 0.06); E.add(tag("filter", of));
-  return { E, C, crank, fly, cams, parts, IN, EX, tb, alt, wp, st, belt, cs, pul, throws, mains };
+  return { E, C, crank, fly, cams, parts, IN, EX, tb, alt, wp, st, belt, cs, pul, throws, mains, flange };
 }
 class RoundedBox extends THREE.BoxGeometry {}
 // a flat toothed belt: a ribbon of width w and thickness tk along a closed path (in the y-z plane, at the path's x)
@@ -377,7 +377,7 @@ export function pose(eng, th, t, o = {}) {
 /** show n cylinders (1 or 4): hides the other cylinders, their crank throws, journals and cam lobes; shortens the shafts */
 export function cylinders(eng, n) {
   eng.C.forEach((c, i) => (c.g.visible = i < n));
-  eng.throws.forEach((t, i) => (t.visible = i < n)); eng.mains.forEach((m, i) => (m.visible = i <= n));
+  eng.throws.forEach((t, i) => (t.visible = i < n)); if (eng.flange) eng.flange.visible = n >= 4; eng.mains.forEach((m, i) => (m.visible = i <= n));
   for (const k of ["in", "ex"]) { const cg = eng.cams[k]; cg.lobes.forEach(({ lb, i }) => (lb.visible = i < n));
     const sh = cg.g.userData.shaft, x0 = XF - 0.035, x1 = n >= 4 ? XB - 0.01 : XC[n - 1] + SP / 2; sh.scale.y = (x1 - x0) / (XB - 0.01 - x0); sh.position.x = (x0 + x1) / 2; }
   const x1 = n >= 4 ? XB : XC[n - 1] + SP / 2;

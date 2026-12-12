@@ -10,129 +10,129 @@
   {
    "key": "can",
    "text": "It starts with a can, a few drops of fuel, and a spark. Boom! The lid rockets off. An engine simply catches that push.",
-   "dur": 7.569,
+   "dur": 7.821,
    "at": 8.79
   },
   {
    "key": "piston",
    "text": "Fit the lid snugly inside the can, so it can only slide. Now it's a piston in a cylinder, shoved down by every blast.",
    "dur": 7.565,
-   "at": 16.76
+   "at": 17.01
   },
   {
    "key": "crank",
    "text": "But wheels spin. So the piston pushes a rod, and the rod turns a bent shaft, the way your legs turn bike pedals. The crankshaft.",
    "dur": 8.312,
-   "at": 24.73
+   "at": 24.98
   },
   {
    "key": "valves",
    "text": "After a blast, the cylinder is full of smoke. So the top gets two little doors, called valves. One for fresh air and fuel, one for the smoke.",
    "dur": 8.632,
-   "at": 33.44
+   "at": 33.69
   },
   {
    "key": "cam",
    "text": "A spinning shaft with egg shaped bumps pushes each valve open right on time. That's the camshaft. A belt links it to the crank, at exactly half speed.",
    "dur": 9.613,
-   "at": 42.47
+   "at": 42.72
   },
   {
    "key": "s1",
    "text": "Watch one cycle. Going down, the piston pulls in air and fuel.",
    "dur": 5.005,
-   "at": 52.53
+   "at": 52.79
   },
   {
    "key": "s2",
    "text": "Coming up, the valves shut, and the mix is squeezed into a tenth of the space.",
    "dur": 4.472,
-   "at": 57.79
+   "at": 58.04
   },
   {
    "key": "s3",
    "text": "Spark! It burns in a flash and hammers the piston down.",
-   "dur": 4.003,
-   "at": 62.51
+   "dur": 4.945,
+   "at": 62.76
   },
   {
    "key": "s4",
    "text": "Up again, the smoke is shoved out. In, squeeze, bang, out. Four strokes, two turns of the crank.",
    "dur": 7.309,
-   "at": 66.76
+   "at": 67.96
   },
   {
    "key": "spark",
    "text": "That spark is a tiny lightning bolt. A coil steps up the battery's twelve volts to tens of thousands.",
    "dur": 7.207,
-   "at": 74.52
+   "at": 75.72
   },
   {
    "key": "four",
    "text": "One cylinder fires only every second turn, so the car would shudder. That's why engines line up four, firing in turn. One, three, four, two.",
    "dur": 9.144,
-   "at": 82.13
+   "at": 83.32
   },
   {
    "key": "fly",
    "text": "A heavy flywheel stores the spin and smooths the gaps between blasts.",
    "dur": 4.408,
-   "at": 91.67
+   "at": 92.87
   },
   {
    "key": "fuel",
    "text": "A pump sends fuel from the tank, injectors spray it as mist, and the engine's computer keeps it near fifteen grams of air per gram of fuel.",
    "dur": 8.717,
-   "at": 96.48
+   "at": 97.68
   },
   {
    "key": "throttle",
    "text": "Here's the twist. The gas pedal doesn't pour in fuel. It swings open a flap to let more air in, and the computer adds fuel to match.",
    "dur": 8.803,
-   "at": 105.6
+   "at": 106.79
   },
   {
    "key": "heat",
    "text": "Each blast tops two thousand degrees. The aluminium around it melts at six hundred and sixty! So coolant flows round every cylinder to the radiator, where a fan blows the heat away.",
    "dur": 11.725,
-   "at": 114.85
+   "at": 116.05
   },
   {
    "key": "oil",
    "text": "Metal parts rubbing over and over, every single minute, would wear out fast. So a pump pushes oil into every joint, and the parts glide on a film thinner than a hair.",
    "dur": 10.851,
-   "at": 126.98
+   "at": 128.17
   },
   {
    "key": "exhaust",
    "text": "The smoke is loud and toxic. A catalytic converter turns the nastiest gases into less harmful ones, and a muffler soaks up the bangs.",
    "dur": 9.976,
-   "at": 138.23
+   "at": 139.42
   },
   {
    "key": "start",
    "text": "Then there's a chicken and egg problem. No spin, no blast. No blast, no spin. So an electric starter cranks it for a second, and once it runs, a belt drives the alternator to recharge the battery.",
    "dur": 12.028,
-   "at": 148.6
+   "at": 149.8
   },
   {
    "key": "count",
    "text": "At three thousand RPM, each piston fires twenty five times a second. Times four, that's a hundred explosions every second.",
    "dur": 8.973,
-   "at": 161.08
+   "at": 162.28
   },
   {
    "key": "waste",
    "text": "Yet for all that fire, most of the fuel's energy just leaves as heat. Under a third of it ever moves the car.",
    "dur": 6.328,
-   "at": 170.45
+   "at": 171.65
   },
   {
    "key": "end",
    "text": "Orbi Transfer dot com. Now you know.",
    "dur": 3.235,
-   "at": 177.38
+   "at": 178.58
   }
  ],
- "duration": 182.42
+ "duration": 183.61
 }

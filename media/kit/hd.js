@@ -258,7 +258,7 @@ function frame(endLine, shots) {
     for (const ln of LINES.lines) {
       if (t < ln.at - 0.05 || t > ln.at + ln.dur + 0.1) continue;
       const words = ln.text.split(" "), total = words.reduce((s, w) => s + w.length + 2, 0);
-      let acc = 0; const st = words.map((w) => { const s = ln.at + (acc / total) * ln.dur; acc += w.length + 2; return s; });
+      let acc = 0; const st = (window.SUBSTARTS && window.SUBSTARTS[ln.key]) || words.map((w) => { const s = ln.at + (acc / total) * ln.dur; acc += w.length + 2; return s; });   // SUBSTARTS: a film's own per-word start times (e.g. from recogniser word stamps)
       let cur = 0; for (let i = 0; i < words.length; i++) if (t >= st[i]) cur = i;
       const chunks = []; let c = [];
       words.forEach((w, i) => { c.push(i); if (c.length === 3 || /[.,?!]$/.test(w)) { chunks.push(c); c = []; } }); if (c.length) chunks.push(c);
