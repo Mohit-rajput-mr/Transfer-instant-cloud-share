@@ -1,0 +1,10 @@
+import { THREE, H } from "./kit/hd.js";
+import { scene, setSun, MODELS, setPanoYaw, finish } from "./world.js";
+const { V } = H;
+H.backdrop.visible = H.floor.visible = true;
+const jet = finish(await MODELS.car("kit/models/beast/jet.glb", 37.6, 0), "jet"); scene.add(jet);
+const ch = finish(await MODELS.car("kit/models/beast/chassis.glb", 5.0, Math.PI / 2), "chassis"); scene.add(ch); ch.position.set(0, 0, -25);
+const axes = new THREE.AxesHelper(10); axes.position.y = 12; scene.add(axes);
+const shots = [[V(0, 8, -75), V(0, 5, 0)], [V(0, 6, -45), V(0, 4, 0)], [V(6, 3, -31), V(0, 0.5, -25)], [V(0, 6, -25.01), V(0, 0, -25)]];
+H.frame("", async (t) => { const i = Math.round(t) % shots.length; const [p, tg] = shots[i]; H.look(p, tg, 40); });
+await H.ready();
