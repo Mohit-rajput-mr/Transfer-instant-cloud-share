@@ -1,0 +1,78 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "hook",
+   "text": "Your mouse is taking thousands of photos of your desk, every single second.",
+   "dur": 4.941,
+   "at": 0.35
+  },
+  {
+   "key": "under",
+   "text": "Flip it over. That red glow is a tiny LED, aimed low across the surface, so every fibre and bump casts a shadow.",
+   "dur": 8.312,
+   "at": 5.64
+  },
+  {
+   "key": "lens",
+   "text": "A plastic lens focuses a patch about a millimetre wide onto a camera chip.",
+   "dur": 4.749,
+   "at": 14.25
+  },
+  {
+   "key": "camera",
+   "text": "Not much of a camera. It's only about thirty pixels across, but it snaps thousands of frames a second.",
+   "dur": 5.475,
+   "at": 19.3
+  },
+  {
+   "key": "compare",
+   "text": "A tiny processor lines up each picture with the one before. The pattern shifted two pixels? That shift is exactly how far, and which way, the mouse moved.",
+   "dur": 9.869,
+   "at": 25.08
+  },
+  {
+   "key": "cursor",
+   "text": "It turns that shift into counts, and the computer moves your cursor to match.",
+   "dur": 5.517,
+   "at": 35.25
+  },
+  {
+   "key": "glass",
+   "text": "That's why it gets lost on clear glass. Nothing to photograph means nothing to track.",
+   "dur": 5.799,
+   "at": 41.16
+  },
+  {
+   "key": "click",
+   "text": "Under each button sits a tiny switch. A bent metal strip snaps over, closes the circuit, and that snap is the click you hear and feel.",
+   "dur": 9.421,
+   "at": 47.36
+  },
+  {
+   "key": "wheel",
+   "text": "In many mice, the wheel turns a slotted disc between a light and two sensors. Which one goes dark first tells it which way you scrolled.",
+   "dur": 10.68,
+   "at": 57.13
+  },
+  {
+   "key": "report",
+   "text": "All of it is packed into a few bytes and sent hundreds of times a second, a thousand or more on gaming mice.",
+   "dur": 6.925,
+   "at": 68.16
+  },
+  {
+   "key": "ball",
+   "text": "Old mice used a rubber ball rolling two little wheels, and they clogged with dust. The camera has no moving parts to clog.",
+   "dur": 8.589,
+   "at": 75.49
+  },
+  {
+   "key": "end",
+   "text": "So when you move your mouse, it's really watching the desk slide by underneath.",
+   "dur": 4.621,
+   "at": 84.48
+  }
+ ],
+ "duration": 91.2
+}

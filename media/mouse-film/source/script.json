@@ -1,0 +1,14 @@
+[
+ {"key": "hook", "text": "Your mouse is taking thousands of photos of your desk, every single second.", "emo": 1.0, "gap": 0.35},
+ {"key": "under", "text": "Flip it over. That red glow is a tiny LED, aimed low across the surface, so every fibre and bump casts a shadow.", "emo": 0.95, "gap": 0.3},
+ {"key": "lens", "text": "A plastic lens focuses a patch about a millimetre wide onto a camera chip.", "emo": 0.9, "gap": 0.3},
+ {"key": "camera", "text": "Not much of a camera. It's only about thirty pixels across, but it snaps thousands of frames a second.", "emo": 0.95, "gap": 0.3},
+ {"key": "compare", "text": "A tiny processor lines up each picture with the one before. The pattern shifted two pixels? That shift is exactly how far, and which way, the mouse moved.", "emo": 1.0, "gap": 0.3},
+ {"key": "cursor", "text": "It turns that shift into counts, and the computer moves your cursor to match.", "emo": 0.95, "gap": 0.4},
+ {"key": "glass", "text": "That's why it gets lost on clear glass. Nothing to photograph means nothing to track.", "emo": 1.05, "gap": 0.4},
+ {"key": "click", "text": "Under each button sits a tiny switch. A bent metal strip snaps over, closes the circuit, and that snap is the click you hear and feel.", "emo": 1.05, "gap": 0.35},
+ {"key": "wheel", "text": "In many mice, the wheel turns a slotted disc between a light and two sensors. Which one goes dark first tells it which way you scrolled.", "emo": 0.95, "gap": 0.35},
+ {"key": "report", "text": "All of it is packed into a few bytes and sent hundreds of times a second, a thousand or more on gaming mice.", "emo": 0.95, "gap": 0.4},
+ {"key": "ball", "text": "Old mice used a rubber ball rolling two little wheels, and they clogged with dust. The camera has no moving parts to clog.", "emo": 1.0, "gap": 0.4},
+ {"key": "end", "text": "So when you move your mouse, it's really watching the desk slide by underneath.", "emo": 0.9, "gap": 0.3}
+]
