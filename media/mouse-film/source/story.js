@@ -9,7 +9,9 @@
 // use a slotted disc + two photo-sensors in quadrature; USB mice report 125–1,000 Hz (gaming 1,000+); ball mice drove two
 // rollers with slotted encoder wheels and collected lint.
 import { THREE, H, RoundedBoxGeometry } from "./kit/hd.js";
-import { buildMouse, CLIP, M, TEX, yOf, tube, TAU } from "./mouse.js";
+import { buildMouse, CLIP, SWC, M, MD, TEX, yOf, tube, TAU, ghost, leafPts } from "./mouse.js";
+import { buildFibres, frameImage, PT } from "./fibres.js";
+import { loadPerson, seat, handOnMouse } from "./person.js";
 const { V, clamp, ease, smooth, out, back, lerp, win, prog, at, end, move, look, callout, title, hudEl, hudShow } = H;
 const scene = H.scene;
 window.FADEIN = 0.35; window.THREE = THREE; window.NOENDCARD = 1; window.FADEOUT = 0.8;
@@ -105,123 +107,73 @@ const padT = ctex(1024, 832, (g, w, h) => { g.fillStyle = "#121316"; g.fillRect(
   for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
   if (MARK) { g.globalAlpha = 0.85; g.drawImage(MARK, w - 250, h - 270, 150, 150); g.globalAlpha = 1; } wordmark(g, w - 175, h - 90, 230, "rgba(255,255,255,.85)"); });
 const padBump = ctex(512, 512, (g, w, h) => { g.fillStyle = "#808080"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) { const o = ((x >> 2) + (y >> 2)) % 2; g.fillStyle = o ? "#a0a0a0" : "#606060"; g.fillRect(x, y, 4, 4); } });
-padBump.wrapS = padBump.wrapT = THREE.RepeatWrapping; padBump.repeat.set(40, 32); padBump.colorSpace = THREE.NoColorSpace;
+padBump.wrapS = padBump.wrapT = THREE.RepeatWrapping; padBump.repeat.set(PAD.w / (128 * PT), PAD.d / (128 * PT)); padBump.colorSpace = THREE.NoColorSpace;
 const pad = new THREE.Mesh(new RoundedBoxGeometry(PAD.w, PAD.top, PAD.d, 3, 0.0012), new THREE.MeshStandardMaterial({ map: padT, bumpMap: padBump, bumpScale: 0.4, roughness: 0.92 }));
 pad.position.set(PAD.x, PAD.top / 2, PAD.z); pad.receiveShadow = true; DESK.add(pad);
-const glassSlab = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.008, 0.36, 2, 0.002), new THREE.MeshPhysicalMaterial({ color: 0x9fd8cc, roughness: 0.03, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.42 }));
-glassSlab.position.set(PAD.x, 0.004, PAD.z); glassSlab.visible = false; DESK.add(glassSlab);
+// a clear glass desk protector beside the pad (the mouse is slid onto it for "lost on clear glass")
+const GLASS = { x: 0.33, z: 0.07, w: 0.17, d: 0.24, top: 0.004 };
+const glassSlab = new THREE.Mesh(new RoundedBoxGeometry(GLASS.w, GLASS.top, GLASS.d, 2, 0.0015), new THREE.MeshPhysicalMaterial({ color: 0xbfe6dc, roughness: 0.02, metalness: 0.0, clearcoat: 1, transparent: true, opacity: 0.35, envMapIntensity: 1.5 }));
+glassSlab.position.set(GLASS.x, GLASS.top / 2, GLASS.z); DESK.add(glassSlab);
+{ const e = new THREE.LineSegments(new THREE.EdgesGeometry(glassSlab.geometry), new THREE.LineBasicMaterial({ color: 0xa8e0d4, transparent: true, opacity: 0.6 })); e.position.copy(glassSlab.position); DESK.add(e); }
 
-// ---------------------------------------------------------------- the mouse (on the pad); its motion drives the sensor image and the cursor
+
+const hsh = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+// ---------------------------------------------------------------- the mouse, the person, the cloth under the sensor
 const wordT = ctex(720, 96, (g, w, h) => wordmark(g, w / 2, h / 2, w * 0.95, "#e8e6da"));
 const MOUSE = buildMouse({ wordTex: wordT }); DESK.add(MOUSE); const MP = MOUSE.userData.P;
-CLIP.constant = 10;
-const MBASE = V(PAD.x, PAD.top, PAD.z - 0.03);
-const rays = new THREE.Group(); MOUSE.add(rays); rays.visible = false;   // LED → light pipe → grazing spot → lens → sensor
-for (const [pts, col] of [[[V(0, 0.0094, -0.0135), V(0, 0.006, -0.008), V(0, 0.0022, -0.0028), V(0, 0.0002, 0.004)], 0xff3020], [[V(0, 0.0002, 0.004), V(0, 0.0045, 0.004), V(0, 0.0072, 0.004)], 0x80c8ff]])
-  rays.add(tube(pts, 0.0005, new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2), transparent: true, opacity: 0, toneMapped: false, depthTest: false }), 32, 6));
-function mpath(t) {   // mouse position on the pad (m): slow figure moves
-  return V(0.045 * Math.sin(0.8 * t) + 0.015 * Math.sin(2.1 * t + 1), 0, 0.018 * Math.sin(1.1 * t + 0.6) + 0.006 * Math.sin(2.7 * t)); }
-
-// ---------------------------------------------------------------- the pad's weave as a height field (m) — what the sensor photographs
-const hsh = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-const vnoise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  return lerp(lerp(hsh(i, j), hsh(i + 1, j), u), lerp(hsh(i, j + 1), hsh(i + 1, j + 1), u), v); };
-const PITCH = 0.00022;   // thread pitch 0.22 mm
-function weave(x, z) {   // over/under weave + fibre fuzz, height in m (± ~40 µm)
-  const a = x / PITCH, b = z / PITCH, ia = Math.floor(a), ib = Math.floor(b), fa = a - ia, fb = b - ib;
-  const warp = Math.cos((fa - 0.5) * Math.PI) ** 0.6 * (((ia + ib) & 1) ? 1 : 0.55), weft = Math.cos((fb - 0.5) * Math.PI) ** 0.6 * (((ia + ib) & 1) ? 0.55 : 1);
-  return (Math.max(warp, weft) * 0.000035) + (vnoise(x * 9000, z * 9000) - 0.5) * 0.000018 + (vnoise(x * 2600 + 7, z * 2600) - 0.5) * 0.00002; }
-// what one pixel sees: grazing light from the nose side (−z): slopes facing it bright, the far side in shadow
-function seen(x, z, glass = false) { if (glass) return 0.16 + 0.025 * (hsh(Math.floor(x * 1e5), Math.floor(z * 1e5)) - 0.5);
-  const e = 0.000012, s = (weave(x, z - e) - weave(x, z + e)) / (2 * e); return clamp(0.42 - 1.25 * s + 0.6 * (weave(x, z) / 0.00004 - 0.4) * 0.3, 0.03, 1); }
-const NPX = 30, FOV = 0.001;   // 30 × 30 pixels over a 1 mm patch
-function frameImage(cx, cz, glass = false) { const a = new Float32Array(NPX * NPX); for (let j = 0; j < NPX; j++) for (let i = 0; i < NPX; i++) a[j * NPX + i] = seen(cx + ((i - NPX / 2 + 0.5) / NPX) * FOV, cz + ((j - NPX / 2 + 0.5) / NPX) * FOV, glass); return a; }
-
-// ---------------------------------------------------------------- macro set S: the weave under the LED, 250× (1 mm → 0.25 m), far from the desk
-const SP_ = V(20, 0, 0), SK = 250;
-const macro = new THREE.Group(); macro.position.copy(SP_); scene.add(macro);
-const MW = 0.0016, MN = 260;
-const weaveGeo = new THREE.PlaneGeometry(MW * SK, MW * SK, MN, MN); weaveGeo.rotateX(-Math.PI / 2);
-const weaveMat = new THREE.MeshStandardMaterial({ color: 0x8f8a86, roughness: 0.9 });
-const weaveMesh = new THREE.Mesh(weaveGeo, weaveMat); weaveMesh.castShadow = weaveMesh.receiveShadow = true; macro.add(weaveMesh);
-function weaveAt(cx, cz) { const p = weaveGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / SK + cx, z = p.getZ(i) / SK + cz; p.setY(i, weave(x, z) * SK * 1.4); } p.needsUpdate = true; weaveGeo.computeVertexNormals(); }
-const glassMacro = new THREE.Mesh(new THREE.BoxGeometry(MW * SK, 0.02, MW * SK), new THREE.MeshPhysicalMaterial({ color: 0xbfe0da, roughness: 0.03, metalness: 0, transmission: 0.9, thickness: 0.02, transparent: true, opacity: 0.6 })); glassMacro.position.y = -0.008; glassMacro.visible = false; macro.add(glassMacro);
-// the sensor's field of view as a glowing square outline on the weave (1 mm)
-const fovSq = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(FOV * SK, 0.0001, FOV * SK)), new THREE.LineBasicMaterial({ color: 0x7fd0ff, transparent: true, opacity: 0, toneMapped: false })); fovSq.position.y = 0.02; macro.add(fovSq);
-
-// ---------------------------------------------------------------- macro set C: the sensor die, 30 × 30 photo-sites (instanced), and a second one for "the frame before"
-const CP = V(40, 0, 0); const dieG = new THREE.Group(); dieG.position.copy(CP); scene.add(dieG);
-const PXS = 0.012, PXG = 0.0016;
-function pixelArray() { const g = new THREE.Group();
-  const die = new THREE.Mesh(new RoundedBoxGeometry(NPX * PXS + 0.05, 0.01, NPX * PXS + 0.05, 2, 0.002), new THREE.MeshPhysicalMaterial({ color: 0x2b3550, metalness: 0.8, roughness: 0.25, iridescence: 0.6, iridescenceIOR: 1.6 })); die.position.y = -0.006; g.add(die);
-  const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(PXS - PXG, 0.003, PXS - PXG), new THREE.MeshBasicMaterial({ toneMapped: false }), NPX * NPX);
-  const m = new THREE.Matrix4(); for (let j = 0; j < NPX; j++) for (let i = 0; i < NPX; i++) { m.makeTranslation((i - NPX / 2 + 0.5) * PXS, 0, (j - NPX / 2 + 0.5) * PXS); inst.setMatrixAt(j * NPX + i, m); inst.setColorAt(j * NPX + i, new THREE.Color(0.2, 0.2, 0.2)); }
-  g.add(inst); g.userData.inst = inst;
-  // bond pads + wires to the package edge
-  const pm = new THREE.MeshPhysicalMaterial({ color: 0xe8c66a, metalness: 1, roughness: 0.25 });
-  for (let k = 0; k < 16; k++) for (const s of [-1, 1]) { const x = (k - 7.5) * 0.024, z = s * (NPX * PXS / 2 + 0.018); const p = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.002, 0.008), pm); p.position.set(x, -0.0005, z); g.add(p);
-    g.add(tube([V(x, 0.0005, z), V(x, 0.03, z + s * 0.04), V(x * 1.15, -0.004, z + s * 0.09)], 0.0012, pm, 12, 6)); }
-  return g; }
-const ARR = pixelArray(), ARR2 = pixelArray(); dieG.add(ARR, ARR2); ARR2.visible = false;
+const MREST = V(PAD.x, PAD.top, PAD.z - 0.03);                 // where the hand rests the mouse
+const SPOT = MREST.clone().add(MP.SPOT);                        // the sensor's patch on the pad when resting
+const FIB = buildFibres(SPOT, PAD.top); DESK.add(FIB);
+const P = await loadPerson();
+const SEAT = V(MREST.x - 0.12, 0, 0.43);
+const SHELL = MP.meshes("shell"), PCBM = MP.meshes("pcb"), BASEM = MP.meshes("base");
+const LENSM = [MP.lens, MP.plate];
+const LIVE = new Set([MP.led, MP.pipe, MP.pix, MP.encLed, ...MP.encS, ...MP.encBeam]);
+const xr = (arr) => arr.filter((o) => !LENSM.includes(o) && !LIVE.has(o));
+const HANDM = P.meshes;
+// the LED's light leaves the light pipe low over the pad: a small spot with its own fine shadows (fibres shadow fibres)
+const ledSpot = new THREE.SpotLight(0xff2a14, 0, 0.05, 0.75, 0.55, 1.4); ledSpot.castShadow = true; ledSpot.shadow.mapSize.set(2048, 2048);
+Object.assign(ledSpot.shadow.camera, { near: 0.0005, far: 0.03 }); ledSpot.shadow.bias = -0.00002; ledSpot.shadow.normalBias = 0.000004; scene.add(ledSpot, ledSpot.target);
+const ledGlow = new THREE.PointLight(0xff2010, 0, 0.08, 2); scene.add(ledGlow);
+const secFill = new THREE.PointLight(0xfff2e6, 0, 0.4, 2); scene.add(secFill);   // a work light on the cut face
+const rays = new THREE.Group(); MOUSE.add(rays);   // LED → pipe → patch → lens → sensor, drawn as light
+const rayM = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.2), transparent: true, opacity: 0, toneMapped: false, depthWrite: false, blending: THREE.AdditiveBlending });
+for (const [pts, c] of [[[V(0, 0.0094, -0.0135), V(0, 0.006, -0.008), V(0, 0.0022, -0.0028), V(0, 0.0003, 0.004)], 0xff3020], [[V(0, 0.0003, 0.004), V(0, 0.0036, 0.004), V(0, 0.0054, 0.004)], 0xff6a50]])
+  rays.add(tube(pts, 0.00035, rayM(c), 40, 8));
+// glowing report packets along the cable
+const pktM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x60c8ff).multiplyScalar(2.5), toneMapped: false, transparent: true, opacity: 0 });
+const PKT = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.0022, 0.006, 6, 12), pktM); MOUSE.add(m); return m; });
+// the sensor's frames as floating sheets (data view): 30 × 30 cells, 1 mm each, outside the mouse
+const SHEET = () => { const g = new THREE.Group(); const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.00092, 0.0002, 0.00092), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }), 900);
+  const m4 = new THREE.Matrix4(); for (let j = 0; j < 30; j++) for (let i = 0; i < 30; i++) { m4.makeTranslation((i - 14.5) * 0.001, 0, (j - 14.5) * 0.001); inst.setMatrixAt(j * 30 + i, m4); inst.setColorAt(j * 30 + i, new THREE.Color(0, 0, 0)); }
+  const fr = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.0305, 0.0002, 0.0305)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 }));
+  g.add(inst, fr); g.userData.inst = inst; g.userData.fr = fr; g.visible = false; DESK.add(g); return g; };
+const SH1 = SHEET(), SH2 = SHEET();
 const tmpC = new THREE.Color();
-function showImage(arr, im, tint = [1, 1, 1], k = 1) { const inst = arr.userData.inst; for (let i = 0; i < im.length; i++) { const v = im[i] * k; inst.setColorAt(i, tmpC.setRGB(v * tint[0], v * tint[1], v * tint[2])); } inst.instanceColor.needsUpdate = true; }
-const pkg = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.05, 0.62, 3, 0.01), new THREE.MeshPhysicalMaterial({ color: 0x121214, roughness: 0.5 })); pkg.position.set(0, -0.04, 0); dieG.add(pkg);
-// "photos" flying up in the hook: small canvas tiles of real sensor frames
-const PH = Array.from({ length: 14 }, () => { const t = ctex(30, 30, () => {}); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.018, 0.018), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, side: THREE.DoubleSide })); m.visible = false; DESK.add(m); return m; });
-function paintTile(tex, im) { const g = tex.userData.g, d = g.createImageData(NPX, NPX); for (let i = 0; i < im.length; i++) { const v = Math.round(im[i] * 255); d.data[i * 4] = v; d.data[i * 4 + 1] = Math.round(v * 0.35); d.data[i * 4 + 2] = Math.round(v * 0.3); d.data[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); tex.needsUpdate = true; }
+function paint(inst, im, tint, k = 1) { for (let i = 0; i < im.length; i++) { const v = im[i] * k; inst.setColorAt(i, tmpC.setRGB(v * tint[0], v * tint[1], v * tint[2])); } inst.instanceColor.needsUpdate = true; }
+// the click's path: a glowing trace from the switch pins to the controller
+const clickTrace = tube([V(-0.0145, 0.0106, -0.036), V(-0.008, 0.0106, -0.03), V(0.004, 0.0106, -0.022), V(0.011, 0.0106, -0.0155)], 0.00028, rayM(0x40ff90), 48, 6); MOUSE.add(clickTrace);
 
-// ---------------------------------------------------------------- macro set SW: a microswitch, 18× (body 6 × 5.5 × 12.4 mm → 0.11 × 0.1 × 0.22 m), cut in half
-const SWP = V(60, 0, 0), swG = new THREE.Group(); swG.position.copy(SWP); scene.add(swG);
-const SWCLIP = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);   // keeps z ≤ 0: the near half of the case is cut away
-const swCase = new THREE.MeshPhysicalMaterial({ color: 0x141416, roughness: 0.5 }); H.cutaway(swCase, 0xd8432c); swCase.clippingPlanes = [SWCLIP];
-{ const body = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.1, 0.11, 3, 0.006), swCase); body.position.y = 0.05; swG.add(body);
-  const cav = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.075, 0.09), new THREE.MeshStandardMaterial({ color: 0x232327, roughness: 0.8, side: THREE.BackSide })); cav.position.y = 0.052; cav.material.clippingPlanes = [SWCLIP]; swG.add(cav);
-  for (const x of [-0.08, 0, 0.08]) { const pin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.07, 0.004), M.pin); pin.position.set(x, -0.03, 0); swG.add(pin); } }
-const brass = new THREE.MeshPhysicalMaterial({ color: 0xd0a060, metalness: 1, roughness: 0.25 }), silver = new THREE.MeshPhysicalMaterial({ color: 0xdfe3e6, metalness: 1, roughness: 0.15 });
-const swPl = new THREE.Mesh(new RoundedBoxGeometry(0.036, 0.05, 0.036, 2, 0.004), M.plunger); swPl.position.set(-0.01, 0.105, 0); swG.add(swPl);
-// the leaf spring: a strip fixed at the left post, its free end over the contacts; a curved tongue gives the snap (two shapes, blended fast)
-const leafA = (k) => { const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24; const x = -0.085 + u * 0.17, y = 0.045 + 0.018 * Math.sin(Math.PI * u) * (1 - 2 * k) + (k * -0.022) * u * u - 0.004 * (1 - k) * u; pts.push(V(x, y, 0)); } return pts; };
-let leaf = null; function setLeaf(k) { if (leaf) { swG.remove(leaf); leaf.geometry.dispose(); } leaf = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leafA(k)), 48, 0.003, 4, false), brass); leaf.scale.z = 4; swG.add(leaf); }
-setLeaf(0);
-const cNO = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.008, 0.03), silver); cNO.position.set(0.085, 0.017, 0); swG.add(cNO);
-const cNC = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.008, 0.03), silver); cNC.position.set(0.085, 0.078, 0); swG.add(cNC);
-const post = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.04, 0.03), silver); post.position.set(-0.088, 0.03, 0); swG.add(post);
-const arc = new THREE.PointLight(0x9cd0ff, 0, 0.2, 2); arc.position.set(0.085, 0.025, 0.02); swG.add(arc);
-// the button lever above, coming down onto the plunger
-const lever = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.02, 0.14, 3, 0.006), new THREE.MeshPhysicalMaterial({ color: 0x17181b, roughness: 0.4, clearcoat: 0.4 })); lever.position.set(-0.02, 0.15, 0); swG.add(lever);
-const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.12, 8, 24), new THREE.MeshPhysicalMaterial({ color: 0xc89478, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color(0xffc0a0) })); finger.rotation.z = Math.PI / 2 + 0.3; finger.position.set(-0.02, 0.215, 0); finger.visible = false;
-// circuit trace that lights when closed
-const trace = tube([V(-0.088, 0.0, 0), V(-0.088, -0.06, 0), V(0.0, -0.08, 0), V(0.085, -0.06, 0), V(0.085, 0.012, 0)], 0.004, new THREE.MeshBasicMaterial({ color: 0x40ff90, toneMapped: false, transparent: true, opacity: 0 }), 64, 8); swG.add(trace);
-
-// ---------------------------------------------------------------- macro set WH: the wheel's encoder, 9× (disc Ø 17 mm → 0.15 m)
-const WHP = V(80, 0, 0), whG = new THREE.Group(); whG.position.copy(WHP); scene.add(whG);
-const BIG = MP.wheel.clone(true); BIG.position.set(0, 0, 0); BIG.scale.setScalar(9); whG.add(BIG);
-BIG.children.forEach((c) => { if (!(c.isGroup && Math.abs(c.position.x + 0.0075) < 1e-6) && !(c.geometry && c.geometry.parameters && c.geometry.parameters.height === 0.024)) c.visible = false; });   // disc + axle only
-const encLed = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.016, 0.04), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.3, 0.2).multiplyScalar(1.6), toneMapped: false })); encLed.position.set(-0.0075 * 9 - 0.03, 0.062, 0); whG.add(encLed);
-const sens = [-1, 1].map((s) => { const q = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.026, 0.022), new THREE.MeshPhysicalMaterial({ color: 0x141416, roughness: 0.4, emissive: new THREE.Color(0x40ff90), emissiveIntensity: 0 })); q.position.set(-0.0075 * 9 + 0.03, 0.062 + 0.004 * s, 0.0148 * s); whG.add(q); return q; });
-const beams = sens.map((q) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.06, 8), new THREE.MeshBasicMaterial({ color: 0xff6040, transparent: true, opacity: 0, toneMapped: false })); b.rotation.z = Math.PI / 2; b.position.set(-0.0075 * 9, q.position.y, q.position.z); whG.add(b); return b; });
-const SLOTS = 18;
-function slotOpen(phiDeg, zOff) { // is the beam at sensor offset zOff (along z at radius ~6.7 mm) passing a slot? disc angle phi (deg)
-  const a = (Math.atan2(zOff, 0.0667) * 180) / Math.PI;   // angle of the beam point around the axle (beam at height 6.7 mm × 9)
-  const u = (((phiDeg + a) % (360 / SLOTS)) + 360 / SLOTS) % (360 / SLOTS); return u < 360 / SLOTS / 2; }
-
-// ---------------------------------------------------------------- macro set B: an old ball mouse, 3× scale, cut open
-const BP = V(100, 0, 0), ballG = new THREE.Group(); ballG.position.copy(BP); scene.add(ballG);
-const BCLIP = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.02);
-const beige = new THREE.MeshPhysicalMaterial({ color: 0xd9d2bf, roughness: 0.55 }); H.cutaway(beige, 0xd8432c); beige.clippingPlanes = [BCLIP];
-{ const shellB = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32, 0, TAU, 0, Math.PI / 2), beige); shellB.scale.set(0.1, 0.11, 0.16); ballG.add(shellB);
-  const inB = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8f8a7c, roughness: 0.9, side: THREE.BackSide })); inB.scale.set(0.094, 0.104, 0.154); inB.material.clippingPlanes = [BCLIP]; ballG.add(inB);
-  const baseB = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.01, 64), beige); baseB.scale.set(0.1, 1, 0.16); baseB.position.y = 0.005; ballG.add(baseB);
-  const btn = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.03, 0.05), new THREE.MeshStandardMaterial({ color: 0x5a564c })); btn.position.set(0, 0.105, -0.07); ballG.add(btn); }
-const ball = new THREE.Mesh(new THREE.SphereGeometry(0.035, 48, 32), new THREE.MeshPhysicalMaterial({ color: 0x45474c, roughness: 0.75, sheen: 0.5, sheenColor: new THREE.Color(0x7a7f88) })); ball.position.set(0, 0.032, 0.03); ballG.add(ball);
-const rollers = [[0, 1], [1, 0]].map(([ax, az], k) => { const g = new THREE.Group(); ballG.add(g);
-  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 20), new THREE.MeshPhysicalMaterial({ color: 0xe9e4d6, roughness: 0.4 }));
-  if (k === 0) { g.position.set(-0.041, 0.04, 0.03); sh.rotation.x = Math.PI / 2; } else { g.position.set(0, 0.04, -0.011); sh.rotation.z = Math.PI / 2; }
-  g.add(sh); const lint = new THREE.Mesh(new THREE.TorusGeometry(0.0068, 0.0022, 8, 24), new THREE.MeshStandardMaterial({ color: 0x5e554a, roughness: 1 })); if (k === 0) lint.rotation.y = 0; else lint.rotation.y = Math.PI / 2; g.add(lint); g.userData.lint = lint;
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.003, 24, 1), M.sw); if (k === 0) { disc.rotation.x = Math.PI / 2; disc.position.z = -0.05; } else { disc.rotation.z = Math.PI / 2; disc.position.x = 0.05; } g.add(disc);
+// ---------------------------------------------------------------- an old ball mouse (real size) at the left end of the desk
+const BP = V(-0.56, 0, 0.1), ballG = new THREE.Group(); ballG.position.copy(BP); DESK.add(ballG);
+const beige = new THREE.MeshPhysicalMaterial({ color: 0xd8d0bb, roughness: 0.5, clearcoat: 0.2 });
+const BTOP = new THREE.Group(); ballG.add(BTOP);
+{ const shellB = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32, 0, TAU, 0, Math.PI / 2), beige); shellB.scale.set(0.031, 0.036, 0.058); shellB.position.y = 0.004; shellB.castShadow = true; BTOP.add(shellB);
+  const inB = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a9384, roughness: 0.9, side: THREE.BackSide })); inB.scale.set(0.0295, 0.0345, 0.0565); inB.position.y = 0.004; BTOP.add(inB);
+  for (const s of [-1, 1]) { const sl = new THREE.Mesh(new THREE.BoxGeometry(0.0006, 0.004, 0.03), new THREE.MeshStandardMaterial({ color: 0x55514a })); sl.position.set(s * 0.0004 * 0, 0.039, -0.035); sl.rotation.x = -0.5; void s; BTOP.add(sl); } }
+const baseB = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.004, 64), beige); baseB.scale.set(0.031, 1, 0.058); baseB.position.y = 0.002; baseB.receiveShadow = true; ballG.add(baseB);
+const ball = new THREE.Mesh(new THREE.SphereGeometry(0.011, 48, 32), new THREE.MeshPhysicalMaterial({ color: 0x45474c, roughness: 0.7, sheen: 0.6, sheenColor: new THREE.Color(0x7a7f88) })); ball.position.set(0, 0.011, 0.008); ball.castShadow = true; ballG.add(ball);
+const rollers = [0, 1].map((k) => { const g = new THREE.Group(); ballG.add(g);
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.03, 20), new THREE.MeshPhysicalMaterial({ color: 0xece6d6, roughness: 0.35 })); sh.castShadow = true;
+  if (k === 0) { g.position.set(-0.0128, 0.012, 0.008); sh.rotation.x = Math.PI / 2; } else { g.position.set(0, 0.012, -0.0048); sh.rotation.z = Math.PI / 2; }
+  g.add(sh); const lint = new THREE.Mesh(new THREE.TorusGeometry(0.0021, 0.0008, 8, 24), new THREE.MeshStandardMaterial({ color: 0x6a6052, roughness: 1 })); if (k === 0) lint.rotation.set(0, 0, 0); else lint.rotation.y = Math.PI / 2; g.add(lint); g.userData.lint = lint;
+  const sh2 = new THREE.Shape(); sh2.absarc(0, 0, 0.0065, 0, TAU, false); for (let i = 0; i < 16; i++) { const a0 = (i / 16) * TAU, a1 = a0 + TAU / 32, p = new THREE.Path(); p.moveTo(Math.cos(a0) * 0.0042, Math.sin(a0) * 0.0042); p.absarc(0, 0, 0.0058, a0, a1, false); p.lineTo(Math.cos(a1) * 0.0042, Math.sin(a1) * 0.0042); p.absarc(0, 0, 0.0042, a1, a0, true); sh2.holes.push(p); }
+  const dg = new THREE.ExtrudeGeometry(sh2, { depth: 0.0006, bevelEnabled: false, curveSegments: 4 }); const disc = new THREE.Mesh(dg, M.sw);
+  if (k === 0) { disc.position.z = -0.014; } else { disc.rotation.y = Math.PI / 2; disc.position.x = 0.014; } g.add(disc);
   return g; });
-const dust = Array.from({ length: 70 }, (_, i) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.0012 + 0.0012 * hsh(i, 3), 6, 4), new THREE.MeshStandardMaterial({ color: 0x7a7064, roughness: 1 })); ballG.add(d); return d; });
+const dust = Array.from({ length: 60 }, (_, i) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.0003 + 0.0004 * hsh(i, 3), 6, 4), new THREE.MeshStandardMaterial({ color: 0x7a7064, roughness: 1 }));
+  d.position.set((hsh(i, 2) - 0.5) * 0.045, 0.0045 + hsh(i, 4) * 0.002, (hsh(i, 5) - 0.5) * 0.08); ballG.add(d); return d; });
+ballG.add(tube([V(0, 0.01, -0.058), V(0, 0.006, -0.09), V(0.03, 0.002, -0.2)], 0.0017, M.cable, 40, 8));
 
 // ---------------------------------------------------------------- HUD
 const C = { ink: "#f2f4f7", dim: "#9aa4ae", red: "#ff5a3c", blue: "#5ab0ff", green: "#3dff8c", amber: "#ffb347" };
@@ -229,170 +181,269 @@ const box = (inner, w = 940) => `<div style="width:1080px;display:flex;justify-c
 const pill = (txt, col = C.dim) => `<div style="width:1080px;text-align:center"><span style="display:inline-block;padding:12px 24px;border-radius:999px;background:rgba(8,10,14,.72);border:1.5px solid rgba(255,255,255,.18);font:700 24px M;letter-spacing:.16em;color:${col}">${txt}</span></div>`;
 const lab = (t, c = C.dim) => `<div style="font:600 24px M;letter-spacing:.14em;color:${c}">${t}</div>`;
 hudEl("photos", box(`<div style="display:flex;justify-content:space-between;align-items:center">${lab("PHOTOS OF YOUR DESK")}<div id="phN" style="font:800 64px M;color:${C.ink}">0</div></div>`), { left: "0px", top: "1440px" });
-hudEl("mm", pill("PATCH ≈ 1 MM WIDE", C.blue), { left: "0px", top: "1760px" });
+hudEl("scale", pill('<b id="scaleT"></b>', C.blue), { left: "0px", top: "1780px" });
 hudEl("px", box(`<div style="display:flex;justify-content:space-between;align-items:center">${lab("30 × 30 PIXELS")}<div style="text-align:right">${lab("FRAMES")}<div id="fN" style="font:800 56px M;color:${C.ink}">0</div></div></div>`), { left: "0px", top: "1440px" });
-hudEl("shift", box(`<div style="display:flex;justify-content:space-between;align-items:center"><div>${lab("BEST MATCH")}<div id="sV" style="font:800 56px M;color:${C.green}">Δx 0 · Δy 0</div></div><div style="text-align:right">${lab("PIXELS")}</div></div>`), { left: "0px", top: "1440px" });
+hudEl("shift", box(`<div style="display:flex;justify-content:space-between;align-items:center"><div>${lab("FRAME N vs N+1 · BEST MATCH")}<div id="sV" style="font:800 56px M;color:${C.green}">Δx 0 · Δy 0</div></div><div style="text-align:right">${lab("PIXELS")}</div></div>`), { left: "0px", top: "1440px" });
 hudEl("counts", box(`<div style="display:flex;justify-content:space-between">${["X", "Y"].map((a) => `<div>${lab("COUNTS " + a)}<div id="c${a}" style="font:800 56px M;color:${C.ink}">0</div></div>`).join("")}</div>`), { left: "0px", top: "1440px" });
-hudEl("lost", pill("NO TEXTURE · NO TRACKING", C.red), { left: "0px", top: "1760px" });
+hudEl("lost", pill("NO TEXTURE · NO TRACKING", C.red), { left: "0px", top: "1780px" });
 hudEl("circ", box(`<div style="display:flex;justify-content:space-between;align-items:center">${lab("CIRCUIT")}<div id="cS" style="font:800 56px M;color:${C.dim}">OPEN</div></div>`), { left: "0px", top: "1440px" });
 hudEl("quad", box(`<div style="display:flex;justify-content:space-between">${lab("SENSOR A · SENSOR B")}<div id="qD" style="font:700 26px M;color:${C.green}"></div></div><svg id="qSvg" width="872" height="170" style="margin-top:10px"></svg>`), { left: "0px", top: "1420px" });
 hudEl("pkt", box(`${lab("ONE REPORT")}<div style="display:flex;gap:12px;margin-top:14px">${["BTN", "X", "Y", "WHEEL"].map((k) => `<div style="flex:1;text-align:center;padding:12px 0;border-radius:14px;background:#1b1f26"><div style="font:600 20px M;color:${C.dim}">${k}</div><div id="p${k}" style="font:800 40px M;color:${C.ink}">0</div></div>`).join("")}</div><div id="pR" style="margin-top:14px;text-align:center;font:800 40px M;color:${C.amber}"></div>`), { left: "0px", top: "1400px" });
 hudEl("slowS", pill("SLOWED DOWN"), { left: "0px", top: "1780px" });
-hudEl("mag", pill("MAGNIFIED 250×"), { left: "0px", top: "1780px" });
-H.callouts({ led: ["Red LED", C.red], lens: ["Lens", C.blue], chip: ["Image sensor", C.green, "a tiny camera"], sw: ["Microswitch", C.amber], leaf: ["Bent metal strip", C.amber], disc: ["Slotted disc", C.amber], ball: ["Rubber ball", C.ink], roll: ["Rollers", C.amber, "turn slotted wheels"], lint: ["Dust", C.red] });
+H.callouts({ led: ["Red LED", C.red], pipe: ["Light pipe", C.red, "aims it low"], lens: ["Lens", C.blue], chip: ["Image sensor", C.green, "a tiny camera"], mcu: ["Processor", C.green],
+  sw: ["Microswitch", C.amber], leaf: ["Bent metal strip", C.amber], disc: ["Slotted disc", C.amber], encs: ["Two light sensors", C.green], ball: ["Rubber ball", C.ink], roll: ["Rollers", C.amber, "turn slotted wheels"], lint: ["Dust", C.red],
+  noparts: ["No moving parts", C.green, "LED · lens · sensor"], fibre: ["Single fibres", C.ink, "~0.02 mm"] });
+const setScale = (txt) => { const s = H.$("scaleT"); if (s.textContent !== txt) s.textContent = txt; };
 
-// ---------------------------------------------------------------- per-frame helpers
-const placeMouse = (p, ry = 0) => { MOUSE.position.copy(MBASE).add(p); MOUSE.rotation.set(0, ry, 0); };
-const ledOn = (on, k = 1) => { MP.led.material = on ? M.ledOn : M.ledOff; M.pipe.emissiveIntensity = on ? 1.2 * k : 0; ledLight.intensity = on ? 0.15 * k : 0; const p = MP.SPOT.clone(); MOUSE.localToWorld(p); ledLight.position.copy(p).add(V(0, 0.002, -0.004)); };
-const spotWorld = (t) => { const p = mpath(t); return V(MBASE.x + p.x, 0, MBASE.z + p.z + 0.004); };
-let lastPhotoT = -1;
-const T_FLIP = W("under", "flip"), T_RED = W("under", "red"), T_LOW = W("under", "low"), T_EVERY = W("under", "every");
+// ---------------------------------------------------------------- one camera track for the whole film (log-distance: the
+// camera can travel from a desk view down to fibres without a cut). Keys: [time, position, target, fov]; positions are
+// given as offsets from a target so zooms are smooth in log(distance).
+const W2 = (p) => MOUSE.localToWorld(p.clone());   // mouse-local → world (the mouse's pose this frame)
+function camAt(t, keys) {
+  let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
+  const [ta, pa, ga, fa, ca] = keys[i], [tb, pb, gb, fb] = keys[i + 1];
+  const A = { p: typeof pa === "function" ? pa() : pa, g: typeof ga === "function" ? ga() : ga }, B = { p: typeof pb === "function" ? pb() : pb, g: typeof gb === "function" ? gb() : gb };
+  const k = t <= ta ? 0 : t >= tb ? 1 : (ca === "lin" ? prog(t, ta, tb) : ease(prog(t, ta, tb)));
+  const oa = A.p.clone().sub(A.g), ob = B.p.clone().sub(B.g), da = oa.length(), db = ob.length();
+  const d = Math.exp(lerp(Math.log(da), Math.log(db), k));
+  const dir = oa.clone().normalize().lerp(ob.clone().normalize(), k).normalize();
+  // the target eases in log-space too: near the small end the target moves as fast as the distance shrinks
+  const kg = da === db ? k : clamp((Math.log(da) - Math.log(d)) / (Math.log(da) - Math.log(db)));
+  const g = A.g.clone().lerp(B.g, da === db ? k : kg);
+  const p = g.clone().addScaledVector(dir, d);
+  p.x += Math.sin(t * 0.7) * d * 0.012; p.y += Math.sin(t * 0.53 + 1) * d * 0.009;    // a breath of hand-held drift, scaled to the shot
+  look(p, g, lerp(fa, fb, k)); H.cam.near = Math.max(0.000005, d * 0.02); H.cam.far = Math.max(60, d * 500); H.cam.updateProjectionMatrix();
+  return d;
+}
 
-// sound cues from the same timings the picture uses (dump_cues.cjs → sfx_cues.json → sfx.py)
+// ---------------------------------------------------------------- the mouse's motion: the hand glides it; still while we look inside
+const glide = (t) => V(0.03 * Math.sin(0.8 * t) + 0.012 * Math.sin(2.1 * t + 1), 0, 0.016 * Math.sin(1.1 * t + 0.6) + 0.006 * Math.sin(2.7 * t));
+const T = { flip: W("under", "flip"), red: W("under", "red"), led: W("under", "led"), low: W("under", "low"), shadow: W("under", "shadow") };
+function moveW(t) {   // 1 = gliding, 0 = held still
+  const on = (a, b, f = 0.6) => smooth(prog(t, a - f, a)) * (1 - smooth(prog(t, b, b + f)));
+  return Math.max(on(0, at("under") - 0.1), on(at("cursor") + 0.3, at("click") + 0.6), on(at("report"), at("ball") + 0.3), on(at("end") + 0.5, 999));
+}
+const GL_K = (t) => smooth(prog(t, W("glass", "lost") - 0.4, W("glass", "lost") + 0.7)) * (1 - smooth(prog(t, at("click") + 0.1, at("click") + 1.0)));
+function mousePose(t) {
+  const w = moveW(t), g = glide(t).multiplyScalar(w);
+  const onGlass = GL_K(t), gp = V(GLASS.x - MREST.x, GLASS.top - PAD.top, GLASS.z - MREST.z);
+  MOUSE.position.copy(MREST).add(g.lerp(g.clone().add(gp), onGlass)); MOUSE.rotation.set(0, 0.06 * Math.sin(0.6 * t) * w, 0);
+  // flip it over: lift, roll onto its side (underside toward the camera, −x), hold, put it back down
+  const up = smooth(prog(t, T.flip, T.flip + 0.8)) * (1 - smooth(prog(t, T.led + 0.6, T.led + 1.5)));
+  const th = up * 1.15; MOUSE.rotation.x = th; MOUSE.position.y += 0.06 * Math.sin(th) + 0.012 * up; MOUSE.position.z += 0.06 * (1 - Math.cos(th));   // nose tipped up about its back edge
+  return { w, up, onGlass };
+}
+
+// ---------------------------------------------------------------- shots
+const K = [];   // the camera track (built once the words are known)
+const m = (x, y, z) => () => W2(V(x, y, z));
+const RST = (x, y, z) => MREST.clone().add(V(x, y, z));
+const SP = (x, y, z) => SPOT.clone().add(V(x, y, z));
+const WIDE = [V(0.62, 0.27, 0.14), V(0.04, 0.12, -0.12), 46];
+const T_CAM = W("lens", "camera"), T_DIE = at("camera") + 0.2;
+K.push(
+  [0, V(0.5, 0.48, -0.3), V(0.0, 0.14, 0.15), 50],
+  [end("hook") + 0.2, RST(0.12, 0.13, -0.15), RST(0.0, 0.03, 0.02), 42],
+  [T.flip - 0.2, RST(-0.08, 0.1, -0.2), RST(0.0, 0.03, 0.0), 40],
+  [T.flip + 0.9, RST(-0.05, 0.06, -0.17), RST(0.0, 0.055, 0.03), 38],
+  [T.led + 1.4, RST(-0.06, 0.06, -0.16), RST(0.0, 0.045, 0.03), 38],
+  // the unbroken dive: desk → under the mouse → the lit patch → single fibres
+  [T.led + 1.6, RST(-0.08, 0.05, -0.1), RST(0.0, 0.01, 0.004), 38],
+  [T.shadow + 0.2, SP(-0.0013, 0.0008, 0.0003), SP(0.0, 0.00012, 0.0), 40],
+  [at("lens") + 0.2, SP(-0.0011, 0.0006, 0.0003), SP(0.0, 0.0001, 0.0001), 40],
+  // back out to the section of the optics, then into the sensor die
+  [W("lens", "lens") + 0.3, SP(-0.085, 0.014, -0.006), SP(0.0, 0.0052, -0.0065), 30],
+  [T_CAM + 0.6, SP(-0.07, 0.012, -0.003), SP(0.0, 0.0052, -0.003), 30],
+  [W("camera", "pixels"), SP(-0.0004, 0.0021, 0.0019), SP(0, 0.0055, 0.0), 40],
+  [at("compare") + 0.3, SP(-0.0004, 0.0019, 0.0022), SP(0, 0.0055, 0.0), 40],
+  // out of the mouse to the frames (data view)
+  [W("compare", "picture"), SP(-0.11, 0.06, 0.1), SP(-0.055, 0.03, 0.0), 40],
+  [at("cursor") - 0.2, SP(-0.1, 0.05, 0.09), SP(-0.055, 0.03, 0.0), 40],
+  [at("cursor") + 1.6, ...WIDE],
+  [at("glass") + 0.4, V(0.66, 0.24, 0.06), V(0.22, 0.08, -0.05), 44],
+  [W("glass", "nothing"), V(0.62, 0.2, 0.08), V(0.27, 0.05, 0.0), 42],
+  [at("click") + 0.3, V(0.6, 0.19, 0.08), V(0.26, 0.05, -0.01), 42],
+  [at("click") + 1.2, RST(-0.1, 0.12, 0.2), RST(-0.01, 0.03, -0.03), 38],
+  // into the left button: finger → x-ray → the switch, cut in half
+  [W("click", "switch") + 0.2, m(-0.062, 0.024, -0.024), m(-0.0145, 0.0135, -0.041), 34],
+  [W("click", "bent"), m(-0.052, 0.02, -0.032), m(-0.0145, 0.0135, -0.041), 34],
+  [at("wheel") + 0.3, m(-0.05, 0.02, -0.034), m(-0.0145, 0.0135, -0.041), 34],
+  // slide over to the wheel and its encoder
+  [W("wheel", "slotted"), m(-0.07, 0.04, -0.012), m(-0.005, 0.016, -0.0335), 34],
+  [W("wheel", "first"), m(-0.06, 0.032, -0.016), m(-0.006, 0.016, -0.0335), 34],
+  [at("report") + 0.2, m(-0.062, 0.034, -0.014), m(-0.006, 0.016, -0.0335), 34],
+  // pull back along the cable
+  [at("report") + 1.0, m(-0.09, 0.07, 0.0), m(0.0, 0.02, -0.06), 38],
+  [W("report", "hundreds"), V(0.5, 0.2, 0.08), V(0.06, 0.06, -0.14), 42],
+  [at("ball") - 0.05, V(0.6, 0.26, 0.12), V(0.04, 0.1, -0.12), 46],
+  // the old ball mouse (a different object on the same desk: a cut), opened up
+  [at("ball"), () => BP.clone().add(V(0.15, 0.13, 0.2)), () => BP.clone().add(V(0, 0.03, 0)), 34, "cut"],
+  [W("ball", "camera") - 0.35, () => BP.clone().add(V(0.11, 0.11, 0.15)), () => BP.clone().add(V(0, 0.028, 0.004)), 32],
+  // back to the modern mouse, exploded: nothing moves in the sensor
+  [W("ball", "camera") - 0.3, RST(-0.2, 0.16, 0.2), RST(0.0, 0.035, 0.0), 36, "cut"],
+  [at("end") + 0.6, RST(-0.17, 0.14, 0.18), RST(0.0, 0.035, 0.0), 36],
+  [window.DURATION, V(0.56, 0.52, -0.36), V(0.0, 0.13, 0.15), 50],
+);
+// a "cut" key starts a new shot: the track jumps instead of interpolating across it
+function camera(t) { let i0 = 0; for (let i = 0; i < K.length; i++) if (K[i][4] === "cut" && t >= K[i][0]) i0 = i;
+  let i1 = K.length; for (let i = i0 + 1; i < K.length; i++) if (K[i][4] === "cut") { i1 = i; break; }
+  const ks = K.slice(i0, i1); if (ks.length === 1) ks.push(ks[0]); return camAt(t, ks); }
+
+// sound cues for sfx.py (dump_cues.cjs), from the same timings as the picture
+const CLICKS = () => [W("click", "snaps"), W("click", "closes"), W("click", "snap"), W("click", "click", 0)];
+const SLOTS = 18, encPhi = (t) => { const a = W("wheel", "wheel") + 0.2, td = W("wheel", "which"); return t < a ? 0 : t < td ? (t - a) * 75 : (td - a) * 75 - (t - td) * 75; };
+const slotOpen = (phi, s) => { const a = s * 5; const u = (((phi + a) % (360 / SLOTS)) + 360 / SLOTS) % (360 / SLOTS); return u < 360 / SLOTS / 2; };
 window.SFX_CUES = () => { const c = [], add = (k, t, x = {}) => c.push({ k, t: +t.toFixed(4), ...x });
   const tp = W("hook", "photos") - 0.4; for (let t = tp; t < end("hook") + 0.2; t += 1 / 14) add("shutter", t);
-  add("flip", T_FLIP); add("ledon", T_RED - 0.3);
-  for (const tk of [W("click", "snaps"), W("click", "closes"), W("click", "snap"), W("click", "click", 0)]) { add("down", tk - 0.036); add("up", tk + 0.545); }
-  { const a = at("wheel"), b = end("wheel"), td = W("wheel", "which"); let prev = null;
-    for (let t = a; t < b + 0.3; t += 0.001) { const ph = t < td ? (t - a) * 60 : (td - a) * 60 - (t - td) * 60, st = slotOpen(ph, -0.0148); if (prev !== null && st !== prev) add("tick", t); prev = st; } }
+  add("flip", T.flip); add("ledon", T.red - 0.3); add("whoosh", T.led + 1.6, { dur: T.shadow - T.led - 1.2 });
+  for (const tk of CLICKS()) { add("down", tk - 0.04); add("up", tk + 0.42); }
+  { let prev = null; for (let t = at("wheel"); t < end("wheel") + 0.3; t += 0.001) { const st = slotOpen(encPhi(t), -1); if (prev !== null && st !== prev) add("tick", t); prev = st; } }
   for (let t = W("report", "packed") - 0.2; t < end("report") + 0.2; t += 1 / 9) add("blip", t);
-  add("roll", at("ball"), { until: W("ball", "camera") - 0.3 }); add("lost", W("glass", "nothing") - 0.15);
+  add("roll", at("ball"), { until: W("ball", "camera") - 0.3 }); add("lost", W("glass", "nothing") - 0.15); add("glide", at("glass") + 0.2, { dur: 1.4 });
   return c.sort((x, y) => x.t - y.t); };
+
 H.frame("", async (t) => { await shot(t); if (window.DBG) for (const c of window.DBG) (0, eval)(c); });
 const KEYS = H.LINES.lines.map((l) => l.key); const keyAt = (t) => { let k = KEYS[0]; for (const kk of KEYS) if (t >= at(kk) - 0.001) k = kk; return k; };
+let imgT = -1;
 async function shot(t) {
   const key = keyAt(t);
-  // defaults
-  CLIP.constant = 10; SWCLIP.constant = 0; keyboard.visible = true; rays.visible = false; glassSlab.visible = false; pad.visible = true; MOUSE.visible = true; ledOn(false); macroKey.intensity = 0; fovSq.material.opacity = 0;
-  PH.forEach((m) => (m.visible = false)); ARR2.visible = false; ARR.position.set(0, 0, 0); ARR2.position.set(0, 0, 0); glassMacro.visible = false;
-  H.zoom = 1; placeMouse(mpath(t)); MP.wheel.rotation.x = 0;
-  let cur = mpath(t); drawScreen(SCR.w / 2 + cur.x * 4000, SCR.h * 0.42 + cur.z * 4000);
+  const st = mousePose(t); MOUSE.updateMatrixWorld(true); camera(t);
+  // ---- the hand: on the mouse all film long; index presses the button / rolls the wheel
+  seat(P, SEAT.x, SEAT.z);
+  let press = 0; for (const tk of CLICKS()) { const u = t - tk; if (u > -0.18 && u < 0.6) press = Math.max(press, u < 0 ? 1 + u / 0.18 : u < 0.38 ? 1 : 1 - (u - 0.38) / 0.22); }
+  const onWheel = smooth(prog(t, W("wheel", "wheel") - 0.6, W("wheel", "wheel"))) * (1 - smooth(prog(t, end("wheel"), end("wheel") + 0.6)));
+  const phi = encPhi(t);
+  handOnMouse(P, MOUSE, { press: clamp(press), wheel: onWheel, roll: phi * 0.05 });
+  // switch + wheel mechanics
+  const sw = MP.sw[0].userData, pr = clamp(press), snapped = pr > 0.8 ? 1 : 0;
+  sw.pl.position.y = 0.0064 - 0.0006 * pr; sw.post.position.y = sw.post0 - 0.0006 * pr; if (sw._k !== snapped) { sw.setLeaf(snapped); sw._k = snapped; }
+  MP.sw[1].userData.pl.position.y = 0.0064;
+  MP.wheel.rotation.x = (phi * Math.PI) / 180;
+  const A_ = slotOpen(phi, -1), B_ = slotOpen(phi, 1), wk = onWheel;
+  MP.encBeam[0].material.opacity = A_ ? 0.9 * wk : 0; MP.encBeam[1].material.opacity = B_ ? 0.9 * wk : 0;
+  MP.encS[0].material = A_ && wk > 0.5 ? MD.beam : M.chip; MP.encS[1].material = B_ && wk > 0.5 ? MD.beam : M.chip; MP.encLed.material = wk > 0.2 ? M.ledOn : M.ledOff;
+  // ---- the LED: always on (dimmer from far away), its beam lights the patch at a grazing angle
+  MP.led.material = M.ledOn; M.pipe.emissiveIntensity = 1.2;
+  MOUSE.updateMatrixWorld(true);
+  const exitW = W2(V(0, 0.0024, -0.0032)), spotW = W2(V(0, 0, 0.004));
+  ledSpot.position.copy(exitW); ledSpot.target.position.copy(spotW); ledSpot.target.updateMatrixWorld(); ledGlow.position.copy(W2(V(0, 0.002, 0)));
+  const inside = smooth(prog(t, T.led + 1.6, T.led + 2.6)) * (1 - smooth(prog(t, at("lens"), W("lens", "lens"))));
+  const sec = smooth(prog(t, at("lens") + 0.2, W("lens", "lens"))) * (1 - smooth(prog(t, at("cursor"), at("cursor") + 1)));
+  ledSpot.intensity = 0.25 + 2.5 * inside + 0.3 * sec; ledGlow.intensity = 0.015;
+  secFill.intensity = 0.05 * sec; secFill.position.copy(SP(-0.06, 0.04, 0.02));
+  // ---- x-ray / section / exploded (defaults: solid, whole)
+  CLIP.constant = 10; SWC.constant = 10; MP.explode(0); MOUSE.visible = true; FIB.visible = H.cam.position.distanceTo(SPOT) < 0.02; P.root.visible = true;
+  let gShell = 0, goneShell = 0, gPcb = 0, gonePcb = 0, gBase = 0, goneBase = 0, gHand = 0, goneHand = 0, goneLens = 0;
+  rays.children.forEach((r) => (r.material.opacity = 0)); SH1.visible = SH2.visible = false; PKT.forEach((p) => (p.visible = false)); clickTrace.material.opacity = 0;
+  for (const id of ["photos", "px", "shift", "counts", "lost", "circ", "quad", "pkt", "slowS", "scale"]) hudShow(id, 0);
+  let cur = glide(t).multiplyScalar(moveW(t)); const frozen = st.onGlass > 0.5;
+  if (!frozen) drawScreen(SCR.w / 2 + cur.x * 6000, SCR.h * 0.42 + cur.z * 6000); else if (!drawScreen._f) { drawScreen(SCR.w / 2 + cur.x * 6000, SCR.h * 0.42 + cur.z * 6000, true); }
+  drawScreen._f = frozen;
 
-  if (key === "hook") {   // close on the mouse gliding; frames fly up from under it; pull back to the desk
-    ledOn(true, 0.6);
-    const a = at("hook"), b = end("hook"), mp = MOUSE.position;
-    move(t, a, b + 0.3, [V(mp.x + 0.1, 0.11, mp.z + 0.2), V(mp.x, 0.02, mp.z - 0.01), 34], [V(0.14, 0.3, 0.55), V(0.06, 0.09, -0.12), 44], 0.4);
+  if (key === "hook") {
     const tp = W("hook", "photos") - 0.4;
-    if (t > tp) { const n = Math.floor((t - tp) * 6400); H.$("phN").textContent = n.toLocaleString("en-US"); }
-    hudShow("photos", win(t, tp, b + 0.2, 0.3, 0.3));
-    PH.forEach((m, i) => { const ph = t - tp - i * 0.12; if (ph < 0 || t > b + 0.2) return; const u = (ph % 1.4) / 1.4, id = Math.floor(ph / 1.4) * 14 + i;
-      if (id !== m.userData.id) { m.userData.id = id; const s = spotWorld(tp + id * 0.05); paintTile(m.material.map, frameImage(s.x, s.z)); }
-      m.visible = true; m.position.set(mp.x + Math.sin(i * 2.4) * 0.03 * u, 0.02 + u * 0.16, mp.z + Math.cos(i * 1.7) * 0.02 * u); m.rotation.set(-0.3, 0.4 + i, 0); m.material.opacity = Math.min(1, u * 4) * (1 - u); m.scale.setScalar(0.6 + u); });
-    title(t, a + 0.2, W("hook", "every") - 0.2, "A MOUSE, OPENED UP", "THE<br>TINY CAMERA", 150);
-    return;
+    if (t > tp) H.$("phN").textContent = Math.floor((t - tp) * 6400).toLocaleString("en-US");
+    hudShow("photos", win(t, tp, end("hook") + 0.2, 0.3, 0.3));
+    title(t, at("hook") + 0.2, W("hook", "every") - 0.2, "A MOUSE, OPENED UP", "THE<br>TINY CAMERA", 150);
   }
-  if (key === "under") {  // flip it over: red glow from the window; then the weave under grazing light (macro)
-    const a = at("under"), b = end("under"), fl = ease(prog(t, T_FLIP, T_FLIP + 0.9));
-    if (t < T_LOW - 0.3) {
-      placeMouse(V(0, 0, 0)); MOUSE.rotation.z = Math.PI * fl; MOUSE.position.y = MBASE.y + Math.sin(Math.PI * fl) * 0.05 + fl * 0.042; ledOn(fl > 0.6 && t > T_RED - 0.4, smooth(prog(t, T_RED - 0.4, T_RED)));
-      const mp = MOUSE.position; move(t, a, T_LOW - 0.3, [V(mp.x + 0.22, 0.12, mp.z + 0.2), V(mp.x, 0.03, mp.z), 30], [V(mp.x + 0.05, 0.3, mp.z + 0.14), V(mp.x, 0.04, mp.z), 30]);
-      callout("led", t, T_RED + 0.2, T_LOW - 0.3, V(mp.x, mp.y + 0.002, mp.z + 0.004), 760, 560);
-      return; }
-    // macro: the weave, lit low from one side by the red LED; long shadows
-    MOUSE.visible = false; macroKey.intensity = 22; const s = spotWorld(t * 0.2);
-    weaveAt(s.x, s.z); macroKey.position.set(SP_.x - 0.0, 0.035, SP_.z - 0.55); macroKey.target.position.copy(SP_);
-    move(t, T_LOW - 0.3, b + 0.3, [V(SP_.x + 0.22, 0.12, SP_.z + 0.26), V(SP_.x, 0, SP_.z), 30], [V(SP_.x + 0.12, 0.08, SP_.z + 0.2), V(SP_.x, 0, SP_.z - 0.02), 30]);
-    hudShow("mag", win(t, T_LOW - 0.2, b + 0.3, 0.2, 0.3));
-    return;
+  if (key === "under") {
+    const dive = smooth(prog(t, T.led + 1.6, T.shadow - 1.4));
+    gHand = clamp(dive * 2); goneHand = smooth(prog(t, T.led + 2.2, T.led + 3.0));
+    gShell = clamp(dive * 2.5); goneShell = smooth(prog(t, T.led + 2.6, T.shadow - 1.6)); gPcb = gShell; gonePcb = goneShell; gBase = gShell; goneBase = smooth(prog(t, T.shadow - 2.4, T.shadow - 1.4)); goneLens = goneBase;
+    callout("led", t, T.red + 0.2, T.led + 1.2, W2(V(0, 0.0024, -0.003)), 760, 520);
+    const sc = t < T.led + 1.6 ? "" : t < T.shadow - 2 ? "ZOOMING IN" : t < T.shadow - 0.8 ? "1 MM" : "0.1 MM · REAL FIBRES";
+    setScale(sc); hudShow("scale", sc ? 1 : 0);
+    callout("fibre", t, T.shadow - 0.2, end("under") + 0.2, SP(0.00005, 0.00018, -0.0002), 760, 640);
   }
-  if (key === "lens") {   // side cut through the middle: LED → light pipe → grazing spot → lens → chip
-    placeMouse(V(0, 0, 0)); const mp = MOUSE.position; CLIP.constant = -mp.x; ledOn(true, 0.35); keyboard.visible = false; rays.visible = true;
-    rays.children.forEach((r, i) => (r.material.opacity = 0.85 * smooth(prog(t, at("lens") + 0.3 + i * 0.5, at("lens") + 0.8 + i * 0.5))));
-    const a = at("lens"), b = end("lens");
-    move(t, a, b + 0.3, [V(mp.x - 0.32, 0.09, mp.z + 0.06), V(mp.x, 0.014, mp.z - 0.01), 30], [V(mp.x - 0.24, 0.04, mp.z + 0.02), V(mp.x, 0.01, mp.z - 0.006), 30]);
-    callout("led", t, a + 0.2, W("lens", "lens") + 0.6, V(mp.x, 0.0094, mp.z - 0.0135), 280, 520); callout("lens", t, W("lens", "lens") - 0.1, b + 0.2, V(mp.x, 0.0045, mp.z + 0.004), 780, 860); callout("chip", t, W("lens", "camera") - 0.2, b + 0.3, V(mp.x, 0.007, mp.z + 0.004), 780, 420);
-    hudShow("mm", win(t, W("lens", "patch") - 0.2, b + 0.2, 0.3, 0.3));
-    return;
+  if (key === "lens") {
+    const out = smooth(prog(t, at("lens"), W("lens", "lens") + 0.3));
+    goneHand = 1; gHand = 1; goneShell = 0; gShell = 0; gPcb = 0; gBase = 0; goneBase = 1 - out; gonePcb = 1 - out; goneShell = 1 - out; goneLens = 1 - out;
+    if (out > 0.02) { CLIP.constant = -W2(V(0, 0, 0)).x; }
+    rays.children.forEach((r, i) => (r.material.opacity = 0.9 * smooth(prog(t, W("lens", "lens") - 0.3 + i * 0.9, W("lens", "lens") + 0.3 + i * 0.9))));
+    callout("led", t, W("lens", "lens") - 0.3, W("lens", "patch"), W2(V(0, 0.0094, -0.0135)), 300, 480);
+    callout("pipe", t, W("lens", "lens") - 0.1, W("lens", "patch"), W2(V(0, 0.005, -0.007)), 300, 880);
+    callout("lens", t, W("lens", "lens"), end("lens") + 0.2, W2(V(0, 0.0036, 0.004)), 780, 900);
+    callout("chip", t, W("lens", "camera") - 0.2, end("lens") + 0.2, W2(V(0, 0.007, 0.004)), 780, 420);
+    setScale(t < W("lens", "millimetre") - 0.3 ? "" : "PATCH ≈ 1 MM WIDE"); hudShow("scale", win(t, W("lens", "millimetre") - 0.3, end("lens"), 0.3, 0.3));
   }
-  if (key === "camera" || key === "compare" || key === "glass") {   // the sensor die: what it sees, live
-    MOUSE.visible = true; const a = at(key), b = end(key);
-    const glass = key === "glass" && t > W("glass", "clear") - 0.3, fps = 6400;
-    const tt = at("camera") + (t - at("camera")) * 0.02;   // shown 50× slowed, so frames visibly change
-    const s = spotWorld(tt * 40);
-    const im = frameImage(s.x, s.z, glass);
-    if (key === "glass" && t < W("glass", "clear") - 0.3) {   // first: the mouse on a glass desk, cursor frozen
-      pad.visible = false; glassSlab.visible = true; MOUSE.position.y = 0.008; const mp = MOUSE.position; drawScreen(SCR.w / 2, SCR.h * 0.42, true);
-      move(t, a, W("glass", "clear") - 0.3, [V(0.16, 0.32, 0.58), V(0.06, 0.09, -0.12), 44], [V(0.14, 0.3, 0.55), V(0.06, 0.09, -0.12), 44]);
-      return; }
+  if (key === "camera" || key === "compare") {
+    goneHand = 1; gHand = 1; CLIP.constant = -W2(V(0, 0, 0)).x; goneLens = smooth(prog(t, at("camera") - 0.2, at("camera") + 0.6));
+    if (key === "compare") goneLens = 1 - smooth(prog(t, W("compare", "picture") - 0.6, W("compare", "picture")));
+    // the die shows what it sees: the real weave under the spot, drifting as the hand moves it (slowed 50×)
+    const drift = (t - at("camera")) * 0.00004, sx = 0.0, sz = drift;
+    if (Math.abs(t - imgT) > 1e-6) { imgT = t; const im = frameImage(sx, sz); const inst = MP.pix; for (let i = 0; i < im.length; i++) inst.setColorAt(i, tmpC.setRGB(im[i] * 0.75, im[i] * 0.3, im[i] * 0.26)); inst.instanceColor.needsUpdate = true;
+      if (key === "compare") { const before = frameImage(sx, sz - 2 * (0.0015 / 30)); paint(SH1.userData.inst, before, [0.4, 0.8, 1]); paint(SH2.userData.inst, im, [1, 0.35, 0.3]); } }
+    if (key === "camera") { H.$("fN").textContent = Math.floor((t - at("camera")) * 6400).toLocaleString("en-US"); hudShow("px", win(t, W("camera", "30") - 0.5, end("camera") + 0.3, 0.3, 0.3)); setScale("SENSOR: 1.5 MM ACROSS"); hudShow("scale", win(t, at("camera") + 0.6, W("camera", "30") - 0.5, 0.3, 0.3)); }
     if (key === "compare") {
-      const prev = spotWorld((tt - 1 / fps) * 40), imP = frameImage(prev.x, prev.z);
-      const tl = W("compare", "lines"), ts = W("compare", "shifted");
-      ARR2.visible = true; const sep = 0.2 * (1 - ease(prog(t, tl + 0.3, tl + 1.6)));
-      // the "before" frame slides over the "now" frame; it locks on at the shift that makes them match
-      // portrait: "now" below, "before" above; the before frame slides down onto it, then steps 2 pixels until they match
-      const dx = 2; ARR.position.set(0, 0, sep); ARR2.position.set(0, 0.004 + 0.02 * (sep > 0.01 ? 1 : 0), -sep);
-      const shiftK = smooth(prog(t, ts - 0.3, ts + 0.5)); ARR2.position.x += shiftK * dx * PXS * (sep < 0.01 ? 1 : 0);
-      showImage(ARR, frameImage(s.x, s.z), [1, 0.45, 0.4]); showImage(ARR2, frameImage(s.x - (2 / NPX) * FOV * 1, s.z), [0.45, 0.85, 1], sep < 0.01 ? 0.55 : 1);
-      move(t, a, b + 0.3, [V(CP.x, 1.25, CP.z + 0.42), V(CP.x, 0, CP.z + 0.02), 34], [V(CP.x + 0.04, 0.85, CP.z + 0.38), V(CP.x, 0, CP.z + 0.01), 32]);
-      const k = shiftK; H.$("sV").textContent = `Δx ${Math.round(2 * k)} · Δy 0`; hudShow("shift", win(t, ts - 0.4, b + 0.3, 0.3, 0.3)); hudShow("slowS", 0.85);
-      return; }
-    showImage(ARR, im, glass ? [0.9, 0.9, 0.9] : [1, 0.45, 0.4]);
-    if (key === "camera") { move(t, a, b + 0.3, [V(CP.x + 0.3, 0.55, CP.z + 0.75), V(CP.x, 0, CP.z), 30], [V(CP.x + 0.08, 0.7, CP.z + 0.45), V(CP.x, 0, CP.z), 30]);
-      H.$("fN").textContent = Math.floor((t - a) * 6400).toLocaleString("en-US"); hudShow("px", win(t, W("camera", "pixels") - 0.6, b + 0.3, 0.3, 0.3)); }
-    else { move(t, W("glass", "clear") - 0.3, b + 0.3, [V(CP.x, 0.8, CP.z + 0.5), V(CP.x, 0, CP.z), 30], [V(CP.x, 0.7, CP.z + 0.42), V(CP.x, 0, CP.z), 30]); hudShow("lost", win(t, W("glass", "nothing") - 0.2, b + 0.3, 0.3, 0.3)); }
-    return;
+      // the two latest frames rise out of the chip as sheets (frame N above, N+1 below), slide together until they match
+      const a = W("compare", "picture") - 0.3, tl = W("compare", "pattern"), ts = W("compare", "shifted");
+      const up = smooth(prog(t, a - 0.8, a + 0.6)), sep = 1 - ease(prog(t, tl - 0.4, tl + 0.8));
+      const base0 = SP(-0.055, 0.03, 0.0);
+      const shiftK = smooth(prog(t, ts - 0.2, ts + 0.6));
+      SH1.visible = SH2.visible = up > 0.01;
+      SH2.position.copy(base0); SH2.rotation.set(Math.PI / 2 - 0.3, 0, 0);
+      SH1.position.copy(base0).add(V(0, 0.034 * sep + 0.0006, 0.0)); SH1.rotation.copy(SH2.rotation);
+      SH1.position.x += 0.002 * shiftK * (sep < 0.05 ? 1 : 0) - 0.002 * 0; SH1.userData.inst.material.opacity = sep < 0.05 ? 0.55 : 1;
+      for (const s of [SH1, SH2]) s.scale.setScalar(Math.max(0.01, up));
+      H.$("sV").textContent = `Δx ${Math.round(2 * shiftK * (sep < 0.05 ? 1 : 0))} · Δy 0`; hudShow("shift", win(t, ts - 0.4, end("compare") + 0.3, 0.3, 0.3));
+      SH1.userData.fr.material.color.set(shiftK > 0.95 && sep < 0.05 ? 0x3dff8c : 0xffffff);
+      callout("mcu", t, W("compare", "processor") - 0.2, W("compare", "picture") - 0.4, W2(V(0.013, 0.0115, -0.013)), 760, 520);
+    }
   }
-  if (key === "cursor") {   // the desk: hand-less mouse glides, the cursor follows the counts
-    ledOn(true, 0.5); const a = at("cursor"), b = end("cursor"); const p = mpath(t * 1.4); placeMouse(p);
-    const c0 = V(0, 0, 0); const cx = SCR.w / 2 + (p.x - c0.x) * 4000, cy = SCR.h * 0.42 + (p.z - c0.z) * 4000; drawScreen(cx, cy);
-    move(t, a, b + 0.3, [V(0.17, 0.32, 0.6), V(0.06, 0.09, -0.12), 44], [V(0.14, 0.3, 0.55), V(0.06, 0.09, -0.12), 44]);
-    H.$("cX").textContent = Math.round((p.x - c0.x) / 0.0254 * 400).toString(); H.$("cY").textContent = Math.round((p.z - c0.z) / 0.0254 * 400).toString();
-    hudShow("counts", win(t, W("cursor", "counts") - 0.3, b + 0.3, 0.3, 0.3));
-    return;
+  if (key === "cursor") {
+    const a = at("cursor"); goneHand = 1 - smooth(prog(t, a + 0.2, a + 1.2)); gHand = goneHand; CLIP.constant = t < a + 1.0 ? -W2(V(0, 0, 0)).x : 10;
+    const c0 = glide(t).multiplyScalar(moveW(t));
+    H.$("cX").textContent = Math.round(c0.x / 0.0254 * 400).toString(); H.$("cY").textContent = Math.round(c0.z / 0.0254 * 400).toString();
+    hudShow("counts", win(t, W("cursor", "counts") - 0.3, end("cursor") + 0.3, 0.3, 0.3));
   }
-  if (key === "click") {   // macro microswitch, cut open
-    MOUSE.visible = false; const a = at("click"), b = end("click");
-    const taps = [W("click", "snaps"), W("click", "closes"), W("click", "snap"), W("click", "click", 0)];
-    let press = 0; for (const tk of taps) { const u = t - tk; if (u > -0.2 && u < 0.75) press = Math.max(press, u < 0 ? 1 + u / 0.2 : u < 0.5 ? 1 : 1 - (u - 0.5) / 0.25); }
-    const pr = clamp(press); lever.position.y = 0.15 - 0.012 * pr; finger.position.y = 0.215 - 0.012 * pr; swPl.position.y = 0.105 - 0.012 * pr;
-    const snapped = pr > 0.82 ? 1 : 0; const sk = snapped; setLeaf(sk);
-    arc.intensity = snapped ? 0.6 : 0; trace.material.opacity = snapped ? 0.9 : 0;
-    H.$("cS").textContent = snapped ? "CLOSED" : "OPEN"; H.$("cS").style.color = snapped ? C.green : C.dim; hudShow("circ", win(t, W("click", "closes") - 0.5, b + 0.3, 0.3, 0.3));
-    move(t, a, b + 0.3, [V(SWP.x + 0.2, 0.3, SWP.z + 1.35), V(SWP.x, 0.08, SWP.z), 30], [V(SWP.x + 0.1, 0.22, SWP.z + 1.15), V(SWP.x + 0.01, 0.07, SWP.z), 30]);
-    callout("sw", t, a + 0.3, W("click", "bent") - 0.1, V(SWP.x + 0.08, 0.1, SWP.z), 760, 560); callout("leaf", t, W("click", "bent") - 0.1, b + 0.2, V(SWP.x + 0.02, 0.05, SWP.z), 300, 980);
-    return;
+  if (key === "glass" || key === "cursor") {
+    if (key === "glass") hudShow("lost", win(t, W("glass", "nothing") - 0.2, end("glass") + 0.3, 0.3, 0.3));
+    // what the sensor sees right now, floating above the mouse: the weave on the pad, flat grey on glass
+    const k = key === "cursor" ? smooth(prog(t, W("cursor", "computer"), W("cursor", "computer") + 0.6)) : 1 - smooth(prog(t, end("glass"), end("glass") + 0.4));
+    if (k > 0.01) { SH2.visible = true; SH2.scale.setScalar(k * 1.6); SH2.position.copy(W2(V(0, 0.075, 0))); SH2.lookAt(H.cam.position); SH2.rotateX(Math.PI / 2);
+      const g = glide(t).multiplyScalar(moveW(t)); paint(SH2.userData.inst, frameImage(g.x * 0.02, g.z * 0.02, st.onGlass > 0.5), [1, 0.4, 0.34]); SH2.userData.inst.material.opacity = 1; SH2.userData.fr.material.color.set(st.onGlass > 0.5 ? 0xff5a3c : 0xffffff); }
   }
-  if (key === "wheel") {   // macro encoder: disc between a light and two sensors, a quarter slot apart
-    MOUSE.visible = false; const a = at("wheel"), b = end("wheel"), td = W("wheel", "which");
-    const phi = t < td ? (t - a) * 60 : (td - a) * 60 - (t - td) * 60;   // scroll down, then up
-    BIG.rotation.x = (phi * Math.PI) / 180;
-    const za = -0.0148, zb = 0.0148; const A_ = slotOpen(phi, za), B_ = slotOpen(phi, zb);
-    sens[0].material.emissiveIntensity = A_ ? 1.5 : 0; sens[1].material.emissiveIntensity = B_ ? 1.5 : 0; beams[0].material.opacity = A_ ? 0.8 : 0; beams[1].material.opacity = B_ ? 0.8 : 0;
-    move(t, a, b + 0.3, [V(WHP.x - 0.7, 0.35, WHP.z + 0.6), V(WHP.x - 0.05, 0.02, WHP.z), 30], [V(WHP.x - 0.75, 0.22, WHP.z + 0.4), V(WHP.x - 0.06, 0.03, WHP.z), 30]);
-    callout("disc", t, W("wheel", "slotted") - 0.2, W("wheel", "which") - 0.2, V(WHP.x - 0.0675, 0.0, WHP.z), 300, 520);
-    // waveforms over the last second of disc angle
-    const svgW = 872, n = 120; let pa = "", pb = ""; for (let i = 0; i < n; i++) { const tt = t - (n - i) * 0.012, ph = tt < td ? (tt - a) * 60 : (td - a) * 60 - (tt - td) * 60;
-      const ya = slotOpen(ph, za) ? 20 : 70, yb = slotOpen(ph, zb) ? 100 : 150; const x = (i / n) * svgW; pa += `${i ? "L" : "M"}${x.toFixed(1)},${ya}`; pb += `${i ? "L" : "M"}${x.toFixed(1)},${yb}`; }
+  if (key === "click") {
+    const z = smooth(prog(t, at("click") + 1.2, W("click", "switch") - 0.2));
+    gShell = z; gHand = z; goneHand = smooth(prog(t, W("click", "switch") - 0.4, W("click", "bent") - 0.2)) * 0.85; gPcb = 0;
+    SWC.constant = z > 0.5 ? -W2(MP.sw[0].position).x : 10;
+    clickTrace.material.opacity = snapped * 0.95;
+    H.$("cS").textContent = snapped ? "CLOSED" : "OPEN"; H.$("cS").style.color = snapped ? C.green : C.dim; hudShow("circ", win(t, W("click", "closes") - 0.5, end("click") + 0.3, 0.3, 0.3));
+    callout("sw", t, W("click", "switch") - 0.2, W("click", "bent") - 0.1, W2(MP.sw[0].position.clone().add(V(0, 0.0066, 0.004))), 760, 520);
+    callout("leaf", t, W("click", "bent") - 0.1, end("click") + 0.2, W2(MP.sw[0].position.clone().add(V(0, 0.0026, 0.0))), 300, 960);
+    setScale("SWITCH: 13 MM LONG"); hudShow("scale", win(t, W("click", "switch"), W("click", "bent"), 0.3, 0.3));
+  }
+  if (key === "wheel") {
+    gShell = 1; gHand = 1; goneHand = 0.85; SWC.constant = t < at("wheel") + 0.4 ? -W2(MP.sw[0].position).x : 10;
+    callout("disc", t, W("wheel", "slotted") - 0.2, W("wheel", "sensors") - 0.2, W2(V(-0.0075, MP.wheel.position.y + 0.006, -0.0335)), 300, 520);
+    callout("encs", t, W("wheel", "sensors") - 0.2, end("wheel"), W2(V(-0.0053, MP.wheel.position.y + 0.0067, -0.0335)), 780, 520);
+    const svgW = 872, n = 120; let pa = "", pb = ""; for (let i = 0; i < n; i++) { const ph = encPhi(t - (n - i) * 0.01);
+      const ya = slotOpen(ph, -1) ? 20 : 70, yb = slotOpen(ph, 1) ? 100 : 150; const x = (i / n) * svgW; pa += `${i ? "L" : "M"}${x.toFixed(1)},${ya}`; pb += `${i ? "L" : "M"}${x.toFixed(1)},${yb}`; }
     H.$("qSvg").innerHTML = `<path d="${pa}" fill="none" stroke="${C.red}" stroke-width="5"/><path d="${pb}" fill="none" stroke="${C.blue}" stroke-width="5"/>`;
-    H.$("qD").textContent = t < td ? "A LEADS → SCROLL DOWN" : "B LEADS → SCROLL UP"; hudShow("quad", win(t, W("wheel", "two") - 0.3, b + 0.3, 0.3, 0.3)); hudShow("slowS", 0.85);
-    return;
+    H.$("qD").textContent = t < W("wheel", "which") ? "A DARK FIRST → SCROLL DOWN" : "B DARK FIRST → SCROLL UP"; hudShow("quad", win(t, W("wheel", "two") - 0.3, end("wheel") + 0.3, 0.3, 0.3));
   }
-  if (key === "report") {   // the desk: packets run up the cable to the monitor
-    ledOn(true, 0.5); const a = at("report"), b = end("report"); const p = mpath(t); placeMouse(p);
-    move(t, a, b + 0.3, [V(0.2, 0.14, 0.34), V(0.06, 0.04, -0.1), 40], [V(0.14, 0.3, 0.55), V(0.06, 0.09, -0.12), 44]);
-    const dx = Math.round((mpath(t).x - mpath(t - 0.004).x) / 0.0254 * 800), dy = Math.round((mpath(t).z - mpath(t - 0.004).z) / 0.0254 * 800);
-    H.$("pBTN").textContent = "0"; H.$("pX").textContent = (dx > 0 ? "+" : "") + dx; H.$("pY").textContent = (dy > 0 ? "+" : "") + dy; H.$("pWHEEL").textContent = "0";
+  if (key === "report") {
+    const a = at("report"), out = smooth(prog(t, a, a + 1.2)); gShell = 1 - out; gHand = 1 - out; goneHand = 0.85 * (1 - out);
+    const curve = MP.cableCurve; PKT.forEach((p, i) => { const u = ((t - a) * 0.9 + i / PKT.length) % 1; p.visible = t > W("report", "packed") - 0.3; p.position.copy(curve.getPointAt(u)); p.lookAt(MOUSE.localToWorld(curve.getPointAt(Math.min(1, u + 0.01)))); p.rotateX(Math.PI / 2); });
+    pktM.opacity = smooth(prog(t, W("report", "packed") - 0.3, W("report", "packed") + 0.2));
+    const d = glide(t).sub(glide(t - 0.008)); H.$("pBTN").textContent = "0"; H.$("pX").textContent = Math.round(d.x / 0.0254 * 400); H.$("pY").textContent = Math.round(d.z / 0.0254 * 400); H.$("pWHEEL").textContent = "0";
     H.$("pR").textContent = t > W("report", "thousand") - 0.2 ? "1,000+ / SECOND" : t > W("report", "hundreds") - 0.2 ? "125–500 / SECOND" : "";
-    hudShow("pkt", win(t, W("report", "packed") - 0.3, b + 0.3, 0.3, 0.3));
-    return;
+    hudShow("pkt", win(t, W("report", "packed") - 0.3, end("report") + 0.3, 0.3, 0.3));
   }
-  if (key === "ball") {   // the old ball mouse, cut open: ball turns the rollers, lint builds up
-    MOUSE.visible = false; const a = at("ball"), b = end("ball"), tc = W("ball", "camera") - 0.3;
-    if (t < tc) {
-      ball.rotation.x = t * 3; ball.rotation.z = t * 1.3; rollers[0].rotation.z = 0; rollers[0].children[0].rotation.y = t * 6; rollers[1].children[0].rotation.y = t * 4;
-      const lk = smooth(prog(t, W("ball", "clogged") - 0.3, W("ball", "dust") + 0.4)); rollers.forEach((r) => r.userData.lint.scale.setScalar(0.4 + lk * 1.2));
-      dust.forEach((d, i) => { const u = (t * 0.15 + hsh(i, 1)) % 1; d.position.set((hsh(i, 2) - 0.5) * 0.16, 0.002 + hsh(i, 4) * 0.01 + (1 - lk) * 0.0, (hsh(i, 5) - 0.5) * 0.2); d.visible = lk > hsh(i, 6) * 0.9; });
-      move(t, a, tc, [V(BP.x + 0.4, 0.5, BP.z + 0.95), V(BP.x, 0.04, BP.z), 30], [V(BP.x + 0.25, 0.4, BP.z + 0.8), V(BP.x - 0.01, 0.04, BP.z + 0.01), 30]);
-      callout("ball", t, W("ball", "ball") - 0.3, tc, V(BP.x, 0.04, BP.z + 0.03), 300, 900); callout("roll", t, W("ball", "wheels") - 0.4, tc, V(BP.x - 0.041, 0.045, BP.z + 0.0), 780, 620); callout("lint", t, W("ball", "dust") - 0.3, tc, V(BP.x - 0.041, 0.04, BP.z + 0.02), 760, 900);
-      return; }
-    // back to the modern one: underside, the LED glowing, nothing to move
-    MOUSE.visible = true; placeMouse(V(0, 0, 0)); MOUSE.rotation.z = Math.PI; MOUSE.position.y = MBASE.y + 0.042; ledOn(true, 1); const mp = MOUSE.position;
-    move(t, tc, b + 0.3, [V(mp.x + 0.16, 0.2, mp.z + 0.22), V(mp.x, 0.075, mp.z), 30], [V(mp.x + 0.12, 0.17, mp.z + 0.18), V(mp.x, 0.07, mp.z), 30]);
-    return;
+  if (key === "ball" || key === "end") {
+    const tc = W("ball", "camera") - 0.3;
+    // ball mouse: the top lifts off; ball turns the rollers; lint on the rollers
+    const op = smooth(prog(t, at("ball") + 0.3, at("ball") + 1.4)); BTOP.position.y = 0.045 * op; BTOP.rotation.x = -0.25 * op;
+    ball.rotation.x = t * 3; ball.rotation.z = t * 1.3; rollers[0].rotation.z = t * 5; rollers[1].rotation.x = t * 4;
+    const lk = smooth(prog(t, W("ball", "clogged") - 0.3, W("ball", "dust") + 0.4)); rollers.forEach((r) => r.userData.lint.scale.setScalar(0.4 + lk * 1.2)); dust.forEach((d, i) => (d.visible = lk > hsh(i, 6) * 0.9));
+    if (t < tc) { callout("ball", t, W("ball", "ball") - 0.3, tc, BP.clone().add(V(0, 0.016, 0.008)), 300, 900); callout("roll", t, W("ball", "wheels") - 0.4, tc, BP.clone().add(V(-0.0128, 0.013, 0.0)), 780, 620); callout("lint", t, W("ball", "dust") - 0.3, tc, BP.clone().add(V(0, 0.013, -0.0048)), 760, 900); }
+    // the modern one, exploded: shell up, board up — LED, lens and sensor, nothing that moves
+    const ex = smooth(prog(t, tc, tc + 1.0)) * (1 - smooth(prog(t, at("end") + 0.4, at("end") + 1.6)));
+    MP.explode(ex); goneHand = Math.max(ex > 0.01 ? 1 : 0, 0) * (1 - smooth(prog(t, at("end") + 1.2, at("end") + 2.0))); gHand = goneHand;
+    if (t > tc) callout("noparts", t, tc + 0.6, at("end") + 0.3, W2(V(0, 0.0056 + 0.015 * ex, 0.004)), 760, 520);
   }
-  // end: the desk, wide; the mouse glides; the brand on everything
-  ledOn(true, 0.5); const a = at("end"), b = H.DURATION || window.DURATION; const p = mpath(t); placeMouse(p);
-  const c0 = V(0, 0, 0); drawScreen(SCR.w / 2 + (p.x - c0.x) * 4000, SCR.h * 0.42 + (p.z - c0.z) * 4000);
-  move(t, a, b, [V(0.14, 0.3, 0.55), V(0.06, 0.09, -0.12), 44], [V(-0.06, 0.3, 0.78), V(0.22, 0.24, -0.3), 50], 0.4);
+  // apply the x-ray states
+  ghost(SHELL, gShell, goneShell); ghost(xr(PCBM), gPcb, gonePcb); ghost(xr(BASEM), gBase, goneBase); ghost(LENSM, 0, goneLens);
+  ghost(HANDM, gHand, goneHand);
 }
 await H.ready();

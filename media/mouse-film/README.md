@@ -9,7 +9,17 @@ snap-action microswitch, slotted-disc wheel encoder with two sensors, USB report
 the world instead: on the mouse's palm, the PCB silkscreen, the mousepad print, the monitor wallpaper, the mug and a
 framed wall poster.
 
-**Story:** a mouse gliding, its "photos" flying up → flipped over, the red LED → the pad's weave at 250× under grazing
+**v2 (owner 2026-12-12: "show an actual hand, zoom without any cut down to the fibres, more detail, close to real life"):**
+a real person (Rocketbox avatar, MIT; shirt printed with the house mark) sits at the desk, his right hand on the mouse
+(two-bone IK + measured hand basis, fingers draped on the buttons; the index presses the button and rolls the wheel).
+One camera track with log-distance zooms: desk → hand tips the mouse up (red sensor window) → x-ray through hand and
+shell → the lit patch → single fibres of the pad at real size (`source/fibres.js`: 0.22 mm thread pitch, twisted
+~24 µm fibres, shadows from the LED's own spot light) → section of the optics → the sensor die (30 × 30 photo-sites,
+showing the image computed from the same fibres) → frames N / N+1 rising out as sheets → back out to the desk. Inside
+in detail (`source/mouse.js`): SMD parts, MCU, crystal, screws, cable header and wires, a sectioned microswitch with
+its snapping bronze leaf, the encoder's beams. Exploded view at the end. Rules now in `../VIDEO_PLAYBOOK.md`.
+
+**Story (v1):** a mouse gliding, its "photos" flying up → flipped over, the red LED → the pad's weave at 250× under grazing
 light → a cut through the middle: LED, light pipe, lens, sensor → the sensor's 30 × 30 pixels showing the real weave
 image → two frames slid until they match ("Δx 2") → counts → the cursor → on glass: a flat grey image, no tracking →
 the microswitch cut open, strip snapping, circuit closing → the wheel's slotted disc, light and two sensors, A/B waveform →

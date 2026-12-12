@@ -69,6 +69,10 @@ for c in CUES:
         tt = t0 + 0.2
         while tt < c["until"] - 0.2:
             Lc = int(0.015 * SR); e, _ = env(Lc, 0.0003, 500); put(bp(rng.standard_normal(Lc), 1200, 4000) * e, tt, 0.07, 0.2); tt += rng.uniform(0.09, 0.16)
+    elif k in ("whoosh", "glide"):   # the long zoom in / the mouse slid across: a soft air rush
+        L = int(c["dur"] * SR); t = np.arange(L) / SR
+        s = bp(rng.standard_normal(L), 250 if k == "whoosh" else 600, 2200 if k == "whoosh" else 3000) * np.sin(np.pi * t / c["dur"]) ** 2
+        put(s, t0, 0.2 if k == "whoosh" else 0.06)
     elif k == "lost":    # nothing to track: a low falling tone
         L = int(0.9 * SR); t = np.arange(L) / SR
         f = 220 * np.exp(-t * 0.9)
