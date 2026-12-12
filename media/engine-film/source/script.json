@@ -1,0 +1,134 @@
+[
+ {
+  "key": "hook",
+  "text": "On the highway, your car's engine sets off about a hundred explosions every second. So why doesn't it blow itself apart? Let's cut one open.",
+  "emo": 1.1,
+  "gap": 0.45
+ },
+ {
+  "key": "can",
+  "text": "It starts with a can, a few drops of fuel, and a spark. Boom! The lid rockets off. An engine simply catches that push.",
+  "emo": 1.1,
+  "gap": 0.4
+ },
+ {
+  "key": "piston",
+  "text": "Fit the lid snugly inside the can, so it can only slide. Now it's a piston in a cylinder, shoved down by every blast.",
+  "emo": 1.0,
+  "gap": 0.4
+ },
+ {
+  "key": "crank",
+  "text": "But wheels spin. So the piston pushes a rod, and the rod turns a bent shaft, the way your legs turn bike pedals. The crankshaft.",
+  "emo": 1.0,
+  "gap": 0.4
+ },
+ {
+  "key": "valves",
+  "text": "After a blast, the cylinder is full of smoke. So the top gets two little doors, called valves. One for fresh air and fuel, one for the smoke.",
+  "emo": 0.95,
+  "gap": 0.4
+ },
+ {
+  "key": "cam",
+  "text": "A spinning shaft with egg shaped bumps pushes each valve open right on time. That's the camshaft. A belt links it to the crank, at exactly half speed.",
+  "emo": 1.0,
+  "gap": 0.45
+ },
+ {
+  "key": "s1",
+  "text": "Watch one cycle. Going down, the piston pulls in air and fuel.",
+  "emo": 1.0,
+  "gap": 0.25
+ },
+ {
+  "key": "s2",
+  "text": "Coming up, the valves shut, and the mix is squeezed into a tenth of the space.",
+  "emo": 1.0,
+  "gap": 0.25
+ },
+ {
+  "key": "s3",
+  "text": "Spark! It burns in a flash and hammers the piston down.",
+  "emo": 1.15,
+  "gap": 0.25
+ },
+ {
+  "key": "s4",
+  "text": "Up again, the smoke is shoved out. In, squeeze, bang, out. Four strokes, two turns of the crank.",
+  "emo": 1.05,
+  "gap": 0.45
+ },
+ {
+  "key": "spark",
+  "text": "That spark is a tiny lightning bolt. A coil steps up the battery's twelve volts to tens of thousands.",
+  "emo": 1.05,
+  "gap": 0.4
+ },
+ {
+  "key": "four",
+  "text": "One cylinder fires only every second turn, so the car would shudder. That's why engines line up four, firing in turn. One, three, four, two.",
+  "emo": 1.05,
+  "gap": 0.4
+ },
+ {
+  "key": "fly",
+  "text": "A heavy flywheel stores the spin and smooths the gaps between blasts.",
+  "emo": 0.95,
+  "gap": 0.4
+ },
+ {
+  "key": "fuel",
+  "text": "A pump sends fuel from the tank, injectors spray it as mist, and the engine's computer keeps it near fifteen grams of air per gram of fuel.",
+  "emo": 0.95,
+  "gap": 0.4
+ },
+ {
+  "key": "throttle",
+  "text": "Here's the twist. The gas pedal doesn't pour in fuel. It swings open a flap to let more air in, and the computer adds fuel to match.",
+  "emo": 1.1,
+  "gap": 0.45
+ },
+ {
+  "key": "heat",
+  "text": "Each blast tops two thousand degrees. The aluminium around it melts at six hundred and sixty! So coolant flows round every cylinder to the radiator, where a fan blows the heat away.",
+  "emo": 1.05,
+  "gap": 0.4
+ },
+ {
+  "key": "oil",
+  "text": "Metal parts rubbing over and over, every single minute, would wear out fast. So a pump pushes oil into every joint, and the parts glide on a film thinner than a hair.",
+  "emo": 1.0,
+  "gap": 0.4
+ },
+ {
+  "key": "exhaust",
+  "text": "The smoke is loud and toxic. A catalytic converter turns the nastiest gases into less harmful ones, and a muffler soaks up the bangs.",
+  "emo": 0.95,
+  "gap": 0.4
+ },
+ {
+  "key": "start",
+  "text": "Then there's a chicken and egg problem. No spin, no blast. No blast, no spin. So an electric starter cranks it for a second, and once it runs, a belt drives the alternator to recharge the battery.",
+  "emo": 1.0,
+  "gap": 0.45
+ },
+ {
+  "key": "count",
+  "text": "At three thousand RPM, each piston fires twenty five times a second. Times four, that's a hundred explosions every second.",
+  "emo": 1.15,
+  "gap": 0.4
+ },
+ {
+  "key": "waste",
+  "text": "Yet for all that fire, most of the fuel's energy just leaves as heat. Under a third of it ever moves the car.",
+  "emo": 1.0,
+  "gap": 0.6
+ },
+ {
+  "key": "end",
+  "text": "Orbi Transfer dot com. Now you know.",
+  "emo": 0.85,
+  "gap": 0.0
+ }
+]

@@ -1,0 +1,78 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "l1",
+   "text": "Here's a chocolate bar: four blocks wide and six blocks tall. Twenty-four blocks.",
+   "dur": 5.368,
+   "at": 0.35
+  },
+  {
+   "key": "l2",
+   "text": "Cut it diagonally, like this, so the cut drops exactly one block from left to right.",
+   "dur": 6.008,
+   "at": 6.72
+  },
+  {
+   "key": "l3",
+   "text": "Now cut the right-hand strip off the top part.",
+   "dur": 2.552,
+   "at": 13.93
+  },
+  {
+   "key": "l4",
+   "text": "Swap the pieces around, and look! One block is left over. A free block of chocolate!",
+   "dur": 6.2,
+   "at": 17.48
+  },
+  {
+   "key": "l5",
+   "text": "Do it again, and you get another free block.",
+   "dur": 3.235,
+   "at": 25.28
+  },
+  {
+   "key": "l6",
+   "text": "It feels like a chocolate bar that never runs out.",
+   "dur": 2.659,
+   "at": 31.11
+  },
+  {
+   "key": "l7",
+   "text": "But look at the ruler. The bar is getting shorter.",
+   "dur": 3.363,
+   "at": 35.97
+  },
+  {
+   "key": "l8",
+   "text": "Here's why. The cut slopes down. When a piece slides one block to the right, it also drops a quarter of a block.",
+   "dur": 6.733,
+   "at": 41.13
+  },
+  {
+   "key": "l9",
+   "text": "So every column of the bar loses a quarter of a block.",
+   "dur": 2.915,
+   "at": 49.47
+  },
+  {
+   "key": "l10",
+   "text": "Four columns, four quarters. Put them together, and that's exactly one block: your free block.",
+   "dur": 5.88,
+   "at": 53.78
+  },
+  {
+   "key": "l11",
+   "text": "Nothing was free. Keep going, and the bar just keeps getting smaller.",
+   "dur": 3.555,
+   "at": 61.26
+  },
+  {
+   "key": "end",
+   "text": "Now you know.",
+   "dur": 0.909,
+   "at": 67.22
+  }
+ ],
+ "duration": 69.93
+}

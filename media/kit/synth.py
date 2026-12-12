@@ -7,6 +7,7 @@ import numpy as np
 SR = 48000
 EV = json.load(open("events.json"))
 DUR = EV["duration"]
+import os as _os; TAIL = float(_os.environ.get("TAIL_FADE", "0.8"))   # seconds of the final fade (a soft ending: 2-3)
 N = int(SR * DUR)
 t = np.arange(N) / SR
 rng = np.random.default_rng(11)
@@ -41,8 +42,14 @@ def adsr(n, a, d, s_lvl, r):
 
 
 def lowpass(x, k):
+    # moving average, same output as np.convolve(x, ones(k)/k, "same") but O(n) (the convolve took ~30 min on a 3-min film)
     k = max(1, int(k))
-    return np.convolve(x, np.ones(k) / k, mode="same")
+    x = np.asarray(x, dtype=float)
+    a = (k - 1) // 2
+    p = np.concatenate([np.zeros(k), x, np.zeros(k)])
+    c = np.cumsum(p)
+    j = np.arange(len(x)) + a + k  # index of the window's last sample in p
+    return (c[j] - c[j - k]) / k
 
 
 # ---------------- music ----------------
@@ -54,7 +61,7 @@ nbars = int(DUR / BAR) + 1
 
 def energy(x):
     # intro soft, product scenes full, facts softer, end swells
-    return np.interp(x, [0, 0.4, 5.6, 6.0, 17.2, 17.6, DUR - 0.8, DUR], [0.7, 0.9, 0.9, 1, 1, 0.9, 0.8, 0])
+    return np.interp(x, [0, 0.4, 5.6, 6.0, 17.2, 17.6, DUR - TAIL, DUR], [0.7, 0.9, 0.9, 1, 1, 0.9, 0.8, 0])
 
 
 for b in range(nbars):
@@ -187,10 +194,21 @@ for e in EV["events"]:
         place(sfx, hit(), at, 0, 0.8)
         place(sfx, chime([69, 76, 81, 84, 88], 2.2, 0.18), at, 0)
 
+# film-specific sound design (optional): extra.wav, 48 kHz stereo, added to the effects before ducking
+import os
+if os.path.exists("extra.wav"):
+    w = wave.open("extra.wav"); x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float).reshape(-1, 2).T / 32768
+    sfx[:, : min(N, x.shape[1])] += x[:, :N] * float(os.environ.get("EXTRA_GAIN", "1"))
+
+# MUSIC_WAV=file.wav — a film's own composed bed (48 kHz stereo) replaces the generic one (still ducked under the voice)
+if os.environ.get("MUSIC_WAV"):
+    w = wave.open(os.environ["MUSIC_WAV"]); x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float).reshape(-1, 2).T / 32768
+    music[:] = 0; music[:, : min(N, x.shape[1])] = x[:, :N]
+
 # ---------------- voice ----------------
 vo = np.zeros(N)
 lines = json.load(open("vo/lines.json"))
-for ln in lines["lines"]:
+for ln in ([] if _os.environ.get("NO_VO") else lines["lines"]):
     w = wave.open(f"vo/{ln['key']}.wav")
     sr = w.getframerate()
     x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float) / 32768
@@ -211,13 +229,16 @@ pres = lowpass(np.abs(vo) > 0.02, int(0.25 * SR)).astype(float)
 pres = np.clip(lowpass(pres, int(0.15 * SR)) * 3, 0, 1)
 duck = 1 - 0.62 * pres
 music *= duck
+# MUSIC_OFF="a:b,c:d" — windows (s) where the bed drops out (e.g. a suspense beat carried by the sound design alone)
+for w_ in filter(None, _os.environ.get("MUSIC_OFF", "").split(",")):
+    a_, b_ = map(float, w_.split(":")); music *= 1 - np.clip((t - a_) / 0.3, 0, 1) * np.clip((b_ - t) / 0.3, 0, 1)
 sfx *= 1 - 0.25 * pres
 
-mix = music * 0.9 + sfx
+mix = music * 0.9 * float(_os.environ.get("MUSIC_GAIN", "1")) + sfx
 mix[0] += vo
 mix[1] += vo
 # fade in / out, soft clip, normalise to -1 dBFS
-fade = np.clip(t / 0.05, 0, 1) * np.clip((DUR - t) / 0.8, 0, 1)
+fade = np.clip(t / 0.05, 0, 1) * np.clip((DUR - t) / TAIL, 0, 1)
 mix *= fade
 mix = np.tanh(mix * 1.1) / np.tanh(1.1)
 mix *= 0.89 / np.max(np.abs(mix))

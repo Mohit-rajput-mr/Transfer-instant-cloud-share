@@ -1,0 +1,68 @@
+[
+ {
+  "key": "l1",
+  "text": "When you get stitches, a doctor threads a needle through your wound, and pulls it tight to close the skin.",
+  "emo": 1.0,
+  "gap": 2.6
+ },
+ {
+  "key": "a1",
+  "text": "Inside the skin, each stitch loops under the cut and pulls both edges together, while blood forms a clot to seal the gap.",
+  "emo": 1.0,
+  "gap": 0.9
+ },
+ {
+  "key": "l2",
+  "text": "As the stitches hold the edges together, the wound becomes inflamed, as new cells begin to repair the tissue.",
+  "emo": 1.0,
+  "gap": 0.5
+ },
+ {
+  "key": "a2",
+  "text": "White blood cells rush in to fight germs and clear away the debris. Then repair cells called fibroblasts move in.",
+  "emo": 1.0,
+  "gap": 0.8
+ },
+ {
+  "key": "l3",
+  "text": "Afterwards, connective tissues and collagen start to create skin.",
+  "emo": 1.0,
+  "gap": 0.5
+ },
+ {
+  "key": "a3",
+  "text": "Fibroblasts spin out long strands of collagen, a tough protein that knits the two sides together like a net.",
+  "emo": 1.0,
+  "gap": 0.8
+ },
+ {
+  "key": "l4",
+  "text": "Then, blood vessels form to nourish these developing tissues, filling in the area.",
+  "emo": 1.0,
+  "gap": 0.5
+ },
+ {
+  "key": "a4",
+  "text": "Tiny new capillaries sprout and branch into the wound, carrying oxygen and nutrients so the new tissue can grow.",
+  "emo": 1.0,
+  "gap": 0.8
+ },
+ {
+  "key": "l5",
+  "text": "And over a few weeks, the wound will have healed together, and the stitches are removed.",
+  "emo": 1.0,
+  "gap": 0.5
+ },
+ {
+  "key": "a5",
+  "text": "The scar stays pink at first, then slowly fades as the collagen is rebuilt over the next months.",
+  "emo": 1.0,
+  "gap": 1.0
+ },
+ {
+  "key": "end",
+  "text": "Now you know.",
+  "emo": 1.0,
+  "gap": 1.2
+ }
+]

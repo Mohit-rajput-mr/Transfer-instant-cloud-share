@@ -18,6 +18,6 @@
   #endc .em { position: absolute; left: 50%; top: 520px; width: 300px; margin-left: -150px; }
   #endc .lg { position: absolute; left: 90px; top: 880px; width: 900px; }
   #endc .url { position: absolute; left: 50%; top: 1060px; transform: translateX(-50%); padding: 24px 46px; border-radius: 999px; border: 2px solid rgba(255,255,255,0.45); font: 600 46px/1 "M"; letter-spacing: 0.06em; white-space: nowrap; }
-  #endc .try { position: absolute; left: 0; right: 0; top: 1210px; font: 700 32px/1 "M"; letter-spacing: 0.14em; text-transform: uppercase; color: #3dff8c; }
+  #endc .try { position: absolute; left: 0; right: 0; top: 1200px; font: 800 52px/1 "M"; letter-spacing: 0.12em; text-transform: uppercase; color: #3dff8c; }
   #flash { inset: 0; background: #fff; opacity: 0; z-index: 45; }
   #fade { inset: 0; background: #000; opacity: 1; z-index: 60; }

@@ -1,0 +1,258 @@
+# PISTON SOUND (owner 2026-12-04, v3): "the sound moves left to right — bad", "make one piston's sound per vehicle and use it for
+# every piston", "every piston starts OFF, the engine cranks slowly, then fires and accelerates; the sound follows the motion".
+#
+# One script drives BOTH the picture and the sound from the same crank angle, so they cannot drift apart:
+#   1. a scripted run per engine: stopped → starter cranks it (no fire) → it catches → flare → idle → blip → full rev →
+#      limiter / full power → lift-off with exhaust pops (ta-ta-ta + flame) → key off → it coasts to a stop.
+#   2. θ(t) is integrated from that rpm (compression slows the crank while cranking). Every time θ passes a cylinder's firing
+#      angle, that cylinder's bang is placed at that exact sample. story.js reads the same θ(t) (sync.json) for the picture.
+#   3. ONE-PISTON SOUND per vehicle: a single combustion bang whose colour (spectral envelope: exhaust, muffler, pipes, body)
+#      is measured from that vehicle's REAL recording (sounds/, Freesound) by linear prediction. 8 variants per vehicle, two
+#      loads (closed / open throttle), so no two bangs are identical. Bank-specific pipe delay = V8 / V-twin character.
+#   4. Extras that real engines make: electric starter / inertia starter / pull cord, compression chuffs while cranking,
+#      diesel knock, supercharger / turbo whine, propeller blade-pass for aircraft.
+#   Output is MONO (both channels identical): the engine stands still in the middle of the room.
+# Run: python3 pistonsound.py → score.wav, sync.json, vo/lines.json
+import json, numpy as np
+from scipy import signal, linalg
+from realsound import load, cut, SEG, E, J, SR
+
+FIN = 7.0; FS = 250                        # finale length; θ sample rate in sync.json (story interpolates linearly)
+IS = 2000                                  # internal integration rate
+L = 8.1                                    # one engine's section (17 engines → ~2:30)
+rng = np.random.default_rng(11)
+# aircraft: propeller reduction gear and blade count (blade-pass tone = rpm × gear × blades)
+PROP = {"rotax": (1 / 2.43, 3), "radial36": (0.45, 4), "radial7": (1.0, 2), "radial9": (0.5625, 3), "v12": (0.479, 4), "radial14": (0.5625, 3), "radial18": (0.5, 4)}
+TAU = {"jawa": 0.019, "rotax": 0.026, "duke": 0.03, "deltic": 0.05, "rotary": 0.02, "flat4": 0.03, "radial36": 0.035, "single": 0.021, "vtwin": 0.035, "i6d": 0.0315, "radial7": 0.028, "vette": 0.0315, "gt500": 0.0315, "sherman": 0.0525, "radial9": 0.0315, "v12": 0.028, "radial14": 0.035, "v16": 0.0595, "radial18": 0.035}          # one bang's decay (bigger engine, longer)
+KIND = {"jawa": "kick", "rotax": "plane", "duke": "car", "deltic": "loco", "rotary": "car", "flat4": "heli", "radial36": "plane", "single": "car", "vtwin": "car", "i6d": "diesel", "radial7": "plane", "vette": "car", "gt500": "car", "sherman": "tank", "radial9": "plane",
+        "v12": "plane", "radial14": "plane", "v16": "loco", "radial18": "plane"}
+
+
+def lpc(x, order):
+    N, hop = 2048, 512; w = np.hanning(N); r = np.zeros(order + 1)
+    for i in range(0, len(x) - N, hop):
+        f = x[i:i + N] * w
+        if np.abs(f).max() < 1e-4: continue
+        r += np.array([np.dot(f[:N - k], f[k:]) for k in range(order + 1)])
+    r[0] *= 1.001; a = linalg.solve_toeplitz(r[:order], -r[1:order + 1]); return np.concatenate([[1.0], a])
+
+
+DESIGNED = {"rotary": [(130, 60), (420, 160), (1350, 420), (2900, 900)], "duke": [(105, 45), (340, 130), (1100, 360), (2450, 780)]}
+
+
+def grain_bank(key):
+    """one piston's bang for this vehicle: an impulse + combustion noise through the vehicle's measured spectral envelope"""
+    tau = TAU[key]; diesel = E[key]["diesel"]
+    if key not in DESIGNED: src, pieces, *_ = SEG[key]; x = cut(load(src), pieces); x16 = signal.resample_poly(x, 1, 3); A = lpc(x16 / (np.abs(x16).max() + 1e-9), 30)
+    else:   # no free recording of this engine (RX-7 rotary, Duke axial): a designed exhaust (resonances of its pipe), not a borrowed engine
+        A = np.array([1.0])
+        for f0, bw in DESIGNED[key]:
+            rr = np.exp(-np.pi * bw / 16000); A = np.convolve(A, [1, -2 * rr * np.cos(2 * np.pi * f0 / 16000), rr * rr])
+    bank = {}
+    for load_k, (tn, na) in ({"soft": (0.0035, 0.6), "hard": (0.006, 0.9)} if key == "rotary" else {"soft": (0.0014, 0.22), "hard": (0.0026, 0.5)}).items():
+        vs = []
+        for v in range(8):
+            n = int(0.5 * 16000); t = np.arange(n) / 16000; ex = np.zeros(n); ex[0] = 1.0
+            ex += na * rng.standard_normal(n) * np.exp(-t / (tn * (0.8 + 0.4 * rng.random())))
+            if diesel:   # diesel knock: a second, sharper pressure spike ~0.7 ms later, rich in high frequencies
+                k = int(0.0007 * 16000 * (0.8 + 0.4 * rng.random())); ex[k] += 0.8; ex[k:k + 40] += 0.5 * rng.standard_normal(40) * np.exp(-np.arange(40) / 8)
+            g = signal.lfilter([1.0], A, ex); g = signal.resample_poly(g, 3, 1)
+            tt = np.arange(len(g)) / SR; g *= np.exp(-tt / (tau * (0.85 + 0.3 * rng.random()))); g *= np.minimum(1, (len(g) - np.arange(len(g))) / (0.02 * SR))
+            g = signal.sosfilt(signal.butter(2, 25, "highpass", fs=SR, output="sos"), g)
+            # sharper attack: the crack of the bang (high band) at the start of each pulse, so every piston is heard on its own
+            g = g + 1.1 * signal.sosfilt(signal.butter(2, 1200, "highpass", fs=SR, output="sos"), g) * np.exp(-tt / 0.0035)
+            g /= np.sqrt(np.mean(g[:int(tau * SR)] ** 2)) + 1e-12; vs.append(g[: int(min(0.5, tau * 5) * SR)])
+        bank[load_k] = vs
+    return bank
+
+
+# ------------------------------------------------------------------ the scripted run
+def run(key, Lsec, finale=False, delay=0.0):
+    """rpm, load, fire-on, pops for one engine; returns arrays at IS and the event list"""
+    e = E[key]; idle, red = e["idle"], e["red"]; kind = KIND[key]; n = len(e["fire"]); C = e["cyc"]; ev_rev = n / (C / 360)
+    N = int(Lsec * IS); t = np.arange(N) / IS - delay
+    rpm = np.zeros(N); ld = np.zeros(N); fire = np.zeros(N, bool); crank = np.zeros(N, bool); pops = []
+    if kind == "cord": idle = 2900                                                  # a governed mower runs at one speed
+    crk = {"kick": 420, "cord": 650, "car": 220, "diesel": 170, "tank": 150, "plane": 110, "loco": 70, "heli": 180}[kind]
+    if not finale:
+        c0 = 0.4; c1 = {"kick": 0.75, "cord": 0.8, "car": 1.4, "diesel": 1.6, "tank": 1.7, "plane": 1.9, "loco": 1.9, "heli": 1.6}[kind]
+        blip0, rev0, rev1, lim1 = 3.0, 3.7, 5.6, 6.2
+    else:
+        c0 = c1 = -1; blip0, rev0, rev1, lim1 = -9, 0.6, 3.4, 4.4
+    lift = lim1; koff = lift + 1.0
+    r = 0.0 if not finale else idle
+    for i in range(N):
+        ti = t[i]; dt = 1 / IS
+        if ti < c0: tgt, l, f = 0, 0, False; r = 0
+        elif ti < c1:                                                               # starter cranks it: no fire yet
+            ramp = min(1, (ti - c0) / (0.12 if kind in ("cord", "kick") else 0.35)); tgt, l, f = crk * ramp, 0, False; crank[i] = True
+            r += (tgt - r) * min(1, dt / 0.06)
+        elif ti < blip0 or (finale and ti < rev0):                                   # catch → flare → settle to idle
+            x = ti - c1; flare = idle * (1.5 if kind in ("car", "tank") else 1.3) if kind != "cord" else idle
+            tgt = flare + (idle - flare) * (1 - np.exp(-max(0, x - 0.35) / 0.45)) if not finale else idle
+            tgt *= 1 + 0.025 * np.sin(ti * 7.3) * (1 if kind in ("plane", "tank", "cord") else 0.4)   # lumpy idle
+            l = 0.9 if x < 0.4 else 0.35; f = True; r += (tgt - r) * min(1, dt / (0.18 if x < 0.5 else 0.25))
+        elif ti < rev0:                                                             # a blip of the throttle
+            x = ti - blip0; up = x < 0.35; tgt = idle + (red - idle) * (0.45 if kind not in ("loco",) else 0.3) if up else idle
+            if kind == "cord": tgt = idle * (1.08 if up else 1)
+            l = 0.95 if up else 0.12; f = True; r += (tgt - r) * min(1, dt / (0.16 if up else 0.35))
+        elif ti < rev1:                                                             # full throttle to the redline
+            x = (ti - rev0) / (rev1 - rev0); s = (1 - np.exp(-2.2 * x)) / (1 - np.exp(-2.2)); tgt = idle + (red - idle) * s
+            if kind == "cord": tgt = idle * (1 + 0.12 * s)
+            l = 1.0; f = True; r += (tgt - r) * min(1, dt / 0.08)
+        elif ti < lim1:                                                             # limiter (cars) / full power (planes, diesels)
+            l = 1.0; f = True
+            if kind in ("car",):
+                ph = ((ti - rev1) / 0.11) % 1; f = ph < 0.62; tgt = red if f else red * 0.955
+            else: tgt = red * (1 + 0.006 * np.sin(ti * 11)) if kind != "cord" else idle * 1.12
+            r += (tgt - r) * min(1, dt / 0.03)
+        elif ti < koff:                                                             # lift off: overrun, ta-ta-ta
+            x = ti - lift; tgt = idle * 1.1; l = 0.1; f = True; r += (tgt - r) * min(1, dt / 0.5)
+        else:                                                                       # key off: coasts to a stop
+            l = 0; f = False; r = max(0.0, r - dt * (r * 2.6 + 60)); crank[i] = r > 1   # coasting: compression chuffs, no fire
+        rpm[i] = r; ld[i] = l; fire[i] = f
+    pops = [round(lift + dd + delay, 3) for dd in (0.14, 0.33, 0.49)] + [round(lift + dd + delay, 3) for dd in (0.68, 0.86)]
+    # θ: integrate; while cranking each compression stroke slows the crank (and the next lets it go)
+    th = np.zeros(N); a = 0.0
+    for i in range(N):
+        m = 1.0
+        if crank[i]: m = 1 + 0.55 / np.sqrt(n) * np.cos(np.radians(a) * ev_rev)
+        a += rpm[i] * 6 / IS * m; th[i] = a
+    return dict(rpm=rpm, ld=ld, fire=fire, crank=crank, th=th, pops=[p for p in pops if p < Lsec - 0.3])
+
+
+def events(key, R):
+    """every firing (and every compression while cranking): sample-exact time of θ crossing each cylinder's angle, from the
+    same 250 Hz θ the picture uses"""
+    e = E[key]; C = e["cyc"]; F = sorted(e["fire"]); bank = e.get("bank") or [1] * len(F); order = np.argsort(e["fire"])
+    th = R["th"][:: IS // FS]; tt = np.arange(len(th)) / FS; out = []
+    for k in range(int(th[-1] // C) + 2):
+        for j, fa in enumerate(F):
+            target = k * C + fa
+            if target <= 0.5 or target > th[-1]: continue
+            q = np.searchsorted(th, target);
+            if q == 0 or th[q] == th[q - 1]: continue
+            tx = tt[q - 1] + (target - th[q - 1]) / (th[q] - th[q - 1]) / FS; ii = min(len(R["fire"]) - 1, int(tx * IS))
+            out.append((tx, int(order[j]), bool(R["fire"][ii]), bool(R["crank"][ii]), R["ld"][ii], R["rpm"][ii]))
+    return sorted(out), th
+
+
+def tone(f_inst, harm=6, tilt=1.2):
+    ph = np.cumsum(f_inst) / SR; return sum(np.sin(2 * np.pi * h * ph) / h ** tilt for h in range(1, harm + 1))
+
+
+def render(key, R, Lsec, bank):
+    e = E[key]; kind = KIND[key]; n = len(e["fire"]); red = e["red"]; NS = int(Lsec * SR); y = np.zeros(NS + SR)
+    ev, th = events(key, R); bankof = e.get("bank") or [1] * n; gain_cyl = 1 + 0.12 * rng.standard_normal(n)
+    pipe = {0: int(0.0011 * SR), 1: int(0.0017 * SR)}
+    for (tx, cyl, fon, crk, l, r) in ev:
+        s = int(tx * SR)
+        if fon:
+            gs, gh = bank["soft"][rng.integers(8)], bank["hard"][rng.integers(8)]; m = min(len(gs), len(gh)); g = gs[:m] * (1 - l) + gh[:m] * l
+            a = (0.35 + 0.65 * l) * gain_cyl[cyl] * (0.85 + 0.3 * rng.random())
+            if key == "rotary" and l < 0.5: a *= 0.45 + 1.1 * rng.random()          # the rotary's lumpy 'brap-brap' idle (port overlap)
+            d = pipe[bankof[cyl % len(bankof)] & 1]; g = g.copy(); g[d:] += 0.45 * g[:-d]
+        elif crk:                                                                   # compression chuff, no combustion
+            g = bank["soft"][rng.integers(8)] * np.exp(-np.arange(len(bank["soft"][0])) / (0.012 * SR)); a = 0.12
+        else: continue
+        y[s:s + len(g)] += a * g
+    t = np.arange(NS) / SR; rpm = np.interp(t, np.arange(len(R["rpm"])) / IS, R["rpm"]); ld = np.interp(t, np.arange(len(R["ld"])) / IS, R["ld"])
+    crank = np.interp(t, np.arange(len(R["crank"])) / IS, (R["crank"] & (np.arange(len(R["crank"])) / IS < 4)).astype(float))
+    lvl = np.sqrt(np.mean(y[:NS] ** 2) + 1e-12)
+    # starter: electric motor whine (≈ 13× crank speed through the ring gear) / aircraft inertia starter / pull cord
+    if kind == "cord":
+        zip_ = signal.sosfilt(signal.butter(2, [900, 3800], "bandpass", fs=SR, output="sos"), rng.standard_normal(NS)) * crank * 0.5
+        y[:NS] += zip_ * lvl
+    elif kind == "kick":
+        c0 = np.argmax(crank > 0); kk = np.zeros(NS); kk[c0:c0 + int(0.05 * SR)] = 1
+        rat = signal.sosfilt(signal.butter(2, [1500, 5000], "bandpass", fs=SR, output="sos"), rng.standard_normal(NS)) * (np.sin(2 * np.pi * 38 * t) > 0.6) * np.roll(kk, -int(0.25 * SR))
+        thud = signal.sosfilt(signal.butter(2, [70, 400], "bandpass", fs=SR, output="sos"), rng.standard_normal(NS)) * kk
+        y[:NS] += (rat * 0.25 + thud * 0.8) * lvl
+    else:
+        f_st = np.maximum(1, rpm * crank) / 60 * 13 * 4 + 1
+        grind = signal.sosfilt(signal.butter(2, [400, 2500], "bandpass", fs=SR, output="sos"), rng.standard_normal(NS))
+        st = (tone(f_st, 8, 1.0) * 0.07 + grind * 0.18) * crank
+        if kind == "plane" and key != "rotax":   # inertia starter (the Rotax has an electric starter): flywheel winds up for ~1.2 s before it engages (the famous rising whine)
+            c0 = np.argmax(crank > 0) / SR; w0 = max(0.0, c0 - 1.3); wind = ((t >= w0) & (t < c0)).astype(float)
+            f_w = 180 + 900 * np.clip((t - w0) / 1.3, 0, 1); st += tone(f_w, 5, 1.3) * wind * 0.18 * np.clip((t - w0) / 0.3, 0, 1)
+        y[:NS] += st * lvl
+    if kind == "plane":       # propeller: blade-pass buzz + wash
+        gear, blades = PROP[key]; fb = rpm / 60 * gear * blades; amp = np.clip(rpm / red, 0, 1) ** 2
+        wash = signal.sosfilt(signal.butter(2, 380, "lowpass", fs=SR, output="sos"), rng.standard_normal(NS))
+        y[:NS] += (tone(np.maximum(fb, 0.1), 6, 1.4) * 0.22 + wash * 0.6) * amp * lvl
+    if kind == "heli":        # Robinson R22: 2-blade main rotor (~530 rpm at 2652 engine rpm) → 'whop'; 2-blade tail rotor → buzz
+        fr = rpm / 60 * 0.2 * 2; ph = np.cumsum(fr) / SR; whop = np.maximum(0, np.cos(2 * np.pi * ph)) ** 8
+        thump = signal.sosfilt(signal.butter(2, [60, 500], "bandpass", fs=SR, output="sos"), rng.standard_normal(NS)) * whop
+        y[:NS] += (thump * 1.4 + tone(np.maximum(rpm / 60 * 1.3 * 2, 0.1), 5, 1.3) * 0.08) * np.clip(rpm / red, 0, 1) ** 2 * lvl
+    if e["turbo"]:            # supercharger / turbo whine, rises with boost
+        if key == "gt500": fw, am = rpm / 60 * 2.4 * 8, 0.05
+        elif key == "v12": fw, am = rpm / 60 * 8.0, 0.05
+        else: fw, am = 1800 + 3200 * np.clip(rpm / red, 0, 1) ** 1.5, 0.035
+        boost = signal.lfilter([0.0005], [1, -0.9995], ld * np.clip(rpm / red, 0, 1))
+        y[:NS] += np.sin(2 * np.pi * np.cumsum(fw) / SR) * boost / (boost.max() + 1e-9) * am * lvl * 4
+    # exhaust pops on the overrun: one bang with a long tail, much louder (unburnt fuel lighting in the hot pipe)
+    for p in R["pops"]:
+        s = int(p * SR); g = bank["hard"][rng.integers(8)]; tail = np.exp(-np.arange(len(g)) / (0.09 * SR)); g2 = np.concatenate([g, np.zeros(int(0.15 * SR))])
+        g2[:len(g)] *= 1; y[s:s + len(g)] += g * (0.8 + 0.4 * rng.random()) * lvl / (np.sqrt(np.mean(g ** 2)) + 1e-9) * 0.75
+    return y[:NS], th
+
+
+def lufs(x):
+    import subprocess, tempfile, wave, re
+    with tempfile.NamedTemporaryFile(suffix=".wav") as f:
+        with wave.open(f.name, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+        o = subprocess.run(["ffmpeg", "-hide_banner", "-i", f.name, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+    return float(re.findall(r"I:\s+(-?[0-9.]+) LUFS", o)[-1])
+
+
+def loud(x, target):
+    """louder engines (owner): soft-clip limiter, drive raised until the film measures target LUFS (peaks stay < -0.6 dBFS)"""
+    x = x / (np.abs(x).max() + 1e-9); drive = 2.0
+    for _ in range(6):
+        y = np.tanh(x * drive) / np.tanh(drive) * 0.93; L = lufs(y); print(f"  drive {drive:.2f} → {L:.1f} LUFS", flush=True)
+        if abs(L - target) < 0.4: break
+        drive *= 10 ** ((target - L) / 20)
+    return y
+
+
+def main():
+    keys = J["ORDER"]; sync = {"FS": FS, "FIN": FIN, "segs": []}; t0 = 0.0; parts = []
+    banks = {}
+    for k in keys:
+        banks[k] = grain_bank(k)
+        pre = 2.6 if k == keys[0] else 0.0; Lk = L + pre                              # engine 1 stands still under the title, then starts
+        R = run(k, Lk, delay=pre); y, th = render(k, R, Lk, banks[k]); y = y / (np.sqrt(np.mean(y[int((2.0 + pre) * SR):int((7.0 + pre) * SR)] ** 2)) + 1e-9) * 0.1
+        parts.append((t0, y))
+        d = lambda a: [round(float(v), 1) for v in a]
+        fr = R["fire"]; iv = []; on = None
+        for i, f in enumerate(fr):
+            if f and on is None: on = i / IS
+            if not f and on is not None: iv.append([round(on, 4), round(i / IS, 4)]); on = None
+        if on is not None: iv.append([round(on, 4), round(len(fr) / IS, 4)])
+        sync["segs"].append({"key": k, "start": round(t0, 4), "len": Lk, "th": d(th), "rpm": d(R["rpm"][:: IS // 50]), "load": [round(float(v), 2) for v in R["ld"][:: IS // 50]],
+                             "fire": iv, "pops": R["pops"]})
+        print(f"{k:9s} max rpm {R['rpm'].max():6.0f}  first fire {iv[0][0]:.2f}s  pops {R['pops'][:3]}", flush=True)
+        t0 += Lk
+    TF = t0; sync["TF"] = round(TF, 4); dur = TF + FIN
+    out = np.zeros(int((dur + 2.6) * SR))
+    for s, y in parts: a = int(s * SR); out[a:a + len(y)] += y
+    sync["finale"] = {}
+    for j, k in enumerate(keys):
+        dl = 0.05 * j; R = run(k, FIN, finale=True, delay=dl); y, th = render(k, R, FIN, banks[k]); y = y / (np.sqrt(np.mean(y[int(0.8 * SR):int(4 * SR)] ** 2)) + 1e-9) * 0.045
+        a = int(TF * SR); out[a:a + len(y)] += y
+        fr = R["fire"]; iv = []; on = None
+        for i, f in enumerate(fr):
+            if f and on is None: on = i / IS
+            if not f and on is not None: iv.append([round(on, 4), round(i / IS, 4)]); on = None
+        if on is not None: iv.append([round(on, 4), round(len(fr) / IS, 4)])
+        sync["finale"][k] = {"th": [round(float(v), 1) for v in th], "rpm": [round(float(v), 1) for v in R["rpm"][:: IS // 50]], "fire": iv, "pops": R["pops"]}
+    out = loud(out, -13.0)
+    import wave
+    with wave.open("score.wav", "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.repeat(out[:, None], 2, 1) * 32767).astype("<i2").tobytes())
+    json.dump(sync, open("sync.json", "w"), separators=(",", ":"))
+    lj = json.load(open("vo/lines.json")); lj["duration"] = round(dur + 2.4, 2); [l.update(at=round(dur - 0.3, 2)) for l in lj["lines"] if l["key"] == "end"]; json.dump(lj, open("vo/lines.json", "w"), indent=1)
+    print(f"score.wav {dur + 2.6:.1f}s  (sections end at {TF:.1f}s)")
+
+
+if __name__ == "__main__":
+    main()

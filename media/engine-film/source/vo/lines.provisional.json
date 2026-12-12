@@ -1,0 +1,150 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "hook",
+   "text": "On the highway, your car's engine sets off about a hundred explosions every second. And it never blows itself apart. To see how, we cut one open.",
+   "dur": 10.588,
+   "at": 0.35
+  },
+  {
+   "key": "can",
+   "text": "Start with a can, a drop of fuel, and a spark. Bang! The lid flies up. That one push is all an engine ever uses.",
+   "dur": 9.804,
+   "at": 11.39
+  },
+  {
+   "key": "piston",
+   "text": "Now trap the lid inside, so it can only slide. That's a piston, in a cylinder. Every blast shoves it down.",
+   "dur": 8.235,
+   "at": 21.59
+  },
+  {
+   "key": "crank",
+   "text": "But wheels turn. So the piston pushes a rod, and the rod spins a bent shaft. Like your legs on bike pedals. The crankshaft.",
+   "dur": 9.412,
+   "at": 30.23
+  },
+  {
+   "key": "valves",
+   "text": "After a blast, the cylinder is full of smoke. So we cut two doors in the top. One lets fuel in. One lets smoke out. The valves.",
+   "dur": 10.588,
+   "at": 40.04
+  },
+  {
+   "key": "cam",
+   "text": "Who opens them? A shaft with egg shaped bumps, the camshaft. A belt ties it to the crank, so it turns exactly half as fast. Never early, never late.",
+   "dur": 11.373,
+   "at": 51.03
+  },
+  {
+   "key": "s1",
+   "text": "Now one full cycle. Down. The piston sucks in air and fuel.",
+   "dur": 4.706,
+   "at": 62.85
+  },
+  {
+   "key": "s2",
+   "text": "Up. Doors shut. The mix is squeezed into a tenth of the space.",
+   "dur": 5.098,
+   "at": 67.81
+  },
+  {
+   "key": "s3",
+   "text": "Spark! It burns in a flash, and slams the piston down.",
+   "dur": 4.314,
+   "at": 73.15
+  },
+  {
+   "key": "s4",
+   "text": "Up again, and the smoke is pushed out. Suck, squeeze, bang, blow. Four strokes, two turns.",
+   "dur": 6.275,
+   "at": 77.72
+  },
+  {
+   "key": "spark",
+   "text": "That spark is a tiny lightning bolt. A coil pumps the battery's twelve volts up to tens of thousands.",
+   "dur": 7.451,
+   "at": 84.44
+  },
+  {
+   "key": "four",
+   "text": "But one cylinder fires only every second turn. It would shake. So we line up four, firing in turn. One, three, four, two.",
+   "dur": 9.02,
+   "at": 92.34
+  },
+  {
+   "key": "fly",
+   "text": "And a heavy flywheel keeps it spinning smoothly between blasts.",
+   "dur": 3.922,
+   "at": 101.76
+  },
+  {
+   "key": "fuel",
+   "text": "A pump brings fuel from the tank. Injectors spray it as mist. A computer mixes about fifteen grams of air for every gram of fuel.",
+   "dur": 9.804,
+   "at": 106.13
+  },
+  {
+   "key": "throttle",
+   "text": "So here's the surprise. Your gas pedal doesn't pour in fuel. It opens a flap for more air, and the computer adds fuel to match.",
+   "dur": 9.804,
+   "at": 116.34
+  },
+  {
+   "key": "heat",
+   "text": "Each blast is hotter than two thousand degrees. The aluminium melts at six hundred and sixty! So water flows round every cylinder, out to the radiator, and a fan blows the heat away.",
+   "dur": 12.941,
+   "at": 126.59
+  },
+  {
+   "key": "oil",
+   "text": "Metal on metal would grind to dust. So a pump pushes oil into every joint. The parts ride on a film thinner than a hair.",
+   "dur": 9.804,
+   "at": 139.93
+  },
+  {
+   "key": "exhaust",
+   "text": "The smoke passes a catalytic converter, which turns the worst gases into safer ones. Then a muffler swallows the noise.",
+   "dur": 7.843,
+   "at": 150.14
+  },
+  {
+   "key": "start",
+   "text": "Last puzzle. It needs to turn to make a blast. So an electric starter spins it for a second. Then a belt turns the alternator, to refill the battery.",
+   "dur": 11.373,
+   "at": 158.38
+  },
+  {
+   "key": "count",
+   "text": "At three thousand RPM, each piston fires twenty five times a second. Times four. A hundred explosions.",
+   "dur": 6.667,
+   "at": 170.2
+  },
+  {
+   "key": "waste",
+   "text": "And still, most of the fuel just leaves as heat. Less than a third actually moves the car.",
+   "dur": 7.059,
+   "at": 177.27
+  },
+  {
+   "key": "orbi",
+   "text": "Orbi Transfer moves big files the same way. Many parts working at once. Your file is cut into pieces, and three fly at a time. So even twenty gigabytes keeps moving.",
+   "dur": 12.157,
+   "at": 184.83
+  },
+  {
+   "key": "orbi2",
+   "text": "Each piece is locked on your phone first. If the signal drops, only the missing pieces go again. And after thirty minutes, it's gone.",
+   "dur": 9.412,
+   "at": 197.29
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. A hundred explosions a second. One smooth ride.",
+   "dur": 4.706,
+   "at": 207.1
+  }
+ ],
+ "duration": 213.6
+}

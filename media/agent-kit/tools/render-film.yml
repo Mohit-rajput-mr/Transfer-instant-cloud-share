@@ -1,0 +1,109 @@
+# Film render farm (owner 2026-11-30): renders a film on many free GitHub runners at once, then commits the MP4 back.
+# Trigger: push a request file media/render-requests/<name>.json, e.g.
+#   {"film": "media/gotthard-film/v2", "out": "media/gotthard-film/OrbiTransfer-gotthard-v2-9x16.mp4",
+#    "shards": 20, "rs": 0.75, "ar": "port", "from": 0, "to": 0}      (to = 0 → the whole film)
+# Each shard renders its slice with media/kit/render.cjs (headless Chromium, SwiftShader — identical to the sandbox),
+# the last job joins the frames with the film's score.wav and pushes the MP4 to the same branch.
+# Never deploys anything: Vercel only builds the live branch, and the MP4 lives under media/.
+name: render-film
+on:
+  push:
+    paths: ["media/render-requests/*.json"]
+concurrency: { group: "render-${{ github.ref }}", cancel-in-progress: false }
+permissions: { contents: write, actions: read }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { req: "${{ steps.r.outputs.req }}", shards: "${{ steps.r.outputs.shards }}", name: "${{ steps.r.outputs.name }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: media/render-requests, fetch-depth: 0 }
+      - id: r
+        env: { BEFORE: "${{ github.event.before }}" }
+        run: |
+          # diff the whole push (before..after), not HEAD~1: on a merge commit HEAD~1 is our own side, so the diff showed the
+          # OTHER branch's request and the farm re-rendered the wrong film (2026-12-01, stitches instead of chocolate v3)
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE; else base=HEAD~1; fi
+          f=$(git diff --name-only "$base" HEAD -- 'media/render-requests/*.json' | head -1)
+          [ -n "$f" ] || f=$(ls -t media/render-requests/*.json | head -1)
+          echo "request: $f"; cat "$f"
+          echo "req=$(jq -c . "$f")" >> $GITHUB_OUTPUT
+          echo "name=$(basename "$f" .json)" >> $GITHUB_OUTPUT
+          n=$(jq -r '.shards // 20' "$f"); echo "shards=$(jq -nc "[range(0;$n)]")" >> $GITHUB_OUTPUT
+  render:
+    needs: plan
+    if: ${{ !fromJson(needs.plan.outputs.req).reuse_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { shard: "${{ fromJson(needs.plan.outputs.shards) }}" } }
+    env: { REQ: "${{ needs.plan.outputs.req }}", SHARD: "${{ matrix.shard }}" }
+    steps:
+      - id: cfg
+        run: |
+          echo "film=$(echo "$REQ" | jq -r .film)" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "media/kit\n${{ steps.cfg.outputs.film }}", sparse-checkout-cone-mode: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Chromium
+        run: |
+          mkdir -p ~/pw && cd ~/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null
+          # the Ubuntu mirrors time out now and then ("Could not wait for server fd"), which failed whole shards
+          # (2026-12-01): retry, then fall back to the browser alone (the runner image already has its libraries)
+          ok=; for i in 1 2 3; do timeout 600 npx playwright install --with-deps chromium && ok=1 && break; sudo apt-get update -o Acquire::Retries=3 || true; sleep 20; done
+          [ -n "$ok" ] || npx playwright install chromium
+      - name: Render slice
+        run: |
+          FILM=$(echo "$REQ" | jq -r .film); RS=$(echo "$REQ" | jq -r '.rs // 0.75'); AR=$(echo "$REQ" | jq -r '.ar // "port"')
+          N=$(echo "$REQ" | jq -r '.shards // 20'); FROM=$(echo "$REQ" | jq -r '.from // 0'); TO=$(echo "$REQ" | jq -r '.to // 0'); export FPS=$(echo "$REQ" | jq -r '.fps // 30')
+          cd "$FILM"
+          [ "$TO" -gt 0 ] || TO=$(node -e "console.log(Math.round(require('./vo/lines.json').duration*$FPS))")
+          A=$((FROM + (TO-FROM)*SHARD/N)); B=$((FROM + (TO-FROM)*(SHARD+1)/N))
+          echo "frames $A..$B"; export NODE_PATH=~/pw/node_modules
+          [ "$AR" = land ] && export AR=land || unset AR
+          # two browsers per runner (2 vCPU each is SwiftShader's sweet spot on a 4-core runner)
+          M=$(( (A+B)/2 )); RS=$RS node kit/render.cjs $A $M ~/frames & RS=$RS node kit/render.cjs $M $B ~/frames; wait
+          echo "rendered $(ls ~/frames | wc -l)"
+          # encode this slice into its own clip (same settings on every shard → the clips join without re-encoding)
+          # apt mirrors fail now and then (exit 100 after a good render, 2026-12-03/04): retry apt, then a static ffmpeg from npm
+          command -v ffmpeg >/dev/null || for i in 1 2 3; do sudo apt-get -qq update -o Acquire::Retries=3 && sudo apt-get -qq install -y ffmpeg >/dev/null && break; sleep 15; done
+          command -v ffmpeg >/dev/null || { mkdir -p ~/ff && cd ~/ff && npm i ffmpeg-static@5.2.0 >/dev/null && sudo ln -sf ~/ff/node_modules/ffmpeg-static/ffmpeg /usr/local/bin/ffmpeg; cd - >/dev/null; }
+          mkdir -p ~/seg && ffmpeg -y -loglevel error -framerate $FPS -start_number $A -i ~/frames/%05d.png -frames:v $((B-A)) -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -r $FPS ~/seg/$(printf %03d $SHARD).mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: "seg-${{ matrix.shard }}", path: ~/seg, retention-days: 1 }
+  join:
+    needs: [plan, render]
+    if: ${{ always() && needs.plan.result == 'success' && (needs.render.result == 'success' || needs.render.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    env: { REQ: "${{ needs.plan.outputs.req }}" }
+    steps:
+      - id: cfg
+        run: echo "film=$(echo "$REQ" | jq -r .film)" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "${{ steps.cfg.outputs.film }}\nmedia/render-requests", sparse-checkout-cone-mode: false }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "seg-*", path: seg, merge-multiple: true, run-id: "${{ fromJson(needs.plan.outputs.req).reuse_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: Encode + commit
+        run: |
+          LOG=/tmp/join.log; BR="${GITHUB_REF_NAME}"
+          (
+            set -ex
+            # apt mirrors fail now and then (exit 100 after a good render, 2026-12-03/04): retry apt, then a static ffmpeg from npm
+            command -v ffmpeg >/dev/null || for i in 1 2 3; do sudo apt-get -qq update -o Acquire::Retries=3 && sudo apt-get -qq install -y ffmpeg >/dev/null && break; sleep 15; done
+            command -v ffmpeg >/dev/null || { mkdir -p ~/ff && cd ~/ff && npm i ffmpeg-static@5.2.0 >/dev/null && sudo ln -sf ~/ff/node_modules/ffmpeg-static/ffmpeg /usr/local/bin/ffmpeg; cd - >/dev/null; }
+            FILM=$(echo "$REQ" | jq -r .film); OUT=$(echo "$REQ" | jq -r .out); FROM=$(echo "$REQ" | jq -r '.from // 0'); FPS=$(echo "$REQ" | jq -r '.fps // 30')
+            ls -la seg; : > /tmp/list.txt; for f in $(ls seg/*.mp4 | sort); do echo "file '$PWD/$f'" >> /tmp/list.txt; done
+            SS=$(awk "BEGIN{print $FROM/$FPS}")
+            # long films ship score.m4a (a full-length score.wav is near git's 100 MB file limit)
+            AUD="$FILM/score.wav"; [ -f "$AUD" ] || AUD="$FILM/score.m4a"
+            ffmpeg -y -loglevel error -f concat -safe 0 -i /tmp/list.txt -ss "$SS" -i "$AUD" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart /tmp/out.mp4
+            ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/out.mp4
+            echo "$OUT" > /tmp/out.txt
+          ) > $LOG 2>&1; ok=$?
+          cat $LOG; tail -8 $LOG | while IFS= read -r l; do echo "::warning::join: ${l:0:300}"; done
+          [ $ok = 0 ] || exit 1
+          # deliver as a GitHub Release asset: a full film is over git's 100 MB file limit
+          TAG="render-${{ needs.plan.outputs.name }}"; F="$(basename "$(cat /tmp/out.txt)")"; cp /tmp/out.mp4 "/tmp/$F"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Render: ${{ needs.plan.outputs.name }}" --notes "Rendered by the render-film workflow (run ${{ github.run_id }}). Not a site release." --target "$GITHUB_SHA" --prerelease
+          gh release upload "$TAG" "/tmp/$F" --clobber && echo "::warning::released $TAG/$F ($(du -h /tmp/$F | cut -f1))"
+        env: { GH_TOKEN: "${{ github.token }}", REQ: "${{ needs.plan.outputs.req }}" }

@@ -1,0 +1,73 @@
+   0.0  If you light a drop of gasoline inside a can,
+   2.8  it explodes and fires the lid into the air.
+   5.9  Now make the lid slide inside the can
+   8.4  and every blast pushes it down.
+  10.8  That's a piston.
+  12.1  But a piston only pushes in a straight line
+  14.8  and your wheels need to spin.
+  16.6  So you hook it to a bent shaft like the pedals on a bike
+  20.1  and every push becomes a turn.
+  22.4  That's the crankshaft.
+  23.9  But after the blast, the can is full of smoke
+  26.8  and there's no fuel left for the next one.
+  29.2  So you cut two doors on top.
+  31.3  One lets in air and fuel, the other lets the smoke out.
+  35.0  Those are the valves.
+  36.4  But someone has to open each door at the exact right moment.
+  40.0  So you add a shaft with bumps on it,
+  42.3  turned by the crankshaft with a belt
+  44.4  and each bump pushes a valve open.
+  46.8  That's the camshaft.
+  48.4  Now every cycle has four steps.
+  50.9  The piston sucks in air and fuel, squeezes it,
+  54.2  gets blasted down and pushes the smoke out.
+  57.3  Suck, squeeze, bang, blow.
+  60.7  That's a four-stroke engine.
+  62.6  But you can't light gasoline
+  64.2  with a match inside a closed engine.
+  66.3  So you screw in a spark plug
+  68.1  and a coil turns the battery's 12 volts
+  70.5  into more than 20,000.
+  72.5  A tiny lightning bolt right inside the fuel.
+  75.6  But one piston only fires once every two turns
+  79.0  so the whole car shakes.
+  80.8  So you line up four, each one firing at a different moment
+  84.4  and add a heavy wheel that keeps spinning between blasts.
+  87.9  That's the flywheel.
+  89.5  But someone has to decide how much gasoline goes in.
+  92.8  A pump brings it from the tank,
+  94.7  injectors spray it as a mist
+  96.7  and a computer mixes about 15 parts air
+  99.3  for every one part fuel.
+ 101.2  So when you step on the gas pedal,
+ 102.9  you're not pouring in gasoline.
+ 104.9  You're opening a flap that lets in more air.
+ 107.6  That's the throttle.
+ 109.1  But each blast is over 4,000 degrees,
+ 112.0  hot enough to melt the aluminum the engine is made of.
+ 115.1  So you run water through channels around the cylinders
+ 118.1  and a pump pushes it to the radiator up front
+ 120.8  where a fan cools it off.
+ 122.6  But metal sliding on metal thousands of times a minute
+ 125.6  would grind itself to dust.
+ 127.4  So a pump spreads oil over every moving part
+ 130.7  and it drips back into a pan at the bottom.
+ 133.3  That's why you change your oil.
+ 135.2  But the smoke coming out is loud and toxic.
+ 138.1  So it goes through a catalytic converter
+ 140.4  that turns the worst gases into safer ones
+ 143.3  and a muffler that quiets every bang.
+ 145.9  But an engine can't start itself.
+ 148.2  It needs a blast to turn
+ 150.1  and it needs to turn to make a blast.
+ 152.4  So a small electric motor spins it for a second.
+ 155.6  That's the starter.
+ 156.6  And once it's running, a belt spins the alternator
+ 159.6  which charges the battery back up.
+ 161.7  So at 3,000 RPM,
+ 163.6  each piston is getting blasted 25 times every second.
+ 167.7  And still, most of the energy in your gasoline
+ 170.5  just turns into heat.
+ 172.0  Less than a third actually moves your car.
+ 174.7  Follow us and send this to that friend
+ 176.8  who still thinks the gas pedal pours in gasoline.
