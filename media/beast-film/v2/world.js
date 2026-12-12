@@ -50,12 +50,15 @@ export const MAT = {
   lamp: new THREE.MeshPhysicalMaterial({ color: 0xe8eef2, metalness: 0.1, roughness: 0.05, clearcoat: 1, emissive: 0x202020 }),
   red: new THREE.MeshPhysicalMaterial({ color: 0x7a0a0c, emissive: 0x300000, roughness: 0.2, clearcoat: 1 }),
 };
+// no presidential seal or presidential flag in a marketing film (18 U.S.C. 713): door seal -> body paint, presidential flag -> US flag
+let _flags = null;
+function usFlags() { if (!_flags) { _flags = new THREE.TextureLoader().load("kit/models/beast/flags_us.png"); _flags.flipY = false; _flags.colorSpace = THREE.SRGBColorSpace; } return _flags; }
 export function finish(g, kind) {
   g.traverse((o) => { if (!o.isMesh) return; const n = (o.material.name || "").toLowerCase();
     if (kind === "jet") { o.material = MAT.jetWhite; return; }
     if (kind === "chassis") { o.material = /disc|alum/.test(n) ? MAT.alloy : /glass/.test(n) ? o.material : MAT.chassis; return; }
     if (kind === "sedan" && n.startsWith("traffic")) { const b = new THREE.Box3().setFromObject(o); if ((b.min.x + b.max.x) / 2 > 0) { o.material = MAT.lamp; return; } }
-    if (kind === "beast") { if (n === "carpaint") o.material = MAT.beastPaint; else if (n === "windowglass") o.material = MAT.glass; else if (n === "chrome") o.material = MAT.chrome; else if (n === "tire") o.material = MAT.rubber; else if (n === "black") o.material = MAT.plastic; else if (n === "white") o.material = MAT.chrome; }
+    if (kind === "beast") { if (n === "carpaint") o.material = MAT.beastPaint; else if (n === "windowglass") o.material = MAT.glass; else if (n === "chrome") o.material = MAT.chrome; else if (n === "tire") o.material = MAT.rubber; else if (n === "black") o.material = MAT.plastic; else if (n === "white") o.material = MAT.chrome; else if (n === "emblem") o.material = MAT.beastPaint; else if (n === "national_flags") { o.material = o.material.clone(); o.material.map = usFlags(); } }
     else { if (n.startsWith("car_paint")) o.material = MAT.bluePaint; else if (n.startsWith("glass")) o.material = MAT.glass; else if (n.startsWith("rubber")) o.material = MAT.rubber; else if (n.startsWith("aluminum")) o.material = MAT.alloy; else if (n.startsWith("plastic")) o.material = MAT.plastic; else if (n.startsWith("mirror")) o.material = MAT.chrome; else if (n.startsWith("traffic")) o.material = MAT.red; }
   });
   return g;

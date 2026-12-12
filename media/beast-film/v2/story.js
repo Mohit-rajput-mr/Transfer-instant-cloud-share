@@ -286,6 +286,8 @@ beat("jet", (t, k) => {
 });
 
 // remaining beats are added below
+// CC BY 4.0 credit on the end card (also in the post description)
+document.getElementById("endc").insertAdjacentHTML("beforeend", `<div style="position:absolute;left:60px;right:60px;top:1700px;text-align:center;font:500 22px/1.4 Archivo,sans-serif;color:rgba(255,255,255,.5)">3D models: CAPTAAINRO, Chazbc, Kyaie, Gerhald (CC BY 4.0) · People: Microsoft Rocketbox (MIT) · Street: Poly Haven (CC0)</div>`);
 await import("./story_b.js").then((m) => m.more({ EXTRA, beat, EV, reset, roll, sit, idle, sm, hash, burst, puff, shoot, scr, setTxt, beast, twin, sedan, chassis, jet, VIP, AGENT, PED1, PED2, ring, bomb, plate, bolts, tanks, pipe, tubes, lens, fridge, SCALES, BUL, CRK, HOLES, FIRE, DRIVER, WIN, pane }));
 
 // ======================================================================================================== frame

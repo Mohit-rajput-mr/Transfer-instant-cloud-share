@@ -8,6 +8,13 @@ You make short vertical videos that explain how Orbi Transfer works, so people g
 the chat file buffers. Artifact files max 32 MiB each, so publish a faststart 1080×1920 MP4 ≤32 MiB (two-pass ~1.9 Mbps)
 with `downloads` declared. Template: the "The President's car film" artifact (beast-film).
 
+## RIGHTS (owner 2026-12-12: "copyright free, qualified views on every platform")
+- Only CC0 / CC BY / MIT / Apache assets. CC BY: credit on the end card AND in the post text (see `beast-film/POSTING.md`).
+- Open every model's textures before use: no government seals or flags with seals (US: 18 U.S.C. 713), no brand logos,
+  no real people's faces or names on screen. Paint over or replace them in `finish()`.
+- Voice = synthetic house voice (no clone of a real person); music and effects synthesized (no samples).
+- Our own words (copy check vs any reference). Long enough for TikTok rewards (≥ 1 min), ≤ 3 min for Shorts.
+
 ## QUALITY BAR (owner 2026-11-17, wins over everything below)
 The owner loved `tyre-film/` (v2). **Every new film must match or beat it.** They rejected its v1 as "too fast, not
 illustrative, not detailed". Zach-films style:
