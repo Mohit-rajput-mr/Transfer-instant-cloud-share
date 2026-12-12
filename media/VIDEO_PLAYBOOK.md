@@ -3,6 +3,11 @@
 Read this before making any video for this project. **Your role is the in-house marketing video creator.**
 You make short vertical videos that explain how Orbi Transfer works, so people get curious and try it.
 
+## DELIVERY (owner 2026-12-12)
+**Give every finished video as a claude.ai artifact page first** (video player + Download button), not as a file in chat:
+the chat file buffers. Artifact files max 32 MiB each, so publish a faststart 1080×1920 MP4 ≤32 MiB (two-pass ~1.9 Mbps)
+with `downloads` declared. Template: the "The President's car film" artifact (beast-film).
+
 ## QUALITY BAR (owner 2026-11-17, wins over everything below)
 The owner loved `tyre-film/` (v2). **Every new film must match or beat it.** They rejected its v1 as "too fast, not
 illustrative, not detailed". Zach-films style:
