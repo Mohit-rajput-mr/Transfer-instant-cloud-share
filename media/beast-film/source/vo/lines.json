@@ -1,0 +1,150 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "hook",
+   "text": "You're in a normal car, and someone starts shooting. You roll up the window. Safe? Not even close. The first bullet goes straight through the glass.",
+   "dur": 8.611,
+   "at": 0.35
+  },
+  {
+   "key": "glass",
+   "text": "So you stack glass and clear plastic, layer after layer, until the window is five inches thick.",
+   "dur": 5.688,
+   "at": 9.41
+  },
+  {
+   "key": "catch",
+   "text": "Now the hard glass flattens the bullet, and the soft plastic behind it catches it, like a net. Nothing comes through.",
+   "dur": 7.009,
+   "at": 15.45
+  },
+  {
+   "key": "door",
+   "text": "So they aim lower. And a car door? It's just thin metal, wrapped around a lot of empty air.",
+   "dur": 5.671,
+   "at": 22.91
+  },
+  {
+   "key": "armor",
+   "text": "So you fill every door with armour. Steel, titanium and ceramic, until each door is eight inches thick.",
+   "dur": 7.288,
+   "at": 28.93
+  },
+  {
+   "key": "jet",
+   "text": "Now one door weighs about as much as the door of a passenger jet.",
+   "dur": 3.341,
+   "at": 36.57
+  },
+  {
+   "key": "tyres",
+   "text": "So they shoot your tyres instead.",
+   "dur": 2.339,
+   "at": 40.36
+  },
+  {
+   "key": "runflat",
+   "text": "So you hide a steel ring inside every wheel. When the rubber goes flat, the car rolls on the ring, and keeps on driving.",
+   "dur": 8.717,
+   "at": 43.0
+  },
+  {
+   "key": "bomb",
+   "text": "Then they hide a bomb in the road.",
+   "dur": 1.933,
+   "at": 52.16
+  },
+  {
+   "key": "plate",
+   "text": "So you bolt a thick steel plate under the whole floor, and the blast is pushed out to the sides.",
+   "dur": 5.603,
+   "at": 54.4
+  },
+  {
+   "key": "gas",
+   "text": "So they try poison gas.",
+   "dur": 2.083,
+   "at": 60.45
+  },
+  {
+   "key": "seal",
+   "text": "So you seal the whole cabin airtight, and bring your own air, in oxygen tanks.",
+   "dur": 4.707,
+   "at": 62.83
+  },
+  {
+   "key": "window",
+   "text": "Which means the windows can never open. Only the driver's does. Three inches. Goodbye, drive through.",
+   "dur": 7.267,
+   "at": 67.94
+  },
+  {
+   "key": "weight",
+   "text": "But all that armour adds up. A normal car weighs under two tonnes. Yours now weighs about nine.",
+   "dur": 5.667,
+   "at": 75.71
+  },
+  {
+   "key": "sink",
+   "text": "The springs give up, the tyres squash, and your car sinks to the ground.",
+   "dur": 4.344,
+   "at": 81.72
+  },
+  {
+   "key": "truck",
+   "text": "So you build it on a truck. Underneath the shiny body, the frame, the engine and the wheels all come from a heavy truck.",
+   "dur": 7.009,
+   "at": 86.52
+  },
+  {
+   "key": "high",
+   "text": "That's why the President's car sits so high. It's a truck wearing a suit.",
+   "dur": 4.451,
+   "at": 93.88
+  },
+  {
+   "key": "spot",
+   "text": "But a car this big is easy to spot. Wherever it goes, everyone knows you're inside.",
+   "dur": 4.877,
+   "at": 98.78
+  },
+  {
+   "key": "twin",
+   "text": "So you build an identical twin, and they drive together. Now, which one are you in?",
+   "dur": 5.133,
+   "at": 104.0
+  },
+  {
+   "key": "extras",
+   "text": "Add night vision cameras, tear gas launchers, and a fridge with bags of your own blood type.",
+   "dur": 5.325,
+   "at": 109.59
+  },
+  {
+   "key": "beast",
+   "text": "Congratulations. You've built the President's car. They call it, the Beast.",
+   "dur": 5.308,
+   "at": 115.31
+  },
+  {
+   "key": "orbi",
+   "text": "Orbi Transfer guards your files the same way, in layers. Your file is locked on your own phone, before it ever leaves. And the code never leaves at all.",
+   "dur": 9.229,
+   "at": 121.22
+  },
+  {
+   "key": "orbi2",
+   "text": "Twelve wrong guesses, and it locks for good. And after thirty minutes, it's gone.",
+   "dur": 5.44,
+   "at": 130.8
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Armour for your files.",
+   "dur": 3.384,
+   "at": 136.69
+  }
+ ],
+ "duration": 141.87
+}
