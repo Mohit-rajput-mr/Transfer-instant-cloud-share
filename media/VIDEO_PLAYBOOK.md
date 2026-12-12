@@ -98,6 +98,7 @@ When the owner says "new version" / "next", make the next film from the story li
 - Also true: works on any device with a browser, folders and many files go in one ball, team Spaces, preview before download.
 
 ## Owner feedback (latest, wins over older notes)
+- **Owner (2026-12-12): always give a preview artifact of every finished film** (claude-artifacts publish_files: index.html that downloads the whole MP4 with a progress bar, then plays it, so there is no buffering; MP4 ≤32 MB per file, e.g. 2-pass 1.2 Mbit/s). Example: `engine-film/preview/`. Also send the ≤45 MB MP4.
 - **Owner's favourite format (2026-10-18): suspense science films** (`password-film/` hacker + blender, `ghost-film/`). Keep
   making "how everyday tech secretly works" films: a shocking true hook in the first 2 s, a promised twist ("and at the end,
   Einstein shows up"), one big everyday metaphor, a cut every 1–2 s, then the Orbi tie-in. The hook's promise must pay off.
