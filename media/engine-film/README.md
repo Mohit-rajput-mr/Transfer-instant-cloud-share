@@ -1,6 +1,6 @@
 # Orbi Transfer — "How a car engine works" (≈183 s, 1080×1920, 35 fps, house voice)
 
-`OrbiTransfer-engine.mp4` (and a ≤45 MB copy `OrbiTransfer-engine-small.mp4`). A better, all-new version of a reference explainer
+`OrbiTransfer-engine-small.mp4` (44 MB; the full-quality 258 MB encode `OrbiTransfer-engine.mp4` is not committed: over GitHub's 100 MB limit — rebuild with ffmpeg crf 19). A better, all-new version of a reference explainer
 (`reference/transcript.txt`, for comparison only: our script is our own words, 0 % of lines share 5-word runs with it;
 no frames, audio or sentences of the reference are used).
 
