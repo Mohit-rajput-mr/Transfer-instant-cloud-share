@@ -14,6 +14,24 @@ with `downloads` declared. Template: the "The President's car film" artifact (be
   no real people's faces or names on screen. Paint over or replace them in `finish()`.
 - Voice = synthetic house voice (no clone of a real person); music and effects synthesized (no samples).
 - Our own words (copy check vs any reference). Long enough for TikTok rewards (≥ 1 min), ≤ 3 min for Shorts.
+## REALISM + CONTINUOUS ZOOM (owner 2026-12-12, wins over everything below — every film from now on)
+The owner rejected the first mouse film as "lower graphics, not detailed, not close to realistic". From now on:
+- **Real hands and people.** When a person uses the object, show a real human hand on it (Rocketbox skinned model,
+  `kit/rocketbox.js`, posed bone by bone: fingers wrapped on the mouse, gripping the handle, pressing the button),
+  never a floating object moving by itself and never a capsule "finger".
+- **One unbroken zoom, no cut.** When going from the everyday view to the tiny detail, do it in ONE continuous camera
+  move: desk → hand on the object → inside it → the part → down to the micro scale (fibres, grains, pixels, atoms if
+  true), with no cut, no fade, no jump. Build every scale in the same world at its real size (log-distance camera,
+  near/far set from the distance each frame) so the camera can travel through them.
+- **Close to real life, in detail, outside and inside.** Real proportions and real parts (PCB with real components,
+  traces, solder, screws, springs, lens, chips, wires), PBR materials with micro-detail (bump/roughness maps, wear,
+  dust, fingerprints, fabric fibres), real-feeling light. Low-poly or toy-like looks are rejected.
+- **Easy-to-understand "multi-dimensional" views.** Show each idea from several views of the SAME object: orbit
+  around it, exploded view (parts float apart along their axes and come back), x-ray/ghost shell to see inside, cut
+  sections, the time dimension (slow motion, before/after, frame N vs N+1), and data shown inside the scene. Logic first:
+  every visual must make the mechanism obvious without the voice.
+- **Brand inside the world** when the owner asks for it (mouse film): mark + name on the product, mousepad, screen,
+  mug, poster, t-shirt — no URL end card (`window.NOENDCARD`).
 
 ## QUALITY BAR (owner 2026-11-17, wins over everything below)
 The owner loved `tyre-film/` (v2). **Every new film must match or beat it.** They rejected its v1 as "too fast, not
