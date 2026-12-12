@@ -58,6 +58,7 @@ export function finish(g, kind) {
     if (kind === "jet") { o.material = MAT.jetWhite; return; }
     if (kind === "chassis") { o.material = /disc|alum/.test(n) ? MAT.alloy : /glass/.test(n) ? o.material : MAT.chassis; return; }
     if (kind === "sedan" && n.startsWith("traffic")) { const b = new THREE.Box3().setFromObject(o); if ((b.min.x + b.max.x) / 2 > 0) { o.material = MAT.lamp; return; } }
+    if (kind === "beast" && (/^logo/i.test(o.name) || /^(wheel|stering)_.*_(blue|yellow|red)_0$/.test(o.name))) { o.visible = false; return; }   // no carmaker crest (grille, boot, hubs, steering wheel): trademark
     if (kind === "beast") { if (n === "carpaint") o.material = MAT.beastPaint; else if (n === "windowglass") o.material = MAT.glass; else if (n === "chrome") o.material = MAT.chrome; else if (n === "tire") o.material = MAT.rubber; else if (n === "black") o.material = MAT.plastic; else if (n === "white") o.material = MAT.chrome; else if (n === "emblem") o.material = MAT.beastPaint; else if (n === "national_flags") { o.material = o.material.clone(); o.material.map = usFlags(); } }
     else { if (n.startsWith("car_paint")) o.material = MAT.bluePaint; else if (n.startsWith("glass")) o.material = MAT.glass; else if (n.startsWith("rubber")) o.material = MAT.rubber; else if (n.startsWith("aluminum")) o.material = MAT.alloy; else if (n.startsWith("plastic")) o.material = MAT.plastic; else if (n.startsWith("mirror")) o.material = MAT.chrome; else if (n.startsWith("traffic")) o.material = MAT.red; }
   });
@@ -97,7 +98,7 @@ export function rig(g, { wheels = [], yScale = 1, doors = {} } = {}) {
     const b = new THREE.Box3(); ms.forEach((m) => b.expandByObject(m)); const c = b.getCenter(V()); const r = (b.max.y - b.min.y) / 2;
     const pv = new THREE.Group(); pv.position.copy(c); g.add(pv); const spin = new THREE.Group(); pv.add(spin);
     const sq = new THREE.Group(); pv.add(sq); const tspin = new THREE.Group(); sq.add(tspin);
-    for (const m of ms) { const geo = m.geometry.clone().applyMatrix4(m.matrixWorld); geo.translate(-c.x, -c.y, -c.z); const nm = new THREE.Mesh(geo, m.material); nm.castShadow = nm.receiveShadow = true; nm.name = m.name;
+    for (const m of ms) { const geo = m.geometry.clone().applyMatrix4(m.matrixWorld); geo.translate(-c.x, -c.y, -c.z); const nm = new THREE.Mesh(geo, m.material); nm.castShadow = nm.receiveShadow = true; nm.name = m.name; nm.visible = m.visible;
       (m.material === MAT.rubber ? tspin : spin).add(nm); m.visible = false; }
     W[pre] = { pv, spin, sq, tspin, r, c: c.clone() };
   }

@@ -19,7 +19,7 @@ fridge with your blood type → "the Beast". Ends "Orbi Transfer dot com. Now yo
 
 ## Credits (every asset; shown on the end card, paste them from `POSTING.md` into every post)
 - "Presidential State Car" by CAPTAAINRO — Sketchfab, CC BY 4.0 (re-materialed, body stretched to the real car's height;
-  its presidential door seal painted over and its presidential flag swapped for `models/beast/flags_us.png`: 18 U.S.C. 713).
+  its Cadillac crest removed, its presidential door seal painted over and its presidential flag swapped for `models/beast/flags_us.png`: 18 U.S.C. 713).
 - "Modern Sedan" by Chazbc — Sketchfab, CC BY 4.0 (repainted orange).
 - "Airbus A320 Airliner" by Kyaie — Sketchfab, CC BY 4.0.
 - "Truck Chassis" by Gerhald — Sketchfab, CC BY 4.0 (simplified).

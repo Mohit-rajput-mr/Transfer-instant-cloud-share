@@ -10,8 +10,9 @@ Music and sound effects: original. Animation, script and edit: Orbi Transfer.
 
 ## Rights check (2026-12-12)
 - Every model, avatar, texture and photo is licensed for commercial use: CC BY 4.0 (credit above), MIT, or CC0.
+- No carmaker logo: the Cadillac crest on the grille, boot, wheel hubs and steering wheel is removed (trademark).
 - No presidential seal, no presidential flag: the model's door seal is painted over and its presidential flag replaced by a
-  US flag (US law, 18 U.S.C. 713, bars the seal in advertising). No carmaker logo, no government logo, no real person.
+  US flag (US law, 18 U.S.C. 713, bars the seal in advertising). No government logo, no real person.
 - Voice: Chatterbox (MIT) with Kokoro's synthetic "bm_george" voice (Apache 2.0); not a clone of a real person.
 - Music, UI sounds and every effect are synthesized in code: no samples, so there is nothing for a Content ID match.
 - Script: our own words; copy check against the reference reel's transcript, no line ≥ 60 % word for word.
