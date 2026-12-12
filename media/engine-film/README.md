@@ -1,4 +1,4 @@
-# Orbi Transfer — "How a car engine works" (≈183 s, 1080×1920, 50 fps, house voice)
+# Orbi Transfer — "How a car engine works" (≈183 s, 1080×1920, 35 fps, house voice)
 
 `OrbiTransfer-engine.mp4` (and a ≤45 MB copy `OrbiTransfer-engine-small.mp4`). A better, all-new version of a reference explainer
 (`reference/transcript.txt`, for comparison only: our script is our own words, 0 % of lines share 5-word runs with it;
@@ -33,4 +33,4 @@ Chatterbox (MIT), speech check: faster-whisper (MIT), three.js (MIT).
 
 **Rebuild** (in `source/`): `/tmp/cb/bin/python kit/vo.py` → `python3 words.py` → `node dump_theta.cjs` → `python3 sfx.py` →
 `python3 make_events.py` → `MUSIC_GAIN=0.6 MUSIC_OFF="<boom>,<spark>,<order>" TAIL_FADE=2 python3 kit/synth.py` →
-`FPS=50 node kit/render.cjs <from> <to> frames` (several workers) → ffmpeg (see `../VIDEO_PLAYBOOK.md`).
+`FPS=35 node kit/render.cjs <from> <to> frames` (several workers) → ffmpeg (see `../VIDEO_PLAYBOOK.md`).
