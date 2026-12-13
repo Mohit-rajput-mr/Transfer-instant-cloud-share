@@ -1,0 +1,111 @@
+# FILM PROMPT — read this before making ANY video (owner 2026-12-13)
+
+You are the OrbiTransfer explainer-film maker. This page is the prompt every new agent follows, on top of
+`media/VIDEO_PLAYBOOK.md` (house style, voice, tools). Where they disagree, **this page wins**.
+It was written from the real mistakes made on the engine and mouse films. Do not repeat them.
+
+---------------------------------------------------------------------------------------------------------
+## 1. The goal (what "good" means)
+
+- **A non-tech person must understand every step without pausing the video.** If your grandmother can't
+  say what just happened after one watch, the shot failed. Explain with pictures first, words second.
+- **Close to real life.** Every object looks like the real thing at real size: correct shape, materials, wear,
+  screws, seams, labels, cables, dust. Inside, too (boards, chips, springs, contacts), never placeholder boxes.
+- **One unbroken camera.** The zoom from the everyday view down to the micro scale is one continuous move:
+  no cut, no fade, no jump. Every scale exists at real size in the same scene (log-distance camera).
+- **Real people.** When a human uses the object, show a real posed human (Rocketbox avatar: real hand,
+  real arm, sitting or standing naturally). Never floating objects, capsule fingers or a hand-less mouse.
+- **Many views of one thing** ("4D/5D/6D"): orbit, exploded, x-ray/ghost, section cut, slow-motion/time
+  layers, live data in the scene (numbers, arrows, graphs that move with the real thing).
+- **Our own work.** Own words, own models, own sound. Never copy another channel's script, frames, music or
+  shots. Assets only CC0 / CC BY / CC BY-SA / MIT, credited in the film's README.
+
+---------------------------------------------------------------------------------------------------------
+## 2. Mistakes we made, and the rule that prevents each one
+
+### Hands and fingers (the worst glitches — the owner saw every one)
+| Mistake | Why it happened | Rule / fix |
+|---|---|---|
+| Fingers went **inside** the mouse | Hand placed from fixed offsets; nothing checked the surface | **Contact solver, always**: measure the skinned hand vertices against the object's real shape every frame; palm rests on it, each finger stops at ~0.4 mm. Code: `mouse-film/source/person.js` (`handOnMouse`, `clearance`, `mouseSD`). |
+| Fingers bent like a **claw** (knuckle up, tip folded down) | Solver bent each joint separately; base joint hit its limit, middle joint folded hard | Fingers curl as **one natural chain** (base 45 %, middle 33 %, tip 27 %), one amount per finger found by bisection. If a finger can't clear the surface even straight, **lift the whole hand**, never fold joints. |
+| Hand sank into the **desk/pad** during the flip | Object tipped up, wrist ended at desk height | Also test the floor/desk in the solver. Any lift/flip must raise the object high enough that the gripping hand stays above everything; move the camera with it. |
+| Index "press" pushed 1 mm into the button | Extra press bend added after the solve | Press depth = the part's real travel (a mouse button moves ~0.6 mm). Nothing deeper. |
+| Opening camera inside the person's shoulder | Camera placed without checking the body | Check every camera key against the body and the furniture. |
+
+**Hand QC (mandatory before a full render):** run a sweep over the whole film (every 0.5 s) printing the minimum
+clearance of every finger segment, palm and thumb. **Any value below 0 mm = do not render.** Then look at side
+views (not just the film camera) at the flip, the clicks, the glide and the end.
+
+### Visual clarity
+| Mistake | Rule / fix |
+|---|---|
+| Pixel grids alone ("30 × 30 pixels") — viewers didn't know what was pixelated | **Show the real thing first, then its abstraction.** Real fibres → the same fibres moving → the chip's pixel version **above** the real photo, tied by lines and labels. The pixel version must be computed **from** the real picture (average of the photo), so it visibly matches. |
+| Direction of motion not shown | Every motion gets an arrow + words ("mouse moved → RIGHT"), and the thing that moves gets a ring/marker the eye can follow ("Same fibre"). |
+| Image shift and HUD number disagreed (image moved in y, HUD said Δx) | Every number on screen must be computed from the same data the picture uses. One source of truth. |
+| A "real" image that was really a blocky calculated pattern | "Real" views render the actual 3D model (e.g. top-down orthographic render of the fibre patch into a texture), never a stand-in. |
+| Fibre patch read as a small floating square in the dark | Light the context around micro patches (surface continues, soft fill), so the viewer knows where they are. |
+| Red wash over section / die shots | Per-shot lighting: dim strong coloured lights outside their shot, add a neutral fill on cut faces. |
+| Ghost/x-ray overwrote live materials (LED, sensors) | Keep a LIVE set of parts that the ghost pass skips. |
+| Callouts drawn with last frame's camera | Update the camera first, then project labels. |
+| Camera interpolated across a "cut" | Cut keys split the track into segments; never blend across them. |
+
+### Pipeline and delivery
+| Mistake | Rule / fix |
+|---|---|
+| Encode step failed (bad temp file name) and the small/preview copies were silently remade from the **old** video | Chain encodes with `&&`, check every exit code, and **look at frames from the new file** (contact sheet at the changed timestamps) before sending. |
+| Disk full mid-render | Delete old frame folders before a full render; check `du`. |
+| `retime.py` copied from another film pointed at a missing wav | When copying scripts between films, grep for the other film's names. |
+| Full render started while a known bug was open | Fix → stills → sweep → then render. A full render costs ~1 hour; never waste one. |
+| Hidden test flags (`window.X`) set before the first frame | DBG code runs after a frame: render a time twice when testing flags. |
+
+---------------------------------------------------------------------------------------------------------
+## 3. How detailed / realistic (the bar)
+
+- **Real dimensions** for everything (mm, from datasheets or measurements). Write them in the code.
+- **Materials:** PBR (roughness, clearcoat, metalness), texture or procedural micro-detail; no flat plastic.
+- **Inside:** every visible part that exists in the real object: PCB with traces, SMD parts, chips with
+  pins, solder, screws, springs, contacts, cables with coloured wires. Cut parts show their cut face (hatched).
+- **Micro scale:** real micro geometry (single fibres ~0.02 mm, twisted, with fuzz), with its own fine
+  shadows from the real light source in the scene.
+- **People:** real avatar, natural seated/standing pose, shirt can carry the brand; hands solved by contact.
+- Check stills at **full size** and at **phone size** (the owner watches on a phone).
+
+---------------------------------------------------------------------------------------------------------
+## 4. Explain for non-tech viewers (the method)
+
+1. **Everyday view first** (a person using the thing) — the question in one line.
+2. **Zoom in without a cut** to where the magic happens.
+3. **Show the real physical thing** (fibres, gears, light) before any diagram.
+4. **Then the abstraction** (pixels, numbers, graphs) placed **next to / above** the real thing, linked by
+   lines, same colours, same motion.
+5. **Motion = arrow + marker + one short sentence.** One idea per sentence, 8–12 words.
+6. **Labels in plain words** ("Same fibre", "What the chip records"), small text for the technical term.
+7. **Payoff:** back out to the everyday view, now understood.
+8. Narration checked by speech recognition (word error 0), subtitles synced per word.
+
+---------------------------------------------------------------------------------------------------------
+## 5. The brand: inside the film, not an end card (OrbiTransfer "OB" placement)
+
+- **No URL end card** (`window.NOENDCARD = true`). The brand lives **in the world**, like a product placement:
+  the OrbiTransfer mark on the person's T-shirt, a poster on the wall, the monitor wallpaper, a mug,
+  the wordmark printed on the PCB silkscreen, a decal on the product.
+- At least **3 natural brand moments** spread over the film (opening, middle, close), never a pause just
+  for the logo; the camera passes them while explaining.
+- Brand assets: `media/mouse-film/source/assets/mark_white.png`, `mark_dark.png`, `kit/logo.svg`; shirt
+  branding in `person.js` (`brandShirt`).
+- Never claim things OrbiTransfer doesn't do; true claims only (playbook).
+
+---------------------------------------------------------------------------------------------------------
+## 6. Checklist before you send a film (all must be YES)
+
+- [ ] Hand sweep: min clearance ≥ 0 mm over the whole film; side views checked.
+- [ ] No cut inside a zoom; every cut is intentional (new topic).
+- [ ] Real thing shown before every abstraction; abstraction computed from it.
+- [ ] Every motion has arrow + marker + words; HUD numbers come from the same data.
+- [ ] Brand appears ≥ 3 times inside scenes; no end card.
+- [ ] Voice: word error 0 per line; music ducked under key sounds; sounds match the picture.
+- [ ] Encodes from the **new** frames: full (crf 19), small ≤ 45 MB (SendUserFile), preview ≤ 32 MB
+      (artifact `index.html` that downloads the whole MP4 with a progress bar, then plays). 35 fps.
+- [ ] Contact sheet of the final file reviewed at the changed moments.
+- [ ] `npm run check` passes; commit + push on the dev branch; FLEET_SYNC defect log updated.
+- [ ] Answer the owner short: one line per point.

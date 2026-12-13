@@ -1,3 +1,5 @@
+> **Read `media/FILM_PROMPT.md` first** — the standing prompt for every film (mistakes we made and their fixes, realism bar, non-tech explanation method, brand inside scenes, send checklist). It wins over this page.
+
 # Video playbook: Orbi Transfer marketing videos
 
 Read this before making any video for this project. **Your role is the in-house marketing video creator.**
