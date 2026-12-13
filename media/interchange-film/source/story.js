@@ -159,7 +159,7 @@ function arrow(path, s0, s1, col, w = 2.2, lift = 0.6) {
   const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   const m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
   const body = new THREE.Mesh(g, m); body.renderOrder = 5; scene.add(body);
-  const head = new THREE.Mesh(new THREE.ConeGeometry(w * 1.3, w * 2.6, 3), m); head.renderOrder = 5; scene.add(head);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(w * 0.9, w * 1.8, 3), m); head.renderOrder = 5; scene.add(head);
   return (k, show) => { m.opacity = 0.85 * show; body.visible = head.visible = show > 0; if (!show) return;
     const cnt = Math.max(1, Math.floor(n * clamp(k))) * 6; g.setDrawRange(0, cnt);
     const se = lerp(s0, s1, clamp(k)), p = path.at(se, 0, lift + 0.05), d = path.tan(se); head.position.copy(p); head.quaternion.setFromUnitVectors(V(0, 1, 0), d); head.rotateY(Math.PI / 6); };
@@ -277,7 +277,7 @@ const hermite = (t) => {
   return [t, pos, tgt, lerp(f0, f1, smooth(u))];
 };
 // the in-car shots (car frame) and the blend into / out of the world path
-const IN = { p: V(-0.98, 1.6, 0.16), g: V(2.6, 1.18, -0.32), f: 58 };
+const IN = { p: V(-0.98, 1.6, 0.16), g: V(2.6, 1.18, -0.32), f: 58 }; window.IN = IN;
 function carPose(t) {
   const sH = heroS(t), path = S4.flys[1], p = path.at(sH, 0), d = path.tan(sH);
   CAR.G.position.copy(p); CAR.G.rotation.set(0, Math.atan2(-d.z, d.x), Math.asin(clamp(d.y, -1, 1)), "YZX"); CAR.G.updateMatrixWorld(true);
@@ -286,6 +286,7 @@ function carPose(t) {
 function camera(t) {
   const inA = 1 - sm((t - 2.4) / 3.6), inB = sm((t - (at("end") + 3.6)) / 3.4), inCar = t < 30 ? inA : inB;
   const w = hermite(t);
+  const nr = inCar > 0.02 ? 0.03 : 0.8; if (H.cam.near !== nr) { H.cam.near = nr; H.cam.updateProjectionMatrix(); }
   if (inCar <= 0) { look(w[1], w[2], w[3]); return 0; }
   // leaving: rise back out over the roof; returning: the reverse
   const u = 1 - inCar, lp = IN.p.clone().add(V(-7 * u, 5.5 * u, 1.2 * u)), lg = IN.g.clone().add(V(10 * u, -1 * u, 0));
@@ -298,6 +299,7 @@ function camera(t) {
 // ---------------------------------------------------------------- per frame
 const tmp = V();
 let lastKey = "";
+await H.ready();
 H.frame("", async (t) => {
   // eras + sweeps
   const st = eras(t); const on = new Set(st.map((s) => s.k));
