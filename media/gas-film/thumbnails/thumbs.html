@@ -1,34 +1,46 @@
 <!doctype html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: A; src: url(../source/kit/fonts/archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
-* { margin: 0; box-sizing: border-box; } body { width: 1080px; height: 1920px; overflow: hidden; background: #000; font-family: A; }
-.bg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: brightness(1.08) contrast(1.12) saturate(1.15); }
+* { margin: 0; box-sizing: border-box; } body { width: 1080px; height: 1920px; overflow: hidden; background: #000; font-family: A; position: relative; }
+.img { position: absolute; filter: brightness(1.06) contrast(1.14) saturate(1.2); }
 .t { position: absolute; left: 50px; right: 50px; color: #fff; font-weight: 900; font-stretch: 110%; text-transform: uppercase; line-height: 0.95; letter-spacing: -1px;
   text-shadow: 0 6px 0 rgba(0,0,0,.55), 0 0 40px rgba(0,0,0,.6); -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
-.y { color: #ffd23a; } .g { color: #3dff8c; }
-.shade { position: absolute; left: 0; right: 0; } 
+.y { color: #ffd23a; } .r { color: #ff4a3a; }
+.shade { position: absolute; left: 0; right: 0; }
 svg { position: absolute; inset: 0; }
-.panel { position: absolute; left: 0; right: 0; height: 960px; background-size: cover; filter: brightness(1.08) contrast(1.12) saturate(1.15); }
-.tag { position: absolute; left: 40px; font: 900 64px/1 A; color: #000; background: #ffd23a; padding: 14px 26px; border-radius: 14px; }
+.clip { position: absolute; left: 0; right: 0; overflow: hidden; }
+.tag { position: absolute; font: 900 62px/1 A; font-stretch: 110%; color: #000; background: #ffd23a; padding: 14px 26px; border-radius: 14px; text-transform: uppercase; box-shadow: 0 6px 0 rgba(0,0,0,.5); }
 </style></head><body>
+
+<!-- v1: the question of the open road -->
 <div id="v1" hidden>
-  <div class="bg" style="background-image:url(src-v1a.png)"></div>
-  <div class="shade" style="top:0;height:560px;background:linear-gradient(rgba(0,0,0,.7),transparent)"></div>
-  <div class="t" style="top:70px;font-size:132px">Under the pump:<br><span class="y">20,000</span><br>gallons</div>
-  <svg width="1080" height="1920"><ellipse cx="610" cy="1255" rx="470" ry="250" fill="none" stroke="#ffd23a" stroke-width="16" transform="rotate(-27 610 1255)"/></svg>
+  <img class="img" src="src-lone.png" style="width:1782px;left:-363px;top:-760px">
+  <div class="shade" style="top:0;height:700px;background:linear-gradient(rgba(0,0,0,.72),transparent)"></div>
+  <div class="t" style="top:80px;font-size:170px"><span class="y">100 miles</span><br>of road.</div>
+  <div class="t" style="top:1560px;font-size:150px;text-align:center">One pump<span class="r">?</span></div>
+  <svg viewBox="0 0 1080 1920"><path d="M300 1540 C 250 1400, 300 1240, 390 1160" fill="none" stroke="#000" stroke-width="30" stroke-linecap="round"/>
+    <path d="M300 1540 C 250 1400, 300 1240, 390 1160" fill="none" stroke="#ffd23a" stroke-width="18" stroke-linecap="round"/>
+    <path d="M345 1140 L 410 1140 L 395 1205 Z" fill="#ffd23a" stroke="#000" stroke-width="6" stroke-linejoin="round" transform="rotate(10 380 1170)"/></svg>
 </div>
+
+<!-- v2: the answer itself, the endless station -->
 <div id="v2" hidden>
-  <div class="panel" style="top:0;background-image:url(src-v2a.png);background-position:center 22%"></div>
-  <div class="panel" style="top:960px;background-image:url(src-v2b.png);background-position:center 55%"></div>
-  <div class="shade" style="top:780px;height:360px;background:linear-gradient(transparent,rgba(0,0,0,.75) 35%,rgba(0,0,0,.75) 65%,transparent)"></div>
-  <div class="t" style="top:860px;font-size:128px;text-align:center;white-space:nowrap">1 pump <svg style="position:static;display:inline-block;vertical-align:-6px" width="120" height="100" viewBox="0 0 120 100"><path d="M6,50 H86 M60,18 L98,50 L60,82" stroke="#000" stroke-width="30" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M6,50 H86 M60,18 L98,50 L60,82" stroke="#ffd23a" stroke-width="18" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg> <span class="y">120</span></div>
-  <div class="tag" style="top:40px">THEN</div><div class="tag" style="top:1000px;background:#3dff8c">NOW</div>
+  <img class="img" src="src-giant.png" style="width:1650px;left:-420px;top:-340px">
+  <div class="shade" style="top:0;height:760px;background:linear-gradient(rgba(0,0,0,.75),transparent)"></div>
+  <div class="shade" style="bottom:0;height:560px;background:linear-gradient(transparent,rgba(0,0,0,.8))"></div>
+  <div class="t" style="top:80px;font-size:150px">Why is Texas<br>building <span class="y">this</span><span class="r">?</span></div>
+  <div class="t" style="bottom:120px;font-size:118px;text-align:center"><span class="y">120</span> pumps<span class="r">!</span></div>
 </div>
+
+<!-- v3: before -> after, with a person -->
 <div id="v3" hidden>
-  <div class="bg" style="background-image:url(src-v3a.png);background-position:center 40%"></div>
-  <div class="shade" style="top:0;height:640px;background:linear-gradient(rgba(0,0,0,.65),transparent)"></div>
-  <div class="t" style="top:80px;font-size:150px;text-align:center">How big<br>can a gas<br>station <span class="y">get?</span></div>
-  <svg width="1080" height="1920"><defs><marker id="h" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 z" fill="#ffd23a"/></marker></defs>
-    <path d="M330,1250 C 300,1000 480,900 640,860" stroke="#ffd23a" stroke-width="18" fill="none" stroke-linecap="round" marker-end="url(#h)"/></svg>
+  <div class="clip" style="top:0;height:960px"><img class="img" src="src-man.png" style="width:1080px;left:0;top:-520px"></div>
+  <div class="clip" style="top:960px;height:960px"><img class="img" src="src-giant.png" style="width:1300px;left:-230px;top:-500px"></div>
+  <div class="shade" style="top:954px;height:12px;background:#ffd23a"></div>
+  <div class="shade" style="top:0;height:430px;background:linear-gradient(rgba(0,0,0,.75),transparent)"></div>
+  <div class="t" style="top:60px;font-size:128px">How does <span class="y">1 pump</span></div>
+  <div class="t" style="top:1740px;font-size:112px;text-align:right;white-space:nowrap">become <span class="y">120</span><span class="r">?</span></div>
+  <div class="tag" style="left:40px;top:860px">Before</div>
+  <div class="tag" style="right:40px;top:990px">After</div>
 </div>
-<script>document.getElementById(location.hash.slice(1) || "v1").hidden = false;</script>
+<script>const v=(location.hash||"#v1").slice(1);document.getElementById(v).hidden=false;</script>
 </body></html>

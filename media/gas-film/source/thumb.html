@@ -3,8 +3,9 @@
 <script type="importmap">{ "imports": { "three": "./kit/lib/three.module.js", "three/addons/": "./kit/lib/jsm/" } }</script>
 <script>
 // thumbnail stills: which camera comes from the file name (thumb-v1a.html … symlinks to thumb.html); render with render.cjs still <t>
-const TH = { v1a: { p: [-15, 10.5, 27], tg: [4.0, -0.6, 9.5], fov: 40, r: 30 }, v2a: { p: [4.2, 2.1, 19.6], tg: [0, 1.15, 14], fov: 34, r: 12 },
-  v2b: { p: [-60, 150, 250], tg: [0, 0, -50], fov: 40, r: 260 }, v3a: { p: [4.6, 1.9, 11.4], tg: [-1.2, 3.4, -62], fov: 46, r: 120, dad: [4.15, 6.9, 3.1] } };
+const TH = { lone: { p: [5.5, 1.9, 26.5], tg: [0, 1.5, 14], fov: 38, r: 20, dad: [-40, 60, 0] },          // the one lonely pump by the highway
+  giant: { p: [55, 3.2, 22], tg: [-20, 4, -60], fov: 58, r: 220 },                       // the 120-pump travel center
+  man: { p: [3.4, 1.75, 19.8], tg: [0.6, 1.35, 14], fov: 40, r: 14, dad: [1.55, 14.7, 0.15] } };   // a man at that one pump
 window.THUMB = TH[(location.pathname.match(/thumb-(\w+)\.html/) || [])[1]]; window.NOSUB = 1;
 </script>
 <style>#hud, #lines, #sub, #fade { display: none !important; }</style></head><body><script type="module" src="story.js"></script></body></html>
