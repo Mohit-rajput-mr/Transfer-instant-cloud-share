@@ -133,8 +133,15 @@ export function phone(live) { const g = new THREE.Group(); const body = new THRE
   const cam = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 16), new THREE.MeshStandardMaterial({ color: 0x050505, metalness: 0.5, roughness: 0.1 })); cam.rotation.x = Math.PI / 2; cam.position.set(-0.024, 0.062, -0.005); g.add(cam); return shadowy(g); }
 export function magnet() { const g = new THREE.Group(); const m = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.035, 0.008, 2, 0.003), new THREE.MeshStandardMaterial({ map: canvasTex(128, 96, (c, w, h) => { c.fillStyle = "#ffcf33"; c.fillRect(0, 0, w, h); c.fillStyle = "#d22"; c.beginPath(); c.arc(64, 48, 30, 0, 7); c.fill(); c.fillStyle = "#fff"; c.font = "900 22px Arial"; c.textAlign = "center"; c.fillText("NY", 64, 56); }), roughness: 0.5 })); g.add(m); return shadowy(g); }
 export function dough() { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.012, 32), new THREE.MeshStandardMaterial({ color: 0xf1e2c2, roughness: 0.85 })); return shadowy(m); }
+/** a print on a shirt (front or back), sized in metres */
+export function shirtPrint(lines, w = 0.17, h = 0.09, bg = null) { return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: canvasTex(512, Math.round(512 * h / w), (c, W, H) => { c.textAlign = "center";
+  if (bg) { const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.55); g.addColorStop(0, bg); g.addColorStop(0.8, bg); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+  lines.forEach(([txt, font, col, y]) => { c.font = font; c.fillStyle = col; c.fillText(txt, W / 2, y * H); }); }), transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); }
 export function cap() { const g = new THREE.Group(); const red = new THREE.MeshStandardMaterial({ color: 0xa3191c, roughness: 0.8 });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), red); dome.scale.set(1, 0.72, 1.1); g.add(dome);
+  // the shop's logo on the front panel of the crown
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.04), new THREE.MeshStandardMaterial({ map: canvasTex(256, 128, (c, w, h) => { c.fillStyle = "#f4e8d0"; c.font = "italic 900 72px Georgia"; c.textAlign = "center"; c.fillText("Nico's", w / 2, 82); c.font = "700 22px Arial"; c.fillText("PIZZA", w / 2, 116); }), transparent: true, roughness: 0.8 }));
+  badge.position.set(0, 0.038, 0.094); badge.rotation.x = -0.5; g.add(badge);
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.008, 24, 1, false, -Math.PI / 2, Math.PI), red); brim.scale.set(1, 1, 1.2); brim.position.set(0, 0.004, 0.08); g.add(brim); return shadowy(g); }
 
 // ================= coins: US cents at real size (19.05 mm × 1.52 mm), relief from a drawn height map =================

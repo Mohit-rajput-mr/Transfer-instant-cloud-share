@@ -58,11 +58,12 @@ const E = W.EXPR;
 let capRef = null;
 function wearCap(P, c) { const hb = P.bone("Bip01 Head"); if (!capRef) { const r = P.root.rotation.y, p = P.root.position.clone(); P.root.position.set(0, 0, 0); P.root.rotation.set(0, 0, 0); P.root.updateMatrixWorld(true); P.play([[P.cl.idle, 0, 1]]);
     capRef = hb.getWorldQuaternion(new THREE.Quaternion()).invert(); P.root.position.copy(p); P.root.rotation.y = r; P.root.updateMatrixWorld(true); }
-  const d = hb.getWorldQuaternion(new THREE.Quaternion()).multiply(capRef); c.quaternion.copy(d).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), PI));   /* worn backwards */ c.position.copy(hb.getWorldPosition(V())).add(V(0, 0.15, -0.02).applyQuaternion(d)); }
+  const d = hb.getWorldQuaternion(new THREE.Quaternion()).multiply(capRef); c.quaternion.copy(d).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -0.32));   /* worn forward, pushed back off the eyes */ c.position.copy(hb.getWorldPosition(V())).add(V(0, 0.15, -0.02).applyQuaternion(d)); }
 /** lean the upper body forward (rad) about the person's own left-right axis */
 function lean(P, a) { if (!a) return; const sp = P.bone("Bip01 Spine1"); const ax = V(1, 0, 0).applyQuaternion(P.root.quaternion); const wq = sp.getWorldQuaternion(new THREE.Quaternion());
   const q = new THREE.Quaternion().setFromAxisAngle(ax, a).multiply(wq); const pq = sp.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); sp.quaternion.copy(pq.multiply(q)); sp.updateMatrixWorld(true); }
 wearCap(leo, new THREE.Object3D());
+
 // gaze: the head turns to what the person looks at (eyes lead with the ARKit look shapes). The face's forward axis in head-bone space
 // comes from the reference pose (standing, yaw 0, facing +z).
 for (const P of Object.values(PEOPLE)) { P.root.position.set(0, 0, 0); P.root.rotation.set(0, 0, 0); P.root.updateMatrixWorld(true); P.play([[P.cl.idle, 0, 1]]);
@@ -81,6 +82,15 @@ const HEAD = (P, dy = 0) => () => (P.root.visible ? headP(P).add(V(0, dy, 0)) : 
 const add = (o, p) => { if (p) o.position.copy(p); W.scene.add(o); return o; };
 const pbox = add(W.pizzaBox()), bag = add(W.deliveryBag()), bucketA = add(W.bucket()), bucketB = add(W.bucket()), capM = add(W.cap()), mag = add(W.magnet()), doughM = add(W.dough());
 const receipt = add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.14), new THREE.MeshStandardMaterial({ map: W.receiptTex(), roughness: 0.9 }))); receipt.rotation.x = -PI / 2;
+// Leo's work shirt: the shop's print on the chest, DELIVERY across the back (follow the upper spine)
+const printF = add(W.shirtPrint([["Nico's", "italic 900 150px Georgia", "#e8382f", 0.55], ["PIZZA · DELIVERY", "800 52px Arial", "#f2e6c8", 0.78]], 0.23, 0.19, "#23252c")), printB = add(W.shirtPrint([["DELIVERY", "900 120px Arial", "#f2e6c8", 0.55], ["Nico's PIZZA", "italic 800 70px Georgia", "#e8382f", 0.92]], 0.24, 0.12));
+let spRef = null;
+function wearPrints(P) { const sb = P.bone("Bip01 Spine2"); if (!spRef) { const r = P.root.rotation.y, p = P.root.position.clone(); P.root.position.set(0, 0, 0); P.root.rotation.set(0, 0, 0); P.root.updateMatrixWorld(true); P.play([[P.cl.idle, 0, 1]]);
+    spRef = sb.getWorldQuaternion(new THREE.Quaternion()).invert(); P.root.position.copy(p); P.root.rotation.y = r; P.root.updateMatrixWorld(true); }
+  const d = sb.getWorldQuaternion(new THREE.Quaternion()).multiply(spRef), c = sb.getWorldPosition(V());
+  printF.quaternion.copy(d); printF.position.copy(c).add(V(0, PRINT.fy, PRINT.fz).applyQuaternion(d));
+  printB.quaternion.copy(d).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), PI)); printB.position.copy(c).add(V(0, PRINT.by, PRINT.bz).applyQuaternion(d)); printF.visible = printB.visible = P.root.visible; }
+const PRINT = { fy: -0.04, fz: 0.178, by: 0.02, bz: -0.125 };
 W.porchMat.position.z = 0.5;
 W.shopParts.fridge.position.set(-3.75, 0, 2.35); W.shopParts.fridge.rotation.y = PI / 2;
 // magnets on the drinks fridge (the one Leo grabs + a few)
@@ -209,7 +219,7 @@ shot(at("n17"), (k) => { const tg = receipt.position.clone(); const p = tg.clone
 shot(at("b5"), cu(brock, -0.6, 1.2, 1.0, 30, 28));                                                                         // lawyer
 shot(at("n18"), fix(S(1.2, 1.6, 4.4), S(-0.6, 0.9, 2.3), 40, S(-0.3, 0.8, 3.6), S(-1.95, 0.35, 2.0), 36));           // the bucket at his feet
 shot(at("l1"), cu(leo, 0.3, 0.8, 0.65, 28, 24));                                                                           // Leo: count it
-shot(at("n19"), fix(S(-2.15, 1.75, -0.1), S(-2.2, 0.8, 2.7), 46, S(-2.15, 1.6, 0.1), S(-2.2, 0.7, 2.6), 42));                 // Brock on his knees, phones up
+shot(at("n19"), fix(S(-2.75, 1.8, 0.05), S(-2.15, 0.8, 2.7), 46, S(-2.7, 1.65, 0.2), S(-2.15, 0.7, 2.6), 42));   // over the counter, clear of Nico                 // Brock on his knees, phones up
 shot(at("j2"), cu(jay, 0.3, 0.8, 0.65, 28, 24));                                                                           // Jay
 shot(at("n20"), fix(S(-2.6, 1.75, 0.9), S(-2.3, 0.4, 2.2), 40, S(-2.5, 1.65, 1.0), S(-2.3, 0.5, 2.25), 36, 1.6));        // three hours
 shot(T.hold - 0.2, cu(brock, 0.25, 1.0, 0.8, 32, 28, 0.05, 0.1));                                                           // he holds it up, screaming
@@ -283,7 +293,7 @@ H.frame("", async (t) => {
     const tp = pourClock(t, T.pour); const bagP = V(0.42, 0, 1.95);
     if (t > T.pour) pile(fieldA, pourA, ordA, stacksA, V(0.28, 0, 1.5), 0.1, tp, cnt, 0, t > T.sweep ? bagP.clone().add(V(0, 0.2, 0)) : null, t - T.sweep);
     if (t > T.pour && t < T.pour + 2.5 && Math.floor(t * 30) % 3 === 0) ev("clink", t);
-    if (t > at("n7")) { bag.position.copy(bagP); bag.rotation.y = 0.3; bag.visible = true; }
+    if (t > at("n7")) { bag.position.copy(bagP); bag.rotation.y = 0.3; bag.visible = true; } else { bag.position.set(-0.5, 0, 2.3); bag.rotation.y = -0.4; bag.visible = true; }
     // three pennies flicked off the cap, then onto the stone
     if (t > T.flick - 0.2) flick.forEach((c, i) => { const t0 = T.flick + i * 0.18, u = t - t0; if (u < 0) { c.position.copy(palm(brock, "R")); c.visible = true; return; } const hit = capM.position.clone().add(V(0, 0.02, 0)), from = palm(brock, "R");
       if (u < 0.28) { c.position.lerpVectors(from, hit, u / 0.28); c.position.y += Math.sin(u / 0.28 * PI) * 0.15; c.rotation.set(u * 40, 0, u * 25); }
@@ -393,6 +403,7 @@ H.frame("", async (t) => {
   H.title(t, at("n16"), at("n16") + 1.8, "", "The next morning", 1560);
   H.title(t, at("n20") + 0.1, at("n20") + 2.0, "", "Three hours later", 1560);
   H.hudShow("cred", win(t, window.DURATION - 4.2, window.DURATION + 1, 0.6, 0.1));
+  wearPrints(leo); if (!inShop) { /* cap only on the porch block above */ } else if (leo.root.visible) { wearCap(leo, capM); capM.visible = true; }
   camera(t, sh);
 });
 await H.ready();
