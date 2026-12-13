@@ -26,7 +26,7 @@ It was written from the real mistakes made on the engine and mouse films. Do not
 ### Hands and fingers (the worst glitches — the owner saw every one)
 | Mistake | Why it happened | Rule / fix |
 |---|---|---|
-| Fingers went **inside** the mouse | Hand placed from fixed offsets; nothing checked the surface | **Contact solver, always**: measure the skinned hand vertices against the object's real shape every frame; palm rests on it, each finger stops at ~0.4 mm. Code: `mouse-film/source/person.js` (`handOnMouse`, `clearance`, `mouseSD`). |
+| Fingers went **inside** the mouse | Hand placed from fixed offsets; nothing checked the surface | **Contact solver, always**: measure the skinned hand vertices against the object's real shape every frame; palm rests on it, each finger stops at ~0.4 mm. Code: `mouse-film/source/person.js` (`handOnMouse`, `clearance`, `mouseSD`; on branch `claude/vigilant-franklin-aubsyh` until the mouse film is merged). |
 | Fingers bent like a **claw** (knuckle up, tip folded down) | Solver bent each joint separately; base joint hit its limit, middle joint folded hard | Fingers curl as **one natural chain** (base 45 %, middle 33 %, tip 27 %), one amount per finger found by bisection. If a finger can't clear the surface even straight, **lift the whole hand**, never fold joints. |
 | Hand sank into the **desk/pad** during the flip | Object tipped up, wrist ended at desk height | Also test the floor/desk in the solver. Any lift/flip must raise the object high enough that the gripping hand stays above everything; move the camera with it. |
 | Index "press" pushed 1 mm into the button | Extra press bend added after the solve | Press depth = the part's real travel (a mouse button moves ~0.6 mm). Nothing deeper. |
@@ -94,6 +94,8 @@ views (not just the film camera) at the flip, the clicks, the glide and the end.
 - Brand assets: `media/mouse-film/source/assets/mark_white.png`, `mark_dark.png`, `kit/logo.svg`; shirt
   branding in `person.js` (`brandShirt`).
 - Never claim things OrbiTransfer doesn't do; true claims only (playbook).
+- CC BY credits still required (playbook RIGHTS): in the post text and the film README, plus a small credit line
+  in the last seconds over the final scene; that is not a URL end card.
 
 ---------------------------------------------------------------------------------------------------------
 ## 6. Checklist before you send a film (all must be YES)
