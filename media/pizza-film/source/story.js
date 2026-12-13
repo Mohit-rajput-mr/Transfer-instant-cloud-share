@@ -243,12 +243,12 @@ shot(at("n15") + 2.45, cu(nico, 0.25, 0.75, 0.65, 28, 26));                     
 shot(at("n16"), fix(S(-3.3, 1.6, -0.35), S(-0.4, 1.3, 4.6), 36, S(-3.2, 1.6, -0.2), S(-0.8, 1.4, 4.0), 34));               // the door kicked open
 shot(at("b4"), cu(brock, 0.3, 0.8, 0.62, 28, 24));                                                                         // Brock: give it back
 shot(at("n17"), (k) => { const tg = receipt.position.clone(); const p = tg.clone().add(V(0.5, 0.32, 0.3 - 0.05 * k)); return { p, tg, fov: lerp(34, 30, k), dof: p.distanceTo(tg) }; });    // the receipt slides
-shot(at("b5"), cu(brock, -0.6, 1.2, 1.0, 30, 28));                                                                         // lawyer
-shot(at("n18"), fix(S(1.2, 1.6, 4.4), S(-0.6, 0.9, 2.3), 40, S(-0.3, 0.8, 3.6), S(-1.95, 0.35, 2.0), 36));           // the bucket at his feet
+shot(at("b5"), cu(brock, -0.75, 1.0, 0.9, 30, 28));                                                                         // lawyer
+shot(at("n18"), fix(S(2.0, 1.45, 3.7), S(-1.0, 0.9, 2.2), 50, S(1.8, 1.4, 3.5), S(-1.6, 0.8, 2.1), 48));           // the bucket at his feet
 shot(at("l1"), cu(leo, 0.3, 0.8, 0.65, 28, 24));                                                                           // Leo: count it
-shot(at("n19"), fix(S(-2.75, 1.8, 0.05), S(-2.15, 0.8, 2.7), 46, S(-2.7, 1.65, 0.2), S(-2.15, 0.7, 2.6), 42));   // over the counter, clear of Nico                 // Brock on his knees, phones up
+shot(at("n19"), fix(S(-0.6, 2.4, 0.9), S(-2.1, 0.4, 2.6), 56, S(-0.7, 2.3, 1.0), S(-2.1, 0.45, 2.6), 54));     // high wide: Leo stands over Brock on his knees, the phones up
 shot(at("j2"), cu(jay, 0.3, 0.8, 0.65, 28, 24));                                                                           // Jay
-shot(at("n20"), fix(S(-2.6, 1.75, 0.9), S(-2.3, 0.4, 2.2), 40, S(-2.5, 1.65, 1.0), S(-2.3, 0.5, 2.25), 36, 1.6));        // three hours
+shot(at("n20"), fix(S(-3.1, 2.3, 0.9), S(-2.1, 0.4, 2.6), 56, S(-3.0, 2.2, 1.0), S(-2.1, 0.4, 2.6), 54));     // three hours: Brock on his knees, head to toe, among his stacks
 shot(T.hold - 0.2, cu(brock, 0.25, 1.0, 0.8, 32, 28, 0.05, 0.1));                                                           // he holds it up, screaming
 shot(at("n21"), cu(brock, 0.4, 0.75, 0.68, 30, 28, 0.02, 0.05));                                                         // 1982: the coin up by his face
 shot(at("n22"), fix(S(0.5, 1.7, 3.0), S(-1.2, 1.2, -2.0), 36, S(1.8, 1.7, 0.2), S(3.6, 1.8, -4.8), 30, 2.4));              // new ovens → the framed receipt
@@ -401,7 +401,12 @@ H.frame("", async (t) => { NOW = t;
       const kneel = t > T.kneel && t < T.out;
       act(brock, t, [[0, "walkF"], [T.kick + 1.8, "angry"], [at("b4") + 1.6, "angryIdle"], [at("b5") - 0.2, "call"], [at("n18"), "angryIdle"], [at("l1"), "deny"], [T.kneel, "crouchIn", { once: true }], [T.kneel + 1.2, "crouchG", { speed: 1.5 }], [T.hold, "cheer", { once: true, speed: 0.8 }], [at("n21") + 0.6, "crouch"], [T.out, "walk", { speed: 0.72 }]],
         bp.x, bp.z, t > T.out ? yawTo(BP, S(-0.4, 0, 5.6)) : bw < 1 ? yawTo(S(-0.2, 0, 5.4), BP) : PI);
-      if (t > at("b5") && t < at("n18") + 0.3) { holdPhone(phB, brock, "R"); phB.lookAt(headP(brock).add(V(0, 0, -0.4))); phB.position.copy(headP(brock)).add(V(0.09, -0.02, -0.02)); phB.visible = true; }
+      if (t > at("b5") - 0.3 && t < at("n18") + 0.3) { // the call: phone at his right ear, his hand round it (owner v3: "why doesn't he have a hand on the phone")
+        const hd = headP(brock), f = fwd(brock), rt = V(-f.z, 0, f.x), up = clamp((t - at("b5") + 0.3) / 0.45);
+        const ear = hd.clone().addScaledVector(rt, 0.095).addScaledVector(f, 0.035).add(V(0, 0.02, 0)), low = brock.wpos("Bip01 R Forearm").lerp(palm(brock, "R"), 0.9);
+        phB.position.copy(low.lerp(ear, ease(up))); phB.up.set(0, 1, 0); phB.lookAt(hd.x, phB.position.y, hd.z); phB.rotateX(0.35 * ease(up)); phB.visible = true; phB.updateMatrixWorld(true);
+        const back = V(0, 0, -1).transformDirection(phB.matrixWorld), pu = V(0, 1, 0).transformDirection(phB.matrixWorld);
+        brock.ik("R", "arm", phB.position.clone().addScaledVector(back, 0.03).addScaledVector(pu, -0.035), rt.clone().add(V(0, -1, 0))); grip(brock, "R", 0.8); }
       const EXIT = S(-0.2, 0, 6.4);   // the friends walk out during the sale montage: the last toss has Leo and Brock alone, nobody in between
       const fr2 = (P, x, z, list) => { const w = clamp((t - T.kick - 0.6) / 1.8), o = ease(clamp((t - T.leave) / 2.8)); const p = S(-0.2, 0, 5.6).lerp(S(x, 0, z), ease(w)).lerp(EXIT, o); act(P, t, list, p.x, p.z, t > T.leave ? yawTo(S(x, 0, z), EXIT) : w < 1 ? yawTo(S(-0.2, 0, 5.6), S(x, 0, z)) : yawTo(S(x, 0, z), BP)); };
       if (t < T.leave + 2.8) { fr2(jay, -1.3, 2.95, [[0, "walk"], [T.kick + 2.4, "picture", { speed: 0.4 }], [at("j2"), "laugh"], [at("n20"), "picture", { speed: 0.3, off: 1.2 }], [at("n21") + 0.5, "laughx"], [T.leave, "walk"]]);
@@ -428,7 +433,7 @@ H.frame("", async (t) => { NOW = t;
     gaze(leo, t, [[T.shop, HEAD(nico), 0.6], [at("n9"), coinT], [at("n12"), () => MAG0.clone()], [T.mag + 1.0, coinT], [at("n13") + 0.3, HEAD(nico)], [T.later - 0.4, () => phN.position.clone(), 0.8], [at("n16"), HEAD(brock)], [at("n17"), () => receipt.position.clone()], [at("b5"), HEAD(brock)],
       [at("n18") + 0.3, null], [T.dump - 0.6, () => S(-1.95, 0, 1.95)], [at("l1"), HEAD(brock)], [at("n19"), HEAD(brock, -0.1)], [T.out, HEAD(brock)], [at("l2"), HEAD(nico), 0.7]]);
     gaze(nico, t, [[0, () => doughM.position.clone()], [T.pourC + 1.0, null], [T.pourC + 3.0, coinT], [T.drop - 0.3, coinT, 0.6], [at("c2"), HEAD(leo)], [T.later - 0.4, () => phN.position.clone(), 0.8], [at("n16"), HEAD(brock)], [at("n17"), () => receipt.position.clone()], [at("n17") + 1.2, HEAD(brock)], [at("n22"), HEAD(leo)]]);
-    gaze(brock, t, [[0, HEAD(leo)], [at("b4"), HEAD(leo)], [at("n17"), () => receipt.position.clone()], [at("b5"), HEAD(nico)], [at("n18") + 0.5, HEAD(leo)], [T.dump - 0.2, () => S(-1.95, 0, 1.95)], [at("l1"), HEAD(leo)],
+    gaze(brock, t, [[0, HEAD(leo)], [at("b4"), HEAD(leo)], [at("n17"), () => receipt.position.clone()], [at("b5"), HEAD(nico), 0], [at("n18") + 0.5, HEAD(leo)], [T.dump - 0.2, () => S(-1.95, 0, 1.95)], [at("l1"), HEAD(leo)],
       [T.kneel + 0.6, () => S(-2.1, 0, 2.0)], [T.hold - 0.3, HEAD(jay)], [at("n21") + 0.6, () => shiny.position.clone()], [T.out, null]]);
     gaze(jay, t, [[0, HEAD(brock)], [T.kick + 2.4, () => phJ.position.clone(), 0.7], [at("j2"), HEAD(brock, -0.2)], [at("n20"), () => phJ.position.clone(), 0.7]]);
     gaze(mia, t, [[0, HEAD(brock)], [T.kick + 2.6, () => phM.position.clone(), 0.7], [at("n21") + 0.5, HEAD(brock, -0.2)]]);
@@ -451,7 +456,7 @@ H.frame("", async (t) => { NOW = t;
   H.title(t, at("n20") + 0.1, at("n20") + 2.0, "", "Three hours later", 1560);
   H.hudShow("cred", win(t, window.DURATION - 4.2, window.DURATION + 1, 0.6, 0.1));
   wearPrints(leo); if (leo.root.visible) { wearCap(leo, capM); capM.visible = true; }   // last: after every look-at has turned the head
-  if (window.DBG) console.log("POS", t.toFixed(2), JSON.stringify(Object.fromEntries(Object.entries(PEOPLE).map(([k, P]) => [k, [P.root.visible, ...P.wpos("Bip01 Pelvis").toArray().map((v) => +v.toFixed(2)), ...P.root.position.toArray().map((v) => +v.toFixed(2))]]))));
+  if (window.DBG && window.LOGPOS) console.log("POS", t.toFixed(2), JSON.stringify(Object.fromEntries(Object.entries(PEOPLE).map(([k, P]) => [k, [P.root.visible, ...P.wpos("Bip01 Pelvis").toArray().map((v) => +v.toFixed(2)), ...P.root.position.toArray().map((v) => +v.toFixed(2))]]))));
   camera(t, sh);
 });
 await H.ready();
