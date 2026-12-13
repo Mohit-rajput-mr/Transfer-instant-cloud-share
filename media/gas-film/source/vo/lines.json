@@ -1,0 +1,108 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "hook",
+   "text": "In West Texas, the next gas station can be a hundred miles away. Run dry out here, and you're stuck on the shoulder.",
+   "dur": 7.8,
+   "at": 0.35
+  },
+  {
+   "key": "one",
+   "text": "So somebody plants a single pump right beside the highway.",
+   "dur": 3.043,
+   "at": 8.55
+  },
+  {
+   "key": "tank",
+   "text": "Under the concrete hides a steel tank almost as long as a school bus, full of fuel.",
+   "dur": 5.624,
+   "at": 11.89
+  },
+  {
+   "key": "meter",
+   "text": "A pump inside the tank pushes fuel up a pipe, and a meter counts every gallon you pay for.",
+   "dur": 5.752,
+   "at": 17.82
+  },
+  {
+   "key": "line",
+   "text": "But one pump is never enough. Cars wait in a line that reaches the road.",
+   "dur": 4.856,
+   "at": 24.02
+  },
+  {
+   "key": "canopy",
+   "text": "So you set eight pumps side by side, under one wide roof that keeps off sun and rain. That roof is called a canopy.",
+   "dur": 7.928,
+   "at": 29.17
+  },
+  {
+   "key": "shop",
+   "text": "Hungry drivers want snacks and a restroom, and they all cram into one tiny shop.",
+   "dur": 5.091,
+   "at": 37.55
+  },
+  {
+   "key": "store",
+   "text": "So the little shop becomes a market the size of a grocery store. Now it's a travel center.",
+   "dur": 5.987,
+   "at": 42.94
+  },
+  {
+   "key": "back",
+   "text": "But a travel center pulls in every family on the road, and the waiting comes back.",
+   "dur": 4.195,
+   "at": 49.38
+  },
+  {
+   "key": "more",
+   "text": "So the pumps keep multiplying. Thirty. Sixty. A hundred and twenty.",
+   "dur": 5.095,
+   "at": 53.87
+  },
+  {
+   "key": "dust",
+   "text": "After hours of Texas dust, every car arrives filthy.",
+   "dur": 3.96,
+   "at": 59.42
+  },
+  {
+   "key": "wash",
+   "text": "So a car wash goes in: two hundred fifty five feet of brushes. A world record.",
+   "dur": 5.948,
+   "at": 63.68
+  },
+  {
+   "key": "ev",
+   "text": "Then electric cars roll in, and there's no place to plug them in.",
+   "dur": 3.811,
+   "at": 70.08
+  },
+  {
+   "key": "charge",
+   "text": "So a row of fast chargers goes up next to the pumps.",
+   "dur": 3.533,
+   "at": 74.19
+  },
+  {
+   "key": "field",
+   "text": "And the store itself? Bigger than an entire football field.",
+   "dur": 3.789,
+   "at": 78.17
+  },
+  {
+   "key": "texas",
+   "text": "Top it off with a huge Lone Star flag, a pickup truck, and one giant cowboy hat.",
+   "dur": 5.777,
+   "at": 82.36
+  },
+  {
+   "key": "end",
+   "text": "And that's how one lonely pump becomes the biggest gas station on Earth. Now you know.",
+   "dur": 5.543,
+   "at": 88.54
+  }
+ ],
+ "duration": 96.48
+}

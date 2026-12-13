@@ -3,6 +3,7 @@
 #   {"film": "gas-film", "page": "film.html", "fps": 35, "rs": 0.85, "frames": 3377, "chunks": 20, "tag": "gas-film-v3"}
 # Each chunk renders its frame range (2 processes per runner) and encodes a near-lossless segment; the last job
 # joins the segments into frames.mp4 (video only) and publishes it as a pre-release asset under `tag`.
+# The film dir must commit everything the page loads, including vo/lines.json (timings), not the wavs.
 # Sound and the final encodes are done by the agent (kit/synth.py + ffmpeg, a few minutes). See media/VIDEO_PLAYBOOK.md.
 name: render-film
 on:
