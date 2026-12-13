@@ -305,7 +305,7 @@ const T = {}; window.TCUES = T; T.cold = fr("h0", 0.5); T.open = fr("n1", 0.32);
 T.down = at("n4") - 0.25; T.cnt0 = at("n4") + 1.0; T.cnt1 = at("n5") + 0.2; T.pick = at("n5") + 0.9; T.up = T.pick + 0.45; T.offer = T.up + leo.cl.crouchOut.dur - 0.1; T.take = Math.max(T.offer + 0.8, fr("b2", 0.72));
 T.flick = fr("n6", 0.5); T.slam = at("h1") + 2.6; T.sweep = T.slam + 1.25;
 T.shop = at("n8") - 0.15; T.pourC = fr("n9", 0.18); T.glint = fr("n9", 0.72); T.mag = at("n12") + 0.1; T.clipJ = fr("n12", 0.42); T.sc0 = at("n13b") - 1.0; T.scl = at("n13b") + 0.2; T.drop = at("n13") + 0.55; T.later = at("n14") - 0.1;
-T.kick = at("n16") + 1.55; T.rcpt = at("n17") + 0.2; T.lift2 = at("n18") + 0.45; T.dump = at("n18") + 2.55; T.kneel = at("n19") + 0.1; T.three = at("n20"); T.hold = fr("n20", 0.62); T.sold = at("s1"); T.ham = fr("s1", 0.8); T.swap = at("s2"); T.rel = fr("s2", 0.42); T.leave = at("n22") + 1.0; T.out = at("n23"); T.flick2 = fr("n23", 0.55);
+T.kick = at("n16") + 1.55; T.rcpt = at("n17") - 0.1; T.lift2 = at("n18") + 0.45; T.dump = at("n18") + 2.55; T.kneel = at("n19") + 0.1; T.three = at("n20"); T.hold = fr("n20", 0.62); T.sold = at("s1"); T.ham = fr("s1", 0.8); T.swap = at("s2"); T.rel = fr("s2", 0.42); T.leave = at("n22") + 1.0; T.out = at("n23"); T.flick2 = fr("n23", 0.55);
 const pourClock = (t, a, slow = 0.5) => (t - a) * slow;
 const BP = S(-2.2, 0, 2.38), brockAt = (tt) => route([BP, S(-0.45, 0, 4.1), S(-0.15, 0, 6.4)], T.out, 0.95)(tt).p;   // Brock's spot in the shop, and where he is on his way out   // the porch pour plays in slow motion
 
@@ -359,7 +359,7 @@ shot(at("n16"), fix(S(2.3, 1.55, 8.4), S(0.1, 1.1, 5.3), 46, S(2.0, 1.4, 8.0), S
 shot(T.kick - 0.55, fix(S(1.3, 0.62, 5.62), S(0.05, 0.42, 5.12), 42, S(1.26, 0.6, 5.6), S(0.0, 0.42, 5.05), 40));   // low, side on: the heel into the kick plate, the door bursts in
 shot(T.kick + 0.45, fix(S(-2.0, 1.45, 2.6), S(0.0, 1.2, 4.9), 44, S(-1.8, 1.42, 2.8), S(-0.1, 1.2, 4.6), 42));   // inside: he storms in through the open door
 shot(at("b4"), cu(brock, 0.3, 0.8, 0.62, 28, 24));                                                                         // Brock: give it back
-shot(at("n17"), (k) => { const tg = receipt.position.clone(); const p = tg.clone().add(V(0.5, 0.32, 0.3 - 0.05 * k)); return { p, tg, fov: lerp(34, 30, k), dof: p.distanceTo(tg) }; });    // the receipt slides
+shot(at("n17"), (k) => { const tg = receipt.visible ? receipt.position.clone() : S(-2.15, 1.051, 0.75); const p = tg.clone().add(V(0.5, 0.32, 0.3 - 0.05 * k)); return { p, tg, fov: lerp(34, 30, k), dof: p.distanceTo(tg) }; });    // the receipt slides
 shot(at("b5"), cu(brock, 0.75, 1.0, 0.9, 30, 28));                                                                         // lawyer
 shot(at("n18"), fix(S(2.0, 1.45, 3.7), S(-1.0, 0.9, 2.2), 50, S(1.8, 1.4, 3.5), S(-1.6, 0.8, 2.1), 48));           // the bucket at his feet
 shot(at("l1"), cu(leo, 0.3, 0.8, 0.65, 28, 24));                                                                           // Leo: count it
