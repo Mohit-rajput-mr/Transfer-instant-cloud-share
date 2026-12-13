@@ -98,7 +98,42 @@ views (not just the film camera) at the flip, the clicks, the glide and the end.
   in the last seconds over the final scene; that is not a URL end card.
 
 ---------------------------------------------------------------------------------------------------------
-## 6. Checklist before you send a film (all must be YES)
+## 6. Thumbnails: 3 per film, always (owner 2026-12-13)
+
+Every film ships with **3 portrait thumbnails** (1080×1920 JPG). Each one is a different hook, and they are offered in the preview artifact so the owner can download the one they like.
+
+**What a thumbnail must do:**
+- **One glance tells the whole video.** The thumbnail asks the video's question, and its picture shows the answer's key parts. Examples:
+  - mouse: "There's a CAMERA in your mouse" with the lens circled;
+  - "What your mouse sees": fibres → 30×30 pixels;
+  - interchange: a 4-way stop → a 5-level stack.
+- **The main object is the hero and is big.** It fills ≥ 40 % of the frame, sharp and bright, with nothing blocking it. Use the real thing (mouse, car, road), not an abstraction alone.
+  - Owner's first verdict: a dark frame where the mouse was hidden behind the title was "the shittiest thumbnail ever".
+- **3–6 big words.** Bold heavy font, ≥ 110 px, white with one accent colour on the key word. Readable at phone-feed size (~25 % scale). Add at most one small extra line or pill.
+- **One visual device that points at the answer:** a circle or zoom bubble, a before → after pair of panels, an arrow, or a question mark.
+- **No logo / no brand / no URL on thumbnails** (owner 2026-12-13). Hide in-scene brand prints for the thumbnail render.
+- **True claims only.** Use the same numbers as the film. No clickbait the video doesn't answer.
+- **Make them from clean renders, not video frames.** Re-render at rs=1 with subtitles and HUD hidden, using a dedicated hero camera. Raise brightness and contrast so it pops in a dark feed.
+
+**The three versions (different hooks):**
+1. **Reveal.** "There's a X in your Y": the object plus a zoom bubble on the hidden part.
+2. **Before → after.** Two panels with an arrow: "what you see → what it sees", or "then → now".
+3. **Question with a person.** A real hand or person using the object, the question in big type, and an arrow or "?".
+
+**How:**
+- Render the stills with `dbg` (rs=1, `window.NOSUB=1`, `#hud` hidden, custom `look()` camera).
+- Compose each version in a small HTML page (font `kit/fonts/archivo.woff2`) and screenshot it with Playwright at 1080×1920.
+- Look at all 3 side by side before sending.
+
+**Delivery:**
+- Save them as `media/<film>/thumbnails/thumb-v1..3.jpg` (commit).
+- Send all three with SendUserFile.
+- **Add them to the preview artifact:** a "Thumbnails" row under the player, each image with a **Download** button, plus a "Download video (MP4)" button. Publish the JPGs as files of the artifact.
+  - Plain `<a download>` links do **nothing** in the artifact viewer. Declare the `downloads` capability first (`declare_capabilities {downloads: true}`), then publish code that calls `(await claude.use("downloads")).save({filename, data: blob})` from the button click. Hide the buttons if `use()` returns null; show a short message if the save is declined.
+  - Working example: `media/mouse-film/preview/index.html`.
+
+---------------------------------------------------------------------------------------------------------
+## 7. Checklist before you send a film (all must be YES)
 
 - [ ] Hand sweep: min clearance ≥ 0 mm over the whole film; side views checked.
 - [ ] No cut inside a zoom; every cut is intentional (new topic).
@@ -109,5 +144,10 @@ views (not just the film camera) at the flip, the clicks, the glide and the end.
 - [ ] Encodes from the **new** frames: full (crf 19), small ≤ 45 MB (SendUserFile), preview ≤ 32 MB
       (artifact `index.html` that downloads the whole MP4 with a progress bar, then plays). 35 fps.
 - [ ] Contact sheet of the final file reviewed at the changed moments.
+- [ ] 3 portrait thumbnails (section 6), all of these:
+      - the hero object is big;
+      - the question is answered in the picture;
+      - no logo;
+      - committed, sent, and downloadable in the preview artifact.
 - [ ] `npm run check` passes; commit + push on the dev branch; FLEET_SYNC defect log updated.
 - [ ] Answer the owner short: one line per point.
