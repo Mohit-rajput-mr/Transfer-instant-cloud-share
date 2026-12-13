@@ -265,12 +265,12 @@ function frame(endLine, shots) {
       sub = chunks.find((cc) => cc.includes(cur)).map((i) => words[i]).join(" ");
     }
     $("sub").textContent = window.NOSUB ? "" : sub;   // NOSUB: a film without voice has no subtitles
-    S($("sub"), { opacity: t > at("end") - 0.1 ? 0 : 1 });
+    S($("sub"), { opacity: !window.NOENDCARD && t > at("end") - 0.1 ? 0 : 1 });   // NOENDCARD (FILM_PROMPT §5): brand inside the scenes, subtitles run to the end
     const e = clamp((t - at("end") + 0.1) / (window.ENDIN || 0.5));
-    S($("endc"), { opacity: e });
+    S($("endc"), { opacity: window.NOENDCARD ? 0 : e });
     document.querySelector("#endc .em").style.transform = `rotate(${(t - at("end")) * 25}deg) scale(${lerp(0.6, 1, back(e))})`;
     S($("fade"), { opacity: Math.max(window.FADEIN === 0 ? 0 : 1 - clamp(t / (window.FADEIN || 0.35)), clamp((t - (window.DURATION - (window.FADEOUT || 0.5))) / (window.FADEOUT || 0.5))) });
-    if (e < 1) comp.render();
+    if (e < 1 || window.NOENDCARD) comp.render();
   };
 }
 async function ready() {

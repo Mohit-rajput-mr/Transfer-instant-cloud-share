@@ -19,7 +19,7 @@
  },
  {
   "key": "meter",
-  "text": "The pump sucks fuel up through a pipe, and a meter counts every gallon you pay for.",
+  "text": "A pump inside the tank pushes fuel up a pipe, and a meter counts every gallon you pay for.",
   "emo": 1.0,
   "gap": 0.45
  },
