@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         shard: ${{ fromJson(needs.plan.outputs.shards) }}
     steps:
@@ -59,7 +59,7 @@ jobs:
           echo "frames $a..$b"
           node kit/render.cjs $a $m frames > r0.log 2>&1 &
           node kit/render.cjs $m $b frames > r1.log 2>&1 &
-          wait; tail -3 r0.log r1.log
+          wait; tail -n 3 r0.log r1.log
           if grep -q pageerror r0.log r1.log; then echo "page errors"; exit 1; fi
           n=$(ls frames | wc -l); [ "$n" -eq $(( b - a )) ] || { echo "expected $(( b - a )) frames, got $n"; exit 1; }
           ffmpeg -loglevel error -framerate $FPS -start_number $a -i frames/%05d.png -frames:v $(( b - a )) \
