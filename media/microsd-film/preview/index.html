@@ -39,7 +39,7 @@ const mb = (n) => (n / 1048576).toFixed(1) + " MB";
 async function load() {
   try {
     const r = await fetch("microsd.mp4"); if (!r.ok) throw new Error(r.status);
-    const total = +r.headers.get("content-length") || 28620242, rd = r.body.getReader(), parts = []; let got = 0;
+    const total = +r.headers.get("content-length") || 29737990, rd = r.body.getReader(), parts = []; let got = 0;
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; bi.style.width = Math.min(100, (got / total) * 100) + "%"; lt.textContent = `Loading ${mb(got)} of ${mb(total)}`; }
     const url = URL.createObjectURL(new Blob(parts, { type: "video/mp4" }));
     const v = document.createElement("video"); v.src = url; v.controls = true; v.playsInline = true; v.preload = "auto"; v.poster = "poster.jpg";
