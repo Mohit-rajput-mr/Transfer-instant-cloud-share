@@ -209,10 +209,12 @@ function callouts(defs) {
 }
 /** show a callout: anchor = 3D point, label at screen (x, y); side: label left/right of the elbow */
 function callout(id, t, a, b, anchor, x, y) {
-  const c = CL[id], k = win(t, a, b, 0.35, 0.3);
+  const c = CL[id]; let k = win(t, a, b, 0.35, 0.3);
   if (k <= 0) return;
   const [ax, ay, az] = project(anchor);
   if (az > 1) return;
+  // the anchor leaving the frame fades the callout out (a leader line to an off-screen point read as a glitch)
+  const edge = clamp((Math.min(ax, W - ax, ay, HH - ay) + 20) / 120); if (edge <= 0) return; k *= edge;
   const grow = out(clamp((t - a) / 0.45));
   const rect = c.el.getBoundingClientRect();
   const lw = rect.width || 300, lh = rect.height || 56;

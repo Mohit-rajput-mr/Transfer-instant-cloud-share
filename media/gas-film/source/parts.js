@@ -220,3 +220,16 @@ export function footballField() {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(L, Wd), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
   m.rotation.x = -Math.PI / 2; m.userData = { L, Wd }; return m;
 }
+
+// ---------- our own price pylon: the model's sign face showed only a sliver of the texture (three blank orange "2"s) ----------
+export function pricePylon() {
+  const g = new THREE.Group(), tex = priceTex(); tex.anisotropy = 8;
+  const frame = new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: 0.5, metalness: 0.4 });
+  const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 });
+  for (const x of [-0.85, 0.85]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.6, 0.28), W.MAT.galv); p.position.set(x, 1.3, 0); g.add(p); }
+  const box = new THREE.Mesh(new THREE.BoxGeometry(2.7, 5.2, 0.4), frame); box.position.y = 2.5 + 2.6; g.add(box);
+  for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 5.0), face); f.position.set(0, 5.1, s * 0.205); if (s < 0) f.rotation.y = Math.PI; g.add(f); }
+  const base = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.4, 0.9), W.MAT.concrete); base.position.y = 0.2; g.add(base);
+  g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  return g;
+}
