@@ -82,59 +82,37 @@ function boxSD(p, C) { const dx = Math.abs(p.x - C.cx) - C.hx, dy = Math.abs(p.y
   const o = Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0)); return o > 0 ? o : Math.max(dx, dy, dz); }
 function clearance(P, card, names, C) { let lo = Infinity; _inv.copy(card.matrixWorld).invert(); each(P, names, (v) => { v.applyMatrix4(_inv); lo = Math.min(lo, boxSD(v, C)); }); return lo; }
 
-/** grip = card-frame point on the card's +z long edge where thumb and index meet; t = time (fingers breathe a little) */
-export function holdCard(P, card, o = {}) {
-  // the hand's roll about the finger axis is searched once (the roll whose thumb reaches the label), then reused
-  if (P._roll === undefined || window.HANDP !== P._hp) { let best = null; P._hp = window.HANDP;
-    for (let r = -1.4; r <= 1.41; r += 0.2) { solveHold(P, card, { ...o, roll: r }); const sc = P._tt + Math.max(0, -P._clear[1]) * 50 + Math.max(0, P._clear[1] - 0.2) * 10; if (!best || sc < best[0]) best = [sc, r]; }
-    P._roll = best[1]; }
-  return solveHold(P, card, { ...o, roll: P._roll });
-}
-function solveHold(P, card, { grip = V(0.001, 0, 0.0055), t = 0, box, roll = 0 } = {}) {
+/** the card resting flat on the pad of the index fingertip (palm up, fingers relaxed). at = card-frame contact point.
+ *  The wrist is iterated until the top of the index pad sits CONTACT under the card's bottom face, under that point; the
+ *  other fingers relax into a natural curl and are opened until they clear the card. away (0..1): the hand drops back
+ *  down and away (the card has lifted off). P._clear = closest skin-to-card distance of each finger (mm). */
+export function holdCard(P, card, { at = V(0.0012, 0, 0.0002), t = 0, away = 0, box } = {}) {
   for (const [n, b] of Object.entries(P.bones)) { b.quaternion.copy(P.restQ[n]); b.position.copy(P.restP[n]); }
   const S = window.STAND || { x: 0.27, y: -1.21, z: 0.0, yaw: -Math.PI / 2 - 0.25 };
   P.root.position.set(S.x, S.y, S.z); P.root.rotation.set(0, S.yaw, 0); P.root.updateMatrixWorld(true); card.updateMatrixWorld(true);
   const C = box || { cx: 0, cy: 0.0004, cz: 0, hx: 0.0075, hy: 0.0004, hz: 0.0055 };
-  const CQ = card.getWorldQuaternion(new THREE.Quaternion()), cdir = (a) => V(...a).applyQuaternion(CQ).normalize();
-  const HP = window.HANDP || { fa: [0, -0.35, -1], pa: [1, 0.3, 0], pole: [0.3, -1, -0.4], ci: 1.3, cm: 1.3, cr: 1.4, cp: 1.5, tin: 0.004, wb: [0, 0, 0] };
-  const fdir = cdir(HP.fa), pdir = cdir(HP.pa).applyAxisAngle(cdir(HP.fa), roll), up = cdir([0, 1, 0]);
-  const SPLIT = [0.42, 0.33, 0.25];
-  const curl = [0, HP.ci, HP.cm, HP.cr, HP.cp];
-  // curl = rotation about the hand's side axis (fingers × palm normal), applied base → tip, so the tips move toward the palm
-  const HX = fdir.clone(), HY = pdir.clone().addScaledVector(fdir, -pdir.dot(fdir)).normalize(), HZ = HX.clone().cross(HY).multiplyScalar(HP.cs ?? 1);
+  const HP = window.HANDP || { fd: [-1, 0.06, 0.12], pd: [0.08, 1, 0.05], pole: [0.3, -1, -0.4], curl: [0.25, 0.05, 0.22, 0.34, 0.46] };
+  const fdir = V(...HP.fd).normalize(), pdir = V(...HP.pd);
+  const HX = fdir.clone(), HY = pdir.clone().addScaledVector(fdir, -pdir.dot(fdir)).normalize(), HZ = HX.clone().cross(HY);
   const rotW = (b, axis, ang) => { const wq = b.getWorldQuaternion(new THREE.Quaternion()); setWorldQ(b, new THREE.Quaternion().setFromAxisAngle(axis, ang).multiply(wq)); };
-  const setFinger = (f, c) => { if (f === 0) return; FINGERS[f].forEach((n) => { const b = P.bones[n]; if (b) { b.quaternion.copy(P.restQ[n]); b.updateMatrixWorld(true); } });
-    FINGERS[f].forEach((n, j) => { const b = P.bones[n]; if (b) rotW(b, HZ, c * SPLIT[j] * 2.2); }); };
-  // thumb: CCD of its three joints so the pad (the tip vertex) reaches a point; then backed off to touch
-  const tipOf = (f) => { let best = -Infinity; const o = V(), dir = f === 0 ? null : fdir; const b2 = P.bones[FINGERS[f][2]], b1 = P.bones[FINGERS[f][1]];
-    const ax = b2.getWorldPosition(V()).sub(b1.getWorldPosition(V())).normalize(); each(P, [FINGERS[f][2]], (v) => { const s = v.dot(dir || ax); if (s > best) { best = s; o.copy(v); } }); return o; };
-  const thumbTo = (target) => { for (const n of FINGERS[0]) { const b = P.bones[n]; b.quaternion.copy(P.restQ[n]); } P.bones[FINGERS[0][0]].updateMatrixWorld(true);
-    for (let it = 0; it < 6; it++) for (let j = 2; j >= 0; j--) { const b = P.bones[FINGERS[0][j]], o = b.getWorldPosition(V()), tp = tipOf(0);
-      const a = tp.sub(o).normalize(), g = target.clone().sub(o).normalize(), q = new THREE.Quaternion().setFromUnitVectors(a, g); const ang = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
-      if (ang > 0.6) q.slerp(new THREE.Quaternion(), 1 - 0.6 / ang); setWorldQ(b, q.multiply(b.getWorldQuaternion(new THREE.Quaternion()))); }
-    P._dbg = [tipOf(0).distanceTo(target), P.bones[FINGERS[0][0]].getWorldPosition(V()).distanceTo(target), P.bones[FINGERS[0][2]].getWorldPosition(V()).distanceTo(target)].map((x) => (x * 1000).toFixed(1)).join('/'); };
-  const pose = (wrist) => { P.ik("R", "arm", wrist, V(...HP.pole).normalize()); orientHand(P, "R", fdir, pdir);
-    for (let f = 1; f < 5; f++) setFinger(f, curl[f] + (f > 1 ? 0.03 * Math.sin(t * 0.8 + f) : 0)); P.root.updateMatrixWorld(true); };
-  // index tip = the vertex of the distal phalanx farthest along the finger
-  const tip = () => { let best = -Infinity; const o = V(); each(P, [FINGERS[1][2]], (v) => { const s = v.dot(fdir); if (s > best) { best = s; o.copy(v); } }); return o; };
-  // 1) the index tip under the grip point, tin inside the edge, 3 mm under the card
-  const goal = card.localToWorld(grip.clone().add(V(0, -0.003, -HP.tin)));
-  let wrist = goal.clone().addScaledVector(fdir, -0.09).add(V(...HP.wb));
-  for (let it = 0; it < 10; it++) { pose(wrist); const e = goal.clone().sub(tip()); if (e.length() < 0.00003) break; wrist.add(e); }
-  // 2) raise along card-up until the index just touches the underside
-  const at = (h) => { pose(wrist.clone().addScaledVector(up, h)); return clearance(P, card, FINGERS[1], C); };
-  let lo = -0.002, hi = 0.008;
-  if (at(lo) > CONTACT && at(hi) < CONTACT) { for (let s = 0; s < 24; s++) { const m = (lo + hi) / 2; if (at(m) > CONTACT) lo = m; else hi = m; } }
-  wrist.addScaledVector(up, lo); pose(wrist);
-  // 3) thumb: its pad onto the label above the index contact, lowered (bisection) until it just touches
-  { const top = (h) => card.localToWorld(grip.clone().add(V(HP.tx ?? 0, 2 * C.hy + h, -HP.tin - (HP.tz ?? 0))));
-    let a = 0.008, b = -0.002; const F = (h) => { thumbTo(top(h)); P.root.updateMatrixWorld(true); return clearance(P, card, FINGERS[0], C); };
-    if (F(b) > CONTACT) a = b; else for (let s = 0; s < 16; s++) { const m = (a + b) / 2; if (F(m) > CONTACT) a = m; else b = m; }
-    F(a); P._th = +(a * 1000).toFixed(2); P._tt = +(tipOf(0).distanceTo(top(a)) * 1000).toFixed(1); P._tb = Object.keys(P._hv).filter((k) => /Finger0/.test(k)).map((k) => k.slice(9) + ':' + P._hv[k].length).join(' '); }
-  // 4) the other fingers curl on (or open) until clear of the card
-  for (const f of [2, 3, 4]) { let c = curl[f]; for (let s = 0; s < 14 && clearance(P, card, FINGERS[f], C) < CONTACT * 2; s++) { c -= 0.1; setFinger(f, c); } curl[f] = c; }
+  const SPLIT = [0.42, 0.33, 0.25];
+  const curl = HP.curl.map((c, f) => c + (f > 1 ? 0.03 * Math.sin(t * 0.8 + f) : 0) + away * 0.25 * (f > 0 ? 1 : 0));
+  const setFinger = (f, c) => { FINGERS[f].forEach((n) => { const b = P.bones[n]; if (b) { b.quaternion.copy(P.restQ[n]); b.updateMatrixWorld(true); } });
+    FINGERS[f].forEach((n, j) => { const b = P.bones[n]; if (b) rotW(b, f === 0 ? HZ.clone().add(HX.clone().multiplyScalar(-0.6)).normalize() : HZ, c * (f === 0 ? 0.35 : SPLIT[j] * 2.2)); }); };
+  // the other (left) arm hangs relaxed, a little behind the body, out of the picture
+  { const sh = P.bones["Bip01 L UpperArm"].getWorldPosition(V()); P.ik("L", "arm", sh.add(V(0.16, -0.5, 0.04)), V(1, 0, 0)); P.root.updateMatrixWorld(true); }
+  const pose = (wrist) => { P.ik("R", "arm", wrist, V(...HP.pole).normalize()); orientHand(P, "R", fdir, pdir); for (let f = 0; f < 5; f++) setFinger(f, curl[f]); P.root.updateMatrixWorld(true); };
+  // the pad: the top-most vertices of the index tip (centre of the top 1.5 mm, at the top height)
+  const pad = () => { let top = -Infinity; const c = V(); let n = 0; const pts = []; each(P, [FINGERS[1][2]], (p) => pts.push(p.clone()));
+    for (const p of pts) top = Math.max(top, p.y); for (const p of pts) if (p.y > top - 0.0015) { c.add(p); n++; } return c.multiplyScalar(1 / Math.max(1, n)).setY(top); };
+  const goal = card.localToWorld(at.clone()); const cardY = goal.y;
+  let wrist = P._w0 ? P._w0.clone().add(goal.clone().sub(P._g0)) : goal.clone().add(V(0.085, -0.035, 0));
+  for (let it = 0; it < 8; it++) { pose(wrist); const p = pad(); const e = goal.clone().sub(p); e.y = cardY - CONTACT - p.y; if (e.length() < 0.00002) break; wrist.add(e); }
+  P._w0 = wrist.clone(); P._g0 = goal.clone();
+  // the other fingers: never into the card
+  for (const f of [0, 2, 3, 4]) { let c = curl[f]; for (let s = 0; s < 14 && clearance(P, card, FINGERS[f], C) < CONTACT * 2; s++) { c += 0.08; setFinger(f, c); } curl[f] = c; }
   P.root.updateMatrixWorld(true);
+  if (away > 0) { const a = away * away * (3 - 2 * away); pose(wrist.clone().add(V(0.10 * a, -0.13 * a, 0.01 * a))); }
   P._clear = FINGERS.map((ch) => +(clearance(P, card, ch, C) * 1000).toFixed(3));
-  P._rl = roll; P._curl = curl.map((x) => +x.toFixed(2)); P._wrist = wrist.toArray().map((x) => +x.toFixed(4));
   return P;
 }

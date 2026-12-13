@@ -9,7 +9,8 @@ import { THREE, H } from "./kit/hd.js";
 export const NA = { layers: 232, pair: 55, metal: 30, pitch: 160, row: 138.564, rCore: 25, rCh: 35, rTun: 40, rTrap: 46, rBlk: 52, W: 8000, D: 4000 };
 export const HERO = 116;   // hero word line (layer index)
 export const STACK_H = NA.layers * NA.pair;
-export const XR = { x: 900, y0: (HERO - 14) * NA.pair, y1: (HERO + 15) * NA.pair, z: 600 };   // the x-ray window (nm)
+// the window the chunk (nand3d.js) is pulled out of: its exact extents, so the solid block and the real parts never overlap
+export const XR = { x: 560, y0: (HERO - 6) * NA.pair - NA.pair + NA.metal, y1: (HERO + 7) * NA.pair, z: 3 * NA.row + NA.rBlk + 26 };
 
 const VS = /* glsl */ `varying vec3 vNM; varying vec3 vNO;`;
 const FS = /* glsl */ `
@@ -41,7 +42,7 @@ export function arrayMaterial() {
     sh.fragmentShader = FS + "\n" + sh.fragmentShader
       .replace("#include <color_fragment>", `#include <color_fragment>
         // the x-ray window round the hero cell: the solid block is cut away there and the real 3-D parts show
-        if (uWin > 0.0 && abs(vNM.x) < ${XR.x}.0 * uWin && vNM.y > ${XR.y0}.0 && vNM.y < ${XR.y1}.0 && vNM.z > -${XR.z + 1}.0 && vNM.z < 0.5) discard;
+        if (uWin > 0.0 && abs(vNM.x) < ${XR.x.toFixed(2)} * uWin && vNM.y > ${XR.y0.toFixed(2)} && vNM.y < ${XR.y1.toFixed(2)} && vNM.z > -${(XR.z + 1).toFixed(2)} && vNM.z < 0.5) discard;
         float hd; vec2 hc; float lay; float rg = region(vNM, hd, hc, lay);
         vec3 col = rg < 0.5 ? vec3(0.50, 0.52, 0.56) : rg < 1.5 ? vec3(0.56, 0.60, 0.66) : rg < 2.5 ? vec3(0.70, 0.76, 0.86) : rg < 3.5 ? vec3(0.86, 0.50, 0.22) : rg < 4.5 ? vec3(0.55, 0.85, 0.95) : rg < 5.5 ? vec3(0.30, 0.78, 0.42) : vec3(0.45, 0.62, 0.95);
         // fine grain so big faces are not flat paint
@@ -55,7 +56,11 @@ export function arrayMaterial() {
         vec3 layAvg = mix(vec3(0.50, 0.52, 0.56), vec3(0.56, 0.60, 0.66), 25.0 / 55.0);
         vec3 hole = vec3(0.70, 0.45, 0.22);
         vec3 avg = abs(vNO.y) > 0.5 ? mix(vec3(0.56, 0.60, 0.66), hole, 0.38) : mix(layAvg, hole, 0.25 * smoothstep(0.5, 1.0, abs(vNO.z)));
-        col = mix(col, avg * (0.97 + 0.05 * gn), smoothstep(10.0, 34.0, fw));
+        // the 160 nm hole grid goes first (it beats with the pixel grid), the 55 nm layers stay until they are sub-pixel too
+        vec3 lc = mod(vNM.y, ${NA.pair}.0) < ${NA.metal}.0 ? vec3(0.50, 0.52, 0.56) : vec3(0.56, 0.60, 0.66);
+        lc = abs(vNO.y) > 0.5 ? mix(vec3(0.56, 0.60, 0.66), hole, 0.38) : mix(lc, hole, 0.25 * smoothstep(0.5, 1.0, abs(vNO.z)));
+        col = mix(col, lc * (0.97 + 0.05 * gn), smoothstep(1.2, 4.0, fw));
+        col = mix(col, avg * (0.97 + 0.05 * gn), smoothstep(9.0, 22.0, fw));
         diffuseColor.rgb = col;`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
         roughnessFactor = rg < 0.5 ? 0.32 : rg < 1.5 ? 0.18 : rg < 3.5 ? 0.45 : 0.25;`)
@@ -120,4 +125,11 @@ export function buildXr(tower) {
   box(-XR.x, XR.x, XR.y0, XR.y1, -XR.z - 0.5, 0.6, cavM);
   G.visible = false;
   return { G, heroPlate, heroM, chHeroM, capU: capM.userData.U, cavU: cavM.userData.U };
+}
+
+/** the hollow the chunk leaves: the inside faces of its box, drawn with the array shading (layers and holes continue) */
+export function buildCavity(tower) {
+  const nm = 1e-9, m = arrayMaterial(); m.side = THREE.BackSide;
+  const g = new THREE.BoxGeometry(2 * XR.x * nm, (XR.y1 - XR.y0) * nm, XR.z * nm); g.translate(0, ((XR.y0 + XR.y1) / 2) * nm, (-XR.z / 2 + 0.3) * nm);
+  const o = new THREE.Mesh(g, m); o.receiveShadow = true; tower.add(o); o.visible = false; return o;
 }

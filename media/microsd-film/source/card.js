@@ -9,9 +9,9 @@ const { V } = H;
 export const MM = 0.001, UM = 1e-6, NM = 1e-9;
 export const CARD = { L: 15 * MM, W: 11 * MM, T: 0.7 * MM, RIDGE: 1.0 * MM, RX: 6.35 * MM };   // body 0.7 mm; the grip ridge at the back is 1.0 mm
 export const SUB = { y0: 0, t: 0.2 * MM };                               // substrate (the card's bottom; contacts under it)
-export const DIE = { L: 9.2 * MM, W: 7.4 * MM, t: 40 * UM, daf: 10 * UM, n: 8, step: 0.11 * MM, x0: 1.3 * MM };
+export const DIE = { L: 9.2 * MM, W: 7.4 * MM, t: 40 * UM, daf: 10 * UM, n: 8, step: 0.11 * MM, x0: 0.55 * MM };
 export const dieY = (k) => SUB.y0 + SUB.t + k * (DIE.t + DIE.daf) + DIE.daf;   // bottom of die k (0 = lowest)
-export const dieX = (k) => DIE.x0 - k * DIE.step;                               // staircase: each die steps back to expose its pads
+export const dieX = (k) => DIE.x0 + k * DIE.step;                               // staircase: each die steps back (+x) so the pads of the one under it stay bare
 
 // the card outline, after the standard microSD form (11 × 15 mm): insertion end (contacts) narrower, a small latch notch and
 // a step on one side, rounded corners. Points as (u across, v down from the insertion end) in mm → card (x = v − 7.5, z = u).
@@ -107,7 +107,7 @@ function copperLayer(seed, bottom, mat) {
   const line = (pts, w) => { for (let i = 0; i + 1 < pts.length; i++) seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], w); pts.forEach(([x, z]) => dot(x, z, w / 2)); };
   const inside = (x, z) => x > -7.1 && x < 7.1 && z > -4.6 && z < 5.0;
   // bundles fanning out from the bond-finger row near the die's pad edge
-  for (let b = 0; b < 7; b++) { const n = 4 + Math.floor(r() * 4), z0 = -4.2 + b * 1.25, dir = r() < 0.5 ? -1 : 1, l1 = 0.5 + r() * 1.4, l2 = 0.8 + r() * 3.2, x0 = bottom ? -5.8 : -3.9;
+  for (let b = 0; b < 7; b++) { const n = 4 + Math.floor(r() * 4), z0 = -4.2 + b * 1.25, dir = r() < 0.5 ? -1 : 1, l1 = 0.5 + r() * 1.4, l2 = 0.8 + r() * 3.2, x0 = bottom ? -5.8 : -4.75;
     for (let i = 0; i < n; i++) { const z = z0 + i * 0.13, j = dir * (0.4 + i * 0.13); let x = x0; const pts = [[x, z]]; x += l1; pts.push([x, z]); x += Math.abs(j); pts.push([x, z + j]); x += l2 + i * 0.05; pts.push([x, z + j]);
       if (pts.every(([a, c]) => inside(a, c))) { line(pts, 0.05); ring(x, z + j, 0.04, 0.09); } }
     if (!bottom) for (let i = 0; i < n; i++) { const g = new THREE.BoxGeometry(0.16, T, 0.07); g.translate(x0 - 0.08, T / 2, z0 + i * 0.13); geos.push(g); } }
@@ -131,7 +131,7 @@ export function buildCard(mark) {
   // --- substrate core: BT resin under a green solder mask (bond fingers in gold, test pads), card-shaped, bevelled
   const subTex = shapeUV(H.canvasTex(CW_, CH_, (g, w, h) => { g.fillStyle = "#1f4a33"; g.fillRect(0, 0, w, h);
     g.fillStyle = "rgba(255,255,255,0.045)"; for (let k = 0; k < 9000; k++) g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
-    g.fillStyle = "#e1bd63"; for (let k = 0; k < 64; k++) { const [x, y] = M(-3.95 - (k % 2) * 0.14, -4.1 + Math.floor(k / 2) * 0.24); g.fillRect(x, y, 10, 15); }
+    g.fillStyle = "#e1bd63"; for (let k = 0; k < 64; k++) { const [x, y] = M(-4.42 - (k % 2) * 0.14, -3.3 + Math.floor(k / 2) * 0.235); g.fillRect(x, y, 10, 15); }
     for (let k = 0; k < 10; k++) { const [x, y] = M(-6.6 + RND() * 1.2, -4.3 + RND() * 8.3); g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); }
     g.fillStyle = "#e9e9e0"; g.font = "600 30px monospace"; const [tx, ty] = M(4.0, 4.6); g.fillText("SD-2T  R2.1", tx, ty); }));
   const subM = new THREE.MeshPhysicalMaterial({ map: subTex, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2, bumpMap: grn, bumpScale: 0.002 }), edgeM = new THREE.MeshStandardMaterial({ color: 0x75703f, roughness: 0.65 });
@@ -148,7 +148,7 @@ export function buildCard(mark) {
   // --- passives: 0201 capacitors / resistors (ceramic body, tinned ends, rounded)
   const cerM = new THREE.MeshPhysicalMaterial({ color: 0xa89470, roughness: 0.55, bumpMap: grn, bumpScale: 0.001 }), resM = new THREE.MeshPhysicalMaterial({ color: 0x18181a, roughness: 0.5 }), tinM = new THREE.MeshPhysicalMaterial({ color: 0xd8dade, metalness: 1, roughness: 0.3, bumpMap: scr, bumpScale: 0.001 });
   const passives = new THREE.Group(); G.add(passives);
-  [[-6.3, 2.2, 0, 0], [-6.3, 3.0, 0, 0], [-5.8, 4.3, 1, 1], [-4.3, -4.3, 0, 0], [-3.7, -4.3, 0, 0], [5.6, -4.2, 1, 0], [6.2, -3.6, 0, 1], [6.0, 4.2, 0, 0], [-6.6, -1.0, 1, 1]].forEach(([x, z, k, rot]) => {
+  [[-6.3, 2.2, 0, 0], [-6.3, 3.0, 0, 0], [-5.8, 4.3, 1, 1], [-4.3, -4.3, 0, 0], [-3.7, -4.3, 0, 0], [5.6, -4.2, 1, 0], [6.2, -3.6, 0, 1], [6.0, 4.2, 0, 0], [6.6, -1.0, 1, 1]].forEach(([x, z, k, rot]) => {
     const c = new THREE.Group(); const L = 0.6 * MM, Wd = 0.3 * MM, T = 0.26 * MM;
     const body = new THREE.Mesh(new RoundedBoxGeometry(L * 0.72, T * 0.98, Wd * 0.98, 2, 0.02 * MM), k ? resM : cerM); body.position.y = T / 2; c.add(body);
     for (const sx of [-1, 1]) { const e = new THREE.Mesh(new RoundedBoxGeometry(L * 0.17, T, Wd, 2, 0.03 * MM), tinM); e.position.set(sx * L * 0.415, T / 2, 0); c.add(e); }
@@ -177,11 +177,11 @@ export function buildCard(mark) {
     const daf = new THREE.Mesh(new THREE.BoxGeometry(DIE.L * 0.998, DIE.daf, DIE.W * 0.998), dafM); daf.position.y = -DIE.daf / 2; d.add(daf);
     d.position.set(dieX(k), dieY(k), 0.3 * MM); d.userData = { k, base: dieY(k) }; IN.add(d); dies.push(d); }
   const ctlM = new THREE.MeshPhysicalMaterial({ color: 0x3e3a4e, roughness: 0.12, metalness: 0.5, iridescence: 0.6, iridescenceIOR: 1.8, clearcoat: 0.7 });
-  const ctl = new THREE.Mesh(new RoundedBoxGeometry(1.9 * MM, 0.08 * MM, 1.9 * MM, 2, 6 * UM), ctlM);
-  ctl.position.set(-5.0 * MM, SUB.y0 + SUB.t + 0.04 * MM, -3.4 * MM); ctl.castShadow = ctl.receiveShadow = true; IN.add(ctl); ctl.userData.y0 = ctl.position.y;
+  const ctl = new THREE.Mesh(new RoundedBoxGeometry(1.5 * MM, 0.08 * MM, 1.7 * MM, 2, 6 * UM), ctlM);
+  ctl.position.set(-6.05 * MM, SUB.y0 + SUB.t + 0.04 * MM, -3.0 * MM); ctl.castShadow = ctl.receiveShadow = true; IN.add(ctl); ctl.userData.y0 = ctl.position.y;
   const wires = []; const wireM = new THREE.MeshPhysicalMaterial({ color: 0xffcf6a, metalness: 1, roughness: 0.18 });
   for (let k = 0; k < DIE.n; k++) for (let i = 0; i < 18; i++) {
-    const z = 0.3 * MM - DIE.W / 2 + (i + 0.5) * (DIE.W / 18), x0 = dieX(k) - DIE.L / 2 + 0.06 * MM, y0 = dieY(k) + DIE.t, x1 = DIE.x0 - DIE.L / 2 - 0.55 * MM - 0.02 * MM * k, y1 = SUB.y0 + SUB.t;
+    const z = 0.3 * MM - DIE.W / 2 + (i + 0.5) * (DIE.W / 18), x0 = dieX(k) - DIE.L / 2 + 0.06 * MM, y0 = dieY(k) + DIE.t, x1 = DIE.x0 - DIE.L / 2 - 0.32 * MM - 0.025 * MM * k, y1 = SUB.y0 + SUB.t;
     const c = new THREE.CubicBezierCurve3(V(x0, y0, z), V(x0 - 0.02 * MM, y0 + 0.1 * MM, z), V(x1 + 0.12 * MM, y1 + 0.14 * MM, z), V(x1, y1, z));
     const w = new THREE.Mesh(new THREE.TubeGeometry(c, 24, 12.5 * UM, 8), wireM); w.castShadow = true; w.userData = { k }; IN.add(w); wires.push(w); }
   G.userData = { body, lab, pads, IN, dies, ctl, sub, wires, bodyM, cuTop, cuBot, passives };

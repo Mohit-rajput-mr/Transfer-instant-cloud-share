@@ -20,7 +20,7 @@ function noiseTex(seed = 1, n = 256, amp = 18) {
     g.putImageData(im, 0, 0); });
 }
 const NZ = noiseTex(3); NZ.wrapS = NZ.wrapT = THREE.RepeatWrapping; NZ.colorSpace = THREE.NoColorSpace; NZ.repeat.set(0.02, 0.02);
-const P = (o) => new THREE.MeshPhysicalMaterial({ bumpMap: NZ, bumpScale: 0.6, ...o });
+const P = (o) => new THREE.MeshPhysicalMaterial({ bumpMap: NZ, bumpScale: 0.22, ...o });
 export const NM_ = {
   w: P({ color: 0x8f949c, metalness: 1, roughness: 0.3 }),                                   // tungsten word line
   wHero: P({ color: 0x9aa2ae, metalness: 1, roughness: 0.28, emissive: new THREE.Color(0x2f8cff), emissiveIntensity: 0 }),
