@@ -168,7 +168,7 @@ const D3 = ERA[3].userData;
 const loopA = arrow(D3.loops[0], 0, D3.loops[0].len - 2, 0x3dff8c);
 // the weave: the loop whose end is nearest another loop's start
 const weave = (() => { let best = null; D3.loops.forEach((a, j) => D3.loops.forEach((b, k) => { if (j === k) return; const d = a.at(a.len).distanceTo(b.at(0)); if (!best || d < best.d) best = { d, a, b }; })); return best; })();
-const joinA = arrow(weave.a, weave.a.len - 70, weave.a.len - 1, 0x5ab0ff, 2.0), leaveA = arrow(weave.b, 1, 70, 0xff5a3c, 2.0);
+const joinA = arrow(weave.a, weave.a.len - 42, weave.a.len - 1, 0x5ab0ff, 1.6), leaveA = arrow(weave.b, 1, 42, 0xff5a3c, 1.6);
 const weaveMid = weave.a.at(weave.a.len - 4).add(weave.b.at(4)).multiplyScalar(0.5);
 const FLYCOL = [0xff5a3c, 0x3dff8c, 0x5ab0ff, 0xffb347];
 const flyA = S4.flys.map((p, k) => arrow(p, 2, p.len - 2, FLYCOL[k], 2.0, 0.9));
@@ -251,19 +251,19 @@ key(end("diamond") + 0.2, XW(-104, 30, -40), XW(-42, 7, -10), 42);
 key(at("clover") + 0.3, XW(-230, 180, 230), XW(0, 0, 0), 42);
 key(W("clover", "loop") - 0.2, XW(-140, 92, 150), XW(-50, 4, 55), 42);
 key(W("clover", "right") + 0.2, XW(-130, 82, 150), XW(-50, 4, 55), 42);
-key(W("clover", "cars") , XW(weaveMid.x - 40, 26, weaveMid.z - 52), XW(weaveMid.x, 2, weaveMid.z), 42);
-key(end("clover"), XW(weaveMid.x - 34, 20, weaveMid.z - 44), XW(weaveMid.x, 2, weaveMid.z), 42);
+key(W("clover", "cars") , XW(weaveMid.x - 44, 48, weaveMid.z - 58), XW(weaveMid.x, 2, weaveMid.z), 42);
+key(end("clover"), XW(weaveMid.x - 38, 42, weaveMid.z - 50), XW(weaveMid.x, 2, weaveMid.z), 42);
 key(at("stack") + 0.2, XW(-250, 190, 290), XW(0, 14, 0), 42);
 key(end("stack") - 0.2, XW(-205, 130, 255), XW(0, 16, 0), 42);
 key(at("levels") + 0.8, XW(-330, 110, 250), XW(0, 46, 0), 40);
 key(end("levels") - 0.2, XW(-310, 100, 240), XW(0, 44, 0), 40);
 const PR = V(PP.x, 0, PP.z), OUTW = S4.flys[1].tan(PS), RT = V(-OUTW.z, 0, OUTW.x);
 const pc = (a, b, y) => PR.clone().addScaledVector(RT, a).addScaledVector(OUTW, b).setY(y);
-key(at("build") + 0.6, pc(36, -40, 4), pc(0, 0, 18), 42);
-key(W("build", "as") , pc(52, -46, 6), pc(10, 0, 18), 44);
-key(W("build", "building") + 0.4, pc(78, -60, 16), pc(14, 0, 17), 44);
-key(W("build", "concrete") , pc(26, -20, 24), pc(0, 0, 24), 44);
-key(end("build") + 0.2, pc(14, -9, 29), pc(0, 0, 29), 46);
+key(at("build") + 0.6, pc(-70, -30, 9), pc(8, 0, 15), 44);
+key(W("build", "as"), pc(-64, -34, 12), pc(16, 0, 17), 46);
+key(W("build", "building") + 0.4, pc(-68, -26, 14), pc(16, 0, 17), 46);
+key(W("build", "concrete"), pc(-46, -34, PH + 5), pc(0, 0, PH - 8), 44);
+key(end("build") + 0.2, pc(-36, -26, PH + 9), pc(0, 0, PH - 3), 46);
 key(W("end", "any") , XW(-150, 90, 170), XW(0, 20, 0), 42);
 const hermite = (t) => {
   if (t <= K[0][0]) return K[0]; if (t >= K[K.length - 1][0]) return K[K.length - 1];
@@ -277,7 +277,7 @@ const hermite = (t) => {
   return [t, pos, tgt, lerp(f0, f1, smooth(u))];
 };
 // the in-car shots (car frame) and the blend into / out of the world path
-const IN = { p: V(-0.98, 1.6, 0.16), g: V(2.6, 1.18, -0.32), f: 58 }; window.IN = IN;
+const IN = { p: V(-0.95, 1.56, 0.08), g: V(1.6, 0.98, -0.36), f: 58 }; window.IN = IN;
 function carPose(t) {
   const sH = heroS(t), path = S4.flys[1], p = path.at(sH, 0), d = path.tan(sH);
   CAR.G.position.copy(p); CAR.G.rotation.set(0, Math.atan2(-d.z, d.x), Math.asin(clamp(d.y, -1, 1)), "YZX"); CAR.G.updateMatrixWorld(true);
@@ -287,6 +287,7 @@ function camera(t) {
   const inA = 1 - sm((t - 2.4) / 3.6), inB = sm((t - (at("end") + 3.6)) / 3.4), inCar = t < 30 ? inA : inB;
   const w = hermite(t);
   const nr = inCar > 0.02 ? 0.03 : 0.8; if (H.cam.near !== nr) { H.cam.near = nr; H.cam.updateProjectionMatrix(); }
+  if (window.CC) { const [cp, cg, cf] = window.CC; look(V(...cp), V(...cg), cf); return 0; }   // thumbnails: a fixed camera
   if (inCar <= 0) { look(w[1], w[2], w[3]); return 0; }
   // leaving: rise back out over the roof; returning: the reverse
   const u = 1 - inCar, lp = IN.p.clone().add(V(-7 * u, 5.5 * u, 1.2 * u)), lg = IN.g.clone().add(V(10 * u, -1 * u, 0));
@@ -296,6 +297,21 @@ function camera(t) {
   return inCar;
 }
 
+// ---------------------------------------------------------------- sound cues from the picture (dump_cues.cjs → sfx.py)
+// amb: every 0.25 s, how many cars are near the camera and how high it is (the road roar), and whether we are in the car;
+// pass: each car that passes close to the camera, at its nearest moment, with its speed and side; sweep: the build sweeps.
+window.SFX_CUES = () => {
+  const out = [], near = new Map(), cp = V(), right = V();
+  for (const [a, b, [t0, t1]] of SW) out.push({ k: a > b ? "rewind" : "sweep", t: t0, dur: t1 - t0 });
+  for (let i = 0; i / 10 < window.DURATION; i++) { const t = i / 10;
+    carPose(t); const ic = camera(t); cp.copy(H.cam.position); right.set(1, 0, 0).applyQuaternion(H.cam.quaternion);
+    const st = eras(t); let n = 0;
+    for (const s of st) TR[s.k].each(t, (kind, p, d, paint, c) => { if (!visAt(s, p)) return; const dd = p.distanceTo(cp); if (dd < 90) n += 1 - dd / 90;
+      if (dd < 22) { const o = near.get(c) || { d: 1e9 }; if (dd < o.d) near.set(c, { d: dd, t, pan: clamp(p.clone().sub(cp).dot(right) / 12, -0.9, 0.9), truck: kind === "truck" }); }
+      else { const o = near.get(c); if (o && o.d < 22) { out.push({ k: "pass", t: o.t, d: +o.d.toFixed(1), pan: +o.pan.toFixed(2), truck: o.truck }); near.delete(c); } } });
+    if (i % 2 === 0) out.push({ k: "amb", t: +t.toFixed(2), n: +n.toFixed(2), h: +Math.max(0, cp.y).toFixed(1), car: +ic.toFixed(2) }); }
+  return out;
+};
 // ---------------------------------------------------------------- per frame
 const tmp = V();
 let lastKey = "";
@@ -342,7 +358,7 @@ H.frame("", async (t) => {
   const xr = win(t, W("build", "concrete") - 0.3, end("build") + 1.2, 0.8, 0.8);
   XR.visible = xr > 0.02; for (const m of XRAYM) { m.transparent = xr > 0; m.opacity = 1 - 0.78 * xr; m.depthWrite = xr < 0.5; }
   PIER.visible = true;
-  const tb = win(t, W("build", "as") - 0.3, end("build") + 1, 0.3, 0.6); TEN.visible = tb > 0; TEN.scale.set(1, Math.max(0.001, sm((t - W("build", "as") + 0.2) / 1.3)), 1);
+  const tb = win(t, W("build", "as") - 0.3, W("build", "concrete") + 1.2, 0.3, 0.6); TEN.visible = tb > 0; TEN.scale.set(1, Math.max(0.001, sm((t - W("build", "as") + 0.2) / 1.3) * (1 - sm((t - W("build", "concrete") + 0.1) / 1.0))), 1);
   const rk = win(t, W("build", "top") - 0.2, end("build") + 1, 0.3, 0.6); RULE.visible = rk > 0; const rh = 32 * sm((t - W("build", "top")) / 1.8); RULE.userData.bar.scale.y = Math.max(0.01, rh); RULE.children.forEach((c, i) => { if (i) c.visible = c.position.y <= rh + 0.01; });
   // trees: fixed
   // ---------------- overlays

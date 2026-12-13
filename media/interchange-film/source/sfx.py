@@ -1,7 +1,7 @@
-# Sound design for the mouse film, synthesized (no samples), from sfx_cues.json (dumped from story.js by dump_cues.cjs,
-# so every sound sits on the frame that causes it): soft shutter ticks for the sensor's frames, the flip, the LED hum,
-# the microswitch's crisp snap down and lighter snap back, the scroll wheel's detent ticks, report blips, the ball
-# mouse's rolling rumble, and a low "lost" tone on glass. No metallic ring; slight bass lift only (VIDEO_PLAYBOOK).
+# Sound design for the interchange film, synthesized (no samples), from sfx_cues.json (dumped from story.js by dump_cues.cjs,
+# so every sound follows the picture): the road roar rises with the cars near the camera and falls with its height, the
+# cabin hum when we ride in the car, a pass-by for each car that goes close to the camera (louder and slower for trucks),
+# a soft air rush for each build sweep, and a tape-like rewind. No metallic ring; slight bass lift only (VIDEO_PLAYBOOK).
 # Writes extra.wav (48 kHz stereo); kit/synth.py mixes it with the bed and the voice.
 import json, wave
 import numpy as np
@@ -12,15 +12,9 @@ CUES = json.load(open("sfx_cues.json"))
 DUR = json.load(open("vo/lines.json"))["duration"]
 N = int(DUR * SR) + SR
 out = np.zeros((2, N))
-rng = np.random.default_rng(11)
+rng = np.random.default_rng(7)
 bp = lambda x, lo, hi: sosfilt(butter(2, [lo, hi], "bandpass", fs=SR, output="sos"), x)
 lpf = lambda x, fc: sosfilt(butter(2, fc, "lowpass", fs=SR, output="sos"), x)
-hpf = lambda x, fc: sosfilt(butter(2, fc, "highpass", fs=SR, output="sos"), x)
-
-
-def env(n, a, k):
-    t = np.arange(n) / SR
-    return np.clip(t / max(a, 1e-4), 0, 1) * np.exp(-k * t), t
 
 
 def put(sig, t0, g=1.0, pan=0.0):
@@ -32,51 +26,44 @@ def put(sig, t0, g=1.0, pan=0.0):
     out[1, i:i + len(s)] += s * np.sqrt(0.5 * (1 + pan)) * 1.41
 
 
-def snap(bright=1.0, body=1.0):   # a microswitch: a 2-ms crack, a plastic knock and a tiny body thump
-    L = int(0.08 * SR); e, t = env(L, 0.0002, 900)
-    crack = hpf(rng.standard_normal(L), 2500) * e * 0.9 * bright
-    knock = bp(rng.standard_normal(L), 900, 3500) * env(L, 0.0004, 160)[0] * 0.6
-    thump = np.sin(2 * np.pi * 140 * t) * np.exp(-t * 70) * 0.5 * body
-    return np.tanh((crack + knock + thump) * 1.4)
+def brown(n):
+    x = np.cumsum(rng.standard_normal(n)); x -= lpf(x, 8); return x / (np.abs(x).max() + 1e-9)
 
 
+# continuous layers from the amb samples (every 0.2 s), interpolated to audio rate
+A = [c for c in CUES if c["k"] == "amb"]
+ta = np.array([c["t"] for c in A]); tt = np.arange(N) / SR
+near = np.interp(tt, ta, [min(1.0, c["n"] / 10) for c in A])
+high = np.interp(tt, ta, [c["h"] for c in A])
+car = np.interp(tt, ta, [c["car"] for c in A])
+roar = lpf(brown(N), 900) + 0.25 * bp(rng.standard_normal(N), 300, 1400)
+gRoar = (0.06 + 0.55 * near) / (1 + high / 35) * (1 - car)
+cab = lpf(brown(N), 160) * 1.2 + 0.18 * bp(rng.standard_normal(N), 180, 520) + 0.05 * np.sin(2 * np.pi * 52 * tt)
+gCab = 0.32 * car
+wind = bp(rng.standard_normal(N), 180, 900) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.13 * tt + 1))
+gWind = 0.05 * np.clip((high - 50) / 60, 0, 1) * (1 - car)
+bed = roar * gRoar + cab * gCab + wind * gWind
+out[0] += bed; out[1] += np.roll(bed, 240)   # a 5-ms offset: a little width
+
+inCar = lambda t: np.interp(t, ta, [c["car"] for c in A])
 for c in CUES:
     k, t0 = c["k"], c["t"]
-    if k == "shutter":   # the sensor's frames: soft ticks (it is silent in reality; this is the film's pulse)
-        L = int(0.025 * SR); e, _ = env(L, 0.0003, 400)
-        put(bp(rng.standard_normal(L), 3000, 9000) * e, t0, 0.08, rng.uniform(-0.15, 0.15))
-    elif k == "flip":    # the mouse turned over: a short whoosh + the body set down
-        L = int(0.7 * SR); t = np.arange(L) / SR
-        put(bp(rng.standard_normal(L), 300, 2400) * np.sin(np.pi * np.clip(t / 0.6, 0, 1)) ** 2, t0, 0.18)
-        put(snap(0.2, 1.3), t0 + 0.85, 0.25)
-    elif k == "ledon":   # the LED: a faint electrical swell
-        L = int(1.4 * SR); t = np.arange(L) / SR
-        put((np.sin(2 * np.pi * 220 * t) * 0.5 + np.sin(2 * np.pi * 330 * t) * 0.3) * np.clip(t / 0.25, 0, 1) * np.exp(-t * 2.4), t0, 0.06)
-    elif k == "down":    # the snap you hear and feel: the hero sound
-        put(snap(1.0, 1.0), t0, 0.75)
-    elif k == "up":      # the strip springing back: lighter, higher
-        put(snap(0.7, 0.4), t0, 0.42)
-    elif k == "tick":    # scroll-wheel detent: a small dry tick
-        L = int(0.02 * SR); e, t = env(L, 0.0002, 600)
-        put(bp(rng.standard_normal(L), 1500, 6000) * e + np.sin(2 * np.pi * 420 * t) * np.exp(-t * 300) * 0.3, t0, 0.22, -0.1)
-    elif k == "blip":    # one report sent: a soft digital blip
-        L = int(0.04 * SR); t = np.arange(L) / SR
-        put(np.sin(2 * np.pi * 1760 * t) * np.exp(-t * 90) * np.clip(t / 0.002, 0, 1), t0, 0.07, rng.uniform(-0.2, 0.2))
-    elif k == "roll":    # the rubber ball rolling: a low grainy rumble with roller clicks
-        L = int((c["until"] - t0) * SR); t = np.arange(L) / SR
-        s = lpf(rng.standard_normal(L), 380) * (0.7 + 0.3 * np.sin(2 * np.pi * 1.3 * t)) * np.clip(t / 0.4, 0, 1) * np.clip((L - np.arange(L)) / (0.4 * SR), 0, 1)
-        put(s, t0, 0.35)
-        tt = t0 + 0.2
-        while tt < c["until"] - 0.2:
-            Lc = int(0.015 * SR); e, _ = env(Lc, 0.0003, 500); put(bp(rng.standard_normal(Lc), 1200, 4000) * e, tt, 0.07, 0.2); tt += rng.uniform(0.09, 0.16)
-    elif k in ("whoosh", "glide"):   # the long zoom in / the mouse slid across: a soft air rush
+    if k == "pass" and inCar(t0) < 0.4:   # a car going by: a band of road noise that swells and fades, with a slight pitch fall
+        w = 0.9 if c["truck"] else 0.55; L = int(w * 2.4 * SR); t = np.arange(L) / SR - w * 1.2
+        e = np.exp(-(t / (w * 0.45)) ** 2)
+        lo = 160 if c["truck"] else 260
+        s = bp(rng.standard_normal(L), lo, lo * 6) * e * (1 + 0.3 * np.tanh(-t / 0.2))
+        put(s, t0 - w * 1.2, (0.42 if c["truck"] else 0.26) / (1 + c["d"] / 7), c["pan"])
+    elif k == "sweep":   # the road builds itself: a soft rising air rush and a low settle at the end
         L = int(c["dur"] * SR); t = np.arange(L) / SR
-        s = bp(rng.standard_normal(L), 250 if k == "whoosh" else 600, 2200 if k == "whoosh" else 3000) * np.sin(np.pi * t / c["dur"]) ** 2
-        put(s, t0, 0.2 if k == "whoosh" else 0.06)
-    elif k == "lost":    # nothing to track: a low falling tone
-        L = int(0.9 * SR); t = np.arange(L) / SR
-        f = 220 * np.exp(-t * 0.9)
-        put(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 3) * np.clip(t / 0.02, 0, 1), t0, 0.15)
+        s = bp(rng.standard_normal(L), 350, 3000) * np.sin(np.pi * t / c["dur"]) ** 2
+        put(s, t0, 0.16)
+        Ls = int(0.6 * SR); ts = np.arange(Ls) / SR
+        put(np.sin(2 * np.pi * 62 * ts) * np.exp(-ts * 7) * np.clip(ts / 0.02, 0, 1), t0 + c["dur"] * 0.85, 0.18)
+    elif k == "rewind":  # time runs back: a fluttering, falling rush
+        L = int(c["dur"] * SR); t = np.arange(L) / SR
+        s = bp(rng.standard_normal(L), 500, 4500) * (0.6 + 0.4 * np.sin(2 * np.pi * (14 - 8 * t / c["dur"]) * t)) * np.sin(np.pi * t / c["dur"]) ** 1.5
+        put(s, t0, 0.14)
 
 low = np.stack([lpf(out[0], 120), lpf(out[1], 120)])
 out = out + 0.25 * low

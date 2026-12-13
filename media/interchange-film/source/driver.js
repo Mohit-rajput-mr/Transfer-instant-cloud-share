@@ -23,7 +23,7 @@ function orientHand(P, sd, fingers, palm) {
 // ---------------------------------------------------------------- cabin (car frame: nose +x, y up, +z = right; driver on the left)
 export const SEAT = { x: -0.4, y: 0.7, z: -0.4 };
 export const WHEEL = { x: 0.02, y: 0.98, z: -0.4, R: 0.185, r: 0.0165, tilt: 0.42 };   // tilt: rim plane leans back from vertical (rad)
-const plastic = new THREE.MeshStandardMaterial({ color: 0x232427, roughness: 0.75 });
+const plastic = new THREE.MeshStandardMaterial({ color: 0x161719, roughness: 0.92 });
 const soft = new THREE.MeshStandardMaterial({ color: 0x3a3a3c, roughness: 0.9, side: THREE.BackSide });
 const leather = new THREE.MeshStandardMaterial({ color: 0x161618, roughness: 0.55 });
 const satin = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.35, metalness: 0.8 });
@@ -31,14 +31,18 @@ const satin = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.35,
 export function heroCar(scene, screenTex) {
   const T = TYPES.suv, G = new THREE.Group(); G.name = "hero";
   const paint = CARMATS.paintM.clone(); paint.color.set(0x2b4a7a);
-  for (const [g, m] of [[T.body, paint], [T.glass, CARMATS.glassM], [T.ty, CARMATS.tyreM], [T.rm, CARMATS.rimM], [T.hf, CARMATS.headM], [T.hr, CARMATS.tailM], [T.trim, CARMATS.trimM]]) { const o = new THREE.Mesh(g, m); o.castShadow = true; G.add(o); }
+  const BODY = hollow(T.body);
+  for (const [g, m] of [[BODY, paint], [T.glass, CARMATS.glassM], [T.ty, CARMATS.tyreM], [T.rm, CARMATS.rimM], [T.hf, CARMATS.headM], [T.hr, CARMATS.tailM], [T.trim, CARMATS.trimM]]) { const o = new THREE.Mesh(g, m); o.castShadow = true; G.add(o); }
   // inside: the body's inner faces as door trim + headliner, the glass seen from inside lightly tinted
-  const inner = new THREE.Mesh(T.body, soft); inner.scale.set(0.985, 0.99, 0.97); G.add(inner);
+  const inner = new THREE.Mesh(BODY, soft); inner.scale.set(0.985, 0.99, 0.97); G.add(inner);
   const gin = new THREE.Mesh(T.glass, new THREE.MeshStandardMaterial({ color: 0x1a2a30, transparent: true, opacity: 0.12, roughness: 0.05, side: THREE.BackSide, depthWrite: false })); G.add(gin);
   // pillars: A along the windscreen edges, B behind the front doors
   const bar = (a, b, w, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a.distanceTo(b), w, d), plastic); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V(1, 0, 0), b.clone().sub(a).normalize()); G.add(m); return m; };
   for (const s of [-1, 1]) { bar(V(1.0, 1.1, s * 0.84), V(0.28, 1.66, s * 0.8), 0.07, 0.1); bar(V(-0.62, 1.1, s * 0.87), V(-0.62, 1.68, s * 0.83), 0.12, 0.06); }
   bar(V(0.3, 1.64, -0.8), V(0.3, 1.64, 0.8), 0.06, 0.12);   // windscreen header
+  for (const s of [-1, 1]) { bar(V(0.95, 1.09, s * 0.86), V(-1.9, 1.13, s * 0.86), 0.06, 0.12);   // door tops (window ledge)
+    const card = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.62, 0.03), soft.clone()); card.material.side = THREE.FrontSide; card.material.color.set(0x2c2c2e); card.position.set(-0.45, 0.78, s * 0.84); G.add(card); }
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.04, 1.7), new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 1 })); floor.position.set(-0.45, 0.4, 0); G.add(floor);
   // dashboard: a swept profile across the cabin, instrument hood in front of the driver
   const sh = new THREE.Shape(); [[1.02, 1.08], [0.7, 1.16], [0.38, 1.14], [0.3, 1.0], [0.36, 0.72], [0.9, 0.62]].forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); sh.closePath();
   const dash = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.62, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3 }), plastic); dash.position.z = -0.81; dash.receiveShadow = true; G.add(dash);
@@ -60,6 +64,16 @@ export function heroCar(scene, screenTex) {
   const back = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.66, 0.52), seatM); back.position.set(SEAT.x - 0.3, SEAT.y + 0.28, SEAT.z); back.rotation.z = 0.2; G.add(back);
   G.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   scene.add(G); return { G, W, rim };
+}
+/** the traffic body is a solid block (its top face runs across the cabin at the beltline): drop the long top strips between
+ *  the dashboard and the boot so the cabin is open inside; the door skins (the profile caps) stay */
+function hollow(g0) {
+  const p = g0.attributes.position, idx = g0.index.array, keep = [];
+  for (let i = 0; i < idx.length; i += 3) { const v = [idx[i], idx[i + 1], idx[i + 2]];
+    const xs = v.map((k) => p.getX(k)), ys = v.map((k) => p.getY(k)), zs = v.map((k) => p.getZ(k));
+    const inCab = Math.min(...xs) > -1.95 && Math.max(...xs) < 1.0 && Math.min(...ys) > 0.75 && Math.max(...ys) < 1.3, wide = Math.max(...zs) - Math.min(...zs) > 0.5;
+    if (!(inCab && wide)) keep.push(...v); }
+  const g = g0.clone(); g.setIndex(keep); return g;
 }
 function clusterTex() {
   return H.canvasTex(512, 188, (g, w, h) => { g.fillStyle = "#07090b"; g.fillRect(0, 0, w, h);
