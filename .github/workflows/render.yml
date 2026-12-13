@@ -16,7 +16,7 @@ concurrency:
 env:
   FPS: "35"
   RS: "0.8"
-  SHARDS: "20"
+  SHARDS: "32"
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -37,7 +37,7 @@ jobs:
   render:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 170
     strategy:
       fail-fast: false
       matrix:
