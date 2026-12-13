@@ -38,8 +38,9 @@ function labelTex(mark) {
     const P = document.createElement("canvas"); P.width = 1100; P.height = 1500; const q = P.getContext("2d");
     q.clearRect(0, 0, 1100, 1500); q.fillStyle = "#151619"; q.fillRect(0, 0, 1100, 1370);           // printed area stops before the grip ridge
     const rb = q.createLinearGradient(0, 0, 0, 300); rb.addColorStop(0, "#d42436"); rb.addColorStop(1, "#b81a2c"); q.fillStyle = rb; q.fillRect(0, 0, 1100, 300);
+    if (!/nobrand/.test(location.search)) {   // thumbnails are rendered without the brand (owner rule)
     if (mark) q.drawImage(mark, 90, 60, 180, 180);
-    q.fillStyle = "#fff"; q.font = "800 132px Archivo, sans-serif"; q.textBaseline = "alphabetic"; q.fillText("ORBI", 300, 200);
+      q.fillStyle = "#fff"; q.font = "800 132px Archivo, sans-serif"; q.textBaseline = "alphabetic"; q.fillText("ORBI", 300, 200); }
     q.fillStyle = "#f3f3f3"; q.font = "700 470px Archivo, sans-serif"; q.fillText("2", 90, 900); q.font = "700 170px Archivo, sans-serif"; q.fillText("TB", 380, 900);
     q.font = "700 96px sans-serif"; q.fillStyle = "#e6e6e6"; q.fillText("microSDXC", 90, 1060);
     q.font = "700 92px sans-serif"; q.fillText("V30", 700, 560); q.fillText("A2", 700, 690);
