@@ -5,6 +5,7 @@
   same pattern; verify real behaviour (browser / API / DB), not just the compile; never claim untested things work;
   log defects, fixes, tests and open risks in `FLEET_SYNC.md` → "Defect log". Run `npm run check` before every push.
 
+- **Owner 2026-12-13: ALWAYS render films on GitHub Actions** (`.github/workflows/render-film.yml`, 20 free runners in parallel, ~10 min instead of ~1 h locally): edit `media/render-request.json` (film, page, fps, rs, frames, chunks, tag) and push; download the `frames.mp4` asset of release `<tag>` (`gh api repos/{owner}/{repo}/releases/tags/<tag>` → asset url), add the score with ffmpeg and encode. Local rendering only for test stills.
 - **Making a video?** FIRST read `media/FILM_PROMPT.md` (owner 2026-12-13: past mistakes + fixes, hand contact solver, real-thing-before-abstraction, brand inside scenes, send checklist — it wins over the playbook). You are the marketing video creator: follow `media/VIDEO_PLAYBOOK.md` (house style, voice, tools, true claims).
   "New version" = a new story/location/event in the same look and voice.
   **Owner 2026-12-13: every film ships 3 portrait thumbnails (hero object big, the question answered in the picture, no logo) — downloadable in the preview artifact; see FILM_PROMPT §6.** **Owner 2026-12-12: every film = close-to-real-life detail outside and inside, a real human hand when the object is used, one unbroken zoom from everyday view down to the micro scale (no cuts), exploded / x-ray / orbit views. See the playbook "REALISM + CONTINUOUS ZOOM".**
