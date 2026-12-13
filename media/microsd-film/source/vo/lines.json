@@ -50,11 +50,53 @@
    "at": 62.19
   },
   {
+   "key": "nopower",
+   "text": "So the card doesn't hold electricity like a battery. Nothing flows while it's stored: the data is just trapped electrons, and each cell's amount stands for three bits.",
+   "dur": 10.637,
+   "at": 69.98
+  },
+  {
+   "key": "bits",
+   "text": "But how do ones and zeros become a photo? Every file is just a long list of numbers, and every number is written in bits.",
+   "dur": 7.907,
+   "at": 81.41
+  },
+  {
+   "key": "photo",
+   "text": "A photo is a grid of pixels. Each pixel is three numbers, for red, green and blue, from 0 to 255. That's eight bits each.",
+   "dur": 9.528,
+   "at": 90.22
+  },
+  {
+   "key": "text",
+   "text": "A letter is a number too: a capital H is 72.",
+   "dur": 4.643,
+   "at": 100.55
+  },
+  {
+   "key": "sound",
+   "text": "Sound is measured 48,000 times a second, and every measurement is a number.",
+   "dur": 5.24,
+   "at": 105.89
+  },
+  {
+   "key": "video",
+   "text": "And a video is about 30 photos a second plus the sound, squeezed by saving only what changes.",
+   "dur": 6.925,
+   "at": 111.83
+  },
+  {
+   "key": "open",
+   "text": "To open it, the chip reads each cell's charge, the controller turns it back into bits and checks them, and your phone turns the numbers back into light.",
+   "dur": 8.188,
+   "at": 119.66
+  },
+  {
    "key": "end",
    "text": "Billions of cells per layer, hundreds of layers, a stack of chips. That's how two terabytes fit on your fingertip.",
    "dur": 7.569,
-   "at": 69.98
+   "at": 128.84
   }
  ],
- "duration": 79.94
+ "duration": 138.81
 }

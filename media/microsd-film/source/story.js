@@ -11,6 +11,7 @@ import { buildCard, xray, explodeCard, CARD, DIE, SUB, dieX, dieY, MM, UM, NM } 
 import { buildTower, buildCavity, NA, HERO, STACK_H, XR } from "./array.js";
 import { buildChunk, buildCell, Y_HERO, NM_ } from "./nand3d.js";
 import { loadHand, holdCard } from "./hand.js";
+import { buildPhone, PH } from "./phone.js";
 import { RGBELoader } from "./kit/lib/jsm/loaders/RGBELoader.js";
 import { SAOPass } from "./kit/lib/jsm/postprocessing/SAOPass.js";
 const { V, clamp, ease, smooth, out, lerp, win, prog, at, end, look, callout, callouts, hudEl, hudShow } = H;
@@ -41,7 +42,7 @@ for (const ln of H.LINES.lines) { const tw = ln.text.split(" "), ww = WORDS[ln.k
   window.SUBSTARTS[ln.key] = st.map((x) => ln.at + x); }
 
 const img = (s) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = s; });
-const [MARKW] = await Promise.all([img("assets/mark_white.png")]);
+const [MARKW, PHOTO] = await Promise.all([img("assets/mark_white.png"), img("assets/phone_photo.jpg")]);
 const texL = (s, srgb) => new Promise((ok) => new THREE.TextureLoader().load(s, (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; ok(t); }, undefined, () => ok(null)));
 
 // ---------------------------------------------------------------- light: a real room (Poly Haven "Hotel Room", CC0) lights every
@@ -67,7 +68,7 @@ const ldir = (az, el) => V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(a
 const [WD, WR] = await Promise.all([texL("assets/walnut_veneer_02_diff_1k.jpg", true), texL("assets/walnut_veneer_02_rough_1k.jpg")]);
 for (const t of [WD, WR]) if (t) t.repeat.set(1, 1);
 const deskM = new THREE.MeshPhysicalMaterial({ map: WD, roughnessMap: WR, roughness: 1, color: 0x8a7a6a, clearcoat: 0.35, clearcoatRoughness: 0.35 });
-const desk = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.36), deskM); desk.receiveShadow = true; scene.add(desk);
+const desk = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.025, 0.56), deskM); desk.receiveShadow = true; scene.add(desk);
 
 // ---------------------------------------------------------------- the card, the array block inside its top die, the hand
 const card = buildCard(MARKW); scene.add(card); card.rotation.y = Math.PI / 2;   // insertion end away from the camera: the label reads upright
@@ -81,7 +82,15 @@ const chunk = buildChunk(tower), CK = chunk.userData; chunk.visible = false;
 const cell = buildCell(tower), CE = cell.userData; cell.visible = false; const cellHome = V(0, Y_HERO * NM, 0); cell.position.copy(cellHome);
 // rest pose: the hero cell at the world origin (float precision at nm scale) and the desk right under the contacts
 let REST; { card.updateMatrixWorld(true); const hw = tower.localToWorld(cellHome.clone()); card.position.sub(hw); REST = card.position.clone(); }
-desk.position.set(REST.x - 0.06, REST.y - 0.03 - 0.11 - 0.0125, REST.z);   // a desk 11 cm under the hand
+desk.position.set(REST.x - 0.06, REST.y - 0.03 - 0.11 - 0.0125, REST.z - 0.08);   // a desk 11 cm under the hand
+// the phone on the desk, in front of the hand: where the photo, the message, the voice memo and the video come back as light
+const phone = buildPhone(PHOTO), PU = phone.userData; scene.add(phone);
+phone.position.set(REST.x + 0.004, desk.position.y + 0.0125 + PH.T / 2, REST.z - 0.115); phone.rotation.y = 0.06;
+// the hero pixel: the most saturated red on the card's label in the photo
+let HP_ = [440, 926]; { PU.D.photo(0); const id = PU.ctx.getImageData(300, 780, 300, 300).data; let best = -1;
+  for (let y = 0; y < 300; y++) for (let x = 0; x < 300; x++) { const i = (y * 300 + x) * 4, v = id[i] - (id[i + 1] + id[i + 2]) / 2; if (v > best) { best = v; HP_ = [300 + x, 780 + y]; } } }
+const HPC = PU.ctx.getImageData(HP_[0], HP_[1], 1, 1).data; const RGB = [HPC[0], HPC[1], HPC[2]];
+const PW = (px, py) => phone.localToWorld(PU.pix(px, py));
 // the pit the block leaves in the die surface
 const pitM = new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const pit = new THREE.Mesh(new THREE.PlaneGeometry(NA.W * NM, 2 * NA.D * NM), pitM); pit.rotation.x = -Math.PI / 2; pit.position.set(TX, DIE.t + 0.2 * NM, TZ); pit.visible = false; TOP.add(pit);
@@ -157,6 +166,27 @@ hudEl("read", `<div style="font:700 30px M, monospace;color:#9aa7b4;letter-spaci
   <div style="font:700 30px M, monospace;color:#9aa7b4;letter-spacing:3px;margin-top:16px">CURRENT</div><div id="rdI" style="font:800 74px D, sans-serif">—</div>
   <div style="font:700 30px M, monospace;color:#9aa7b4;letter-spacing:3px;margin-top:16px">CELL READS</div><div id="rdB" style="font:800 84px M, monospace;color:${C.green}">···</div>`,
   { right: "70px", top: "250px", textAlign: "right", textShadow: "0 2px 10px #000" });
+// --- how bits become a photo, a letter, a sound, a video (and back into light)
+const b8 = (n, k = 8) => (n >>> 0).toString(2).padStart(k, "0");
+const lab = (t) => `<div style="font:700 30px M, monospace;color:#9aa7b4;letter-spacing:3px">${t}</div>`;
+const big = (id, c, s = 74) => `<div id="${id}" style="font:800 ${s}px M, monospace;color:${c};letter-spacing:2px">—</div>`;
+hudEl("nopow", lab("POWER") + `<div style="font:800 74px D, sans-serif;color:#fff">OFF</div>` + lab("CURRENT") + `<div style="font:800 74px D, sans-serif;color:#fff">NONE</div>` + lab("ELECTRONS") + `<div style="font:800 74px D, sans-serif;color:${C.blue}">STAY</div>`,
+  { right: "70px", top: "250px", textAlign: "right", textShadow: "0 2px 10px #000", lineHeight: "1.15" });
+const TAGS = 7; for (let i = 0; i < TAGS; i++) hudEl("tag" + i, `<div style="font:800 40px M, monospace;color:#fff;background:rgba(10,14,20,0.72);border:2px solid ${C.green};border-radius:10px;padding:4px 12px">${BITS[(i * 3 + 1) % LV]}</div>`, { left: "0", top: "0" });
+hudEl("bitsA", lab("A FILE IS NUMBERS") + `<div id="bnA" style="font:800 64px M, monospace;color:#fff">214 · 150 · 92 · 72</div>` + lab("WRITTEN IN BITS") + `<div id="bnB" style="font:800 46px M, monospace;color:${C.green};line-height:1.25">11010110 10010110<br>01011100 01001000</div>`,
+  { left: "0", right: "0", top: "190px", textAlign: "center", textShadow: "0 3px 14px #000", lineHeight: "1.3" });
+hudEl("pix", lab("ONE PIXEL = 3 NUMBERS") + ["R", "G", "B"].map((k, i) => `<div style="display:flex;justify-content:space-between;gap:28px;margin-top:10px;font:800 58px M, monospace;color:${["#ff6b6b", "#5dff9a", "#6fb4ff"][i]}"><span id="pxN${i}">${k}</span><span id="pxB${i}" style="color:#fff"></span></div>`).join(""),
+  { left: "90px", right: "90px", top: "200px", textShadow: "0 3px 14px #000", background: "rgba(8,10,14,0.55)", borderRadius: "22px", padding: "26px 40px" });
+hudEl("txt", `<div style="display:flex;align-items:center;justify-content:center;gap:34px;font:800 120px D, sans-serif;color:#fff"><span>H</span><span style="font-size:70px;color:#9aa7b4">=</span><span id="txN">72</span></div><div id="txB" style="font:800 74px M, monospace;color:${C.green};letter-spacing:6px">01001000</div>`,
+  { left: "0", right: "0", top: "190px", textAlign: "center", textShadow: "0 3px 14px #000" });
+hudEl("snd", lab("48,000 MEASUREMENTS A SECOND") + `<svg id="sdG" width="900" height="300" viewBox="0 0 900 300" style="display:block;margin:14px auto"></svg>` + `<div id="sdN" style="font:800 58px M, monospace;color:#fff"></div><div id="sdB" style="font:800 44px M, monospace;color:${C.green};letter-spacing:3px"></div>`,
+  { left: "0", right: "0", top: "170px", textAlign: "center", textShadow: "0 3px 14px #000" });
+hudEl("vid", lab("A VIDEO") + `<div id="vdN" style="font:800 84px D, sans-serif;color:#fff">30 photos / s</div>` + `<div id="vdF" style="font:800 46px M, monospace;color:${C.amber}"></div>` + lab("SAVED: ONLY WHAT CHANGES"),
+  { left: "0", right: "0", top: "190px", textAlign: "center", textShadow: "0 3px 14px #000", lineHeight: "1.35" });
+const CH4 = ["CHARGE", "BITS", "NUMBERS", "LIGHT"];
+hudEl("open", `<div style="display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap">` + CH4.map((k, i) => `<span id="op${i}" style="font:800 46px M, monospace;padding:8px 16px;border-radius:12px;border:2px solid #3b4f63;color:#6b7785">${k}</span>` + (i < 3 ? `<span style="font:800 46px M;color:#6b7785">→</span>` : "")).join("") + `</div>`,
+  { left: "40px", right: "40px", top: "210px", textAlign: "center", textShadow: "0 3px 14px #000" });
+callouts({ pixel: ["One pixel", "#ff6b6b", "≈ 61 µm · 3 tiny lights"] });
 const fmtLen = (m) => m >= 0.01 ? `${(m * 100).toFixed(m >= 0.1 ? 0 : 1)} cm` : m >= 0.001 ? `${(m * 1000).toFixed(1).replace(/\.0$/, "")} mm` : m >= 1e-6 ? `${Math.round(m * 1e6)} µm` : `${Math.round(m * 1e9)} nm`;
 /** a ruler of a round length, sized for the plane in focus (the target, distance d): it always matches what is on screen there */
 function scaleBar(d, k) {
@@ -178,7 +208,7 @@ const T = {
   write: [W("write", "electrons"), W("write", "Insulation") - 0.3],
   back: [W("read", "read") - 0.4, W("read", "chip") + 0.2],           // the cell slides back into the chunk for the read
 };
-const eRet = at("end");
+const eRet = at("bits") - 0.2;
 const R = {   // the pull-out at the end, in order: chunk home, front half home, block sinks home, shell back, hand back, lift
   chunk: [eRet + 0.1, eRet + 1.2], front: [eRet + 0.9, eRet + 2.0], sink: [eRet + 1.6, eRet + 2.8], shell: [eRet + 3.6, eRet + 4.8], hand: [eRet + 4.4, eRet + 5.8], lift: [eRet + 5.8, eRet + 7.4] };
 
@@ -201,6 +231,8 @@ function fc(xs, ys) {
 const CC_ = () => CW(0, CARD.T / 2, 0);
 const STAIR = () => CW(dieX(0) - DIE.L / 2 - 0.25 * MM, SUB.t + 0.2 * MM, 1.0 * MM);
 const TOPS = () => TOP.localToWorld(V(TX, DIE.t, TZ));
+const PHC = () => PW(540, 1170), PIX = () => PW(HP_[0] + 0.5, HP_[1] + 0.5), HLET = () => PW(PU.D.hx + 22, PU.D.hy), WAVE = () => PW(540, 1170);
+const MID = () => CC_().lerp(PHC(), 0.5);
 const BLK = () => TWn(0, STACK_H * 0.55, 0), CHK = () => KW(0, Y_HERO, -150), CEL = () => LW(0, 0, 0), STR = () => KW(0, Y_HERO + 60, -40);
 // keys: [time, target(), distance (m), azimuth, elevation, fov]
 const K = [
@@ -227,9 +259,24 @@ const K = [
   [end("levels"), CEL, 0.00000032, -1.22, 0.36, 30],
   [T.back[1] + 0.3, STR, 0.0000012, -1.45, 0.20, 30],
   [end("read") + 0.3, STR, 0.0000014, -1.52, 0.18, 30],
+  [end("nopower") - 0.4, () => KW(0, Y_HERO + 60, -40), 0.0000030, -1.40, 0.24, 30],
   [R.sink[1], () => TWn(0, STACK_H, 0), 0.00012, -1.9, 0.75, 30],
   [R.shell[0], () => CW(0, 1.0 * MM, 0.3 * MM), 0.012, -1.0, 0.6, 30],
   [R.hand[1], CC_, 0.09, 0.0, 0.42, 30],
+  [end("bits") + 0.5, PHC, 0.27, 0.0, 1.08, 30],
+  [W("photo", "grid"), PHC, 0.24, 0.02, 1.12, 30],
+  [W("photo", "pixels") + 0.3, PIX, 0.010, 0.04, 1.18, 30],
+  [W("photo", "numbers") + 0.2, PIX, 0.0016, 0.08, 1.24, 30],
+  [end("photo") + 0.4, PIX, 0.0013, 0.10, 1.26, 30],
+  [W("text", "capital") + 0.1, HLET, 0.016, 0.06, 1.18, 30],
+  [end("text") + 0.3, HLET, 0.012, 0.04, 1.20, 30],
+  [W("sound", "times"), WAVE, 0.07, 0.0, 1.14, 30],
+  [end("sound") + 0.3, WAVE, 0.06, -0.02, 1.16, 30],
+  [W("video", "photos"), PHC, 0.24, 0.0, 1.10, 30],
+  [end("video") + 0.3, PHC, 0.22, 0.02, 1.08, 30],
+  [W("open", "controller"), MID, 0.36, 0.05, 0.62, 30],
+  [end("open") + 0.4, MID, 0.33, 0.12, 0.55, 30],
+  [W("end", "chips"), CC_, 0.10, 0.12, 0.42, 30],
   [end("end") + 1.8, CC_, 0.15, 0.38, 0.32, 30],
 ];
 const KT = K.map((k) => k[0]);
@@ -312,7 +359,7 @@ H.frame("", async (t) => {
   fitShot(t, d, g);
   // depth of field (a macro lens) at the hand / card scale; off once we are inside
   if (d > 0.02) { H.bokeh.enabled = true; const u = H.bokeh.uniforms; u.focus.value = d; u.aperture.value = (window.APER ?? 0.022) / d; u.maxblur.value = 0.01; }
-  scaleBar(d, win(t, T.lower[1], R.hand[0], 0.6, 0.6));
+  scaleBar(d, Math.max(win(t, T.lower[1], R.hand[0], 0.6, 0.6), win(t, W("photo", "pixels") - 0.5, end("text") + 0.3, 0.5, 0.5)));
   // --- HUD + callouts
   const ph = Math.round(400000 * ease(clamp((t - W("hook", "four") + 0.3) / 1.6))); H.$("phN").textContent = ph.toLocaleString("en-US");
   hudShow("photos", win(t, W("hook", "four") - 0.4, W("hook", "where") + 0.2, 0.3, 0.4));
@@ -333,5 +380,30 @@ H.frame("", async (t) => {
   const rdA = W("read", "voltage") - 0.2;
   H.$("rdV").textContent = t > rdA ? "4.2 V" : "—"; H.$("rdI").textContent = !flows ? "—" : "FLOWS"; H.$("rdI").style.color = C.amber; H.$("rdB").textContent = flows ? BITS[5] : "···";
   hudShow("read", win(t, rdA, end("read") + 0.4, 0.3, 0.4));
+  // --- no power: the bits each cell holds, tagged on the string
+  hudShow("nopow", win(t, at("nopower") - 0.1, end("nopower") + 0.3, 0.3, 0.4));
+  const tk = win(t, W("nopower", "each") - 0.4, end("nopower") + 0.4, 0.3, 0.4);
+  for (let i = 0; i < TAGS; i++) { const L = i - 3, p = KW(-(NA.rBlk + 6), Y_HERO + L * NA.pair, 4).project(H.cam);
+    const x = ((p.x + 1) / 2) * H.W, y = ((1 - p.y) / 2) * H.HH; hudShow("tag" + i, chunk.visible ? tk * clamp((t - W("nopower", "each") + 0.4 - i * 0.08) / 0.3) : 0, { left: `${x - 150}px`, top: `${y - 30}px` }); }
+  // --- a file is numbers, numbers are bits
+  hudShow("bitsA", win(t, W("bits", "numbers") - 0.3, end("bits") + 0.5, 0.3, 0.4)); H.$("bnB").style.opacity = clamp((t - W("bits", "written") + 0.2) / 0.4);
+  // --- the phone's screen
+  const mode = t < W("text", "number") ? "photo" : t < at("sound") - 0.3 ? "text" : t < at("video") - 0.3 ? "sound" : t < at("open") ? "video" : "photo";
+  PU.show(mode, t - at(mode === "photo" ? "photo" : mode));
+  PU.cover.visible = d > 0.006;
+  const pxA = W("photo", "three") - 0.3;
+  callout("pixel", t, W("photo", "pixels") + 0.2, end("photo") + 0.3, PIX(), 760, 1240);
+  for (let i = 0; i < 3; i++) { const on = clamp((t - pxA - i * 0.35) / 0.3); H.$("pxN" + i).textContent = `${"RGB"[i]} ${String(RGB[i]).padStart(3, " ")}`; H.$("pxB" + i).textContent = t > W("photo", "eight") - 0.2 ? b8(RGB[i]) : ""; H.$("pxN" + i).style.opacity = on; }
+  hudShow("pix", win(t, pxA - 0.2, end("photo") + 0.5, 0.3, 0.4));
+  hudShow("txt", win(t, W("text", "capital") - 0.2, end("text") + 0.5, 0.3, 0.4)); H.$("txB").style.opacity = clamp((t - W("text", "72") - 0.1) / 0.3);
+  { const k = win(t, W("sound", "measured") - 0.3, end("sound") + 0.4, 0.3, 0.4); hudShow("snd", k);
+    if (k > 0) { const ph = t * 1.6; let path = "", dots = ""; const f = (x) => Math.sin(x * 0.045 + ph) * 0.6 + Math.sin(x * 0.11 + ph * 1.7) * 0.3;
+      for (let x = 0; x <= 900; x += 6) path += (x ? "L" : "M") + x + "," + (150 - 120 * f(x)).toFixed(1);
+      for (let x = 15; x <= 900; x += 30) dots += `<line x1="${x}" y1="150" x2="${x}" y2="${(150 - 120 * f(x)).toFixed(1)}" stroke="#3b4f63" stroke-width="3"/><circle cx="${x}" cy="${(150 - 120 * f(x)).toFixed(1)}" r="${x === 435 ? 12 : 7}" fill="${x === 435 ? "#3dff8c" : "#fff"}"/>`;
+      H.$("sdG").innerHTML = `<line x1="0" y1="150" x2="900" y2="150" stroke="#3b4f63" stroke-width="2"/><path d="${path}" fill="none" stroke="#5ab0ff" stroke-width="5"/>` + dots;
+      const v = Math.round(f(435) * 32767 * 0.8); H.$("sdN").textContent = (v >= 0 ? "+" : "") + v.toLocaleString("en-US"); H.$("sdB").textContent = b8(v & 0xffff, 16); } }
+  hudShow("vid", win(t, W("video", "video") - 0.2, end("video") + 0.4, 0.3, 0.4)); H.$("vdF").textContent = `frame ${Math.floor((t - at("video")) * 30) % 30 + 1} / 30`;
+  { hudShow("open", win(t, W("open", "charge") - 0.4, end("open") + 0.6, 0.3, 0.4)); const ws = ["charge", "bits", "numbers", "light"];
+    ws.forEach((w, i) => { const on = t > W("open", w) - 0.15; const e = H.$("op" + i); e.style.color = on ? "#fff" : "#6b7785"; e.style.borderColor = on ? [C.blue, C.green, C.amber, "#ffffff"][i] : "#3b4f63"; e.style.background = on ? "rgba(20,30,44,0.7)" : "transparent"; }); }
 });
 await H.ready();
