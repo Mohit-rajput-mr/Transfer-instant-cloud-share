@@ -1,0 +1,13 @@
+[
+ {"key": "hook", "text": "This crossroads started with four stop signs. Now it's five roads stacked on top of each other. Here's why.", "emo": 1.0, "gap": 0.35},
+ {"key": "stop", "text": "At a four-way stop, every car stops and drivers take turns. Each one needs a few seconds to clear the crossing.", "emo": 0.95, "gap": 0.3},
+ {"key": "queue", "text": "That's fine for a village. But the town grows, and at rush hour the line of waiting cars stretches back down the road.", "emo": 0.95, "gap": 0.3},
+ {"key": "lights", "text": "Traffic lights let a whole lane go at once, about one car every two seconds, and a green arrow gives left turns their own turn. But while one road has green, the other one waits.", "emo": 0.95, "gap": 0.3},
+ {"key": "highway", "text": "Then a highway arrives. A single lane can carry around two thousand cars an hour, and none of them can stop for a red light. So one road goes over the other.", "emo": 1.0, "gap": 0.3},
+ {"key": "diamond", "text": "Ramps connect them, but the ramps still end at traffic lights on the bridge.", "emo": 0.9, "gap": 0.3},
+ {"key": "clover", "text": "A cloverleaf gets rid of the lights. To turn left, you loop three quarters of a circle to the right. But now cars leaving and cars joining fight for the same short lane.", "emo": 1.0, "gap": 0.3},
+ {"key": "stack", "text": "The stack fixes that. Every left turn gets its own flyover bridge, so no two paths ever cross on the same level.", "emo": 1.0, "gap": 0.3},
+ {"key": "levels", "text": "Count them. Local streets on the ground, two highways crossing above, and two layers of turning ramps over those. Five levels.", "emo": 1.0, "gap": 0.3},
+ {"key": "build", "text": "The top ramps run more than thirty metres up, as high as a ten storey building, on concrete columns holding hollow box beams packed with steel bars.", "emo": 0.95, "gap": 0.3},
+ {"key": "end", "text": "Now a driver can go from any road to any other without ever stopping. All because one quiet crossroads got busy.", "emo": 0.9, "gap": 0.3}
+]

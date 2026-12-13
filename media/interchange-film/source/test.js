@@ -1,0 +1,14 @@
+import { THREE, H } from "./kit/hd.js";
+import { sky, ground } from "./world.js";
+import { crossroads, diamond, clover, stack } from "./layouts.js";
+import { Fleet, setBrand } from "./cars.js";
+const { V } = H; window.THREE = THREE; window.NOENDCARD = 1; H.$("endc").style.display = "none"; window.NOSUB = 1;
+H.floor.visible = false; H.backdrop.visible = false; sky(H.scene); ground(H.scene);
+H.key.position.set(-400, 600, 500); H.key.target.position.set(0, 0, 0); H.key.intensity = 3.0; Object.assign(H.key.shadow.camera, { left: -300, right: 300, top: 300, bottom: -300, near: 10, far: 2000 }); H.key.shadow.camera.updateProjectionMatrix(); H.key.shadow.bias = -0.0005; H.key.shadow.normalBias = 0.5;
+H.hemi.color.set(0xcfe2ff); H.hemi.groundColor.set(0x9a927a); H.hemi.intensity = 1.3; const bounce = new THREE.DirectionalLight(0xc8bfa2, 0.7); bounce.position.set(0.3, -1, 0.2); H.scene.add(bounce); window.F = null; H.rimA.intensity = 0; H.rimB.intensity = 0; H.envK.value = 0.25;
+H.cam.far = 8000; H.cam.near = 0.5; H.cam.updateProjectionMatrix();
+const L = { 0: () => crossroads(), 1: () => crossroads({ lanesEach: 2, signals: true }), 2: diamond, 3: clover, 4: stack }[window.ERA ?? 4]();
+H.scene.add(L);
+const F = new Fleet(H.scene); window.F = F; F.begin(); for (const r of L.userData.routes) for (let s = 20; s < r.path.len; s += 45) F.put(["sedan","suv","hatch","pickup","truck"][Math.floor(s) % 5], r.path.at(s, r.off || 0), r.path.tan(s), Math.floor(s)); F.end();
+await H.ready();
+H.frame("", async (t) => { if (window.DBG) for (const c of window.DBG) (0, eval)(c); const c = window.CAM || [V(-260, 260, 320), V(0, 0, 0), 40]; H.look(c[0], c[1], c[2]); });
