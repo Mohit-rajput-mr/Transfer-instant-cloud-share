@@ -48,7 +48,8 @@ function face(P, t, list, talk = []) {
   for (const key of talk) { const a = at(key), d = H.L[key].dur; if (t < a - 0.05 || t > a + d + 0.1) continue;
     const env = LIP[key] ? LIP[key][Math.max(0, Math.min(LIP[key].length - 1, Math.round((t - a) * 60)))] : 0.5 + 0.5 * Math.sin((t - a) * 19) * Math.sin((t - a) * 7.3);
     w.JawOpen = Math.max(w.JawOpen || 0, env * 0.55); w.MouthFunnel = (w.MouthFunnel || 0) + env * 0.25 * (0.5 + 0.5 * Math.sin((t - a) * 23));
-    w.MouthStretchLeft = (w.MouthStretchLeft || 0) + env * 0.15; w.MouthStretchRight = (w.MouthStretchRight || 0) + env * 0.15; w.MouthClose = (1 - env) * 0.1; }
+    w.MouthStretchLeft = (w.MouthStretchLeft || 0) + env * 0.15; w.MouthStretchRight = (w.MouthStretchRight || 0) + env * 0.15; w.MouthClose = (1 - env) * 0.1;
+    const acc = env * (0.5 + 0.5 * Math.sin((t - a) * 4.1)); w.BrowInnerUp = (w.BrowInnerUp || 0) + acc * 0.25; w.BrowOuterUpLeft = (w.BrowOuterUpLeft || 0) + acc * 0.18; w.BrowOuterUpRight = (w.BrowOuterUpRight || 0) + acc * 0.15; }
   const ph = (t + (P.root.name.length * 0.71)) % 3.7, b = ph < 0.16 ? Math.sin(ph / 0.16 * PI) : 0;   // a blink every 3.7 s
   w.EyeBlinkLeft = Math.max(w.EyeBlinkLeft || 0, b); w.EyeBlinkRight = Math.max(w.EyeBlinkRight || 0, b); P.face.set(w);
 }
@@ -62,6 +63,19 @@ function wearCap(P, c) { const hb = P.bone("Bip01 Head"); if (!capRef) { const r
 function lean(P, a) { if (!a) return; const sp = P.bone("Bip01 Spine1"); const ax = V(1, 0, 0).applyQuaternion(P.root.quaternion); const wq = sp.getWorldQuaternion(new THREE.Quaternion());
   const q = new THREE.Quaternion().setFromAxisAngle(ax, a).multiply(wq); const pq = sp.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); sp.quaternion.copy(pq.multiply(q)); sp.updateMatrixWorld(true); }
 wearCap(leo, new THREE.Object3D());
+// gaze: the head turns to what the person looks at (eyes lead with the ARKit look shapes). The face's forward axis in head-bone space
+// comes from the reference pose (standing, yaw 0, facing +z).
+for (const P of Object.values(PEOPLE)) { P.root.position.set(0, 0, 0); P.root.rotation.set(0, 0, 0); P.root.updateMatrixWorld(true); P.play([[P.cl.idle, 0, 1]]);
+  P.faceF = V(0, 0, 1).applyQuaternion(P.bone("Bip01 Head").getWorldQuaternion(new THREE.Quaternion()).invert()); }
+/** look: list of [t0, () => target point | null, weight]; blends 0.5 s; the head turns at most 52° */
+function gaze(P, t, list) { let i = -1; for (let j = 0; j < list.length; j++) if (t >= list[j][0]) i = j; if (i < 0) return;
+  const k = smooth(clamp((t - list[i][0]) / 0.5)); const one = (e) => { const tg = e && e[1] && e[1](); if (!tg) return null; const hb = P.bone("Bip01 Head"); const hq = hb.getWorldQuaternion(new THREE.Quaternion());
+    const cur = P.faceF.clone().applyQuaternion(hq).normalize(), want = tg.clone().sub(hb.getWorldPosition(V())).normalize(); let q = new THREE.Quaternion().setFromUnitVectors(cur, want);
+    const ang = 2 * Math.acos(Math.min(1, Math.abs(q.w))); if (ang > 0.9) q = new THREE.Quaternion().slerp(q, 0.9 / ang); return q; };
+  const qa = one(list[i - 1]) || new THREE.Quaternion(), qb = one(list[i]) || new THREE.Quaternion(); const q = qa.clone().slerp(qb, k);
+  const w = lerp(i > 0 ? list[i - 1][2] ?? 1 : 1, list[i][2] ?? 1, k); const hb = P.bone("Bip01 Head"); const wq = new THREE.Quaternion().slerp(q, w).multiply(hb.getWorldQuaternion(new THREE.Quaternion()));
+  hb.quaternion.copy(hb.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq)); hb.updateMatrixWorld(true); }
+const HEAD = (P, dy = 0) => () => (P.root.visible ? headP(P).add(V(0, dy, 0)) : null);
 
 // ================= props =================
 const add = (o, p) => { if (p) o.position.copy(p); W.scene.add(o); return o; };
@@ -101,6 +115,8 @@ const pourC = W.pour({ n: 1400, p0: S(-2.5, 1.3, 1.0), v0: V(0, -0.3, 0.05), spr
 const fieldC = W.coinField(1400);
 const pourB = W.pour({ n: 4000, p0: S(-1.95, 0.9, 1.95), v0: V(0, -0.3, 0.1), spread: 0.9, dur: 1.3, y0: 0, seed: 23, cell: 0.017, repose: 0.5, clampR: 0.55 });
 const fieldB = W.coinField(4000);
+// the 1943 coin lies on top of the counter pile: above the highest coin around its spot
+const SPX = W.SH.x - 2.37, SPZ = 1.05; let SPY = 1.05; for (const c of pourC.coins) if (Math.hypot(c.rest.x - SPX, c.rest.z - SPZ) < 0.02) SPY = Math.max(SPY, c.rest.y + W.COIN_H / 2);
 const special = add(W.coinMesh(W.COINM.special)), shiny = add(W.coinMesh(W.COINM.shiny82)); const flick = [0, 1, 2].map(() => add(W.coinMesh(W.COINM.brown)));
 // counting stacks: 25 a stack (a bank roll is 50), 16 stacks a row
 const stacksA = W.coinField(4000), stacksB = W.coinField(4000);
@@ -150,10 +166,12 @@ const pourClock = (t, a, slow = 0.5) => (t - a) * slow;   // the porch pour play
 const SHOTS = [];
 const shot = (a, f) => SHOTS.push({ a, f });
 const fwd = (P) => V(Math.sin(P.root.rotation.y), 0, Math.cos(P.root.rotation.y));
+/** where the face points (level), from the head bone: close-ups follow the look */
+const faceDir = (P) => { const d = P.faceF.clone().applyQuaternion(P.bone("Bip01 Head").getWorldQuaternion(new THREE.Quaternion())); d.y = 0; return d.lengthSq() > 1e-4 ? d.normalize() : fwd(P); };
 /** a fixed move from one framing to another */
 const fix = (p0, t0, f0, p1 = p0, t1 = t0, f1 = f0, dof = 0) => (k) => ({ p: p0.clone().lerp(p1, k), tg: t0.clone().lerp(t1, k), fov: lerp(f0, f1, k), dof });
 /** a close-up of P's face: camera `ang` rad off his line of sight, distance d0 → d1 */
-const cu = (P, ang, d0, d1, f0, f1, dy = 0, tdy = 0.03) => (k) => { const tg = headP(P).add(V(0, tdy, 0)); const d = fwd(P).applyAxisAngle(V(0, 1, 0), ang); const p = tg.clone().addScaledVector(d, lerp(d0, d1, k)); p.y += dy; return { p, tg, fov: lerp(f0, f1, k), dof: lerp(d0, d1, k) }; };
+const cu = (P, ang, d0, d1, f0, f1, dy = 0, tdy = 0.03) => (k) => { const tg = headP(P).add(V(0, tdy, 0)); const d = faceDir(P).applyAxisAngle(V(0, 1, 0), ang); const p = tg.clone().addScaledVector(d, lerp(d0, d1, k)); p.y += dy; return { p, tg, fov: lerp(f0, f1, k), dof: lerp(d0, d1, k) }; };
 /** over A's shoulder onto a point (a function of nothing) */
 const ots = (A, side, tgf, f0, f1, back = 0.42) => (k) => { const h = headP(A), tg = tgf(); const d = tg.clone().sub(h); d.y = 0; d.normalize(); const sd = V(d.z, 0, -d.x).multiplyScalar(side);
   const p = h.clone().addScaledVector(d, -back + 0.05 * k).addScaledVector(sd, 0.2).add(V(0, 0.1, 0)); return { p, tg, fov: lerp(f0, f1, k), dof: p.distanceTo(tg) }; };
@@ -161,7 +179,7 @@ const ots = (A, side, tgf, f0, f1, back = 0.42) => (k) => { const h = headP(A), 
 shot(0, fix(V(3.4, 1.0, 9.5), V(0, 2.2, 0), 40, V(1.6, 1.5, 5.4), V(0, 1.45, 0.6), 34));                                // the mansion, Leo at the door
 shot(fr("n1", 0.5), cu(brock, 0.45, 1.9, 1.6, 32, 30, -0.05, -0.3));                                                      // the door opens: Brock and his bucket
 shot(at("n2") - 0.2, fix(V(0.55, 0.13, 2.25), V(0, 0.35, 1.2), 36, V(0.42, 0.1, 2.0), V(0, 0.18, 1.2), 34, 1.0));        // coins hit the stone (slow)
-shot(at("b1") - 0.1, cu(brock, 0.25, 0.8, 0.62, 28, 24));                                                                 // Brock: count it
+shot(at("b1") - 0.1, cu(brock, 0.25, 0.85, 0.66, 30, 26, -0.14, -0.02));                                                  // low angle: the bully looks down                                                                 // Brock: count it
 shot(at("n3"), ots(jay, -1, () => headP(leo).add(V(0, -0.25, 0)), 40, 36));                                               // over Jay's shoulder: his live feed
 shot(at("j1"), cu(jay, -0.35, 0.85, 0.68, 28, 24));                                                                        // Jay laughing
 shot(at("n4"), fix(V(1.3, 1.5, 3.3), V(0.0, 0.45, 1.6), 34, V(1.1, 1.2, 3.0), V(0.05, 0.4, 1.7), 30, 1.9));              // Leo down on his knees
@@ -170,7 +188,7 @@ shot(at("m1"), cu(mia, 0.35, 0.85, 0.68, 28, 24));                              
 shot(at("n5"), cu(leo, 0.55, 0.8, 0.62, 28, 24, 0.05));                                                                    // Leo's face: 3,997
 shot(at("b2"), fix(V(1.3, 1.45, 3.1), V(0, 1.15, 1.0), 34, V(1.1, 1.45, 2.8), V(0, 1.2, 1.0), 32, 2.2));                // Brock takes the box
 shot(at("n6"), fix(V(2.3, 1.0, 1.45), V(0, 0.95, 1.4), 30, V(2.1, 1.0, 1.45), V(0, 0.9, 1.45), 28, 2.2));               // the flick
-shot(at("b3"), cu(brock, -0.3, 0.8, 0.62, 28, 24));                                                                        // there's your tip
+shot(at("b3"), cu(brock, -0.3, 0.85, 0.66, 30, 26, -0.36, -0.04));                                                                        // there's your tip
 shot(at("n7"), fix(V(0.9, 2.2, 4.2), V(0, 1.0, 0.6), 34, V(0.6, 1.8, 3.6), V(0, 0.7, 1.0), 32));                         // the slam
 shot(T.sweep - 0.3, fix(V(0.6, 1.15, 1.0), V(0.45, 0.05, 1.65), 38, V(0.58, 1.0, 1.08), V(0.42, 0.05, 1.7), 34, 1.05));     // sweep into the bag
 // --- shop ---
@@ -178,7 +196,7 @@ shot(T.shop, (k) => ({ p: S(-1.0, 1.7, -0.9), tg: headP(leo).add(V(0, -0.35, 0))
 shot(at("c1"), cu(nico, 1.15, 1.1, 0.9, 30, 26, 0.12));                                                                   // Nico, not looking up
 shot(at("n9"), fix(S(-0.9, 1.42, 1.25), S(-2.5, 1.12, 1.15), 36, S(-1.05, 1.38, 1.3), S(-2.5, 1.1, 1.1), 32, 1.5));       // the bag on the counter
 shot(fr("n9", 0.62), fix(S(-2.15, 1.18, 1.32), S(-2.37, 1.06, 1.05), 30, S(-2.22, 1.13, 1.2), S(-2.37, 1.065, 1.05), 24, 0.25)); // one coin catches the light
-shot(at("n10"), fix(S(-2.33, 1.13, 1.12), S(-2.37, 1.066, 1.05), 30, S(-2.35, 1.1, 1.085), S(-2.37, 1.066, 1.05), 26, 0.06)); // macro: 1943
+shot(at("n10"), fix(V(SPX + 0.05, SPY + 0.08, SPZ + 0.09), V(SPX + 0.003, SPY, SPZ + 0.003), 30, V(SPX + 0.03, SPY + 0.07, SPZ + 0.07), V(SPX + 0.003, SPY, SPZ + 0.003), 28, 0.1)); // macro: 1943
 shot(at("n11"), fix(S(-2.1, 1.22, 1.45), S(-2.37, 1.06, 1.05), 34, S(-2.18, 1.17, 1.32), S(-2.37, 1.06, 1.05), 30, 0.32));  // the coin under the search card
 shot(at("n12"), (k) => { const tg = mag.position.clone(); return { p: S(-3.2, 1.75, 0.4).lerp(S(-2.65, 1.35, 0.62), ease(k)), tg, fov: 36, dof: 0 }; });   // magnet off the fridge → over the coin
 shot(fr("n12", 0.72), fix(S(-2.24, 1.13, 1.22), S(-2.37, 1.07, 1.05), 30, S(-2.26, 1.12, 1.18), S(-2.37, 1.07, 1.05), 28, 0.18)); // nothing sticks
@@ -203,15 +221,16 @@ const pickShot = (t) => { let i = 0; for (let j = 0; j < SHOTS.length; j++) if (
 function camera(t, s) {
   const k = ease(clamp((t - s.a) / Math.max(0.5, s.b - s.a))); const c = s.f(k);
   c.p.x += Math.sin(t * 0.9) * 0.006 + Math.sin(t * 2.3) * 0.002; c.p.y += Math.sin(t * 0.7 + 1) * 0.005;   // a hand-held breath
+  for (const e of [T.slam + 0.22, T.kick]) { const u = t - e; if (u > 0 && u < 0.5) { const a = 0.018 * Math.exp(-u * 9); c.p.x += Math.sin(u * 83) * a; c.p.y += Math.sin(u * 61 + 1) * a; c.tg.x += Math.sin(u * 71) * a; } }
   H.look(c.p, c.tg, c.fov);
   if (window.DBG) { const d = JSON.parse(window.DBG[0]); H.look(V(d[0], d[1], d[2]), V(d[3], d[4], d[5]), d[6]); return; }   // debug: a fixed camera
   if (c.dof) { H.bokeh.enabled = true; H.bokeh.uniforms.focus.value = c.dof; H.bokeh.uniforms.aperture.value = c.dof < 0.3 ? 0.0006 : 0.00028; H.bokeh.uniforms.maxblur.value = 0.006; }
 }
 
 // ================= lights per place =================
-const porchKey = () => { W.scene.environment = W.ENV.night; W.scene.background = W.ENV.nightBg; W.scene.backgroundIntensity = 0.12; W.scene.environmentIntensity = 0.22; H.envK.value = 0.04;
+const porchKey = () => { H.r.toneMappingExposure = 0.78; W.scene.environment = W.ENV.night; W.scene.background = W.ENV.nightBg; W.scene.backgroundIntensity = 0.12; W.scene.environmentIntensity = 0.22; H.envK.value = 0.04;
   H.key.color.set(0xffc98a); H.key.intensity = 0.6; H.key.position.set(1.4, 3.0, 2.6); H.key.target.position.set(0, 0, 1.0); H.hemi.intensity = 0.12; Object.assign(H.key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 10 }); H.key.shadow.camera.updateProjectionMatrix(); };
-const shopKey = (t) => { W.scene.environment = W.ENV.shop; W.scene.background = null; W.scene.environmentIntensity = 0.55; H.envK.value = 0.18;
+const shopKey = (t) => { H.r.toneMappingExposure = 0.92; W.scene.environment = W.ENV.shop; W.scene.background = null; W.scene.environmentIntensity = 0.55; H.envK.value = 0.18;
   const morning = t > at("n16") - 0.5; H.key.color.set(morning ? 0xfff0dc : 0xffe6c4); H.key.intensity = morning ? 2.3 : 1.8; H.key.position.set(W.SH.x - 0.5, 3.3, 3.4); H.key.target.position.set(W.SH.x - 1.8, 0.8, 1.2); H.hemi.intensity = 0.25;
   Object.assign(H.key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 12 }); H.key.shadow.camera.updateProjectionMatrix(); };
 const glint = new THREE.SpotLight(0xffe2b0, 0, 3, 0.12, 0.6, 1.5); W.scene.add(glint, glint.target);
@@ -277,6 +296,11 @@ H.frame("", async (t) => {
     if (t > T.pour + 1 && t < T.slam) { holdPhone(phJ, jay); holdPhone(phM, mia); drawUI(phJ, t, CHAT1, (1.2 + Math.max(0, t - at("n3")) * 0.21).toFixed(1) + "K"); drawUI(phM, t + 1.3, CHAT1.slice().reverse(), (0.8 + Math.max(0, t - at("n3")) * 0.13).toFixed(1) + "K");
       if (sh.a === at("n3") || sh.a === at("m1")) feed(sh.a === at("n3") ? phJ : phM, t); }
     // faces
+    const pileP = () => V(0.1, 0.0, 1.45), capT = () => capM.position.clone(), phJt = () => phJ.position.clone(), phMt = () => phM.position.clone();
+    gaze(leo, t, [[0, () => V(0, 1.6, 0)], [T.open, HEAD(brock)], [T.pour, () => V(0, 0.3, 1.3)], [T.pour + 2.2, HEAD(brock)], [at("n3"), HEAD(jay), 0.8], [at("n4"), pileP], [at("n5") + 0.5, HEAD(brock)], [T.flick + 0.5, () => V(0.2, 0, 2.4), 0.6], [at("b3"), HEAD(brock)], [at("n7") + 0.6, pileP]]);
+    gaze(brock, t, [[0, HEAD(leo)], [T.flip - 0.3, () => PO.clone().add(V(0, -0.6, 0.2)), 0.8], [T.pour + 1.6, HEAD(leo)], [at("n3"), HEAD(jay)], [at("j1") + 1.0, HEAD(leo)], [at("m1"), HEAD(mia)], [at("n5"), HEAD(leo)], [T.take - 0.2, () => pbox.position.clone()], [T.take + 1.0, HEAD(leo)], [T.flick - 0.4, capT], [at("b3"), HEAD(leo)], [at("b3") + 1.2, HEAD(jay)]]);
+    gaze(jay, t, [[0, HEAD(leo)], [T.pour + 0.6, phJt, 0.7], [at("j1"), HEAD(leo), 0.6], [at("n4") + 1, phJt, 0.7], [at("m1"), HEAD(mia)], [at("n5"), phJt, 0.7]]);
+    gaze(mia, t, [[0, HEAD(leo)], [T.pour + 0.9, phMt, 0.7], [at("m1"), HEAD(jay)], [at("m1") + 1.2, HEAD(leo)], [at("n5"), phMt, 0.7]]);
     face(leo, t, [[0, E.calm], [T.open + 0.3, E.neutral], [T.pour, E.shock], [at("b1") + 0.3, E.hurt], [at("n4"), E.focus], [at("n5"), E.hurt], [at("b2") + 0.6, E.hurt], [T.flick + 0.45, E.stern], [at("n7"), E.focus]]);
     face(brock, t, [[0, E.smirk], [T.pour + 0.6, E.laugh], [at("b1"), E.smirk], [at("n3") + 0.4, E.laugh], [at("b2"), E.smirk], [at("b3"), E.grin], [at("b3") + 1.0, E.laugh]], ["b1", "b2", "b3"]);
     face(jay, t, [[0, E.grin], [at("j1"), E.laugh], [at("n4"), E.grin], [at("m1"), E.laugh]], ["j1"]);
@@ -321,7 +345,7 @@ H.frame("", async (t) => {
     }
     // the counter pour (the bag) + the 1943 coin on top, its glint
     if (t > T.pourC && t < T.later) { pile(fieldC, pourC, [], stacksB, V(), 0, t - T.pourC, 0); stacksB.visible = false; }
-    if (t > T.pourC + 1.0) { special.position.set(W.SH.x - 2.37, 1.05 + W.COIN_H * 2.6, 1.05); special.rotation.set(0.04, 0.8, 0.02); special.visible = t < T.later || t < T.sold; if (t > T.later) special.visible = false; }
+    if (t > T.pourC + 1.0) { special.position.set(SPX, SPY + W.COIN_H * 0.6, SPZ); special.rotation.set(0.04, 0.8, 0.02); special.visible = t < T.later || t < T.sold; if (t > T.later) special.visible = false; }
     if (t > T.glint - 0.6 && t < at("n13")) { const g = clamp((t - T.glint + 0.6) / 1.6); glint.position.set(W.SH.x - 2.37 + lerp(-0.5, 0.5, g), 1.6, 1.4); glint.target.position.set(W.SH.x - 2.37, 1.06, 1.05); glint.intensity = 6 * Math.sin(clamp(g) * PI) + (t > at("n10") ? 2.5 : 0); }
     // the receipt slid across the counter
     if (t > T.rcpt && t < at("n22")) { const k = ease(clamp((t - T.rcpt) / 0.9)); receipt.position.set(W.SH.x - 2.15 + 0.0 * k, 1.051, lerp(0.75, 1.3, k)); receipt.rotation.set(-PI / 2, 0, 0.3 * (1 - k)); receipt.visible = true; if (t < T.rcpt + 1) nico.ik("R", "arm", receipt.position.clone().add(V(0.02, 0.02, -0.04)), V(1, -0.5, 0)); }
@@ -346,6 +370,14 @@ H.frame("", async (t) => {
         if (t > at("n21") - 0.3) { brock.ik("R", "arm", S(-2.1, 1.45, 2.02), V(1, -0.5, 0)); shiny.position.set(W.SH.x - 2.1, 1.47, 1.99); shiny.quaternion.setFromUnitVectors(V(0, 1, 0), fwd(brock).applyAxisAngle(V(0, 1, 0), 0.3)); } }
     }
     // faces
+    const coinT = () => S(-2.37, 1.06, 1.05);
+    gaze(leo, t, [[T.shop, HEAD(nico), 0.6], [at("n9"), coinT], [at("n12"), () => MAG0.clone()], [T.mag + 1.0, coinT], [at("n13") + 0.3, HEAD(nico)], [T.later, HEAD(nico), 0.5], [at("n16"), HEAD(brock)], [at("n17"), () => receipt.position.clone()], [at("b5"), HEAD(brock)],
+      [at("n18") + 0.3, null], [T.dump - 0.6, () => S(-1.95, 0, 1.95)], [at("l1"), HEAD(brock)], [at("n19"), HEAD(brock, -0.1)], [T.out, HEAD(brock)], [at("l2"), HEAD(nico), 0.7]]);
+    gaze(nico, t, [[0, () => doughM.position.clone()], [T.pourC + 1.0, null], [T.pourC + 3.0, coinT], [T.drop - 0.3, coinT, 0.6], [at("c2"), HEAD(leo)], [T.later, HEAD(leo), 0.5], [at("n16"), HEAD(brock)], [at("n17"), () => receipt.position.clone()], [at("n17") + 1.2, HEAD(brock)], [at("n22"), HEAD(leo)]]);
+    gaze(brock, t, [[0, HEAD(leo)], [at("b4"), HEAD(leo)], [at("n17"), () => receipt.position.clone()], [at("b5"), HEAD(nico)], [at("n18") + 0.5, HEAD(leo)], [T.dump - 0.2, () => S(-1.95, 0, 1.95)], [at("l1"), HEAD(leo)],
+      [T.kneel + 0.6, () => S(-2.1, 0, 2.0)], [T.hold - 0.3, HEAD(jay)], [at("n21") + 0.6, () => shiny.position.clone()], [T.out, null]]);
+    gaze(jay, t, [[0, HEAD(brock)], [T.kick + 2.4, () => phJ.position.clone(), 0.7], [at("j2"), HEAD(brock, -0.2)], [at("n20"), () => phJ.position.clone(), 0.7]]);
+    gaze(mia, t, [[0, HEAD(brock)], [T.kick + 2.6, () => phM.position.clone(), 0.7], [at("n21") + 0.5, HEAD(brock, -0.2)]]);
     face(leo, t, [[0, E.hurt], [at("c1"), E.stern], [T.glint - 0.3, E.focus], [at("n10"), E.shock], [at("n11"), E.focus], [at("n13"), E.shock], [at("c2"), E.grin], [T.later, E.calm], [at("n16"), E.stern], [at("n17"), E.smirk], [at("l1"), E.smirk], [at("n19"), E.calm], [at("n21"), E.laugh], [T.out, E.smirk], [at("l2"), E.grin]], ["l1", "l2"]);
     face(nico, t, [[0, E.stern], [at("n12"), E.focus], [T.drop - 0.2, E.shock], [at("c2"), E.laugh], [at("c2") + 1.2, E.grin], [T.later, E.calm], [at("n16"), E.stern], [at("n17"), E.smirk], [at("n22"), E.grin]], ["c1", "c2"]);
     face(brock, t, [[0, E.angry], [at("b5") + 1.4, E.angry], [at("l1"), E.stern], [T.kneel, E.focus], [T.hold - 0.3, E.scream], [at("n21") + 0.4, E.shock], [at("n21") + 1.2, E.hurt], [T.out, E.hurt]], ["b4", "b5"]);

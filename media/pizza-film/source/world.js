@@ -158,10 +158,11 @@ const coinGeo = new THREE.CylinderGeometry(COIN_R, COIN_R, COIN_H, 32, 1);
 { const uv = coinGeo.attributes.uv, p = coinGeo.attributes.position, n = coinGeo.attributes.normal; for (let i = 0; i < p.count; i++) if (Math.abs(n.getY(i)) > 0.9) uv.setXY(i, 0.5 + p.getX(i) / (2 * COIN_R), 0.5 - p.getZ(i) / (2 * COIN_R) * Math.sign(n.getY(i))); }
 export function coinMat(date, color, rough, spots = 0.5) {
   const ht = coinFace(date); const nm = heightToNormal(ht, 2.4);
-  const col = canvasTex(256, 256, (g, w) => { g.fillStyle = color; g.fillRect(0, 0, w, w); for (let i = 0; i < 260 * spots; i++) { g.fillStyle = `rgba(${40 + Math.random() * 30},${25 + Math.random() * 15},10,${Math.random() * 0.35})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * w, Math.random() * 18, 0, 7); g.fill(); } });
+  const col = canvasTex(256, 256, (g, w) => { g.fillStyle = color; g.fillRect(0, 0, w, w); for (let i = 0; i < 1400 * spots; i++) { g.fillStyle = `rgba(${40 + Math.random() * 30},${25 + Math.random() * 15},10,${Math.random() * 0.22})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * w, Math.random() * 3.5, 0, 7); g.fill(); }
+    const r = g.createRadialGradient(w / 2, w / 2, w * 0.2, w / 2, w / 2, w * 0.5); r.addColorStop(0, "rgba(0,0,0,0)"); r.addColorStop(1, `rgba(30,15,5,${0.35 * spots})`); g.fillStyle = r; g.fillRect(0, 0, w, w); });   // fine tarnish specks, darker toward the rim
   return new THREE.MeshStandardMaterial({ map: col, normalMap: nm, normalScale: new THREE.Vector2(1.2, 1.2), metalness: 1, roughness: rough });
 }
-export const COINM = { brown: coinMat("1972", "#8a5236", 0.5, 1), special: coinMat("1943", "#e0915a", 0.2, 0.05), shiny82: coinMat("1982", "#e8a070", 0.18, 0.02) };
+export const COINM = { brown: coinMat("1972", "#5c3421", 0.58, 1), special: coinMat("1943", "#e0915a", 0.2, 0.05), shiny82: coinMat("1982", "#e8a070", 0.18, 0.02) };
 export const coinMesh = (mat) => { const m = new THREE.Mesh(coinGeo, mat); m.castShadow = true; m.receiveShadow = true; return m; };
 export function coinField(n, mat = COINM.brown) { const m = new THREE.InstancedMesh(coinGeo, mat, n); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m);
   // per-coin tint: worn, dark, a few brighter
