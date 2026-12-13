@@ -182,6 +182,8 @@ const eRet = at("end");
 const R = {   // the pull-out at the end, in order: chunk home, front half home, block sinks home, shell back, hand back, lift
   chunk: [eRet + 0.1, eRet + 1.2], front: [eRet + 0.9, eRet + 2.0], sink: [eRet + 1.6, eRet + 2.8], shell: [eRet + 3.6, eRet + 4.8], hand: [eRet + 4.4, eRet + 5.8], lift: [eRet + 5.8, eRet + 7.4] };
 
+// sound cues, straight from the picture's timeline (dump_cues.cjs → sfx_cues.json → sfx.py)
+window.SFX_CUES = () => ({ T, R, lvA: at("levels") + 0.4, lvB: end("levels"), flow: [W("read", "current") - 0.3, end("read") + 0.6], duration: H.LINES.duration });
 // ---------------------------------------------------------------- one camera, log-distance, on a monotone (Fritsch–Carlson) path
 const CW = (x, y, z) => card.localToWorld(V(x, y, z));
 const TWn = (x, y, z) => tower.localToWorld(V(x * NM, y * NM, z * NM));
