@@ -10,7 +10,7 @@
 // rollers with slotted encoder wheels and collected lint.
 import { THREE, H, RoundedBoxGeometry } from "./kit/hd.js";
 import { buildMouse, CLIP, SWC, M, MD, TEX, yOf, tube, TAU, ghost, leafPts } from "./mouse.js";
-import { buildFibres, frameImage, PT } from "./fibres.js";
+import { buildFibres, frameImage, seen, PT } from "./fibres.js";
 import { loadPerson, seat, handOnMouse } from "./person.js";
 const { V, clamp, ease, smooth, out, back, lerp, win, prog, at, end, move, look, callout, title, hudEl, hudShow } = H;
 const scene = H.scene;
@@ -143,12 +143,27 @@ for (const [pts, c] of [[[V(0, 0.0094, -0.0135), V(0, 0.006, -0.008), V(0, 0.002
 // glowing report packets along the cable
 const pktM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x60c8ff).multiplyScalar(2.5), toneMapped: false, transparent: true, opacity: 0 });
 const PKT = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.0022, 0.006, 6, 12), pktM); MOUSE.add(m); return m; });
-// the sensor's frames as floating sheets (data view): 30 × 30 cells, 1 mm each, outside the mouse
-const SHEET = () => { const g = new THREE.Group(); const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.00092, 0.0002, 0.00092), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }), 900);
+// the sensor's frames as floating sheets (data view): under the 30 × 30 cells (1 mm each) lies the real photo of the
+// fibres at that spot (the same weave, the same grazing LED light and shadows), so you see the threads AND what 30 pixels make of them
+const PHN = 300;
+const SHEET = () => { const g = new THREE.Group(); const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.00092, 0.0002, 0.00092), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, depthWrite: false }), 900);
   const m4 = new THREE.Matrix4(); for (let j = 0; j < 30; j++) for (let i = 0; i < 30; i++) { m4.makeTranslation((i - 14.5) * 0.001, 0, (j - 14.5) * 0.001); inst.setMatrixAt(j * 30 + i, m4); inst.setColorAt(j * 30 + i, new THREE.Color(0, 0, 0)); }
   const fr = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.0305, 0.0002, 0.0305)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 }));
-  g.add(inst, fr); g.userData.inst = inst; g.userData.fr = fr; g.visible = false; DESK.add(g); return g; };
-const SH1 = SHEET(), SH2 = SHEET();
+  const cv = document.createElement("canvas"); cv.width = cv.height = PHN; const ctx = cv.getContext("2d"), img = ctx.createImageData(PHN, PHN);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const ph = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.03), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true, side: THREE.DoubleSide }));
+  ph.rotation.x = -Math.PI / 2; ph.position.y = -0.00016; inst.renderOrder = 2;
+  g.add(ph, inst, fr); g.userData = { inst, fr, ph, photo: { ctx, img, tex } }; g.visible = false; DESK.add(g); return g; };
+/** the fibre photo under a sheet: seen() sampled 10× finer than the pixels, over the same 1.5 mm field */
+function paintPhoto(sh, cx, cz, tint, fov = 0.0015, glass = false) { const { ctx, img, tex } = sh.userData.photo, d = img.data;
+  for (let r = 0; r < PHN; r++) for (let c = 0; c < PHN; c++) { const v = seen(cx + ((c + 0.5) / PHN - 0.5) * fov, cz + ((r + 0.5) / PHN - 0.5) * fov, glass), o = (r * PHN + c) * 4;
+    d[o] = 255 * Math.min(1, v * tint[0]); d[o + 1] = 255 * Math.min(1, v * tint[1]); d[o + 2] = 255 * Math.min(1, v * tint[2]); d[o + 3] = 255; }
+  ctx.putImageData(img, 0, 0); tex.needsUpdate = true; }
+// which way the mouse moved: a glowing arrow over the matched frames
+const ARROW = (() => { const sh = new THREE.Shape(); sh.moveTo(-0.009, -0.0016); sh.lineTo(0.004, -0.0016); sh.lineTo(0.004, -0.0042); sh.lineTo(0.011, 0); sh.lineTo(0.004, 0.0042); sh.lineTo(0.004, 0.0016); sh.lineTo(-0.009, 0.0016); sh.closePath();
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3dff8c).multiplyScalar(1.6), toneMapped: false, transparent: true, opacity: 0, depthTest: false, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2; m.renderOrder = 5; return m; })();
+const SH1 = SHEET(), SH2 = SHEET(); SH2.add(ARROW); ARROW.position.set(0, 0.0012, 0);
 const tmpC = new THREE.Color();
 function paint(inst, im, tint, k = 1) { for (let i = 0; i < im.length; i++) { const v = im[i] * k; inst.setColorAt(i, tmpC.setRGB(v * tint[0], v * tint[1], v * tint[2])); } inst.instanceColor.needsUpdate = true; }
 // the click's path: a glowing trace from the switch pins to the controller
@@ -230,7 +245,7 @@ function mousePose(t) {
   MOUSE.position.copy(MREST).add(g.lerp(g.clone().add(gp), onGlass)); MOUSE.rotation.set(0, 0.06 * Math.sin(0.6 * t) * w, 0);
   // flip it over: lift, roll onto its side (underside toward the camera, −x), hold, put it back down
   const up = smooth(prog(t, T.flip, T.flip + 0.8)) * (1 - smooth(prog(t, T.led + 0.6, T.led + 1.5)));
-  const th = up * 1.15; MOUSE.rotation.x = th; MOUSE.position.y += 0.06 * Math.sin(th) + 0.012 * up; MOUSE.position.z += 0.06 * (1 - Math.cos(th));   // nose tipped up about its back edge
+  const th = up * 1.15; MOUSE.rotation.x = th; MOUSE.position.y += 0.06 * Math.sin(th) + 0.045 * up;   // lifted clear of the pad so the gripping hand stays above it MOUSE.position.z += 0.06 * (1 - Math.cos(th));   // nose tipped up about its back edge
   return { w, up, onGlass };
 }
 
@@ -245,8 +260,8 @@ K.push(
   [0, V(0.5, 0.48, -0.3), V(0.0, 0.14, 0.15), 50],
   [end("hook") + 0.2, RST(0.12, 0.13, -0.15), RST(0.0, 0.03, 0.02), 42],
   [T.flip - 0.2, RST(-0.08, 0.1, -0.2), RST(0.0, 0.03, 0.0), 40],
-  [T.flip + 0.9, RST(-0.05, 0.06, -0.17), RST(0.0, 0.055, 0.03), 38],
-  [T.led + 1.4, RST(-0.06, 0.06, -0.16), RST(0.0, 0.045, 0.03), 38],
+  [T.flip + 0.9, RST(-0.05, 0.093, -0.17), RST(0.0, 0.088, 0.03), 38],
+  [T.led + 1.4, RST(-0.06, 0.093, -0.16), RST(0.0, 0.078, 0.03), 38],
   // the unbroken dive: desk → under the mouse → the lit patch → single fibres
   [T.led + 1.6, RST(-0.08, 0.05, -0.1), RST(0.0, 0.01, 0.004), 38],
   [T.shadow + 0.2, SP(-0.0013, 0.0008, 0.0003), SP(0.0, 0.00012, 0.0), 40],
@@ -313,7 +328,7 @@ async function shot(t) {
   let press = 0; for (const tk of CLICKS()) { const u = t - tk; if (u > -0.18 && u < 0.6) press = Math.max(press, u < 0 ? 1 + u / 0.18 : u < 0.38 ? 1 : 1 - (u - 0.38) / 0.22); }
   const onWheel = smooth(prog(t, W("wheel", "wheel") - 0.6, W("wheel", "wheel"))) * (1 - smooth(prog(t, end("wheel"), end("wheel") + 0.6)));
   const phi = encPhi(t);
-  handOnMouse(P, MOUSE, { press: clamp(press), wheel: onWheel, roll: phi * 0.05 });
+  handOnMouse(P, MOUSE, { press: clamp(press), wheel: onWheel, roll: phi * 0.05, floorY: DESK.position.y + PAD.top + (GLASS.top - PAD.top) * st.onGlass });
   // switch + wheel mechanics
   const sw = MP.sw[0].userData, pr = clamp(press), snapped = pr > 0.8 ? 1 : 0;
   sw.pl.position.y = 0.0064 - 0.0006 * pr; sw.post.position.y = sw.post0 - 0.0006 * pr; if (sw._k !== snapped) { sw.setLeaf(snapped); sw._k = snapped; }
@@ -334,7 +349,7 @@ async function shot(t) {
   // ---- x-ray / section / exploded (defaults: solid, whole)
   CLIP.constant = 10; SWC.constant = 10; MP.explode(0); MOUSE.visible = true; FIB.visible = H.cam.position.distanceTo(SPOT) < 0.02; P.root.visible = true;
   let gShell = 0, goneShell = 0, gPcb = 0, gonePcb = 0, gBase = 0, goneBase = 0, gHand = 0, goneHand = 0, goneLens = 0;
-  rays.children.forEach((r) => (r.material.opacity = 0)); SH1.visible = SH2.visible = false; PKT.forEach((p) => (p.visible = false)); clickTrace.material.opacity = 0;
+  rays.children.forEach((r) => (r.material.opacity = 0)); SH1.visible = SH2.visible = false; ARROW.material.opacity = 0; PKT.forEach((p) => (p.visible = false)); clickTrace.material.opacity = 0;
   for (const id of ["photos", "px", "shift", "counts", "lost", "circ", "quad", "pkt", "slowS", "scale"]) hudShow(id, 0);
   let cur = glide(t).multiplyScalar(moveW(t)); const frozen = st.onGlass > 0.5;
   if (!frozen) drawScreen(SCR.w / 2 + cur.x * 6000, SCR.h * 0.42 + cur.z * 6000); else if (!drawScreen._f) { drawScreen(SCR.w / 2 + cur.x * 6000, SCR.h * 0.42 + cur.z * 6000, true); }
@@ -370,9 +385,10 @@ async function shot(t) {
     goneHand = 1; gHand = 1; CLIP.constant = -W2(V(0, 0, 0)).x; goneLens = smooth(prog(t, at("camera") - 0.2, at("camera") + 0.6));
     if (key === "compare") goneLens = 1 - smooth(prog(t, W("compare", "picture") - 0.6, W("compare", "picture")));
     // the die shows what it sees: the real weave under the spot, drifting as the hand moves it (slowed 50×)
-    const drift = (t - at("camera")) * 0.00004, sx = 0.0, sz = drift;
+    const drift = (t - at("camera")) * 0.00004, sx = drift, sz = 0.0;   // the mouse drifts to the right (+x)
     if (Math.abs(t - imgT) > 1e-6) { imgT = t; const im = frameImage(sx, sz); const inst = MP.pix; for (let i = 0; i < im.length; i++) inst.setColorAt(i, tmpC.setRGB(im[i] * 0.75, im[i] * 0.3, im[i] * 0.26)); inst.instanceColor.needsUpdate = true;
-      if (key === "compare") { const before = frameImage(sx, sz - 2 * (0.0015 / 30)); paint(SH1.userData.inst, before, [0.4, 0.8, 1]); paint(SH2.userData.inst, im, [1, 0.35, 0.3]); } }
+      if (key === "compare" && t > W("compare", "picture") - 1.3) { const px = 0.0015 / 30, before = frameImage(sx - 2 * px, sz); paint(SH1.userData.inst, before, [0.4, 0.8, 1]); paint(SH2.userData.inst, im, [1, 0.35, 0.3]);
+        paintPhoto(SH1, sx - 2 * px, sz, [0.75, 1.0, 1.15]); paintPhoto(SH2, sx, sz, [1.15, 0.62, 0.52]); } }
     if (key === "camera") { H.$("fN").textContent = Math.floor((t - at("camera")) * 6400).toLocaleString("en-US"); hudShow("px", win(t, W("camera", "30") - 0.5, end("camera") + 0.3, 0.3, 0.3)); setScale("SENSOR: 1.5 MM ACROSS"); hudShow("scale", win(t, at("camera") + 0.6, W("camera", "30") - 0.5, 0.3, 0.3)); }
     if (key === "compare") {
       // the two latest frames rise out of the chip as sheets (frame N above, N+1 below), slide together until they match
@@ -383,9 +399,13 @@ async function shot(t) {
       SH1.visible = SH2.visible = up > 0.01;
       SH2.position.copy(base0); SH2.rotation.set(Math.PI / 2 - 0.3, 0, 0);
       SH1.position.copy(base0).add(V(0, 0.034 * sep + 0.0006, 0.0)); SH1.rotation.copy(SH2.rotation);
-      SH1.position.x += 0.002 * shiftK * (sep < 0.05 ? 1 : 0) - 0.002 * 0; SH1.userData.inst.material.opacity = sep < 0.05 ? 0.55 : 1;
+      SH1.position.x -= 0.002 * shiftK * (sep < 0.05 ? 1 : 0);   // frame N slides 2 px left onto N+1: the image moved left = the mouse moved right
+      // first the real fibres (cells faint), then the 30 pixels the chip makes of them
+      const cellK = 0.15 + 0.75 * smooth(prog(t, tl - 0.6, tl + 0.4)); SH2.userData.inst.material.opacity = cellK; SH1.userData.inst.material.opacity = sep < 0.05 ? cellK * 0.35 : cellK;
+      SH1.userData.ph.material.opacity = sep < 0.05 ? 0.3 : 1;
+      const wayK = win(t, W("compare", "way") - 0.5, end("compare") + 0.3, 0.35, 0.3); ARROW.material.opacity = 0.95 * wayK; ARROW.scale.setScalar(0.6 + 0.4 * wayK);
       for (const s of [SH1, SH2]) s.scale.setScalar(Math.max(0.01, up));
-      H.$("sV").textContent = `Δx ${Math.round(2 * shiftK * (sep < 0.05 ? 1 : 0))} · Δy 0`; hudShow("shift", win(t, ts - 0.4, end("compare") + 0.3, 0.3, 0.3));
+      H.$("sV").textContent = `Δx +${Math.round(2 * shiftK * (sep < 0.05 ? 1 : 0))} · Δy 0` + (wayK > 0.3 ? "  → RIGHT" : ""); hudShow("shift", win(t, ts - 0.4, end("compare") + 0.3, 0.3, 0.3));
       SH1.userData.fr.material.color.set(shiftK > 0.95 && sep < 0.05 ? 0x3dff8c : 0xffffff);
       callout("mcu", t, W("compare", "processor") - 0.2, W("compare", "picture") - 0.4, W2(V(0.013, 0.0115, -0.013)), 760, 520);
     }
@@ -401,7 +421,8 @@ async function shot(t) {
     // what the sensor sees right now, floating above the mouse: the weave on the pad, flat grey on glass
     const k = key === "cursor" ? smooth(prog(t, W("cursor", "computer"), W("cursor", "computer") + 0.6)) : 1 - smooth(prog(t, end("glass"), end("glass") + 0.4));
     if (k > 0.01) { SH2.visible = true; SH2.scale.setScalar(k * 1.6); SH2.position.copy(W2(V(0, 0.075, 0))); SH2.lookAt(H.cam.position); SH2.rotateX(Math.PI / 2);
-      const g = glide(t).multiplyScalar(moveW(t)); paint(SH2.userData.inst, frameImage(g.x * 0.02, g.z * 0.02, st.onGlass > 0.5), [1, 0.4, 0.34]); SH2.userData.inst.material.opacity = 1; SH2.userData.fr.material.color.set(st.onGlass > 0.5 ? 0xff5a3c : 0xffffff); }
+      const g = glide(t).multiplyScalar(moveW(t)); paint(SH2.userData.inst, frameImage(g.x * 0.02, g.z * 0.02, st.onGlass > 0.5), [1, 0.4, 0.34]); SH2.userData.inst.material.opacity = 0.8;
+      paintPhoto(SH2, g.x * 0.02, g.z * 0.02, [1.15, 0.62, 0.52], 0.0015, st.onGlass > 0.5); SH2.userData.ph.material.opacity = 1; SH2.userData.fr.material.color.set(st.onGlass > 0.5 ? 0xff5a3c : 0xffffff); }
   }
   if (key === "click") {
     const z = smooth(prog(t, at("click") + 1.2, W("click", "switch") - 0.2));

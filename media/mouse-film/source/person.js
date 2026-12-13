@@ -5,6 +5,7 @@
 // the left button or roll the wheel, the thumb rests on the left flank.
 import { THREE, H } from "./kit/hd.js";
 import { loadAvatar } from "./kit/humans.js";
+import { yOf, rOf, A as MA } from "./mouse.js";
 const { V, clamp } = H;
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 
@@ -62,20 +63,69 @@ export function seat(P, x, z, { lean = 0.32, yaw = 0 } = {}) {
   P.root.updateMatrixWorld(true);
 }
 
+// ---------------------------------------------------------------- contact: the hand never enters the mouse
+// Every frame the skinned hand vertices are measured against the mouse's own shape (the shell height field yOf over its
+// plan outline, the scroll wheel cylinder, the surface it stands on). The wrist is moved along the mouse's up axis until
+// the palm rests on the shell, then each finger joint (base → tip) is solved by bisection so its segment and everything
+// beyond it just touches the surface (CONTACT gap) — skin on plastic, never through it, never floating above it.
+const CONTACT = 0.0004, _v = new THREE.Vector3(), _inv = new THREE.Matrix4();
+const WHEEL = { y: yOf(0, -0.0335) - 0.0072, z: -0.0335, r: 0.0118, hw: 0.0042 };
+function handVerts(P) {
+  if (P._hv) return P._hv;
+  const G = {};
+  for (const m of P.meshes) { if (!m.isSkinnedMesh) continue; const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+    for (let i = 0; i < si.count; i++) { let bi = -1, bw = 0; for (let c = 0; c < 4; c++) { const w = sw.getComponent(i, c); if (w > bw) { bw = w; bi = si.getComponent(i, c); } }
+      const b = m.skeleton.bones[bi]; if (!b) continue; const n = b.name.replace(/_/g, " ").replace(/^Bip0\d/, "Bip01");
+      if (/^Bip01 R (Hand|Finger)/.test(n)) (G[n] ||= []).push([m, i]); } }
+  for (const n in G) { const a = G[n], step = Math.max(1, Math.floor(a.length / 90)); G[n] = a.filter((_, k) => k % step === 0); }
+  return (P._hv = G);
+}
+/** signed clearance (m) of a point in the mouse frame: + outside the shell / wheel, − inside */
+function mouseSD(x, y, z) {
+  const r = rOf(x, z); let d;
+  if (r < 1 && y > 0) { const top = yOf(x, z); d = y > top ? y - top : -Math.min(top - y, (1 - r) * MA * 0.8); }
+  else d = r >= 1 ? (r - 1) * MA * 0.8 : -y;
+  const ax = Math.abs(x) - WHEEL.hw, rad = Math.hypot(y - WHEEL.y, z - WHEEL.z) - WHEEL.r;
+  const dw = ax > 0 && rad > 0 ? Math.hypot(ax, rad) : Math.max(ax, rad);
+  return Math.min(d, dw);
+}
+function clearance(P, M, names, floorY) {
+  let lo = Infinity; _inv.copy(M.matrixWorld).invert();
+  for (const n of names) for (const [m, i] of P._hv[n] || []) { m.getVertexPosition(i, _v); _v.applyMatrix4(m.matrixWorld);
+    const fy = window.NOFLOOR ? 1 : _v.y - floorY; _v.applyMatrix4(_inv); lo = Math.min(lo, mouseSD(_v.x, _v.y, _v.z), fy); }
+  return lo;
+}
+const FINGERS = [0, 1, 2, 3, 4].map((f) => ["", "1", "2"].map((j) => `Bip01 R Finger${f}${j}`));
+
 /** the right hand on the mouse M (a group whose local frame: nose −z, up +y). press: index pressed 0..1, wheel: index on the
  *  wheel 0..1 with roll angle; lift: mouse lifted (the hand follows) */
-export function handOnMouse(P, M, { press = 0, wheel = 0, roll = 0, k = 1 } = {}) {
-  M.updateMatrixWorld(true);
+export function handOnMouse(P, M, { press = 0, wheel = 0, roll = 0, k = 1, floorY = -1 } = {}) {
+  M.updateMatrixWorld(true); handVerts(P);
   const L = (x, y, z) => M.localToWorld(V(x, y, z)), D = (x, y, z) => V(x, y, z).transformDirection(M.matrixWorld);
   const G = window.GRIP || { wx: 0.006, wy: 0.045, wz: 0.095, fx: -0.15, fy: -0.12, px: 0.25, py: -1, curl: 0.42, thumb: 0.5 };
-  const wrist = L(G.wx, G.wy, G.wz);
-  P.ik("R", "arm", wrist, V(0.6, -0.6, 0.4));
-  orientHand(P, "R", D(G.fx, G.fy, -1), D(G.px, G.py, 0.15));
-  // fingers drape over the buttons; index presses or moves onto the wheel
-  for (let f = 0; f < 5; f++) for (const j of ["", "1", "2"]) { const b = P.bones[`Bip01 R Finger${f}${j}`]; if (!b) continue;
-    let kk = G.curl * k; if (f === 0) kk = G.thumb * k; if (f === 1) kk = G.curl * k + 0.18 * press + 0.25 * wheel * (j === "" ? 1 : 0.6) + (j === "2" ? 0.1 * Math.sin(roll) * wheel : 0);
-    if (f === 4) kk *= 1.35;
-    b.rotateZ((f === 0 ? 0.5 : 1.0) * kk * (j === "" ? 0.75 : 1)); if (j === "" && f > 1) b.rotateY((f - 2.5) * -0.06);
-    if (f === 1 && j === "" && wheel) b.rotateY(0.22 * wheel); }
+  const up = D(0, 1, 0), fdir = D(G.fx, G.fy, -1), pdir = D(G.px, G.py, 0.15);
+  const pose = (wrist) => { P.ik("R", "arm", wrist, V(0.6, -0.6, 0.4)); orientHand(P, "R", fdir, pdir);
+    for (const ch of FINGERS) for (const n of ch) { const b = P.bones[n]; if (b) b.quaternion.copy(P.restQ[n]); }
+    P.bones["Bip01 R Hand"].updateMatrixWorld(true); };
+  // 1. palm on the shell: move the wrist along the mouse's up axis until the palm (hand + finger roots, fingers straight) rests on it
+  const wrist = L(G.wx, G.wy, G.wz); const palm = ["Bip01 R Hand", "Bip01 R Finger1", "Bip01 R Finger2", "Bip01 R Finger3", "Bip01 R Finger4"];
+  for (let it = 0; it < 6; it++) { pose(wrist); const c = clearance(P, M, palm, floorY); if (Math.abs(c - CONTACT) < 0.0001) break; wrist.addScaledVector(up, CONTACT - c); }
+  pose(wrist);
+  // 2. each finger, joint by joint (base → tip): bend until that segment and the rest of the finger touch the surface
+  const bend = (b, a) => { b.rotateZ(a); b.updateMatrixWorld(true); };
+  for (let f = 0; f < 5; f++) { const ch = FINGERS[f];
+    for (let j = 0; j < 3; j++) { const b = P.bones[ch[j]]; if (!b) continue; const q0 = b.quaternion.clone(), names = ch.slice(j);
+      const lo = f === 0 ? -0.4 : -0.25, hi = f === 0 ? 1.0 : j === 0 ? 1.3 : 1.5;
+      const f_ = (a) => { b.quaternion.copy(q0); bend(b, a); return clearance(P, M, names, floorY); };
+      let a0 = lo, a1 = hi, a;
+      if (f_(a1) > CONTACT) a = Math.min(hi, (f === 0 ? G.thumb : G.curl) * k * 1.6);   // can't reach anything: relaxed curl
+      else if (f_(a0) < CONTACT) a = a0;
+      else { for (let s = 0; s < 14; s++) { const m = (a0 + a1) / 2; if (f_(m) > CONTACT) a0 = m; else a1 = m; } a = a0; }
+      b.quaternion.copy(q0); bend(b, a); } }
+  // 3. the index finger presses (the button travels 0.6 mm) or rolls the wheel
+  const ix = P.bones["Bip01 R Finger1"], ix2 = P.bones["Bip01 R Finger12"];
+  if (ix) { bend(ix, 0.05 * press + 0.03 * wheel * Math.sin(roll)); }
+  if (ix2 && wheel) bend(ix2, 0.04 * wheel);
   P.root.updateMatrixWorld(true);
+  if (window.HANDDBG) window.DBGOUT = "hand clearance mm: " + FINGERS.map((ch) => (clearance(P, M, ch, floorY) * 1000).toFixed(2)).join(" ") + " palm " + (clearance(P, M, ["Bip01 R Hand"], floorY) * 1000).toFixed(2) + " seg " + FINGERS.flat().map((n) => (clearance(P, M, [n], floorY) * 1000).toFixed(1)).join(",");
 }
