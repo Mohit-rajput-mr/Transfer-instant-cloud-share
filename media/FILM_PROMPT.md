@@ -57,6 +57,8 @@ views (not just the film camera) at the flip, the clicks, the glide and the end.
 | `retime.py` copied from another film pointed at a missing wav | When copying scripts between films, grep for the other film's names. |
 | Full render started while a known bug was open | Fix → stills → sweep → then render. A full render costs ~1 hour; never waste one. |
 | Hidden test flags (`window.X`) set before the first frame | DBG code runs after a frame: render a time twice when testing flags. |
+| Driver's arms locked straight, elbows raised out sideways, hands "glitching" while driving (interchange film, owner 2026-12-13) | `P.ik(side, limb, target, pole)`: **pole is a DIRECTION**, never a world point. A world point made the elbows swing with the car's position. Give it in the body/car frame (elbows down, a little back and out). Seat so the elbow bends ~100°. Solve the finger grip **once** and carry it with the wheel. Steering = atan(wheelbase · curvature) × ratio, averaged over the road ahead. Head leads into the curve. Measure the elbow angle; don't eyeball it. |
+| Flyover ramps looked like waves (owner 2026-12-13) | A smoothstep per height knot gives flat-steep-flat steps. Real roads use **straight grades (≤ 6–9 %) joined by parabolic vertical curves** (`roads.js prof`). Ramps must be long enough for the climb. |
 
 ---------------------------------------------------------------------------------------------------------
 ## 3. How detailed / realistic (the bar)
