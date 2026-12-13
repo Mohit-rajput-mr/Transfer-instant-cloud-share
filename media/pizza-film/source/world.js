@@ -70,11 +70,43 @@ export const shopParts = {};
   box(12, 3.4, 0.2, brick, 0, 1.7, -5, SHOP);                                                  // back wall (ovens)
   box(0.2, 3.4, 10, plaster, -6, 1.7, 0, SHOP); box(0.2, 3.4, 10, plaster, 6, 1.7, 0, SHOP);
   box(12, 0.1, 10, new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 0.9 }), 0, 3.4, 0, SHOP);
-  // front: glass shopfront with the door
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xbfd6e0, roughness: 0.05, transmission: 0.0, transparent: true, opacity: 0.18, metalness: 0.1 });
+  // front: a real shopfront. Aluminium frames, glass sidelights and transom, a 1.1 m glass door with a steel kick plate,
+  // a push bar inside, an OPEN sign, a bell over the door. Outside: the sidewalk, then the street (a CC0 street panorama).
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xcfe2ea, roughness: 0.04, transparent: true, opacity: 0.16, metalness: 0.1, depthWrite: false });
+  const alu = new THREE.MeshStandardMaterial({ color: 0x2b2d30, metalness: 0.8, roughness: 0.35 }), kickM = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 1, roughness: 0.28 });
   box(4.4, 3.4, 0.2, plaster, -3.8, 1.7, 5, SHOP); box(4.4, 3.4, 0.2, plaster, 3.8, 1.7, 5, SHOP); box(3.2, 0.8, 0.2, plaster, 0, 3.0, 5, SHOP);
-  shopParts.doorG = new THREE.Group(); shopParts.doorG.position.set(-0.8, 0, 5); SHOP.add(shopParts.doorG);
-  box(1.6, 2.6, 0.04, glass, 0.8, 1.3, 0, shopParts.doorG); box(1.6, 0.1, 0.06, new THREE.MeshStandardMaterial({ color: 0x222 }), 0.8, 0.05, 0, shopParts.doorG); box(0.06, 0.5, 0.06, new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: 1, roughness: 0.3 }), 1.45, 1.1, 0.05, shopParts.doorG);
+  for (const [x0, x1] of [[-1.6, -0.6], [0.6, 1.6]]) { box(x1 - x0, 2.6, 0.012, glass, (x0 + x1) / 2, 1.3, 5, SHOP); box(x1 - x0, 0.3, 0.1, alu, (x0 + x1) / 2, 0.15, 5, SHOP); }   // sidelights on a low sill
+  for (const x of [-1.6, -0.6, 0.6, 1.6]) box(0.07, 2.6, 0.12, alu, x, 1.3, 5, SHOP);
+  box(3.2, 0.07, 0.12, alu, 0, 2.6, 5, SHOP); box(1.2, 0.07, 0.12, alu, 0, 2.24, 5, SHOP); box(1.13, 0.33, 0.012, glass, 0, 2.42, 5, SHOP);   // head, door head, transom
+  shopParts.doorG = new THREE.Group(); shopParts.doorG.position.set(-0.56, 0, 5); SHOP.add(shopParts.doorG);   // hinge on the left jamb; swings in (−z)
+  { const D = shopParts.doorG, w = 1.12;
+    box(0.09, 2.2, 0.05, alu, 0.045, 1.1, 0, D); box(0.09, 2.2, 0.05, alu, w - 0.045, 1.1, 0, D); box(w, 0.09, 0.05, alu, w / 2, 2.155, 0, D); box(w, 0.28, 0.05, alu, w / 2, 0.14, 0, D);
+    box(w - 0.18, 1.83, 0.01, glass, w / 2, 1.195, 0, D);
+    box(w - 0.04, 0.26, 0.004, kickM, w / 2, 0.15, 0.028, D); box(w - 0.04, 0.26, 0.004, kickM, w / 2, 0.15, -0.028, D);   // the kick plate: where a shoe hits
+    box(0.86, 0.035, 0.035, kickM, w / 2, 1.05, -0.07, D); for (const x of [0.15, w - 0.15]) box(0.03, 0.03, 0.06, kickM, x, 1.05, -0.04, D);   // push bar (inside)
+    box(0.03, 0.4, 0.03, kickM, w - 0.12, 1.1, 0.06, D);   // pull handle (outside)
+    const sign = canvasTex(256, 128, (g, W2, H2) => { g.fillStyle = "#b5161b"; g.fillRect(0, 0, W2, H2); g.fillStyle = "#fff"; g.font = "900 64px Arial"; g.textAlign = "center"; g.fillText("OPEN", W2 / 2, 86); });
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.13), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.6 })); sg.position.set(w / 2, 1.95, 0.012); D.add(sg);
+    const sgb = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.13), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.6 })); sgb.position.set(w / 2, 1.95, -0.012); sgb.rotation.y = Math.PI; D.add(sgb); }   // two-sided hanging sign, above head height
+  shopParts.bell = new THREE.Group(); shopParts.bell.position.set(0.2, 2.2, 4.86); SHOP.add(shopParts.bell);   // brass bell on a spring arm, hit by the door
+  { const brass = new THREE.MeshStandardMaterial({ color: 0xc9a253, metalness: 1, roughness: 0.25 }); const b = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), brass); b.rotation.x = Math.PI; b.position.y = -0.05; shopParts.bell.add(b);
+    box(0.006, 0.05, 0.006, brass, 0, -0.02, 0, shopParts.bell); }
+  box(0.08, 0.05, 0.08, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 }), -0.56 + 0.04, 0.025, 5 - 1.08, SHOP);   // floor door stop
+  // outside: sidewalk, curb, then the street panorama on a big sphere (day) or a dark tint of it (night)
+  const pave = new THREE.MeshStandardMaterial({ map: tx("kit/ph/concrete_pavement/concrete_pavement_diff_2k.jpg", 6, 1.5, true), normalMap: tx("kit/ph/concrete_pavement/concrete_pavement_nor_gl_2k.jpg", 6, 1.5), roughnessMap: tx("kit/ph/concrete_pavement/concrete_pavement_rough_2k.jpg", 6, 1.5) });
+  box(16, 0.1, 4, pave, 0, -0.05, 7.1, SHOP); box(16, 0.15, 0.25, new THREE.MeshStandardMaterial({ color: 0x9a9890, roughness: 0.9 }), 0, -0.02, 9.2, SHOP);
+  const stT = TL.load("kit/ph/urban_street_04/street.jpg"); stT.colorSpace = THREE.SRGBColorSpace;
+  shopParts.street = new THREE.Mesh(new THREE.SphereGeometry(45, 64, 32), new THREE.MeshBasicMaterial({ map: stT, side: THREE.BackSide, color: 0xffffff }));
+  shopParts.street.position.set(0, 1.7, 9); shopParts.street.rotation.y = -Math.PI / 2; SHOP.add(shopParts.street);
+  shopParts.setDay = (day) => { shopParts.street.material.color.set(day ? 0xf2f0ea : 0x0b0d16); };
+  // a wall clock over the door (inside)
+  shopParts.clock = new THREE.Group(); shopParts.clock.position.set(-2.6, 2.55, 4.88); shopParts.clock.rotation.y = Math.PI; SHOP.add(shopParts.clock);
+  { const face = canvasTex(256, 256, (g, W2, H2) => { g.fillStyle = "#f4f1ea"; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.lineWidth = 10; g.strokeStyle = "#1d1d1d"; g.stroke(); g.fillStyle = "#1d1d1d";
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.fillRect(128 + Math.sin(a) * 100 - 3, 128 - Math.cos(a) * 100 - 10, 6, 20); } });
+    const f = new THREE.Mesh(new THREE.CircleGeometry(0.17, 48), new THREE.MeshStandardMaterial({ map: face, roughness: 0.5 })); shopParts.clock.add(f);
+    const handM = new THREE.MeshStandardMaterial({ color: 0x111111 }); const hh = new THREE.Group(), mh = new THREE.Group(); shopParts.clock.add(hh, mh); hh.position.z = mh.position.z = 0.006;
+    const a = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.09, 0.004), handM); a.position.y = 0.04; hh.add(a); const b = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.14, 0.004), handM); b.position.y = 0.065; mh.add(b);
+    shopParts.clockHands = (hours) => { hh.rotation.z = -hours / 12 * Math.PI * 2; mh.rotation.z = -(hours % 1) * Math.PI * 2; }; }
   // counter: red front with the shop's name, granite top, register
   const counterFront = canvasTex(2048, 256, (g, w, h) => { g.fillStyle = "#a3191c"; g.fillRect(0, 0, w, h); g.fillStyle = "#f4e8d0"; g.fillRect(0, 20, w, 10); g.fillRect(0, h - 30, w, 10);
     g.font = "italic 900 150px Georgia"; g.textAlign = "center"; g.fillText("Nico's", w / 2 - 160, 180); g.font = "700 64px Arial"; g.fillText("PIZZA · SINCE 1987", w / 2 + 420, 160); });
@@ -121,8 +153,10 @@ const logoTex = canvasTex(512, 512, (g, w, h) => { g.fillStyle = "#f3ede2"; g.fi
 export function pizzaBox() { const g = new THREE.Group(); const card = new THREE.MeshStandardMaterial({ color: 0xe9dfcc, roughness: 0.9 });
   const b = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.05, 0.42, 2, 0.004), [card, card, new THREE.MeshStandardMaterial({ map: logoTex, roughness: 0.85 }), card, card, card]); b.position.y = 0.025; g.add(b); return shadowy(g); }
 export function deliveryBag() { const g = new THREE.Group(); const red = new THREE.MeshStandardMaterial({ color: 0xa3191c, roughness: 0.75 });
-  const b = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.24, 0.5, 3, 0.03), [red, red, new THREE.MeshStandardMaterial({ map: logoTex, roughness: 0.8 }), red, red, red]); b.position.y = 0.12; g.add(b);
-  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x111111 })); strap.position.y = 0.24; g.add(strap); return shadowy(g); }
+  const b = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.24, 0.5, 3, 0.03), [red, red, new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.9 }), red, red, red]); b.position.y = 0.12; g.add(b);   // top face = the dark lining, seen when the lid is open
+  const lidP = new THREE.Group(); lidP.position.set(0, 0.24, -0.25); g.add(lidP); g.userData.lid = lidP;   // zip lid hinged at the back edge: lidP.rotation.x = -1.9 opens it
+  const lid = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.03, 0.5, 2, 0.012), [red, red, new THREE.MeshStandardMaterial({ map: logoTex, roughness: 0.8 }), red, red, red]); lid.position.set(0, 0.012, 0.25); lidP.add(lid);
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x111111 })); strap.position.set(0, 0.255, 0.18); lidP.add(strap); strap.position.set(0, 0.03, 0.25); return shadowy(g); }
 export function bucket() { const pts = []; for (let i = 0; i <= 10; i++) { const y = i * 0.032; pts.push(new THREE.Vector2(0.125 + y * 0.18 + (i === 10 ? 0.006 : 0), y)); }
   const m = new THREE.MeshStandardMaterial({ color: 0xa9adb0, metalness: 0.9, roughness: 0.38, side: THREE.DoubleSide });
   const g = new THREE.Group(); const s = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), m); g.add(s); const bot = new THREE.Mesh(new THREE.CircleGeometry(0.125, 40), m); bot.rotation.x = -Math.PI / 2; bot.position.y = 0.003; g.add(bot);
@@ -231,6 +265,65 @@ export const EXPR = {
   scream: { JawOpen: 1, MouthStretchLeft: 0.7, MouthStretchRight: 0.7, BrowInnerUp: 0.7, EyeWideLeft: 0.8, EyeWideRight: 0.8, MouthUpperUpLeft: 0.4, MouthUpperUpRight: 0.4 },
   stern: { BrowDownLeft: 0.55, BrowDownRight: 0.55, MouthPressLeft: 0.5, MouthPressRight: 0.5, MouthFrownLeft: 0.2, MouthFrownRight: 0.2 },
   calm: { MouthSmileLeft: 0.25, MouthSmileRight: 0.15, EyeSquintLeft: 0.15, EyeSquintRight: 0.15 },
+  joy: { JawOpen: 0.95, MouthSmileLeft: 1, MouthSmileRight: 1, MouthStretchLeft: 0.35, MouthStretchRight: 0.35, CheekSquintLeft: 0.8, CheekSquintRight: 0.8, EyeSquintLeft: 0.45, EyeSquintRight: 0.45, BrowInnerUp: 0.55, BrowOuterUpLeft: 0.7, BrowOuterUpRight: 0.7, MouthUpperUpLeft: 0.5, MouthUpperUpRight: 0.5 },   // screaming with joy
   greedy: { EyeWideLeft: 0.6, EyeWideRight: 0.6, MouthSmileLeft: 0.5, MouthSmileRight: 0.5, JawOpen: 0.15, BrowOuterUpLeft: 0.4, BrowOuterUpRight: 0.4 },
 };
 export function mix(a, b, k) { const o = {}; for (const n of new Set([...Object.keys(a), ...Object.keys(b)])) o[n] = (a[n] || 0) * (1 - k) + (b[n] || 0) * k; return o; }
+
+// ================= the auction house (that morning): a panelled saleroom, a lectern, a big bid screen =================
+export const AU = V(-60, 0, 0);
+export const AUCT = new THREE.Group(); AUCT.position.copy(AU); scene.add(AUCT); AUCT.visible = false;
+export const auct = {};
+{ const panel = pbr("oak_wood_planks", 3, 1.2, { color: 0x6a4a32, roughness: 0.55 }), wall = new THREE.MeshStandardMaterial({ color: 0x1f3a33, roughness: 0.85 }), carpet = new THREE.MeshStandardMaterial({ color: 0x5a1a1f, roughness: 0.95 });
+  box(12, 0.1, 12, carpet, 0, -0.05, 0, AUCT); box(12, 4, 0.2, wall, 0, 2, -4.6, AUCT); box(0.2, 4, 12, wall, -5, 2, 0, AUCT); box(12, 4, 0.2, wall, 0, 2, 4.6, AUCT); box(12, 1.1, 0.04, panel, 0, 0.55, 4.48, AUCT); box(0.2, 4, 12, wall, 5, 2, 0, AUCT);
+  box(12, 1.1, 0.04, panel, 0, 0.55, -4.48, AUCT); box(0.04, 1.1, 12, panel, -4.88, 0.55, 0, AUCT); box(0.04, 1.1, 12, panel, 4.88, 0.55, 0, AUCT);   // wood wainscot
+  box(12, 0.1, 12, new THREE.MeshStandardMaterial({ color: 0x2a2622, roughness: 0.9 }), 0, 4, 0, AUCT);
+  // the lectern, with the house's name and the lot number
+  const lect = canvasTex(512, 512, (g, w, h) => { g.fillStyle = "#3a2516"; g.fillRect(0, 0, w, h); g.strokeStyle = "#c9a253"; g.lineWidth = 8; g.strokeRect(30, 30, w - 60, h - 60); g.fillStyle = "#e8d5a8"; g.textAlign = "center";
+    g.font = "italic 700 60px Georgia"; g.fillText("Halden & Fry", w / 2, 190); g.font = "600 30px Georgia"; g.fillText("AUCTIONEERS · EST. 1911", w / 2, 250); g.font = "800 70px Georgia"; g.fillText("LOT 17", w / 2, 380); });
+  box(0.8, 1.15, 0.55, new THREE.MeshStandardMaterial({ color: 0x3a2516, roughness: 0.5 }), 0.9, 0.575, -2.6, AUCT);
+  const lf = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), new THREE.MeshStandardMaterial({ map: lect, roughness: 0.6 })); lf.position.set(0.9, 0.6, -2.32); AUCT.add(lf);
+  box(0.9, 0.04, 0.6, new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.35 }), 0.9, 1.17, -2.6, AUCT);
+  // gavel + sound block (the gavel is its own group: the auctioneer's hand swings it)
+  const darkW = new THREE.MeshStandardMaterial({ color: 0x2c160b, roughness: 0.35 });
+  const blk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.025, 24), darkW); blk.position.set(0.72, 1.2, -2.45); AUCT.add(blk); auct.block = blk;
+  auct.gavel = new THREE.Group(); AUCT.add(auct.gavel);
+  { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.24, 12), darkW); h.rotation.z = Math.PI / 2; h.position.x = -0.12; auct.gavel.add(h);   // handle along −x from the head
+    const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.1, 20), darkW); hd.position.x = 0; auct.gavel.add(hd);   // head: axis along y (the striking faces down/up)
+    for (const y of [-0.05, 0.05]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.006, 20), new THREE.MeshStandardMaterial({ color: 0xc9a253, metalness: 1, roughness: 0.3 })); r.position.y = y * 0.82; auct.gavel.add(r); } }
+  shadowy(auct.gavel);
+  // the bid screen
+  auct.scr = canvasTex(1280, 720, () => {}); const sc = new THREE.Mesh(new THREE.PlaneGeometry(2.56, 1.44), new THREE.MeshBasicMaterial({ map: auct.scr, toneMapped: false })); sc.position.set(-1.3, 2.15, -4.47); AUCT.add(sc);
+  box(2.66, 1.54, 0.05, new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.4 }), -1.3, 2.15, -4.5, AUCT);
+  auct.draw = (bid, sold, t) => { const { c, g } = auct.scr.userData, w = c.width, h = c.height; g.fillStyle = "#0d0f12"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#c9a253"; g.font = "700 40px Georgia"; g.fillText("LOT 17  ·  UNITED STATES ONE CENT, 1943, BRONZE", 50, 80); g.fillStyle = "#8a8f96"; g.font = "500 28px Arial"; g.fillText("Struck in error on a leftover bronze planchet  ·  3.11 g  ·  non-magnetic", 50, 125);
+    const r = 180, cx = 290, cy = 400; const gr = g.createRadialGradient(cx - 50, cy - 60, 20, cx, cy, r); gr.addColorStop(0, "#ffd2a0"); gr.addColorStop(0.55, "#d9844a"); gr.addColorStop(1, "#7a3a16"); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    g.strokeStyle = "rgba(90,40,12,.8)"; g.lineWidth = 8; g.beginPath(); g.arc(cx, cy, r - 14, 0, 7); g.stroke(); g.fillStyle = "rgba(80,32,10,.85)"; g.font = "800 46px Georgia"; g.textAlign = "center"; g.fillText("LIBERTY", cx, cy - 95); g.fillText("1943", cx + 70, cy + 120); g.textAlign = "left";
+    g.fillStyle = "#8a8f96"; g.font = "600 34px Arial"; g.fillText(sold ? "HAMMER PRICE" : "CURRENT BID", 560, 300); g.fillStyle = sold ? "#3dff8c" : "#f4f1ea"; g.font = "800 120px Arial"; g.fillText("$" + Math.round(bid).toLocaleString("en-US"), 550, 430);
+    g.fillStyle = "#8a8f96"; g.font = "500 30px Arial"; g.fillText(sold ? "Sold to paddle 214" : "Bidding: room · phone · online", 560, 500);
+    if (sold) { g.save(); g.translate(930, 610); g.rotate(-0.12); g.strokeStyle = "#e23b3b"; g.lineWidth = 10; g.strokeRect(-170, -58, 340, 116); g.fillStyle = "#e23b3b"; g.font = "900 84px Arial"; g.textAlign = "center"; g.fillText("SOLD", 0, 30); g.restore(); }
+    else if (Math.floor(t * 2) % 2) { g.fillStyle = "#e23b3b"; g.beginPath(); g.arc(565, 600, 12, 0, 7); g.fill(); g.fillStyle = "#f4f1ea"; g.font = "700 30px Arial"; g.fillText("LIVE", 588, 611); }
+    auct.scr.needsUpdate = true; };
+  // warm room light + picture lights over the screen
+  for (const [x, z] of [[-2, -1], [2, -1], [0, 2]]) { const l = new THREE.PointLight(0xffe2bc, 6, 10, 2); l.position.set(x, 3.6, z); AUCT.add(l); }
+  // a few rows of chairs at the back
+  const seat = new THREE.MeshStandardMaterial({ color: 0x6b1d24, roughness: 0.8 }), leg = new THREE.MeshStandardMaterial({ color: 0xc9a253, metalness: 1, roughness: 0.35 });
+  for (const z of [1.6, 2.4]) for (let x = -3.2; x <= 3.21; x += 0.62) { box(0.46, 0.06, 0.44, seat, x, 0.46, z, AUCT); box(0.46, 0.5, 0.06, seat, x, 0.74, z + 0.22, AUCT); for (const dx of [-0.2, 0.2]) for (const dz of [-0.19, 0.19]) box(0.025, 0.44, 0.025, leg, x + dx, 0.22, z + dz, AUCT); }
+}
+// the cold open's display: the 1943 cent upright in a small stand on black velvet, on a column in the saleroom's back corner
+{ const col = new THREE.MeshStandardMaterial({ color: 0x1b120c, roughness: 0.4 }), vel = new THREE.MeshStandardMaterial({ color: 0x0c0a0c, roughness: 1 });
+  box(0.32, 1.0, 0.32, col, -4.0, 0.5, 3.8, AUCT); box(0.26, 0.05, 0.26, vel, -4.0, 1.025, 3.8, AUCT);
+  const st = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.004, 0.008), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, metalness: 0.6, roughness: 0.4 })); st.position.set(-4.0, 1.052, 3.8); AUCT.add(st); }
+export function paddle(n) { const g = new THREE.Group(); const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = "#f4f1ea"; c.beginPath(); c.arc(128, 128, 124, 0, 7); c.fill(); c.fillStyle = "#1d1d1d"; c.font = "900 110px Arial"; c.textAlign = "center"; c.fillText(String(n), 128, 165); });
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.006, 32), [new THREE.MeshStandardMaterial({ color: 0xeeeeee }), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })]);
+  disc.rotation.x = Math.PI / 2; disc.position.y = 0.2; g.add(disc); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0x2c160b, roughness: 0.4 })); h.position.y = 0.05; g.add(h); return shadowy(g); }
+// a digital kitchen scale (its display is redrawn with the weight)
+export function kitchenScale() { const g = new THREE.Group(); const body = new THREE.Mesh(new RoundedBoxGeometry(0.17, 0.024, 0.2, 3, 0.008), new THREE.MeshStandardMaterial({ color: 0xeeeeec, roughness: 0.35 })); body.position.y = 0.012; g.add(body);
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.004, 40), new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 1, roughness: 0.22 })); plate.position.set(0, 0.026, -0.02); g.add(plate);
+  const dt = canvasTex(256, 96, () => {}); const d = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.026), new THREE.MeshBasicMaterial({ map: dt, toneMapped: false })); d.rotation.x = -Math.PI / 2 + 0.0; d.position.set(0, 0.0245, 0.072); g.add(d);
+  g.userData.plateY = 0.028; g.userData.plateZ = -0.02;
+  g.userData.show = (v) => { const { c, g: x } = dt.userData; x.fillStyle = "#1a2a22"; x.fillRect(0, 0, 256, 96); x.fillStyle = "#9dffb8"; x.font = "700 64px Courier New"; x.textAlign = "right"; x.fillText(v.toFixed(2), 200, 72); x.font = "700 34px Courier New"; x.fillText("g", 240, 72); dt.needsUpdate = true; };
+  g.userData.show(0); return shadowy(g); }
+// a steel paper clip (lies flat; its long axis along x), 33 mm
+export function paperClip() { const mm = 0.001, P = [[9, 0], [27, 0], [29.5, 1.75], [27, 3.5], [3, 3.5], [0, 0], [3, -3.5], [31, -3.5], [34, -0.2], [31, 3.2], [18, 3.2]].map(([x, y]) => new THREE.Vector3((x - 17) * mm, 0, y * mm));
+  const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, false, "catmullrom", 0.3), 120, 0.0007, 6, false), new THREE.MeshStandardMaterial({ color: 0xd8262b, metalness: 0.2, roughness: 0.45 })); m.position.y = 0.0005; m.castShadow = true; const g = new THREE.Group(); g.add(m); return g; }

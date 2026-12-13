@@ -1,253 +1,296 @@
 [
  {
+  "key": "h0",
+  "text": "One of these pennies was worth a million dollars. A rich kid threw it at a pizza guy.",
+  "emo": 0.55,
+  "gap": 0.51,
+  "voice": "voices/narr.wav"
+ },
+ {
   "key": "n1",
-  "text": "Last delivery of my Friday shift. A mansion on the hill. The guy opened the door, ignored the pizza, and tipped a bucket upside down.",
-  "emo": 1.0,
-  "gap": 0.2,
-  "voice": "voices/leo.wav"
+  "text": "Friday night. Leo's last delivery. The rich kid opened the door, ignored the pizza, and tipped over a bucket.",
+  "emo": 0.5,
+  "gap": 0.17,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "n2",
-  "text": "Four thousand pennies poured across his porch.",
-  "emo": 1.1,
-  "gap": 0.25,
-  "voice": "voices/leo.wav"
+  "text": "Four thousand pennies.",
+  "emo": 0.5,
+  "gap": 0.212,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "b1",
   "text": "Forty bucks, pizza boy. Count it.",
   "emo": 1.25,
-  "gap": 0.3,
+  "gap": 0.255,
   "voice": "voices/brock.wav"
  },
  {
   "key": "n3",
-  "text": "His two friends already had their phones up.",
-  "emo": 0.95,
-  "gap": 0.15,
-  "voice": "voices/leo.wav"
+  "text": "His friends were already live.",
+  "emo": 0.5,
+  "gap": 0.128,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "j1",
   "text": "Chat! Pizza guy's about to count rent money!",
   "emo": 1.3,
-  "gap": 0.3,
+  "gap": 0.255,
   "voice": "voices/jay.wav"
  },
  {
   "key": "n4",
-  "text": "So I got down on my knees and counted. One by one. Their live stream couldn't stop laughing.",
-  "emo": 1.0,
-  "gap": 0.2,
-  "voice": "voices/leo.wav"
+  "text": "So Leo knelt down and counted. One by one.",
+  "emo": 0.5,
+  "gap": 0.17,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "m1",
-  "text": "He's gonna be here till New Year's!",
+  "text": "He's gonna be here all night counting pennies!",
   "emo": 1.3,
-  "gap": 0.3,
+  "gap": 0.255,
   "voice": "voices/mia.wav",
-  "say": "He's gonna be here till New Years!"
+  "say": "He's gonna be here all night counting pennies!"
  },
  {
   "key": "n5",
   "text": "3,997.",
-  "emo": 0.9,
-  "gap": 0.35,
-  "voice": "voices/leo.wav",
+  "emo": 0.5,
+  "gap": 0.297,
+  "voice": "voices/narr.wav",
   "say": "Three thousand, nine hundred and ninety-seven."
  },
  {
   "key": "b2",
   "text": "Three short? Guess the pizza's free, then.",
   "emo": 1.2,
-  "gap": 0.25,
+  "gap": 0.212,
   "voice": "voices/brock.wav"
  },
  {
   "key": "n6",
-  "text": "He grabbed the box and flicked three pennies off my cap.",
-  "emo": 1.0,
-  "gap": 0.1,
-  "voice": "voices/leo.wav"
+  "text": "He took the pizza, and flicked three pennies at Leo's cap.",
+  "emo": 0.5,
+  "gap": 0.085,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "b3",
   "text": "There's your tip.",
   "emo": 1.25,
-  "gap": 0.3,
+  "gap": 0.255,
   "voice": "voices/brock.wav"
  },
  {
+  "key": "h1",
+  "text": "Worst tip ever. Or so he thought.",
+  "emo": 0.55,
+  "gap": 0.255,
+  "voice": "voices/narr.wav"
+ },
+ {
   "key": "n7",
-  "text": "Then he slammed the door. I swept every last penny into my delivery bag.",
-  "emo": 0.95,
-  "gap": 0.5,
-  "voice": "voices/leo.wav"
+  "text": "Leo swept every penny into his bag.",
+  "emo": 0.5,
+  "gap": 0.255,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "n8",
-  "text": "Back at the shop, Nico didn't even look up.",
-  "emo": 0.95,
-  "gap": 0.15,
-  "voice": "voices/leo.wav"
+  "text": "Back at the shop, his boss Nico wasn't impressed.",
+  "emo": 0.5,
+  "gap": 0.128,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "c1",
   "text": "Three cents short? That's coming out of your check.",
   "emo": 1.05,
-  "gap": 0.35,
+  "gap": 0.297,
   "voice": "voices/nico.wav"
  },
  {
   "key": "n9",
-  "text": "So I poured the whole bag onto the counter to prove it. And one coin caught the light.",
-  "emo": 1.0,
-  "gap": 0.3,
-  "voice": "voices/leo.wav"
+  "text": "So Leo poured the bag on the counter. One coin caught the light.",
+  "emo": 0.5,
+  "gap": 0.255,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "n10",
-  "text": "Every penny was brown. This one was bright copper. And the date said 1943.",
-  "emo": 1.05,
-  "gap": 0.35,
-  "voice": "voices/leo.wav",
-  "say": "Every penny was brown. This one was bright copper. And the date said nineteen forty three."
+  "text": "Bright copper. Dated 1943.",
+  "emo": 0.5,
+  "gap": 0.297,
+  "voice": "voices/narr.wav",
+  "say": "Bright copper. Dated nineteen forty-three."
  },
  {
   "key": "n11",
-  "text": "I looked it up. In 1943, pennies were made of steel, because copper was needed for the war. A few copper ones were struck by mistake. One sold for over a million dollars.",
-  "emo": 1.05,
-  "gap": 0.35,
-  "voice": "voices/leo.wav",
-  "say": "I looked it up. In nineteen forty three, pennies were made of steel, because copper was needed for the war. A few copper ones were struck by mistake. One sold for over a million dollars."
+  "text": "In 1943, pennies were made of steel. A few copper ones slipped out by mistake. One sold for over a million.",
+  "emo": 0.5,
+  "gap": 0.297,
+  "voice": "voices/narr.wav",
+  "say": "In nineteen forty-three, pennies were made of steel. A few copper ones slipped out by mistake. One sold for over a million."
  },
  {
   "key": "n12",
-  "text": "Steel sticks to a magnet. I pulled one off the fridge and held it over the coin.",
-  "emo": 1.0,
-  "gap": 0.4,
-  "voice": "voices/leo.wav"
+  "text": "The test: steel sticks to a magnet. The paper clip jumped. The coin didn't move.",
+  "emo": 0.5,
+  "gap": 0.255,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "n13",
-  "text": "Nothing. Nico dropped the dough he was spinning.",
-  "emo": 1.1,
-  "gap": 0.3,
-  "voice": "voices/leo.wav"
+  "text": "Nico dropped the dough.",
+  "emo": 0.5,
+  "gap": 0.255,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "n13b",
+  "text": "3.11 grams. Bronze.",
+  "emo": 0.55,
+  "gap": 0.255,
+  "voice": "voices/narr.wav",
+  "say": "Three point one one grams. Bronze."
  },
  {
   "key": "c2",
   "text": "He paid with it. On camera. That's a payment, kid. Paid in full.",
   "emo": 1.15,
-  "gap": 0.5,
+  "gap": 0.255,
   "voice": "voices/nico.wav"
  },
  {
   "key": "n14",
-  "text": "Two days later, their stream blew up. Six million views. But the top comment wasn't about me.",
-  "emo": 1.05,
-  "gap": 0.2,
-  "voice": "voices/leo.wav"
+  "text": "The stream hit six million views. The top comment wasn't about Leo.",
+  "emo": 0.5,
+  "gap": 0.17,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "n15",
   "text": "Pause at 2:14. That's the million-dollar penny.",
-  "emo": 1.1,
-  "gap": 0.45,
-  "voice": "voices/leo.wav",
+  "emo": 0.5,
+  "gap": 0.255,
+  "voice": "voices/narr.wav",
   "say": "Pause at two fourteen. That's the million dollar penny."
  },
  {
   "key": "n16",
-  "text": "The next morning, he kicked our door open.",
-  "emo": 1.1,
-  "gap": 0.15,
-  "voice": "voices/leo.wav"
+  "text": "Next morning, the rich kid kicked the door in.",
+  "emo": 0.5,
+  "gap": 0.128,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "b4",
   "text": "That's my penny! Give it back!",
   "emo": 1.35,
-  "gap": 0.25,
+  "gap": 0.212,
   "voice": "voices/brock.wav"
  },
  {
   "key": "n17",
-  "text": "Nico slid a receipt across the counter. Paid in full.",
-  "emo": 1.0,
-  "gap": 0.2,
-  "voice": "voices/leo.wav"
+  "text": "Nico slid him the receipt. Paid in full.",
+  "emo": 0.5,
+  "gap": 0.17,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "b5",
   "text": "I'm calling my lawyer!",
   "emo": 1.35,
-  "gap": 0.35,
+  "gap": 0.297,
   "voice": "voices/brock.wav"
  },
  {
   "key": "n18",
-  "text": "So I walked to the back, grabbed a bucket of four thousand pennies, and dumped it at his feet.",
-  "emo": 1.05,
-  "gap": 0.25,
-  "voice": "voices/leo.wav"
+  "text": "So Leo dumped a bucket of pennies at his feet.",
+  "emo": 0.5,
+  "gap": 0.212,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "l1",
-  "text": "Forty bucks. Count it. If there's another special one, it's all yours.",
-  "emo": 1.15,
-  "gap": 0.35,
+  "text": "Here's forty bucks. Count it. And find your penny.",
+  "emo": 1.1,
+  "gap": 0.297,
   "voice": "voices/leo.wav"
  },
  {
   "key": "n19",
-  "text": "He dropped to his knees. And his own friends pulled out their phones.",
-  "emo": 1.0,
-  "gap": 0.15,
-  "voice": "voices/leo.wav"
+  "text": "Now his own friends were filming him.",
+  "emo": 0.5,
+  "gap": 0.128,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "j2",
   "text": "Chat! Rich boy's counting pennies!",
   "emo": 1.3,
-  "gap": 0.3,
+  "gap": 0.255,
   "voice": "voices/jay.wav"
  },
  {
   "key": "n20",
-  "text": "He counted for three hours, in front of two million people. Then he found a shiny one and held it up to the camera, screaming.",
-  "emo": 1.1,
-  "gap": 0.3,
-  "voice": "voices/leo.wav"
+  "text": "Three hours later, he found a shiny one, and screamed at the camera.",
+  "emo": 0.5,
+  "gap": 0.255,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "n21",
   "text": "1982.",
-  "emo": 0.95,
-  "gap": 0.5,
-  "voice": "voices/leo.wav",
+  "emo": 0.5,
+  "gap": 0.255,
+  "voice": "voices/narr.wav",
   "say": "Nineteen eighty two."
  },
  {
+  "key": "s1",
+  "text": "Nico had sold the real one that morning, at auction. Over a million dollars.",
+  "emo": 0.5,
+  "gap": 0.297,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s2",
+  "text": "And the shiny one? Nico dropped it in that bucket himself.",
+  "emo": 0.5,
+  "gap": 0.255,
+  "voice": "voices/narr.wav"
+ },
+ {
   "key": "n22",
-  "text": "Nico had sold the real one at auction that morning. New ovens. A raise for everyone. And one framed receipt by the register. Paid in full.",
-  "emo": 1.05,
-  "gap": 0.4,
-  "voice": "voices/leo.wav"
+  "text": "New ovens. Raises for everyone. And a framed receipt. Paid in full.",
+  "emo": 0.5,
+  "gap": 0.255,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "n23",
-  "text": "On his way out, I flicked three pennies at him.",
-  "emo": 1.0,
-  "gap": 0.25,
-  "voice": "voices/leo.wav"
+  "text": "On his way out, Leo flicked three pennies at him.",
+  "emo": 0.5,
+  "gap": 0.212,
+  "voice": "voices/narr.wav"
  },
  {
   "key": "l2",
   "text": "Keep the change.",
   "emo": 1.1,
-  "gap": 0.8,
+  "gap": 0.51,
   "voice": "voices/leo.wav"
+ },
+ {
+  "key": "mo",
+  "text": "Respect costs nothing. Disrespect can cost you a million dollars.",
+  "emo": 0.5,
+  "gap": 0.34,
+  "voice": "voices/narr.wav"
  }
 ]
