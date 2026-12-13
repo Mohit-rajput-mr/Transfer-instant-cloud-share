@@ -1,2 +1,3 @@
 hotel_room.hdr — Poly Haven "Hotel Room" HDRI (1k), CC0 1.0 (polyhaven.com), via huggingface.co/datasets/felsager/polyhaven_1k
 mark_*.png — Orbi house mark (own)
+walnut_veneer_02_*_1k.jpg — Poly Haven "Walnut Veneer 02" texture (1k), CC0 1.0 (polyhaven.com), via huggingface.co/datasets/felsager/polyhaven_1k

@@ -200,7 +200,7 @@ H.frame("", async (t) => {
   });
   eM.opacity = 1;
   // --- the hand: solve once per new frame time (still card; a slow breathing sway is in the camera)
-  if (t !== lastHand) { holdCard(P, card, { at: V(1.2 * MM, 0, 0.2 * MM), t }); lastHand = t; if (window.HANDDBG) window.DBGOUT = `hand clear ${(P._clear * 1000).toFixed(2)} mm wrist ${P._wrist} pad ${P._pad} goal ${P._goal} sh ${P._sh} nv ${P._nv}`; }
+  if (t !== lastHand) { holdCard(P, card, { t }); lastHand = t; if (window.HANDDBG) window.DBGOUT = `hand clear ${P._clear} curl ${P._curl} th ${P._th} tt ${P._tt} roll ${P._rl} dbg ${P._dbg} wrist ${P._wrist}`; }
   HANDM.forEach((m) => (m.visible = true));
   // --- camera keys (time, target, distance, azimuth, elevation, fov)
   const CC = () => CW(0, CARD.T / 2, 0), HERO_W = () => ORIGIN.clone(), STK = () => CW(dieX(4) - DIE.L / 2, dieY(4) + explode * 5.4 * MM, 0.3 * MM);
