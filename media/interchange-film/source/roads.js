@@ -43,7 +43,16 @@ export class Path {
   tan(s, out = V()) { const f = clamp(s / this.step, 0, this.n - 1.001), i = Math.floor(f), k = f - i; return out.lerpVectors(this.T[i], this.T[i + 1], k).normalize(); }
 }
 /** a smooth height profile: list of [u, y] knots, eased between them (zero slope at knots = no kinks) */
-export const prof = (...knots) => (u) => { if (u <= knots[0][0]) return knots[0][1]; for (let i = 1; i < knots.length; i++) if (u <= knots[i][0]) { const [a, ya] = knots[i - 1], [b, yb] = knots[i]; return lerp(ya, yb, smooth((u - a) / (b - a))); } return knots[knots.length - 1][1]; };
+/** a road's height along its length, built like a real one: straight grades between the knots [u, y], joined at each
+ *  knot by a parabolic vertical curve (half-length = 45 % of the shorter neighbouring grade) — slope continuous, no waves */
+export const prof = (...K) => {
+  const n = K.length, g = []; for (let i = 0; i < n - 1; i++) g.push((K[i + 1][1] - K[i][1]) / (K[i + 1][0] - K[i][0]));
+  const h = K.map((k, i) => (i === 0 || i === n - 1 ? 0 : 0.45 * Math.min(K[i][0] - K[i - 1][0], K[i + 1][0] - K[i][0])));
+  return (u) => { if (u <= K[0][0]) return K[0][1]; if (u >= K[n - 1][0]) return K[n - 1][1];
+    let i = 1; while (i < n - 1 && u > K[i][0] + h[i]) i++;
+    if (i < n - 1 && u >= K[i][0] - h[i]) { const a = K[i][0] - h[i], y0 = K[i][1] - g[i - 1] * h[i], d = u - a; return y0 + g[i - 1] * d + ((g[i] - g[i - 1]) * d * d) / (4 * h[i]); }
+    const j = Math.min(i, n - 1) - 1; return K[j][1] + g[j] * (u - K[j][0]); };
+};
 
 // ---------------------------------------------------------------- materials (shared)
 const noiseTex = (w, h, base, spread, dots = 0) => H.canvasTex(w, h, (g) => { const im = g.createImageData(w, h);

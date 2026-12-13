@@ -23,11 +23,19 @@ function orientHand(P, sd, fingers, palm) {
 // ---------------------------------------------------------------- cabin (car frame: nose +x, y up, +z = right; driver on the left)
 export const SEAT = { x: -0.4, y: 0.7, z: -0.4 };
 export const WHEEL = { x: 0.02, y: 0.98, z: -0.4, R: 0.185, r: 0.0165, tilt: 0.42 };   // tilt: rim plane leans back from vertical (rad)
-const plastic = new THREE.MeshStandardMaterial({ color: 0x161719, roughness: 0.92 });
+// fine grain for leather and soft-touch plastic (bump only: it catches the light like the real surface)
+const grain = (n, k) => { const c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"), im = g.createImageData(n, n);
+  for (let i = 0; i < n * n; i++) { const x = i % n, y = (i / n) | 0; const v = 128 + (Math.random() - 0.5) * k + 18 * Math.sin(x * 0.9 + Math.sin(y * 0.7) * 2) * Math.sin(y * 0.8 + Math.sin(x * 0.6) * 2) * (k / 90);
+    im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+const plasticG = grain(256, 60); plasticG.repeat.set(10, 10);
+const plastic = new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.86, bumpMap: plasticG, bumpScale: 0.35 });
 const soft = new THREE.MeshStandardMaterial({ color: 0x3a3a3c, roughness: 0.9, side: THREE.BackSide });
-const leather = new THREE.MeshStandardMaterial({ color: 0x161618, roughness: 0.55 });
+const leatherG = grain(256, 90); leatherG.repeat.set(24, 2);
+const leather = new THREE.MeshStandardMaterial({ color: 0x19191b, roughness: 0.62, bumpMap: leatherG, bumpScale: 0.6 });
 const satin = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.35, metalness: 0.8 });
 
+const trimLike = () => new THREE.MeshStandardMaterial({ color: 0x7d8288, roughness: 0.32, metalness: 0.75 });
 export function heroCar(scene, screenTex) {
   const T = TYPES.suv, G = new THREE.Group(); G.name = "hero";
   const paint = CARMATS.paintM.clone(); paint.color.set(0x2b4a7a);
@@ -48,15 +56,31 @@ export function heroCar(scene, screenTex) {
   const dash = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.62, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3 }), plastic); dash.position.z = -0.81; dash.receiveShadow = true; G.add(dash);
   const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.36, 16, 1, true, 0, Math.PI), plastic); hood.rotation.set(Math.PI / 2, 0, Math.PI / 2 + 0.25); hood.position.set(0.4, 1.12, WHEEL.z); hood.material = hood.material.clone(); hood.material.side = THREE.DoubleSide; G.add(hood);
   const cluster = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.11), new THREE.MeshBasicMaterial({ map: clusterTex(), toneMapped: false })); cluster.position.set(0.37, 1.1, WHEEL.z); cluster.rotation.y = -Math.PI / 2; cluster.rotateX(-0.25); G.add(cluster);
+  // stitched seam along the dash top edge, and two air vents beside the screen
+  const st = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.003, 1.5), new THREE.MeshStandardMaterial({ color: 0x5a5a5e, roughness: 0.7 })); st.position.set(0.69, 1.172, 0); G.add(st);
+  for (const z of [-0.26, 0.3]) { const v = new THREE.Group(); const fr = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.07, 0.16), trimLike()); v.add(fr);
+    for (let k = 0; k < 4; k++) { const sl = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.006, 0.15), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.6 })); sl.position.set(-0.004, -0.024 + k * 0.016, 0); v.add(sl); }
+    v.position.set(0.41, 1.09, z); v.rotation.z = -0.28; G.add(v); }
   // centre screen
   const scr = new THREE.Group(); const bez = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.19, 0.3), plastic); scr.add(bez);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.17), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false })); face.position.x = -0.011; face.rotation.y = -Math.PI / 2; scr.add(face);
   scr.position.set(0.44, 1.2, 0.02); scr.rotation.z = -0.28; G.add(scr);
   // steering wheel: rim (leather), three spokes, hub, column into the dash
   const W = new THREE.Group(); W.position.set(WHEEL.x, WHEEL.y, WHEEL.z); W.rotation.set(0, -Math.PI / 2, 0); W.rotateX(-WHEEL.tilt); G.add(W);   // W local: z axis = toward the driver
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL.R, WHEEL.r, 16, 72), leather); W.add(rim);
-  for (const a of [0, Math.PI, -Math.PI / 2]) { const sp = new THREE.Mesh(new THREE.BoxGeometry(WHEEL.R * 0.9, 0.035, 0.014), satin); sp.position.set(Math.cos(a) * WHEEL.R * 0.5, Math.sin(a) * WHEEL.R * 0.5, -0.01); sp.rotation.z = a; W.add(sp); }
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.06, 24), leather); hub.rotation.x = Math.PI / 2; hub.position.z = -0.02; W.add(hub);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL.R, WHEEL.r, 24, 128), leather); W.add(rim);
+  // the stitched seam on the inside of the rim
+  const seam = new THREE.Mesh(new THREE.TorusGeometry(WHEEL.R - WHEEL.r * 0.97, 0.0012, 4, 128), new THREE.MeshStandardMaterial({ color: 0x6a6a6e, roughness: 0.7 })); W.add(seam);
+  // spokes: dark, softly rounded, a satin trim strip and two thumb-button pads on each side spoke
+  const trimM = satin.clone(); trimM.roughness = 0.3;
+  for (const a of [0, Math.PI, -Math.PI / 2]) {
+    const sg = new THREE.Group(); sg.rotation.z = a; W.add(sg);
+    const len = WHEEL.R - 0.07, body = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, len, 6, 12), plastic); body.rotation.z = Math.PI / 2; body.scale.set(1, 1, 0.55); body.position.set(0.07 + len / 2, 0, -0.012); sg.add(body);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(len * 0.8, 0.003, 0.004), trimM); strip.position.set(0.07 + len / 2, 0.0, -0.002); sg.add(strip);
+    if (a !== -Math.PI / 2) for (const k of [0, 1]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.004, 16), new THREE.MeshStandardMaterial({ color: 0x2a2b2e, roughness: 0.4 })); b.rotation.x = Math.PI / 2; b.position.set(0.085 + k * 0.022, 0.012 * (a ? -1 : 1), 0.0); sg.add(b); } }
+  // the airbag cover: a domed, padded hub
+  const dome = new THREE.LatheGeometry([[0.0001, 0.032], [0.03, 0.031], [0.055, 0.026], [0.072, 0.016], [0.08, 0.0], [0.078, -0.03]].map(([x, y]) => new THREE.Vector2(x, y)), 48);
+  const hub = new THREE.Mesh(dome, leather.clone()); hub.material.roughness = 0.55; hub.material.bumpScale = 0.2; hub.material.side = THREE.DoubleSide; hub.rotation.x = Math.PI / 2; hub.position.z = -0.02; W.add(hub);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.079, 0.002, 6, 64), trimM); ring.position.z = -0.02; W.add(ring);
   const col = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.36, 12), plastic); col.rotation.x = Math.PI / 2; col.position.z = -0.2; W.add(col);
   // seat
   const seatM = new THREE.MeshStandardMaterial({ color: 0x2a2826, roughness: 0.85 });
@@ -90,12 +114,14 @@ export async function loadDriver(car) {
   return P;
 }
 /** seated in the driver's seat, facing the nose (+x) */
-export function seatDriver(P) {
+export function seatDriver(P, { steer = 0, t = 0 } = {}) {
   for (const [n, b] of Object.entries(P.bones)) { b.quaternion.copy(P.restQ[n]); b.position.copy(P.restP[n]); }
-  const S = window.DSEAT || { dy: 0.86, th: -1.2, ca: 1.25, sp: 0.12, nk: 0.05, hd: 0.1 };
-  P.root.position.set(SEAT.x, SEAT.y - S.dy, SEAT.z); P.root.rotation.set(0, Math.PI / 2, 0); P.root.updateMatrixWorld(true);   // avatar faces +z → car +x
+  const S = window.DSEAT || { dy: 0.86, th: -1.2, ca: 1.25, sp: 0.12, nk: 0.05, hd: 0.1, dx: 0.06 };   // dx: seat forward → elbows ≈100°
+  P.root.position.set(SEAT.x + (S.dx || 0), SEAT.y - S.dy, SEAT.z); P.root.rotation.set(0, Math.PI / 2, 0); P.root.updateMatrixWorld(true);   // avatar faces +z → car +x
   for (const sd of ["L", "R"]) { rot(P, `Bip01 ${sd} Thigh`, S.th, sd === "L" ? 0.1 : -0.1, 0); rot(P, `Bip01 ${sd} Calf`, S.ca, 0, 0); }
-  rot(P, "Bip01 Spine", -S.sp * 0.5, 0, 0); rot(P, "Bip01 Spine1", -S.sp * 0.3, 0, 0); rot(P, "Bip01 Neck", S.nk, 0, 0); rot(P, "Bip01 Head", S.hd, 0, 0);
+  // alive, not frozen: slow breathing, the body leans a touch against the turn, the eyes lead into the curve
+  const br = 0.012 * Math.sin(t * 1.7), lean = -0.05 * steer, look = 0.22 * steer + 0.03 * Math.sin(t * 0.37);
+  rot(P, "Bip01 Spine", -S.sp * 0.5, 0, lean * 0.5); rot(P, "Bip01 Spine1", -S.sp * 0.3 + br, 0, lean * 0.5); rot(P, "Bip01 Neck", S.nk, look * 0.4, -lean * 0.6); rot(P, "Bip01 Head", S.hd, look * 0.6, -lean * 0.4);
   P.root.updateMatrixWorld(true);
 }
 
@@ -120,6 +146,7 @@ const FING = (sd) => [0, 1, 2, 3, 4].map((f) => ["", "1", "2"].map((j) => `Bip01
 /** both hands on the rim. grip: { L: angle on the rim (rad, 0 = 3 o'clock, + counter-clockwise seen by the driver), R: … }
  *  steer: wheel rotation (rad, + = left turn); the hands ride with the rim */
 export function handsOnWheel(P, car, { L = (165 * Math.PI) / 180, R = (15 * Math.PI) / 180, steer = 0 } = {}) {
+  if (steer !== 0 && !(P._grip && P._grip.L && P._grip.R) && !window.NOGRIPCACHE) handsOnWheel(P, car, { L, R, steer: 0 });   // solve the grip once, wheel straight
   const W = car.W; W.rotation.set(0, -Math.PI / 2, 0); W.rotateX(-WHEEL.tilt); W.rotateZ(steer); W.updateMatrixWorld(true);
   handVerts(P); const out = {};
   for (const [sd, ang] of [["L", L], ["R", R]]) {
@@ -131,12 +158,19 @@ export function handsOnWheel(P, car, { L = (165 * Math.PI) / 180, R = (15 * Math
     const fdir = toward.clone().multiplyScalar(-1).addScaledVector(radial, G.fr).addScaledVector(tang, (sd === "L" ? -1 : 1) * G.fz).normalize();
     const pdir = radial.clone().multiplyScalar(-1).addScaledVector(toward, -0.35).normalize();
     const wrist = Lw(c * WHEEL.R, s * WHEEL.R, 0).addScaledVector(radial, G.out).addScaledVector(toward, G.back).addScaledVector(tang, (sd === "L" ? 1 : -1) * G.tg);
-    const pole = car.G.localToWorld(V(WHEEL.x - 0.45, WHEEL.y - 0.7, WHEEL.z + (sd === "L" ? -0.3 : 0.3)));
+    // elbow hint: a DIRECTION (P.ik / twoBone), in the car frame: elbows hang down, a little back and out — never a world point
+    const PO = window.POLE || [-0.3, -1, 0.3]; const pole = V(PO[0], PO[1], sd === "L" ? -PO[2] : PO[2]).transformDirection(car.G.matrixWorld);
     const names = FING(sd), palm = [`Bip01 ${sd} Hand`];
+    const C = (P._grip ||= {})[sd];
+    const bendF = (fb) => { for (let f = 0; f < 5; f++) { const ch = names[f]; if (!fb[f]) continue; ch.forEach((nm, j) => { const b = P.bones[nm]; if (b) { b.rotateZ((window.CURLSGN ? window.CURLSGN[sd] : 1) * fb[f][j]); } }); } P.bones[`Bip01 ${sd} Hand`].updateMatrixWorld(true); };
+    if (C) {   // solved once: the hand rides the rim exactly as gripped (no per-frame re-solve → no flicker)
+      P.ik(sd, "arm", W.localToWorld(C.wl.clone()), pole); orientHand(P, sd, C.fd.clone().transformDirection(W.matrixWorld), C.pd.clone().transformDirection(W.matrixWorld));
+      for (const ch of names) for (const nm of ch) { const b = P.bones[nm]; if (b) b.quaternion.copy(P.restQ[nm]); } bendF(C.fb);
+      out[sd] = { cached: true, min: (Math.min(...names.map((ch) => clearance(P, W, ch)), clearance(P, W, palm)) * 1000).toFixed(2) }; continue; }
     const pose = (w) => { P.ik(sd, "arm", w, pole); orientHand(P, sd, fdir, pdir);
       for (const ch of names) for (const n of ch) { const b = P.bones[n]; if (b) b.quaternion.copy(P.restQ[n]); } P.bones[`Bip01 ${sd} Hand`].updateMatrixWorld(true); };
     const sgn = window.CURLSGN ? window.CURLSGN[sd] : 1;
-    const angs = {};
+    const angs = {}, FB = [];
     // 2. each finger wraps: base joint, then middle, then tip, each bisected to touch with the rest of the finger;
     //    a joint may open (negative) when the straight finger already touches; if even that can't clear, the hand moves out
     const wrap = () => { let worst = Infinity;
@@ -148,12 +182,14 @@ export function handsOnWheel(P, car, { L = (165 * Math.PI) / 180, R = (15 * Math
           if (F(max[j]) > CONTACT) { bendj[j] = max[j] * (j ? 0.55 : 0.6); set(); continue; }   // nothing to touch: a relaxed bend
           let a0 = min[j], a1 = max[j]; if (F(a0) < CONTACT) { bendj[j] = a0; set(); worst = Math.min(worst, F(a0)); continue; }
           for (let k = 0; k < 14; k++) { const m = (a0 + a1) / 2; if (F(m) > CONTACT) a0 = m; else a1 = m; } bendj[j] = a0; set(); }
-        angs[f] = bendj.map((x) => x.toFixed(2)).join("/"); }
+        angs[f] = bendj.map((x) => x.toFixed(2)).join("/"); FB[f] = bendj.slice(); }
       return worst; };
     // 1. the palm rests on the rim: slide the wrist along the radius
     const seatPalm = () => { for (let it = 0; it < 8; it++) { pose(wrist); const cl = clearance(P, W, palm); if (Math.abs(cl - CONTACT) < 0.0002) break; wrist.addScaledVector(radial, CONTACT - cl); } pose(wrist); };
     seatPalm();
     for (let it = 0; it < 5; it++) { const w = wrap(); if (w >= CONTACT - 0.0001) break; wrist.addScaledVector(radial, CONTACT - w + 0.0004); pose(wrist); }
+    if (steer === 0 && !window.NOGRIPCACHE) { _inv.copy(W.matrixWorld).invert(); const iq = (v) => v.clone().transformDirection(_inv);
+      P._grip[sd] = { wl: wrist.clone().applyMatrix4(_inv), fd: iq(fdir), pd: iq(pdir), fb: FB }; }
     out[sd] = { ang: angs, min: (Math.min(...names.map((ch) => clearance(P, W, ch)), clearance(P, W, palm)) * 1000).toFixed(2), palm: (clearance(P, W, palm) * 1000).toFixed(2) };
   }
   P.root.updateMatrixWorld(true);

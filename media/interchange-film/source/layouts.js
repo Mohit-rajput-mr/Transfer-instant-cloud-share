@@ -128,8 +128,8 @@ export function stack() {
   const sig = []; for (const [x, z] of [[-FR, -FR], [FR, -FR], [-FR, FR], [FR, FR]]) { const s = signal(7.5, 2); s.position.set(x + 7.5 * Math.sign(x), 0, z + 7.5 * Math.sign(z)); s.lookAt(V(x, 0, z)); add(0, s); sig.push(s); }
   // L4 / L5: left-turn flyovers (SB→EB and NB→WB on L4; EB→NB and WB→SB on L5)
   const D = 70, Rr = D + AUX;
-  const p4 = prof([0, 8], [0.36, 20], [0.43, 24], [0.57, 24], [0.66, 21], [1, 16]), p5 = prof([0, 16], [0.36, 28.5], [0.43, 32], [0.57, 32], [0.66, 28], [1, 8]);
-  const fly = new Path([-AUX, -D - 160], Math.PI / 2, [{ line: 160 }, { arc: Rr, turn: Math.PI / 2 }, { line: 160 }], p4);
+  const p4 = prof([0, 8], [0.06, 8], [0.36, 24], [0.62, 24], [0.94, 16], [1, 16]), p5 = prof([0, 16], [0.06, 16], [0.36, 32], [0.62, 32], [0.97, 8], [1, 8]);   // grades ≤ 9 %
+  const fly = new Path([-AUX, -D - 320], Math.PI / 2, [{ line: 320 }, { arc: Rr, turn: Math.PI / 2 }, { line: 320 }], p4);
   const flys = [fly, fly.rotated(-Math.PI / 2, p5), fly.rotated(Math.PI, p4), fly.rotated(Math.PI / 2, p5)];   // SB→EB, EB→NB, NB→WB, WB→SB
   const low = (lv) => (x, z) => onFront(x, z) || onB(x) || onA(x, z);
   flys.forEach((p, k) => { const lv = k % 2 ? 4 : 3; add(lv, road(p, { lanes: 1, depth: 2.0, noPier: low(lv), straddle: true })); routes.push({ path: p, off: 0, flow: true, tag: "fly" + k, level: lv, ramp: true }); });

@@ -124,7 +124,7 @@ TR[1] = streets(R1, { control: "signal", t0: 22, t1: 44, warm: 45, v0: 14, seed:
 TR[3] = flow(ERA[3].userData.routes, { v: 29, headway: 2.1, seed: 13 });
 const HERO = { route: S4.routes.find((r) => r.path === S4.flys[1]) };
 TR[4] = flow(S4.routes, { v: 29, headway: 2.6, seed: 17 });
-const heroS = (t) => (t < 50 ? 150 + 22 * t : 38 + 21 * (t - 92));
+const heroS = (t) => (t < 50 ? 310 + 22 * t : 198 + 21 * (t - 92));
 
 // ---------------------------------------------------------------- hero car + driver
 const CAR = heroCar(scene, SCREEN); window.CAR = CAR;
@@ -175,7 +175,7 @@ const flyA = S4.flys.map((p, k) => arrow(p, 2, p.len - 2, FLYCOL[k], 2.0, 0.9));
 
 // ---------------------------------------------------------------- the x-ray column + box girder at the top flyover
 const FLYR = S4.levels[4][0];   // road group of flys[1]
-const PIER = (() => { let best = null; FLYR.traverse((o) => { if (o.userData && o.userData.s !== undefined && o.userData.h) { const d = Math.abs(o.userData.s - 236); if (!best || d < best.d) best = { d, o }; } }); return best.o; })();
+const PIER = (() => { let best = null; FLYR.traverse((o) => { if (o.userData && o.userData.s !== undefined && o.userData.h) { const d = Math.abs(o.userData.s - S4.flys[1].len * 0.5); if (!best || d < best.d) best = { d, o }; } }); return best.o; })();
 const PS = PIER.userData.s, PH = PIER.userData.h, BENT = !!PIER.userData.bent;
 const PP = BENT ? PIER.children[0].position.clone().setY(PH) : S4.flys[1].at(PS);   // the x-rayed column (a bent's first leg)
 const XR = new THREE.Group(); scene.add(XR);
@@ -281,7 +281,10 @@ const IN = { p: V(-0.95, 1.56, 0.08), g: V(1.6, 0.98, -0.36), f: 58 }; window.IN
 function carPose(t) {
   const sH = heroS(t), path = S4.flys[1], p = path.at(sH, 0), d = path.tan(sH);
   CAR.G.position.copy(p); CAR.G.rotation.set(0, Math.atan2(-d.z, d.x), Math.asin(clamp(d.y, -1, 1)), "YZX"); CAR.G.updateMatrixWorld(true);
-  const d2 = path.tan(sH + 3), cross = d.x * d2.z - d.z * d2.x; return -cross / 3 * 2.8 * 15;   // steering angle from the path's curvature (bicycle model, ratio 15)
+  // steering wheel angle = atan(wheelbase · curvature) × ratio 15 (bicycle model), averaged over the road just behind and
+  // ahead (a driver turns in a little before the bend and unwinds after it) — smooth, never twitchy
+  let k = 0, n = 0; for (let ds = -8; ds <= 22; ds += 3) { const a = path.tan(sH + ds), b = path.tan(sH + ds + 3); k += -(a.x * b.z - a.z * b.x) / 3; n++; }
+  return Math.atan(2.8 * (k / n)) * 15;
 }
 function camera(t) {
   const inA = 1 - sm((t - 2.4) / 3.6), inB = sm((t - (at("end") + 3.6)) / 3.4), inCar = t < 30 ? inA : inB;
@@ -333,7 +336,7 @@ H.frame("", async (t) => {
   const steer = carPose(t); const inCar = camera(t);
   const hp = S4.flys[1].at(heroS(t)); const heroOn = (t < T.rew[1] && st.some((q) => q.k === 4 && visAt(q, hp))) || t > at("end") - 1;
   CAR.G.visible = heroOn;
-  if (heroOn && (inCar > 0 || t < 12)) { seatDriver(P); handsOnWheel(P, CAR, { steer: clamp(steer, -0.9, 0.9) }); }
+  if (heroOn && (inCar > 0 || t < 12)) { const sw = clamp(steer, -0.9, 0.9); window.STEER = sw; seatDriver(P, { steer: sw, t }); handsOnWheel(P, CAR, { steer: sw }); }
   // traffic: every era on screen, each car only where its era stands
   FLEET.begin();
   const camP = H.cam.position;
