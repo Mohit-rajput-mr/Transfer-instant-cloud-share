@@ -19,6 +19,13 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-13 · media/pizza-film v4 (owner phone QC of v3). Root causes + fixes: cap was placed BEFORE the look-at turned the head → cut through / floated
+  above the head → cap is now a child of the head bone (moves exactly with the drawn skull); people crouched in the air → P.ground(plant) after every pose;
+  every close-up too tight → close-ups are chest-up phone-style mediums; phones floated beside an open hand → arm IK to the phone + finger grip, live feed
+  rendered every frame; Brock "caught" the box with no hands on it → Leo holds it out, Brock grabs both sides (IK), carries it; tosses were hidden/absent →
+  overhand toss (windup, snap, follow-through) on the camera side, wide shots with both people head to toe (porch + final toss; friends exit first so
+  nobody blocks); "2:14" now plays a real clip of the stream on Nico's phone, pauses, zooms + rings the 1943 coin (placed in the porch pile).
+  kit render.cjs: the first frame of each session drew a stale pose (would glitch every GH chunk start) → one warm-up render before the loop.
 - 2026-12-13 · media/pizza-film ("Keep the change", new film). Built porch + shop, 5 Rocketbox people with ARKit faces, lip sync, look-at, real-size cents + pour sim.
   Defects found by stills and fixed: night porch blown out (bloom + porch point lights 4× the key → bloom off, lights cut, porch exposure 0.78);
   close-ups inside heads / behind backs (fixed shots → shots built from bone positions, close-ups follow the head's look);
