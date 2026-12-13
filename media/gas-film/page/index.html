@@ -22,6 +22,7 @@ p{color:var(--dim);margin:0 0 22px;max-width:46ch}
 button{font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:0 26px;border:0;border-radius:12px;background:var(--acc);color:#140c00;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 button:disabled{opacity:.6;cursor:progress}
+.thumbs{grid-column:1/-1;margin-top:8px}.thumbs h2{font-weight:800;font-size:24px;margin:0 0 14px}.trow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.trow figure{margin:0}.trow img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;display:block;border:1px solid #2a2c32}.trow button{width:100%;margin-top:10px;min-height:44px;font-size:15px}
 .bar{height:6px;background:#22242a;border-radius:9px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--acc)}
 #msg{font-size:14px;color:var(--dim);margin-top:10px;min-height:1.4em}
@@ -41,6 +42,14 @@ button:disabled{opacity:.6;cursor:progress}
     <button id="dl" type="button" disabled>Download MP4</button>
     <div id="msg"></div>
   </div>
+  <section class="thumbs">
+    <h2>Thumbnails</h2>
+    <div class="trow">
+      <figure><img src="thumb-v1.jpg" alt="Reveal: a 20,000-gallon tank under the pump"><button type="button" data-f="thumb-v1.jpg">Download v1 · Reveal</button></figure>
+      <figure><img src="thumb-v2.jpg" alt="Before and after: 1 pump to 120"><button type="button" data-f="thumb-v2.jpg">Download v2 · Then → now</button></figure>
+      <figure><img src="thumb-v3.jpg" alt="Question: how big can a gas station get?"><button type="button" data-f="thumb-v3.jpg">Download v3 · Question</button></figure>
+    </div>
+  </section>
 </main>
 <script>
 {
@@ -67,6 +76,17 @@ button:disabled{opacity:.6;cursor:progress}
       lt.textContent = 'Could not load the film: ' + ((e && e.message) || e) + '. Reload the page to try again.';
     }
   })();
+  document.querySelectorAll('.trow button').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      const dl = await window.claude?.use?.('downloads');
+      if (!dl) { msg.textContent = 'Download is not available in this view. Open the page on claude.ai.'; return; }
+      const data = await (await fetch(b.dataset.f)).blob();
+      await dl.save({ filename: 'gas-station-' + b.dataset.f, data });
+      msg.textContent = 'Saved ' + b.dataset.f + '.';
+    } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'Download failed: ' + ((e && (e.code || e.message)) || e); }
+    finally { b.disabled = false; }
+  }));
   btn.addEventListener('click', async () => {
     btn.disabled = true;
     try {

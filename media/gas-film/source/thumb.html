@@ -1,0 +1,10 @@
+<!doctype html>
+<html><head><meta charset="utf-8" /><link rel="stylesheet" href="kit/style.css" />
+<script type="importmap">{ "imports": { "three": "./kit/lib/three.module.js", "three/addons/": "./kit/lib/jsm/" } }</script>
+<script>
+// thumbnail stills: which camera comes from the file name (thumb-v1a.html … symlinks to thumb.html); render with render.cjs still <t>
+const TH = { v1a: { p: [-15, 10.5, 27], tg: [4.0, -0.6, 9.5], fov: 40, r: 30 }, v2a: { p: [4.2, 2.1, 19.6], tg: [0, 1.15, 14], fov: 34, r: 12 },
+  v2b: { p: [-60, 150, 250], tg: [0, 0, -50], fov: 40, r: 260 }, v3a: { p: [4.6, 1.9, 11.4], tg: [-1.2, 3.4, -62], fov: 46, r: 120, dad: [4.15, 6.9, 3.1] } };
+window.THUMB = TH[(location.pathname.match(/thumb-(\w+)\.html/) || [])[1]]; window.NOSUB = 1;
+</script>
+<style>#hud, #lines, #sub, #fade { display: none !important; }</style></head><body><script type="module" src="story.js"></script></body></html>

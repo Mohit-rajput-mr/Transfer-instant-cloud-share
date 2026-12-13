@@ -7,6 +7,7 @@ import { THREE, H } from "./kit/hd.js";
 import * as W from "./world.js";
 import * as P from "./parts.js";
 import { loadAvatar } from "./kit/humans.js";
+import * as D from "./detail.js";
 const { V, clamp, lerp, out, ease, win, prog, at, end, fr } = H;
 const PI = Math.PI;
 const EVENTS = (window.EVENTS = []); const ev = (k, t) => EVENTS.push({ k, t });
@@ -15,13 +16,14 @@ const EVENTS = (window.EVENTS = []); const ev = (k, t) => EVENTS.push({ k, t });
 const K = await P.stationKit();
 const CARS = await P.carKit();
 const prep = (o) => W.prep(o);
-const pickup = W.fit(prep(await W.load("kit/models/gas/pickup.glb")), 5.0);
+const pickup = P.wheelify(W.fit(prep(await W.load("kit/models/gas/pickup.glb")), 5.0));
 const hat = W.fit(prep(await W.load("kit/models/gas/hat.glb")), 20, "x");        // a giant roof-top hat, 20 m across
 const evRaw = prep(await W.load("kit/models/gas/ev.glb"));
 const civ = await W.load("kit/models/gas/civil.glb"); civ.updateMatrixWorld(true); const busRaw = new THREE.Group();
-civ.traverse((o) => { if (o.isMesh && /^school_bus/.test(o.name)) { const c = new THREE.Mesh(o.geometry, o.material); o.matrixWorld.decompose(c.position, c.quaternion, c.scale); busRaw.add(c); } });
-{ const bs = new THREE.Box3().setFromObject(busRaw, true).getSize(V()); if (bs.z > bs.x) busRaw.rotation.y = PI / 2; }
-const bus = W.fit(prep(busRaw), 12.2);
+// the bus sits rotated in the pack: bake each part into world space, then turn its long axis onto x and scale it to 12.2 m
+civ.traverse((o) => { if (o.isMesh && /^school_bus/.test(o.name)) { const g = W.floatGeo(o.geometry); g.applyMatrix4(o.matrixWorld); busRaw.add(new THREE.Mesh(g, o.material)); } });
+const bus = W.fit(prep(W.alongX(busRaw)), 12.2);
+const DET = await D.build(); const lotDeco = D.lot();
 
 const add = (o, x = 0, y = 0, z = 0, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; W.scene.add(o); return o; };
 const rise = (o, t, a, d = 1.1) => { const k = clamp((t - a) / d); o.visible = k > 0; o.scale.y = Math.max(0.001, out(k) * (1 + 0.06 * Math.sin(k * PI))); return k; };
@@ -55,7 +57,12 @@ const trench = new THREE.Group(); W.scene.add(trench);
   // pea-gravel backfill bed under the tank
   const bed = new THREE.Mesh(new THREE.BoxGeometry(12, 0.6, 4), new THREE.MeshStandardMaterial({ color: 0x9c938a, roughness: 1 })); bed.position.set(TANK.x, y + 0.3, TANK.z); bed.receiveShadow = true; trench.add(bed); }
 // school bus for scale, beside the tank (ghost)
-const busG = add(bus, TANK.x, HOLE.y + 0.05, TANK.z + 3.6, 0); const ghostBus = []; bus.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.transparent = true; ghostBus.push(m.material); } });
+// the school bus parks on the ground right behind the trench, parallel to the tank, for the length comparison
+const busG = add(bus, TANK.x, 0, 5.2, 0);
+// dimension bars: tank 10.7 m (35 ft) under the bus 12.2 m (40 ft), left ends lined up
+const dimM = (c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, transparent: true });
+const dimTank = add(new THREE.Mesh(new THREE.BoxGeometry(10.7, 0.12, 0.12), dimM(0x3ddc84)), TANK.x - 0.75, -1.05, TANK.z + 1.6);
+const dimBus = add(new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.12, 0.12), dimM(0xf5c518)), TANK.x, 3.6, 5.2); const ghostBus = []; bus.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.transparent = true; ghostBus.push(m.material); } });
 // fuel flow: glowing beads along the pipe
 const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 10, 8), W.MAT.fuel, 60); beads.frustumCulled = false; W.scene.add(beads);
 // pump x-ray: the meter (a positive-displacement piston meter + pulser) inside the pump
@@ -103,11 +110,18 @@ const chargers = []; for (let i = 0; i < 10; i++) { const c = W.fit(evRaw.clone(
 const cable = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.5 })); cable.castShadow = true; W.scene.add(cable);
 // ---- Texas: flag, hat, pickup ----
 const flag = add(P.texasFlag(42, 18), 44, 0, -96);
+// the US flag flies beside it on a taller pole (US flag above any state flag), 50 stars and 13 stripes drawn here
+const usTex = W.signTex(1900, 1000, (c, w, h) => { for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? "#ffffff" : "#b22234"; c.fillRect(0, (i * h) / 13, w, h / 13 + 1); }
+  const cw = w * 0.4, ch = (h * 7) / 13; c.fillStyle = "#3c3b6e"; c.fillRect(0, 0, cw, ch); c.fillStyle = "#fff";
+  const star = (x, y, r) => { c.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? r * 0.38 : r, a = -PI / 2 + (k * PI) / 5; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); };
+  for (let r = 0; r < 9; r++) for (let k = 0; k < (r % 2 ? 5 : 6); k++) star((cw / 12) * (2 * k + 1 + (r % 2)), (ch / 10) * (r + 1), ch * 0.031); });
+const usFlag = add(P.texasFlag(46, 18, usTex), 30, 0, -96);
 add(hat, STORE.x, 9.2, STORE.z);
 // ---- highway furniture: guide sign, billboard ----
 const gsign = add(P.guideSign([{ t: "NEXT GAS", s: 130 }, { t: "100 MILES", s: 130 }]), 185, 0, 26.5, PI / 2);
 const bb = add(await P.billboard(), -60, 0, 24, 0.12);
 const bb1 = add(await P.billboard(), 122, 0, 22.5, PI / 2 - 0.35);
+if (window.THUMB) { bb.visible = false; bb1.visible = false; bb.scale.setScalar(0.001); bb1.scale.setScalar(0.001); }
 // ---- football field over the store roof ----
 const field = add(P.footballField(), STORE.x, 9.75, STORE.z);
 
@@ -128,13 +142,23 @@ const dirty = add(CARS.wagon.clone(), 0, 0, 0, 0);       // the dusty one that g
 const evCar = add(CARS.compact.clone(), 0, 0, 0, 0);     // the electric one
 const dirtU = { value: 0 };
 const dirtInv = { value: new THREE.Matrix4() };
+// the dust plume (soft points, sized in metres)
+const NPL = 90, plGeo = new THREE.BufferGeometry(); plGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(NPL * 3), 3)); plGeo.setAttribute("a", new THREE.Float32BufferAttribute(new Float32Array(NPL), 1)); plGeo.setAttribute("s", new THREE.Float32BufferAttribute(new Float32Array(NPL), 1));
+const plume = new THREE.Points(plGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uH: { value: H.HH } },
+  vertexShader: "attribute float a, s; varying float vA; uniform float uH; void main(){ vA = a; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = s * uH * projectionMatrix[1][1] * 0.5 / -mv.z; gl_Position = projectionMatrix * mv; }",
+  fragmentShader: "varying float vA; void main(){ vec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; if (r > 1.0) discard; gl_FragColor = vec4(0.80, 0.70, 0.53, vA * (1.0 - r) * (1.0 - r)); }" }));
+plume.frustumCulled = false; W.scene.add(plume);
 // dust: a 3-D value noise in the car's own metres (it travels with the car), heavier low down and on the paint than on the glass
 dirty.traverse((m) => { if (!m.isMesh) return; m.material = m.material.clone(); const glass = m.material.transparent || /glass|window/i.test(m.material.name) ? 0.45 : 1.0;
   m.material.onBeforeCompile = (sh) => { sh.uniforms.uDirt = dirtU; sh.uniforms.uInv = dirtInv;
   sh.vertexShader = sh.vertexShader.replace("void main() {", "uniform mat4 uInv; varying vec3 vDP;\nvoid main() {").replace("#include <begin_vertex>", "#include <begin_vertex>\n vDP = (uInv * modelMatrix * vec4(transformed, 1.0)).xyz;");
   sh.fragmentShader = "uniform float uDirt; varying vec3 vDP;\nfloat h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\nfloat vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }\n" + sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
   { float n = vn(vDP * 3.0) * 0.6 + vn(vDP * 11.0) * 0.4; float low = 1.0 - smoothstep(0.25, 1.35, vDP.y);
-    float a = clamp(uDirt * ${glass.toFixed(2)} * (0.45 + 0.55 * low) * (0.55 + 0.6 * n), 0.0, 0.95); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.58, 0.47, 0.33) * (0.8 + 0.3 * n), a); }`)
+    float streak = vn(vec3(vDP.x * 14.0, vDP.y * 1.2, vDP.z * 14.0)); streak = smoothstep(0.55, 0.85, streak) * (1.0 - smoothstep(0.4, 1.4, vDP.y));
+    float splash = smoothstep(0.9, 0.1, vDP.y) * smoothstep(0.35, 0.75, vn(vDP * 23.0) + 0.25 * low);
+    float a = clamp(uDirt * ${glass.toFixed(2)} * ((0.38 + 0.5 * low) * (0.55 + 0.6 * n) + 0.35 * streak + 0.4 * splash), 0.0, 0.97);
+    vec3 dust = mix(vec3(0.62, 0.52, 0.38), vec3(0.42, 0.33, 0.23), splash) * (0.82 + 0.3 * n);
+    diffuseColor.rgb = mix(diffuseColor.rgb, dust, a); }`)
   .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 1.0, uDirt * 0.8);"); }; m.material.customProgramCacheKey = () => "dirt" + glass; });
 // an OrbiTransfer decal on the EV's doors (brand inside the scene)
 { const [mark, word] = await Promise.all([W.img("assets/mark_dark.png"), W.img("kit/logo.svg")]);
@@ -155,7 +179,7 @@ async function brandShirt(Pp) {
   const pw = 330, ph = 470, px = 862, py = 1075; g.drawImage(c, px, 210, pw, ph, px, py, pw, ph);
   g.globalAlpha = 0.93; if (mark) g.drawImage(mark, 1027 - 105, 1235 - 105, 210, 210); if (word) { const h = (300 * 290) / 2172; g.drawImage(word, 1027 - 150, 1420 - h / 2, 300, h); }
   g.globalCompositeOperation = "multiply"; g.globalAlpha = 0.35; g.drawImage(base, px, 210, pw, ph, px, py, pw, ph); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = Pp.mats.body.map.flipY; Pp.mats.body.map = t; Pp.mats.body.needsUpdate = true; }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = Pp.mats.body.map.flipY; if (window.THUMB) return; Pp.mats.body.map = t; Pp.mats.body.needsUpdate = true; }
 const stand = (Pp, t, x, z, yaw, clip = "idle") => { Pp.root.visible = true; Pp.root.position.set(x, 0, z); Pp.root.rotation.set(0, yaw, 0); Pp.root.updateMatrixWorld(true); Pp.play([[Pp.cl[clip], t, 1]]); };
 /** walk along a polyline at v m/s starting at t0 (stands at the ends) */
 function walk(Pp, t, t0, pts, v = 1.3) { let s = Math.max(0, (t - t0) * v), i = 0; const L = (a, b) => a.distanceTo(b);
@@ -164,10 +188,10 @@ function walk(Pp, t, t0, pts, v = 1.3) { let s = Math.max(0, (t - t0) * v), i = 
   const moving = t >= t0 && !(i === pts.length - 2 && k >= 1); stand(Pp, t, p.x, p.z, yaw, moving ? "walk" : "idle"); }
 
 // ================= overlays =================
-H.callouts({ pump: ["One pump", "#ffb12a"], tank: ["Fuel tank", "#3ddc84", "≈ 20,000 gallons · 35 ft long"], bus: ["School bus", "#f5c518", "≈ 40 ft"], stp: ["Pump in the tank", "#ff8a2a", "pushes fuel up"],
+H.callouts({ pump: ["One pump", "#ffb12a"], tank: ["Fuel tank: 35 ft", "#3ddc84", "≈ 20,000 gallons of fuel"], bus: ["School bus: 40 ft", "#f5c518", "almost the same length"], stp: ["Pump in the tank", "#ff8a2a", "pushes fuel up"],
   meter: ["Meter", "#6fd3ff", "counts every gallon"], canopy: ["Canopy", "#ffffff", "one roof over all the pumps"], shop: ["Tiny shop", "#ff6b6b", "about 2,000 sq ft"], store: ["Travel center", "#ffd23a", "store ≈ 75,000 sq ft"],
-  wash: ["Car wash", "#4fb3ff", "255 ft long · world record"], chg: ["Fast chargers", "#3ddc84"], hat: ["Cowboy hat", "#d9a066"], flag: ["Texas flag", "#bf0a30"], pk: ["Pickup truck", "#9aa4b2"],
-  storeA: ["The store", "#ffd23a", "≈ 75,000 sq ft"], fieldA: ["Football field", "#3ddc84", "57,600 sq ft"], bb: ["OrbiTransfer", "#3dff8c", "send any file, instantly"], bb1: ["OrbiTransfer", "#3dff8c", "send any file, instantly"] });
+  wash: ["Car wash", "#4fb3ff", "255 ft long · world record"], chg: ["Fast chargers", "#3ddc84"], hat: ["Cowboy hat", "#d9a066"], flag: ["Texas flag", "#bf0a30"], usf: ["US flag", "#3c6fd8"], pk: ["Pickup truck", "#9aa4b2"],
+  storeA: ["The store", "#ffd23a", "≈ 75,000 sq ft"], fieldA: ["Football field", "#3ddc84", "57,600 sq ft"], bb: ["OrbiTransfer", "#3dff8c", "send any file, instantly"], bb1: ["OrbiTransfer", "#3dff8c", "send any file, instantly"], dust: ["Covered in dust", "#d9a066", "hours of Texas road"], clean: ["Clean again", "#4fb3ff", "after 255 ft of brushes"] });
 const hudCss = "font:700 34px/1.1 M;color:#fff;background:rgba(12,14,18,0.74);border:1.5px solid rgba(255,255,255,0.2);border-radius:16px;padding:18px 26px;";
 H.hudEl("fuel", `<div style="${hudCss}display:flex;align-items:center;gap:18px"><span style="font-size:26px;letter-spacing:.12em;color:#aab">FUEL</span><div style="width:300px;height:22px;border-radius:11px;background:#2a2f37;overflow:hidden"><div id="fuelbar" style="height:100%;width:50%;background:#ffb12a"></div></div><span id="fueltx">E</span></div>`, { left: "50%", top: "1520px", transform: "translateX(-50%)" });
 H.hudEl("gal", `<div style="${hudCss}text-align:right"><div style="font-size:24px;letter-spacing:.12em;color:#9dff8a">PUMPED</div><div id="galtx" style="font-size:64px;color:#9dff8a">0.000 gal</div><div id="usdtx" style="font-size:40px">$0.00</div></div>`, { right: "70px", top: "1450px" });
@@ -210,8 +234,8 @@ function plan() {
   // one pump: settle on the pump and the family's car
   k(at("one") + 2.4, V(14, 7.5, 34), V(1, 1.2, 14), 40);
   // tank: drop to the trench edge, look into the section
-  k(at("tank") + 0.8, V(16, 14, 40), V(4, -2.4, 12), 46);
-  k(end("tank"), V(10, 12, 38), V(3.5, -2.6, 12), 46);
+  k(at("tank") + 0.8, V(18, 15, 40), V(4, -0.8, 10), 46);
+  k(end("tank"), V(12, 13, 38), V(3.5, -0.8, 10), 46);
   // meter: follow the fuel up the pipe into the pump, x-ray
   k(fr("meter", 0.5), V(3.4, 1.4, 19.5), V(0.3, 0.2, 14), 42);
   k(end("meter"), V(2.6, 1.9, 18.2), V(0, 1.1, 14), 38);
@@ -266,13 +290,13 @@ H.frame("", async (t) => {
   const kc = rise(can0, t, T.canopy, 1.2); P8.forEach((p, i) => { if (p !== pump0) drop(p, t, T.canopy + 0.5 + i * 0.12, 0, 0.6, 6); }); pad2.visible = t > T.canopy - 0.2;
   if (t > T.more) { can0.visible = false; P8.forEach((p) => (p.visible = false)); pump0.visible = false; pad0.visible = false; }
   rise(shop, t, T.shop, 1.0); shopPad.visible = t > T.shop - 0.2; if (t > T.store + 0.8) { const k = clamp((t - T.store - 0.8) / 0.6); shop.scale.setScalar(Math.max(0.001, 1 - k)); shop.visible = k < 1; shopPad.visible = shop.visible; }
-  rise(store, t, T.store, 1.6); storeLot.visible = t > T.store - 0.3;
+  rise(store, t, T.store, 1.6); storeLot.visible = t > T.store - 0.3; lotDeco.visible = t > T.store + 0.8;
   bigCan.forEach((c, i) => rise(c, t, T.more + 0.2 + i * 0.25, 0.9));
   const nP = t < T.more ? 0 : t < fr("more", 0.42) ? 30 : t < fr("more", 0.66) ? 60 : 120; const t0P = t < fr("more", 0.42) ? T.more + 0.3 : t < fr("more", 0.66) ? fr("more", 0.42) : fr("more", 0.66);
   showPumps(nP, t0P, t); if (nP === 0) for (const im of pumpI) im.count = 0;
   rise(wash, t, T.wash, 1.4); washPad.visible = t > T.wash - 0.2;
   chargers.forEach((c, i) => drop(c, t, T.chg + i * 0.1, 0, 0.6, 8));
-  { const k = clamp((t - T.tex - 0.2) / 1.6); flag.visible = k > 0; flag.scale.y = Math.max(0.001, out(k)); flag.userData.uT.value = t; }
+  { const k = clamp((t - T.tex - 0.2) / 1.6); flag.visible = k > 0; flag.scale.y = Math.max(0.001, out(k)); flag.userData.uT.value = t; usFlag.visible = k > 0; usFlag.scale.y = Math.max(0.001, out(k)); usFlag.userData.uT.value = t + 0.7; }
   drop(hat, t, fr("texas", 0.45), 9.2, 1.0, 40);
   // ---- moving things ----
   // highway traffic (both ways), from the opening on
@@ -295,9 +319,12 @@ H.frame("", async (t) => {
   dirtU.value = 0;
   if (t > T.dust - 0.5 && t < T.ev) { dirty.visible = true; const ent = V(WASH.x, 0, WASH.z + 42), ex = V(WASH.x, 0, WASH.z - 48);
     const WP = [V(240, 0, 32.65), V(150, 0, 32.65), V(126, 0, 27.5), V(114, 0, 14), ent], WL = WP.reduce((s, p, i) => s + (i ? p.distanceTo(WP[i - 1]) : 0), 0);
-    if (t < T.wash + 0.8) { const k = clamp((t - T.dust + 0.5) / (T.wash + 0.8 - T.dust + 0.5)); const a = along(WP, WL * (1 - (1 - k) * (1 - k))); dirty.position.copy(a.p); dirty.rotation.y = a.yaw - PI; dirtU.value = 1; }
-    else { const k = clamp((t - T.wash - 0.8) / (end("wash") - T.wash - 1.6)); dirty.position.set(WASH.x, 0, lerp(ent.z, ex.z, ease(k))); dirty.rotation.y = PI / 2; dirtU.value = 1 - clamp((WASH.z + 30 - dirty.position.z) / 60); } dirty.updateMatrixWorld(); dirtInv.value.copy(dirty.matrixWorld).invert(); }
+    if (t < T.wash + 0.8) { const k = clamp((t - T.dust + 0.5) / (T.wash + 0.8 - T.dust + 0.5)); const a = along(WP, WL * (1 - (1 - k) * (1 - k))); dirty.userData.d = WL * (1 - (1 - k) * (1 - k)); dirty.position.copy(a.p); dirty.rotation.y = a.yaw - PI; dirtU.value = 1; }
+    else { const k = clamp((t - T.wash - 0.8) / (end("wash") - T.wash - 1.6)); dirty.position.set(WASH.x, 0, lerp(ent.z, ex.z, ease(k))); dirty.userData.d = WL + (ent.z - dirty.position.z); dirty.rotation.y = PI / 2; dirtU.value = 1 - clamp((WASH.z + 30 - dirty.position.z) / 60); } dirty.updateMatrixWorld(); dirtInv.value.copy(dirty.matrixWorld).invert(); }
   for (const b of wash.userData.brushes) b.rotation.y = t * 9;
+  // wheels roll with the distance each car has driven
+  P.spin(hero, 262 - heroX(t)); P.spin(famCar, 60 * ease(clamp((t - T.pump - 0.6) / 2.6))); P.spin(dirty, dirty.userData.d || 0);
+  for (const j of DET.jacks) { const a = Math.sin(t * 1.3 + j.ph) * 0.32; j.beam.rotation.z = a; j.crank.rotation.z = t * 1.3 + j.ph; }
   // EV arrives, finds no plug, then charges
   if (t > T.ev - 0.6) { evCar.visible = true; const slot = V(EVX - 4.4, 0, EVZ(3)); const k = ease(clamp((t - T.ev + 0.6) / 2.6)); evCar.position.set(slot.x, 0, lerp(24, slot.z, k)); evCar.rotation.y = PI / 2; }
   // the charging cable: charger → the car's port, a sagging curve
@@ -306,13 +333,15 @@ H.frame("", async (t) => {
     const e = a.clone().lerp(b, k), m = a.clone().lerp(e, 0.5).add(V(0, -0.55 * k, 0)); cable.geometry.dispose(); cable.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, e), 24, 0.025, 8); cable.visible = true; }
   // pickup rolls up to the store front
   if (t > fr("texas", 0.6)) { pickup.visible = true; const k = ease(clamp((t - fr("texas", 0.6)) / 1.8)); pickup.position.set(lerp(72, 28, k), 0, -91); pickup.rotation.y = PI; }
+  P.spin(evCar, 24 - evCar.position.z); P.spin(pickup, 72 - pickup.position.x);
   // shoppers: the tiny shop is packed
   if (t > T.shop && t < T.store + 1.2) { const door = V(-34, 0, 13.4);
     [[ppl.mom, V(-10, 0, 22)], [ppl.kid, V(-11, 0, 23)], [ppl.f2, V(-18, 0, 26)], [ppl.m2, V(-24, 0, 25)], [ppl.wk, V(-40, 0, 24)]].forEach(([Pp, s], i) => walk(Pp, t, T.shop + i * 0.25, [s, V(door.x + (i - 2) * 0.8, 0, door.z + 1.2 + (i % 2))], 1.35)); }
   // ---- the fuel story: section + flow + meter ----
   let gal = 0;
   if (t > T.hole - 0.4 && t < T.line) { holeU.value = 1; trench.visible = true; }
-  if (t > at("tank") + 1.4 && t < end("tank") + 0.3) { busG.visible = true; const k = win(t, at("tank") + 1.4, end("tank") + 0.3, 0.5, 0.4); ghostBus.forEach((m) => (m.opacity = 0.6 * k)); }
+  if (t > at("tank") + 1.4 && t < end("tank") + 0.3) { busG.visible = true; const k = win(t, at("tank") + 1.4, end("tank") + 0.3, 0.5, 0.4); ghostBus.forEach((m) => { m.opacity = k; m.transparent = k < 0.99; m.depthWrite = k > 0.5; }); }
+  { const k = win(t, at("tank") + 2.0, end("tank") + 0.3, 0.6, 0.4); dimTank.visible = dimBus.visible = k > 0; dimTank.material.opacity = dimBus.material.opacity = k; dimTank.scale.x = dimBus.scale.x = Math.max(0.001, out(clamp((t - at("tank") - 2.0) / 0.8))); }
   if (t > T.flow - 0.2 && t < T.line) { beads.visible = true; meter.visible = true; disp.visible = true;
     const L = fuelPipe.curve.getLength(); for (let i = 0; i < 60; i++) { const s = ((i / 60 + (t - T.flow) * 0.35) % 1 + 1) % 1; const p = fuelPipe.curve.getPointAt(s); _o.position.copy(p); _o.scale.setScalar(t > T.flow ? 1 : 0.001); _o.updateMatrix(); beads.setMatrixAt(i, _o.matrix); } beads.instanceMatrix.needsUpdate = true; void L;
     meter.userData.gear.rotation.z = Math.max(0, t - T.flow) * 8; gal = Math.max(0, t - T.flow) * 0.17 * 6;   // shown sped up 6× (a pump gives ≈ 10 gal/min)
@@ -323,7 +352,17 @@ H.frame("", async (t) => {
   let c = t < T.FOL ? follow(t) : camAt(t);
   // the dusty wagon: the camera rides along with it from the highway to the wash entrance
   { const w = win(t, T.dust - 0.6, fr("wash", 0.25), 0.9, 1.0); if (w > 0) { const q = dirty.position, sm = w * w * (3 - 2 * w); c = { fov: c.fov, p: c.p.clone().lerp(V(q.x + 9, 3.6, q.z + 11), sm), tg: c.tg.clone().lerp(V(q.x - 2, 1.0, q.z - 3), sm) }; } }
-  H.look(c.p, c.tg, c.fov || 40); W.sunAt(c.tg.clone().setY(0), clamp(c.p.distanceTo(c.tg) * 0.9, 14, 260));
+  H.look(c.p, c.tg, c.fov || 40);
+  { const f = c.tg.clone().sub(c.p).setY(0).normalize(); const [, hy] = scr(c.p.clone().addScaledVector(f, 3000)); W.heat.uniforms.uHz.value = 1 - hy / H.HH; W.heat.uniforms.uT.value = t; W.heat.uniforms.uAmt.value = clamp(1.2 - c.p.y / 70); }
+  // dust: a plume of fine Texas dust kicked up behind the dusty wagon while it drives on the highway
+  plume.visible = false;   // owner 2026-12-13: no dust plume, no glow effects
+  if (false) { plume.visible = true; const fw = V(Math.cos(dirty.rotation.y), 0, -Math.sin(dirty.rotation.y)), sd = V(fw.z, 0, -fw.x), pp = plume.geometry.attributes.position, pa = plume.geometry.attributes.a, ps = plume.geometry.attributes.s;
+    for (let i = 0; i < NPL; i++) { const age = ((i / NPL + t * 0.9) % 1), r = Math.sin(i * 12.9898) * 0.5; const q = dirty.position.clone().addScaledVector(fw, -2.4 - age * 9).addScaledVector(sd, r * (1 + age * 3)); q.y = 0.3 + age * 2.2 + Math.abs(Math.sin(i * 3.1)) * 0.4;
+      pp.setXYZ(i, q.x, q.y, q.z); pa.setX(i, 0.2 * (1 - age) * Math.min(1, age * 6) * clamp((T.wash + 0.6 - t) / 1.2) * clamp((q.distanceTo(H.cam.position) - 4) / 6)); ps.setX(i, 1.5 + age * 5); }
+    pp.needsUpdate = pa.needsUpdate = ps.needsUpdate = true; }
+  W.sunAt(c.tg.clone().setY(0), clamp(c.p.distanceTo(c.tg) * 0.9, 14, 260));
+  // thumbnail stills (thumb.html?v): clean frame, own camera, no overlays and no brand prints (FILM_PROMPT §6)
+  if (window.THUMB) { const q = window.THUMB; if (q.dad) stand(ppl.dad, t, ...q.dad); dimTank.visible = dimBus.visible = false; H.look(V(...q.p), V(...q.tg), q.fov || 40); W.sunAt(V(...q.tg).setY(0), q.r || 40); bb.visible = bb1.visible = false; flushFleet(); return; }
   // ---- HUD + callouts ----
   const fuel = clamp(1 - t / T.stuck) * 0.22; $("fuelbar").style.width = (fuel / 0.22) * 22 + "%"; $("fueltx").textContent = fuel < 0.005 ? "EMPTY" : "LOW";
   H.hudShow("fuel", win(t, 0.4, T.stuck + 1.2));
@@ -331,7 +370,7 @@ H.frame("", async (t) => {
   { const shown = t < T.more ? 8 : nP; $("cnttx").textContent = String(Math.min(shown, nP ? countUp(t, t0P, nP) : 8)); H.hudShow("count", win(t, T.more - 0.2, end("more") + 0.3)); }
   H.callout("pump", t, T.pump + 0.6, end("one"), PUMP0.clone().add(V(0, 2.4, 0)), 300, 720);
   H.callout("tank", t, at("tank") + 0.6, end("tank") + 0.4, TANK.clone().add(V(2, 1.0, 0.6)), 760, 520);
-  H.callout("bus", t, at("tank") + 2.0, end("tank") + 0.4, V(TANK.x - 3, HOLE.y + 3.2, TANK.z + 3.6), 300, 1180);
+  H.callout("bus", t, at("tank") + 2.0, end("tank") + 0.4, V(TANK.x + 4, 3.6, 5.2), 780, 300);
   H.callout("stp", t, fr("meter", 0.05), fr("meter", 0.5), V(TANK.x - 3.2, TANK.y - 1.0, TANK.z), 300, 1180);
   H.callout("meter", t, fr("meter", 0.5), end("meter") + 0.2, V(PUMP0.x, 0.7, PUMP0.z), 290, 640);
   H.callout("canopy", t, T.canopy + 1.0, end("canopy") + 0.2, V(0, 6.2, 10.5), 540, 520);
@@ -341,7 +380,10 @@ H.frame("", async (t) => {
   H.callout("chg", t, T.chg + 1.0, end("charge") + 0.2, V(EVX, 2.0, EVZ(2)), 760, 560);
   H.callout("storeA", t, fr("field", 0.5), end("field") + 0.3, V(-50, 9, -150), 290, 420);
   H.callout("fieldA", t, fr("field", 0.6), end("field") + 0.3, V(30, 9.5, -128), 790, 1180);
+  H.callout("dust", t, at("dust") + 0.4, end("dust") + 0.2, dirty.position.clone().add(V(0, 1.5, 0)), 300, 560);
+  H.callout("clean", t, end("wash") - 1.0, end("wash") + 0.3, dirty.position.clone().add(V(0, 1.6, 0)), 760, 700);
   H.callout("flag", t, fr("texas", 0.2), end("texas") + 0.2, V(44, 30, -96), 800, 520);
+  H.callout("usf", t, fr("texas", 0.3), end("texas") + 0.2, V(30, 36, -96), 300, 380);
   H.callout("hat", t, fr("texas", 0.5), end("texas") + 0.2, V(0, 18, -128), 300, 560);
   H.callout("pk", t, fr("texas", 0.75), end("texas") + 0.2, V(pickup.position.x, 2.2, -91), 760, 1180);
   H.callout("bb1", t, fr("hook", 0.5), T.stuck + 0.6, V(122, 13, 22.5), 300, 560);
@@ -360,4 +402,5 @@ function heroX(t) { const tb = T.stuck - 1.6; if (t < tb) return 262 - 31 * t; c
 function follow(t) { const x = heroX(t), z = heroZ(t), k = clamp((t - T.stuck + 1.6) / 2.0); return { p: V(x + lerp(15, 13, k), lerp(3.0, 6, k), z + lerp(4.5, 9, k)), tg: V(x - lerp(20, 1.5, k), 0.9, z - 0.5), fov: 40 }; }
 function heroZ(t) { const tb = T.stuck - 1.6; const u = clamp((t - tb) / 1.6); return lerp(32.65, 29.0, u * u * (3 - 2 * u)); }
 function countUp(t, t0, n) { const prev = n === 30 ? 8 : n === 60 ? 30 : 60; return Math.round(lerp(prev, n, clamp((t - t0) / 0.7))); }
+W.skyEnvAll(); H.grade.uniforms.uGrain.value = 0.012; H.grade.uniforms.uCA.value = 0.0006; H.bloom.enabled = false;
 await H.ready();

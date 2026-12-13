@@ -20,7 +20,8 @@ highway to a 120-pump travel center. Own script (0 % 5-gram overlap with the ref
 - EV charger by LagzDesign, CC BY 4.0 (Sketchfab).
 - Cowboy hat by wolfgar74, CC BY 4.0 (Sketchfab).
 - People and their motion: Microsoft Rocketbox, MIT licence.
-- Sky (Kloofendal 48d partly cloudy), ground, asphalt and concrete textures: Poly Haven, CC0.
+- Sky (Kloofendal 43d clear), ground, asphalt and concrete textures, desert shrub (Didelta spinosa), boulder, dead tree trunk, grass: Poly Haven, CC0.
+- Flags: the US flag and the Texas flag are drawn in code (public designs).
 - Voice: our own synthetic house voice. Music and sound effects: made in code here.
 
 The credit line also shows over the last scene of the film, and in the post text (`POSTING.md`).

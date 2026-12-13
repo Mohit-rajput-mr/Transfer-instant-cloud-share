@@ -9,19 +9,19 @@ import { mergeGeometries } from "./kit/lib/jsm/utils/BufferGeometryUtils.js";
 const { V } = H;
 export const scene = H.scene;
 H.floor.visible = false; H.backdrop.visible = false;
-H.cam.far = 6000; H.cam.near = 0.05; H.cam.updateProjectionMatrix();
+H.cam.far = 6000; H.cam.near = 0.4;   // near 0.4 (not 0.05): depth precision far away, so the road never flickers under the grass H.cam.updateProjectionMatrix();
 
 // ---------- sky + haze ----------
 const TL = new THREE.TextureLoader();
-const skyT = TL.load("kit/ph/kloofendal_48d_partly_cloudy_puresky/sky4k.jpg"); skyT.colorSpace = THREE.SRGBColorSpace; skyT.mapping = THREE.EquirectangularReflectionMapping;
+const skyT = TL.load("kit/ph/kloofendal_43d_clear_puresky/sky4k.jpg"); skyT.colorSpace = THREE.SRGBColorSpace; skyT.mapping = THREE.EquirectangularReflectionMapping;
 export const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 64, 32), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false }));
-sky.material.color.setScalar(0.95); sky.renderOrder = -10; scene.add(sky);
-scene.fog = new THREE.Fog(0xc9d4dc, 700, 4200);
+sky.material.color.setScalar(1.0); sky.renderOrder = -10; scene.add(sky);
+scene.fog = new THREE.Fog(0xd8d3c4, 800, 5200);   // pale, warm heat haze
 
 // ---------- light: high Texas sun ----------
-H.key.intensity = 3.4; H.key.color.setHex(0xfff2dc); H.hemi.intensity = 1.15; H.hemi.color.setHex(0xcfe0ff); H.hemi.groundColor.setHex(0x6a5f48);
-H.rimA.intensity = 0.25; H.rimB.intensity = 0.2;
-const SUN = V(0.45, 0.78, 0.43).normalize();
+H.key.intensity = 4.6; H.key.color.setHex(0xfff1d8); H.hemi.intensity = 0.9; H.hemi.color.setHex(0xdbe8ff); H.hemi.groundColor.setHex(0xa88a5c); H.r.toneMappingExposure = 0.98;
+H.rimA.intensity = 0; H.rimB.intensity = 0; H.key.shadow.mapSize.set(4096, 4096); H.key.shadow.map?.dispose(); H.key.shadow.map = null;
+const SUN = V(0.42, 0.86, 0.30).normalize();   // high noon-ish Texas sun: short, hard shadows
 /** aim the sun's shadow box at a point, sized for what the camera sees (r metres) */
 export function sunAt(c, r) {
   H.key.position.copy(c).addScaledVector(SUN, Math.max(60, r * 3)); H.key.target.position.copy(c);
@@ -44,6 +44,7 @@ groundM.onBeforeCompile = (sh) => {
     diffuseColor.rgb = mix(diffuseColor.rgb, aer * 1.25, 0.45) * mix(vec3(1.0), aer2 * 1.5, 0.3);`);
 };
 groundM.customProgramCacheKey = () => "gasground";
+groundM.polygonOffset = true; groundM.polygonOffsetFactor = 2; groundM.polygonOffsetUnits = 4;   // the plain sits behind every slab and paint line
 export const ground = new THREE.Mesh(new THREE.PlaneGeometry(G, G), groundM); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
 export const MAT = {
@@ -158,3 +159,51 @@ export function floatGeo(geo) {
     g.setAttribute(k, new THREE.BufferAttribute(f, s)); }
   return g;
 }
+
+// ---------- sky reflections: every material reflects the real sky (sharp on glass / paint, blurred on rough things) ----------
+// Replaces the kit's studio environment: an equirect lookup of the same sky (two blur levels) + the sunlit ground below the
+// horizon. Cheap on the CPU renderer (two texture reads), unlike a PMREM.
+const skyImg = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = "kit/ph/kloofendal_43d_clear_puresky/sky4k.jpg"; });
+const envTex = (w, h, blur) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.filter = `blur(${blur}px)`; g.drawImage(skyImg, -blur * 2, -blur * 2, w + blur * 4, h + blur * 4);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t; };
+const SKY = { uSkyS: { value: envTex(1024, 512, 0) }, uSkyB: { value: envTex(128, 64, 6) }, uEnvI: { value: 1.0 } };
+const ENV = `uniform sampler2D uSkyS, uSkyB; uniform float uEnvI;
+vec3 skyAt(vec3 d, float r){
+  vec2 uv = vec2(atan(d.z, -d.x) / 6.2831853 + 0.5, 0.5 + asin(clamp(d.y, -1.0, 1.0)) / 3.14159265);
+  uv.y = max(uv.y, 0.5);
+  vec3 s = mix(texture2D(uSkyS, uv).rgb, texture2D(uSkyB, uv).rgb, smoothstep(0.08, 0.55, r));
+  vec3 gnd = vec3(0.50, 0.42, 0.30);
+  return mix(gnd, s * 1.15, smoothstep(-0.08, 0.04, d.y)) * uEnvI;
+}`;
+export function skyEnvAll() {
+  scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of ms) { if (!m.isMeshStandardMaterial || m.userData.studio) continue; m.userData.studio = true;
+      const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
+      m.onBeforeCompile = (sh, rr) => { prev && prev.call(m, sh, rr); Object.assign(sh.uniforms, SKY);
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + ENV).replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>
+        { vec3 nW = normalize(inverseTransformDirection(geometryNormal, viewMatrix));
+          vec3 rW = normalize(inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix));
+          iblIrradiance += 3.14159 * skyAt(nW, 1.0) * 0.30;
+          radiance += skyAt(rW, material.roughness);
+          #ifdef USE_CLEARCOAT
+          clearcoatRadiance += skyAt(normalize(inverseTransformDirection(reflect(-geometryViewDir, geometryClearcoatNormal), viewMatrix)), material.clearcoatRoughness);
+          #endif
+        }`); };
+      m.customProgramCacheKey = () => "sky|" + (pk ? pk.call(m) : ""); m.needsUpdate = true; } });
+}
+
+// ---------- heat: shimmer just above the horizon + a warm, sun-bleached grade ----------
+import { ShaderPass } from "./kit/lib/jsm/postprocessing/ShaderPass.js";
+export const heat = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uHz: { value: 0.5 }, uAmt: { value: 1 } },
+  vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uT, uHz, uAmt; varying vec2 vUv;
+  void main(){ float m = exp(-pow((vUv.y - uHz) / 0.035, 2.0)) * uAmt;
+    vec2 uv = vUv + vec2(sin(vUv.y * 900.0 + uT * 9.0) * 0.0009, sin(vUv.x * 300.0 + uT * 6.0) * 0.0006) * m;
+    vec3 c = texture2D(tDiffuse, uv).rgb;
+    c = mix(c, c * vec3(1.06, 1.0, 0.9), 0.7);                     // warm
+    float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, 1.08);   // a little more saturation
+    c = (c - 0.5) * 1.05 + 0.5;                                    // a little more contrast
+    gl_FragColor = vec4(c, 1.0); }`,
+});
+H.comp.insertPass(heat, H.comp.passes.indexOf(H.grade));

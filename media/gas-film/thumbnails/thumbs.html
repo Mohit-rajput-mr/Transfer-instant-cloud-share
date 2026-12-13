@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: A; src: url(../source/kit/fonts/archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+* { margin: 0; box-sizing: border-box; } body { width: 1080px; height: 1920px; overflow: hidden; background: #000; font-family: A; }
+.bg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: brightness(1.08) contrast(1.12) saturate(1.15); }
+.t { position: absolute; left: 50px; right: 50px; color: #fff; font-weight: 900; font-stretch: 110%; text-transform: uppercase; line-height: 0.95; letter-spacing: -1px;
+  text-shadow: 0 6px 0 rgba(0,0,0,.55), 0 0 40px rgba(0,0,0,.6); -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.y { color: #ffd23a; } .g { color: #3dff8c; }
+.shade { position: absolute; left: 0; right: 0; } 
+svg { position: absolute; inset: 0; }
+.panel { position: absolute; left: 0; right: 0; height: 960px; background-size: cover; filter: brightness(1.08) contrast(1.12) saturate(1.15); }
+.tag { position: absolute; left: 40px; font: 900 64px/1 A; color: #000; background: #ffd23a; padding: 14px 26px; border-radius: 14px; }
+</style></head><body>
+<div id="v1" hidden>
+  <div class="bg" style="background-image:url(src-v1a.png)"></div>
+  <div class="shade" style="top:0;height:560px;background:linear-gradient(rgba(0,0,0,.7),transparent)"></div>
+  <div class="t" style="top:70px;font-size:132px">Under the pump:<br><span class="y">20,000</span><br>gallons</div>
+  <svg width="1080" height="1920"><ellipse cx="610" cy="1255" rx="470" ry="250" fill="none" stroke="#ffd23a" stroke-width="16" transform="rotate(-27 610 1255)"/></svg>
+</div>
+<div id="v2" hidden>
+  <div class="panel" style="top:0;background-image:url(src-v2a.png);background-position:center 22%"></div>
+  <div class="panel" style="top:960px;background-image:url(src-v2b.png);background-position:center 55%"></div>
+  <div class="shade" style="top:780px;height:360px;background:linear-gradient(transparent,rgba(0,0,0,.75) 35%,rgba(0,0,0,.75) 65%,transparent)"></div>
+  <div class="t" style="top:860px;font-size:128px;text-align:center;white-space:nowrap">1 pump <svg style="position:static;display:inline-block;vertical-align:-6px" width="120" height="100" viewBox="0 0 120 100"><path d="M6,50 H86 M60,18 L98,50 L60,82" stroke="#000" stroke-width="30" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M6,50 H86 M60,18 L98,50 L60,82" stroke="#ffd23a" stroke-width="18" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg> <span class="y">120</span></div>
+  <div class="tag" style="top:40px">THEN</div><div class="tag" style="top:1000px;background:#3dff8c">NOW</div>
+</div>
+<div id="v3" hidden>
+  <div class="bg" style="background-image:url(src-v3a.png);background-position:center 40%"></div>
+  <div class="shade" style="top:0;height:640px;background:linear-gradient(rgba(0,0,0,.65),transparent)"></div>
+  <div class="t" style="top:80px;font-size:150px;text-align:center">How big<br>can a gas<br>station <span class="y">get?</span></div>
+  <svg width="1080" height="1920"><defs><marker id="h" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 z" fill="#ffd23a"/></marker></defs>
+    <path d="M330,1250 C 300,1000 480,900 640,860" stroke="#ffd23a" stroke-width="18" fill="none" stroke-linecap="round" marker-end="url(#h)"/></svg>
+</div>
+<script>document.getElementById(location.hash.slice(1) || "v1").hidden = false;</script>
+</body></html>

@@ -53,9 +53,33 @@ export async function carKit() {
   const raw = await W.load("kit/models/gas/cars.glb");
   const names = Object.keys(CARC), grp = W.splitByCentres(raw, names.map((k) => CARC[k]), 3.4);
   const flips = window.CARFLIP || { offroad: 1, sedan: 1, sport: 1, suv: 1, wagon: 1 };
-  const out = {}; names.forEach((k, i) => { const a = W.alongX(grp[i], !!flips[k]); out[k] = W.fit(a); });
+  const out = {}; names.forEach((k, i) => { const a = W.alongX(grp[i], !!flips[k]); out[k] = wheelify(W.fit(a)); });
   return out;
 }
+
+/** cut a car's wheel meshes (material /wheel|tire/) into 4 wheels, each on its own pivot "wheel" at its hub, so they can
+ *  roll: spin(car, metres) turns them by distance / radius. Works on the fitted group (car length along +x, axle along z). */
+export function wheelify(car, test = /^whe|tire/i) {
+  car.updateMatrixWorld(true); const inv = car.matrixWorld.clone().invert(), meshes = [];
+  car.traverse((m) => { if (m.isMesh && test.test(m.material.name || "")) meshes.push(m); });
+  if (!meshes.length) return car;
+  const c = new THREE.Box3().setFromObject(car, true).getCenter(V()); const quads = [0, 1, 2, 3].map(() => new Map());
+  for (const m of meshes) { const g = W.floatGeo(m.geometry); g.applyMatrix4(inv.clone().multiply(m.matrixWorld)); const p = g.attributes.position, n = p.count / 3, keep = [[], [], [], []];
+    for (let i = 0; i < n; i++) { const x = (p.getX(3 * i) + p.getX(3 * i + 1) + p.getX(3 * i + 2)) / 3, z = (p.getZ(3 * i) + p.getZ(3 * i + 1) + p.getZ(3 * i + 2)) / 3; keep[(x > c.x ? 1 : 0) + (z > c.z ? 2 : 0)].push(i); }
+    keep.forEach((ids, q) => { if (!ids.length) return; const ng = new THREE.BufferGeometry();
+      for (const [name, a] of Object.entries(g.attributes)) { const arr = new Float32Array(ids.length * 3 * a.itemSize);
+        ids.forEach((tri, j) => { for (let v = 0; v < 3; v++) for (let k = 0; k < a.itemSize; k++) arr[(j * 3 + v) * a.itemSize + k] = a.getComponent(tri * 3 + v, k); });
+        ng.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize)); }
+      const l = quads[q].get(m.material) || []; l.push(ng); quads[q].set(m.material, l); });
+    m.parent.remove(m); }
+  for (const q of quads) { if (!q.size) continue; const gs = []; for (const [mat, l] of q) gs.push([mat, W.mergeGeo(l)]);
+    const b = new THREE.Box3(); for (const [, g] of gs) { g.computeBoundingBox(); b.union(g.boundingBox); } const hub = b.getCenter(V());
+    const piv = new THREE.Group(); piv.name = "wheel"; piv.position.copy(hub); piv.userData.r = (b.max.y - b.min.y) / 2; car.add(piv);
+    for (const [mat, g] of gs) { g.translate(-hub.x, -hub.y, -hub.z); const mm = new THREE.Mesh(g, mat); mm.castShadow = mm.receiveShadow = true; piv.add(mm); } }
+  return car;
+}
+/** roll a car's wheels by the distance it has driven (metres, forward = +x of the car) */
+export function spin(car, dist) { car.traverse((o) => { if (o.name === "wheel") o.rotation.z = -dist / Math.max(0.2, o.userData.r); }); }
 
 // ---------- underground fuel tank: double-wall steel, 3.0 m Ø × 10.7 m (≈ 20,000 US gal, 75.6 m³), top 1.2 m below grade ----------
 export function tank() {
@@ -80,8 +104,8 @@ export function bigCanopy(len, dep = 14) {
   const g = new THREE.Group(); const hgt = 5.6;
   const roof = new THREE.Mesh(new RoundedBoxGeometry(len, 1.0, dep, 2, 0.08), new THREE.MeshStandardMaterial({ color: 0xc4c7ca, roughness: 0.7 })); roof.position.y = hgt + 0.5; g.add(roof);
   const band = new THREE.Mesh(new THREE.BoxGeometry(len + 0.06, 0.26, dep + 0.06), new THREE.MeshStandardMaterial({ color: 0xb3261e, roughness: 0.5 })); band.position.y = hgt + 0.42; g.add(band);
-  const under = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.2, dep - 0.2), new THREE.MeshStandardMaterial({ color: 0xdedede, emissive: 0x8a8a84, roughness: 0.9 })); under.rotation.x = Math.PI / 2; under.position.y = hgt - 0.01; g.add(under);
-  const lights = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.06, 0.6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 2 }), Math.floor(len / 4) * 2);
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.2, dep - 0.2), new THREE.MeshStandardMaterial({ color: 0xdedede, emissive: 0x3a3a36, roughness: 0.9 })); under.rotation.x = Math.PI / 2; under.position.y = hgt - 0.01; g.add(under);
+  const lights = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.06, 0.6), new THREE.MeshStandardMaterial({ color: 0xf4f4ee, emissive: 0xffffff, emissiveIntensity: 0.35 }), Math.floor(len / 4) * 2);
   const o = new THREE.Object3D(); let k = 0; for (let i = 0; i < Math.floor(len / 4); i++) for (const s of [-1, 1]) { o.position.set(-len / 2 + 2 + i * 4, hgt - 0.04, s * dep * 0.25); o.updateMatrix(); lights.setMatrixAt(k++, o.matrix); } g.add(lights);
   const ncol = Math.max(2, Math.round(len / 12) + 1);
   for (let i = 0; i < ncol; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, hgt, 0.5), MAT.galv); c.position.set(-len / 2 + 2 + (i * (len - 4)) / (ncol - 1), hgt / 2, 0); g.add(c); }
@@ -166,18 +190,18 @@ export async function billboard() {
 }
 
 // ---------- flagpole + Texas flag (lone star; state flag, public domain design), cloth waved by a vertex shader ----------
-export function texasFlag(poleH = 40, fw = 18) {
-  const g = new THREE.Group(); const fh = fw * (2 / 3);
+export function texasFlag(poleH = 40, fw = 18, usTex = null) {
+  const g = new THREE.Group(); const fh = usTex ? fw / 1.9 : fw * (2 / 3);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.4, poleH, 20), MAT.steel); pole.position.y = poleH / 2; g.add(pole);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 12), new THREE.MeshPhysicalMaterial({ color: 0xd4af37, metalness: 1, roughness: 0.25 })); ball.position.y = poleH + 0.4; g.add(ball);
-  const t = W.signTex(1200, 800, (c) => { c.fillStyle = "#002868"; c.fillRect(0, 0, 400, 800); c.fillStyle = "#ffffff"; c.fillRect(400, 0, 800, 400); c.fillStyle = "#bf0a30"; c.fillRect(400, 400, 800, 400);
+  const t = usTex || W.signTex(1200, 800, (c) => { c.fillStyle = "#002868"; c.fillRect(0, 0, 400, 800); c.fillStyle = "#ffffff"; c.fillRect(400, 0, 800, 400); c.fillStyle = "#bf0a30"; c.fillRect(400, 400, 800, 400);
     c.fillStyle = "#fff"; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 62 : 160, a = -Math.PI / 2 + (i * Math.PI) / 5; c.lineTo(200 + Math.cos(a) * r, 400 + Math.sin(a) * r); } c.closePath(); c.fill(); });
   const geo = new THREE.PlaneGeometry(fw, fh, 48, 24); geo.translate(fw / 2, 0, 0);
   const mat = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.8 });
   const uT = { value: 0 };
   mat.onBeforeCompile = (sh) => { sh.uniforms.uT = uT; sh.vertexShader = "uniform float uT;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
     float k = position.x / ${fw.toFixed(1)}; transformed.z += sin(position.x * 0.45 - uT * 3.2) * 0.9 * k + sin(position.x * 0.9 + position.y * 0.3 - uT * 5.1) * 0.25 * k; transformed.y -= k * k * 0.8;`); };
-  mat.customProgramCacheKey = () => "flag";
+  mat.customProgramCacheKey = () => "flag" + fw;
   const flag = new THREE.Mesh(geo, mat); flag.position.set(0.3, poleH - fh / 2 - 0.3, 0); flag.castShadow = true; g.add(flag);
   g.traverse((m) => { if (m.isMesh) { m.castShadow = true; } });
   g.userData = { uT, flag };
