@@ -1,0 +1,60 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "hook",
+   "text": "This card is smaller than your fingernail, and it holds two terabytes. That's about four hundred thousand photos. So where does it all go?",
+   "dur": 7.949,
+   "at": 0.35
+  },
+  {
+   "key": "inside",
+   "text": "Under the plastic there's a tiny circuit board, one controller chip, and a stack of memory chips, each one thinner than a human hair.",
+   "dur": 7.971,
+   "at": 9.5
+  },
+  {
+   "key": "stack",
+   "text": "Every memory chip is a slice of silicon, ground so thin that the whole stack fits in less than a millimetre.",
+   "dur": 6.541,
+   "at": 18.47
+  },
+  {
+   "key": "tower",
+   "text": "Cut one open, and the memory isn't flat. It's a tower: more than two hundred layers of metal and glass, pierced by over a billion tiny holes.",
+   "dur": 8.653,
+   "at": 26.21
+  },
+  {
+   "key": "cell",
+   "text": "Wherever a hole crosses a layer, there's one memory cell, about a hundred nanometres wide.",
+   "dur": 6.051,
+   "at": 36.06
+  },
+  {
+   "key": "write",
+   "text": "To save data, a high voltage pushes electrons into a thin trap layer. Insulation all around keeps them there for years, even with no power.",
+   "dur": 9.02,
+   "at": 43.12
+  },
+  {
+   "key": "levels",
+   "text": "More electrons means more charge. By holding different amounts, one cell stores three or four bits.",
+   "dur": 8.056,
+   "at": 53.14
+  },
+  {
+   "key": "read",
+   "text": "To read, the chip tests each cell with a voltage. Whether current flows tells it how much charge is inside.",
+   "dur": 6.584,
+   "at": 62.19
+  },
+  {
+   "key": "end",
+   "text": "Billions of cells per layer, hundreds of layers, a stack of chips. That's how two terabytes fit on your fingertip.",
+   "dur": 7.569,
+   "at": 69.98
+  }
+ ],
+ "duration": 79.94
+}

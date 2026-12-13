@@ -81,13 +81,21 @@ vec3 studioEnv(vec3 d, float r){
   c += vec3(0.35,0.4,0.5) * smoothstep(0.75 - w, 0.75 + w, -d.z) * band * dim;
   return c;
 }`;
+// optional real environment (H.eqrTex = an equirect HDR texture with mipmaps, set before H.ready()): every studio material
+// then reads its reflections and ambient light from that photo of a real room — one texture fetch, no prefiltered cube
+const EQR = `uniform float uEnvK; uniform sampler2D uEqr; uniform float uEqrRot;
+vec3 studioEnv(vec3 d, float r){
+  float a = atan(d.z, d.x) + uEqrRot; vec2 uv = vec2(a / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5);
+  return textureLod(uEqr, uv, r * 7.0).rgb;
+}`;
+const eqrU = { uEqr: { value: null }, uEqrRot: { value: 0 } };
 function studio(mat) {
   if (mat.userData.studio || mat.envMap) return; mat.userData.studio = true;
-  const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey;
+  const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey, E = H.eqrTex;
   mat.onBeforeCompile = (sh, rr) => {
     prev.call(mat, sh, rr);
-    sh.uniforms.uEnvK = envK;
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + STUDIO).replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>
+    sh.uniforms.uEnvK = envK; if (E) { eqrU.uEqr.value = E; Object.assign(sh.uniforms, eqrU); }
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + (E ? EQR : STUDIO)).replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>
       { vec3 nW = normalize(inverseTransformDirection(geometryNormal, viewMatrix));
         vec3 rW = normalize(inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix));
         iblIrradiance += 3.14159 * studioEnv(nW, 1.0) * 0.35 * uEnvK;
@@ -97,7 +105,7 @@ function studio(mat) {
         #endif
       }`);
   };
-  mat.customProgramCacheKey = () => "studio|" + prevKey.call(mat);
+  mat.customProgramCacheKey = () => (E ? "eqr|" : "studio|") + prevKey.call(mat);
   mat.needsUpdate = true;
 }
 
@@ -281,7 +289,7 @@ window.H = H;
 Object.assign(H, {
   W, HH, fps: FPS, land: LAND, $, S, clamp, ease, smooth, out, back, lerp, win, prog, V, rnd, reseed: (s) => (seed = s),
   r, scene, cam, comp, envK, studio, bokeh, trail, bloom, grade, envTex, backdrop, floor, hemi, key, rimA, rimB,
-  cutaway, metal, paint, matte, glow, castTex, canvasTex, sh,
+  cutaway, metal, paint, matte, glow, eqrU, castTex, canvasTex, sh,
   LINES, L, at, end, fr, look, move, orbitP, project,
   callouts, callout, title, hudEl, hudShow, flash, frame, ready,
 });
