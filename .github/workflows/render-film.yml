@@ -1,0 +1,86 @@
+# Renders a film in parallel on GitHub's free runners (public repo: unlimited minutes, 4 cores each).
+# Trigger: push a change to media/render-request.json, e.g.
+#   {"film": "gas-film", "page": "film.html", "fps": 35, "rs": 0.85, "frames": 3377, "chunks": 20, "tag": "gas-film-v3"}
+# Each chunk renders its frame range (2 processes per runner) and encodes a near-lossless segment; the last job
+# joins the segments into frames.mp4 (video only) and publishes it as a pre-release asset under `tag`.
+# The film dir must commit everything the page loads, including vo/lines.json (timings), not the wavs.
+# Sound and the final encodes are done by the agent (kit/synth.py + ffmpeg, a few minutes). See media/VIDEO_PLAYBOOK.md.
+name: render-film
+on:
+  push:
+    paths: [media/render-request.json]
+permissions:
+  contents: write
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      req: ${{ steps.r.outputs.req }}
+      idx: ${{ steps.r.outputs.idx }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: media/render-request.json, sparse-checkout-cone-mode: false }
+      - id: r
+        run: |
+          echo "req=$(jq -c . media/render-request.json)" >> "$GITHUB_OUTPUT"
+          echo "idx=$(jq -c '[range(0; .chunks)]' media/render-request.json)" >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        i: ${{ fromJson(needs.plan.outputs.idx) }}
+    env:
+      FILM: ${{ fromJson(needs.plan.outputs.req).film }}
+      PAGE: ${{ fromJson(needs.plan.outputs.req).page }}
+      FPS: ${{ fromJson(needs.plan.outputs.req).fps }}
+      RS: ${{ fromJson(needs.plan.outputs.req).rs }}
+      N: ${{ fromJson(needs.plan.outputs.req).frames }}
+      C: ${{ fromJson(needs.plan.outputs.req).chunks }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            media/kit-hd
+            media/${{ fromJson(needs.plan.outputs.req).film }}/source
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: playwright + chromium
+        run: |
+          mkdir -p ~/pw && cd ~/pw && npm init -y >/dev/null && npm i playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg >/dev/null
+      - name: render chunk
+        working-directory: media/${{ env.FILM }}/source
+        run: |
+          export NODE_PATH=~/pw/node_modules
+          S=$(( (N + C - 1) / C )); A=$(( ${{ matrix.i }} * S )); B=$(( A + S < N ? A + S : N )); M=$(( (A + B) / 2 ))
+          echo "frames $A..$B"; mkdir -p frames
+          node kit/render.cjs $A $M frames & node kit/render.cjs $M $B frames & wait
+          [ "$(ls frames | wc -l)" -eq $(( B - A )) ] || { echo "missing frames"; exit 1; }
+          ffmpeg -v error -framerate $FPS -start_number $A -i frames/%05d.png -c:v libx264 -crf 12 -preset medium -pix_fmt yuv420p -r $FPS seg.mp4
+          mv seg.mp4 "$GITHUB_WORKSPACE/seg-$(printf %03d ${{ matrix.i }}).mp4"
+      - uses: actions/upload-artifact@v4
+        with: { name: "seg-${{ matrix.i }}", path: "seg-*.mp4", retention-days: 3 }
+  join:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "seg-*", merge-multiple: true }
+      - name: join + publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ fromJson(needs.plan.outputs.req).tag }}
+        run: |
+          sudo apt-get install -y ffmpeg >/dev/null
+          ls seg-*.mp4 | sort | sed "s/.*/file '&'/" > list.txt
+          ffmpeg -v error -f concat -safe 0 -i list.txt -c copy -movflags +faststart frames.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 frames.mp4
+          gh release delete "$TAG" -y --cleanup-tag -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$TAG" frames.mp4 -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "$TAG (render)" --notes "Film frames rendered by the render-film workflow (video only)."

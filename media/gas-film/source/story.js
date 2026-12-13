@@ -33,7 +33,7 @@ const drop = (o, t, a, y1, d = 0.9, h = 14) => { const k = clamp((t - a) / d); o
 const PUMP0 = V(0, 0, 14);
 const pad0 = add(W.slabMesh(W.MAT.concrete, 12, 9, 4), PUMP0.x, 0.06, PUMP0.z - 1);
 const pump0 = add(K.pump.clone(), PUMP0.x, 0, PUMP0.z, 0); pump0.traverse((m) => { if (m.isMesh) m.material = m.material.clone(); });
-const priceSign = add(K.sign.clone(), 22, 0, 27, 0);
+const priceSign = add(P.pricePylon(), 22, 0, 27, 0.6);   // faces the westbound traffic and the camera
 // ---- underground: tank, riser, pipe to the pump ----
 const TANK = V(3.5, -2.75, 11.5);
 const tank = add(P.tank(), TANK.x, TANK.y, TANK.z);
@@ -120,7 +120,7 @@ add(hat, STORE.x, 9.2, STORE.z);
 // ---- highway furniture: guide sign, billboard ----
 const gsign = add(P.guideSign([{ t: "NEXT GAS", s: 130 }, { t: "100 MILES", s: 130 }]), 185, 0, 26.5, PI / 2);
 const bb = add(await P.billboard(), -60, 0, 24, 0.12);
-const bb1 = add(await P.billboard(), 122, 0, 22.5, PI / 2 - 0.35);
+const bb1 = add(await P.billboard(), 142, 0, 12, PI / 2 - 0.35);   // clear of the wagon's exit path (it used to drive through the post)
 if (window.THUMB) { bb.visible = false; bb1.visible = false; bb.scale.setScalar(0.001); bb1.scale.setScalar(0.001); }
 // ---- football field over the store roof ----
 const field = add(P.footballField(), STORE.x, 9.75, STORE.z);
@@ -173,6 +173,8 @@ async function person(dir, name, female) { const Pp = await loadAvatar(dir, { na
 ppl.dad = await person("rocketbox-male16", "dad"); await brandShirt(ppl.dad);
 ppl.mom = await person("rb-female01", "mom", true); ppl.kid = await person("rb-boy01", "kid"); ppl.f2 = await person("rb-female04", "f2", true);
 ppl.m2 = await person("rb-businessmale01", "m2"); ppl.wk = await person("rb-worker", "wk");
+// the rush into the tiny shop: ten more shoppers (clones of the same Rocketbox people, MIT)
+const CROWD = await Promise.all([["rb-businessmale02"], ["rb-female01", 1], ["rb-worker"], ["rb-female04", 1], ["rb-boy01"], ["rb-businessmale01"], ["rb-female01", 1], ["rb-businessmale02"], ["rb-female04", 1], ["rb-worker"]].map(([d, f], i) => person(d, "c" + i, !!f)));
 async function brandShirt(Pp) {
   const [base, mark, word] = await Promise.all([W.img("kit/models/rocketbox-male16/m019_body_color.jpg"), W.img("assets/mark_white.png"), W.img("kit/logo.svg")]); if (!base) return;
   const c = document.createElement("canvas"); c.width = c.height = 2048; const g = c.getContext("2d"); g.drawImage(base, 0, 0);
@@ -244,12 +246,13 @@ function plan() {
   k(end("line") + 0.2, V(52, 42, 66), V(-8, 0, 12), 42);
   // canopy, shop
   k(fr("canopy", 0.7), V(38, 22, 44), V(-4, 3, 8), 40);
-  k(fr("shop", 0.55), V(-6, 12, 34), V(-34, 2, 6), 40);
+  k(fr("shop", 0.55), V(-24, 9, 46), V(-34, 1.0, 17), 40);   // face the shop door: the rush and the line out of it fill the frame
   // store: pull back and up so the travel center fills the frame behind
   k(fr("store", 0.75), V(40, 46, 60), V(0, 4, -60), 44);
   // back: the waiting comes back (aerial)
   k(end("back"), V(60, 70, 80), V(0, 0, -30), 44);
   // more: high aerial over the pump field
+  k(fr("more", 0.2), V(96, 7, -19), V(0, 2, -24), 46);   // come down outside the canopy edge (the camera used to skim over the roof)
   k(fr("more", 0.45), V(64, 3.1, -20.5), V(0, 1.7, -24), 46);
   k(fr("more", 0.88), V(44, 3.3, -19.8), V(-12, 1.7, -25), 46);
   k(end("more") + 0.5, V(80, 16, 12), V(20, 0, -30), 44);
@@ -282,14 +285,14 @@ H.frame("", async (t) => {
   // ---- defaults ----
   holeU.value = 0; trench.visible = false; busG.visible = false; beads.visible = false; meter.visible = false; disp.visible = false; field.visible = false; ruler.visible = false;
   pump0.traverse((m) => { if (m.isMesh) { m.material.transparent = false; m.material.opacity = 1; } });
-  for (const Pp of Object.values(ppl)) Pp.root.visible = false;
+  for (const Pp of [...Object.values(ppl), ...CROWD]) Pp.root.visible = false;
   hero.visible = famCar.visible = dirty.visible = evCar.visible = pickup.visible = false;
   // ---- the build-out, in story order ----
   const k1 = drop(pump0, t, T.pump, 0, 0.8); pad0.visible = t > T.pump - 0.1; priceSign.visible = t > T.pump + 0.4 && t < T.more; if (k1 > 0 && k1 < 0.05) ev("thud", t);
   tank.visible = t > T.hole - 0.2 && t < T.line; fuelPipe.visible = tank.visible;
   const kc = rise(can0, t, T.canopy, 1.2); P8.forEach((p, i) => { if (p !== pump0) drop(p, t, T.canopy + 0.5 + i * 0.12, 0, 0.6, 6); }); pad2.visible = t > T.canopy - 0.2;
   if (t > T.more) { can0.visible = false; P8.forEach((p) => (p.visible = false)); pump0.visible = false; pad0.visible = false; }
-  rise(shop, t, T.shop, 1.0); shopPad.visible = t > T.shop - 0.2; if (t > T.store + 0.8) { const k = clamp((t - T.store - 0.8) / 0.6); shop.scale.setScalar(Math.max(0.001, 1 - k)); shop.visible = k < 1; shopPad.visible = shop.visible; }
+  shop.scale.set(1, 1, 1); rise(shop, t, T.shop, 1.0); shopPad.visible = t > T.shop - 0.2; if (t > T.store + 0.8) { const k = clamp((t - T.store - 0.8) / 0.6); shop.scale.setScalar(Math.max(0.001, 1 - k)); shop.visible = k < 1; shopPad.visible = shop.visible; }
   rise(store, t, T.store, 1.6); storeLot.visible = t > T.store - 0.3; lotDeco.visible = t > T.store + 0.8;
   bigCan.forEach((c, i) => rise(c, t, T.more + 0.2 + i * 0.25, 0.9));
   const nP = t < T.more ? 0 : t < fr("more", 0.42) ? 30 : t < fr("more", 0.66) ? 60 : 120; const t0P = t < fr("more", 0.42) ? T.more + 0.3 : t < fr("more", 0.66) ? fr("more", 0.42) : fr("more", 0.66);
@@ -314,7 +317,7 @@ H.frame("", async (t) => {
   // at the pumps: 8 then the big field, parked cars round the store
   if (t > T.canopy + 2 && t < T.more) P8.forEach((p, i) => { if (i % 3 !== 1 && p !== pump0) fleetCar(TYPES[(i * 3 + 1) % TYPES.length], p.x + 0, p.z + 2.6, i % 2 ? 0 : PI); });
   if (t > fr("more", 0.7)) pumpPos.slice(0, 120).forEach((p, i) => { if ((i * 37) % 10 < 6) fleetCar(TYPES[(i * 7) % TYPES.length], p.x + 0.4, p.z + 2.8 * (i % 2 ? 1 : -1), i % 2 ? 0 : PI); });
-  if (t > T.store + 1.5) for (let r = 0; r < 4; r++) for (let i = 0; i < 40; i++) { if ((i * 13 + r * 7) % 10 < (t > T.more ? 7 : 3)) fleetCar(TYPES[(i + r * 3) % TYPES.length], -110 + i * 5.6, -84 - r * 6.5 + (r > 1 ? -3 : 0), r % 2 ? PI / 2 : -PI / 2); }
+  if (t > T.store + 1.5) for (let r = 0; r < 4; r++) for (let i = 0; i < 37; i++) { if ((i * 13 + r * 7) % 10 < (t > T.more ? 7 : 3)) fleetCar(TYPES[(i + r * 3) % TYPES.length], -110 + i * 5.6, -84 - r * 6.5 + (r > 1 ? -3 : 0), r % 2 ? PI / 2 : -PI / 2); }
   // dust → wash: the wagon drives in filthy, crawls through the tunnel and comes out clean
   dirtU.value = 0;
   if (t > T.dust - 0.5 && t < T.ev) { dirty.visible = true; const ent = V(WASH.x, 0, WASH.z + 42), ex = V(WASH.x, 0, WASH.z - 48);
@@ -335,8 +338,12 @@ H.frame("", async (t) => {
   if (t > fr("texas", 0.6)) { pickup.visible = true; const k = ease(clamp((t - fr("texas", 0.6)) / 1.8)); pickup.position.set(lerp(72, 28, k), 0, -91); pickup.rotation.y = PI; }
   P.spin(evCar, 24 - evCar.position.z); P.spin(pickup, 72 - pickup.position.x);
   // shoppers: the tiny shop is packed
-  if (t > T.shop && t < T.store + 1.2) { const door = V(-34, 0, 13.4);
-    [[ppl.mom, V(-10, 0, 22)], [ppl.kid, V(-11, 0, 23)], [ppl.f2, V(-18, 0, 26)], [ppl.m2, V(-24, 0, 25)], [ppl.wk, V(-40, 0, 24)]].forEach(([Pp, s], i) => walk(Pp, t, T.shop + i * 0.25, [s, V(door.x + (i - 2) * 0.8, 0, door.z + 1.2 + (i % 2))], 1.35)); }
+  // everyone rushes for the one door at once: a crowd converges, a line spills out of the door, the shop is full inside
+  if (t > T.shop - 0.3 && t < T.store + 0.8) { const door = V(-33.3, 0, 14.2), all = [ppl.mom, ppl.kid, ppl.f2, ppl.m2, ppl.wk, ...CROWD];
+    all.forEach((Pp, i) => { if (i >= 11) { const q = [[-38.5, 11.2, 2.6], [-36.2, 9.6, -2.4], [-30.5, 11.4, 2.9], [-29.4, 8.8, -0.6]][i - 11]; stand(Pp, t + i, q[0], q[1], q[2], i % 2 ? "look" : "idle"); return; }   // inside, seen through the glass
+      const slot = i < 7 ? V(door.x + (i % 2 ? 0.32 : -0.32), 0, door.z + 0.7 + i * 0.78) : V(door.x + 0.9 + (i - 6) * 0.78, 0, door.z + 0.7 + 6 * 0.78 + 0.4);   // the line out of the door
+      const a = -0.9 + (i * 0.61) % 1.8, r = 5 + (i * 7) % 4, start = V(door.x + Math.sin(a) * r, 0, door.z + 3 + Math.cos(a) * r);
+      walk(Pp, t, T.shop - 1.6 + (i % 6) * 0.2, [start, slot.clone().add(V(0, 0, 1.2)), slot], 2.0); }); }
   // ---- the fuel story: section + flow + meter ----
   let gal = 0;
   if (t > T.hole - 0.4 && t < T.line) { holeU.value = 1; trench.visible = true; }
@@ -386,7 +393,7 @@ H.frame("", async (t) => {
   H.callout("usf", t, fr("texas", 0.3), end("texas") + 0.2, V(30, 36, -96), 300, 380);
   H.callout("hat", t, fr("texas", 0.5), end("texas") + 0.2, V(0, 18, -128), 300, 560);
   H.callout("pk", t, fr("texas", 0.75), end("texas") + 0.2, V(pickup.position.x, 2.2, -91), 760, 1180);
-  H.callout("bb1", t, fr("hook", 0.5), T.stuck + 0.6, V(122, 13, 22.5), 300, 560);
+  H.callout("bb1", t, fr("hook", 0.5), T.stuck + 0.6, V(142, 13, 12), 300, 560);
   H.callout("bb", t, end("texas") + 0.6, window.DURATION - 1.5, V(-60, 11, 22), 300, 1240);
   // ruler: the tunnel's length, measured on the model (77.7 m → 255 ft)
   if (t > fr("wash", 0.35) && t < end("wash") + 0.3) { ruler.visible = true; ruler.scale.z = Math.max(0.001, out(clamp((t - fr("wash", 0.35)) / 0.8))); const [x, y] = scr(V(WASH.x - 6, 8, WASH.z)); H.hudShow("ruler", win(t, fr("wash", 0.45), end("wash") + 0.3), { left: x - 110 + "px", top: y - 40 + "px" }); }

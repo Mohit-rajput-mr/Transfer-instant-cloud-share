@@ -45,7 +45,7 @@ groundM.onBeforeCompile = (sh) => {
 };
 groundM.customProgramCacheKey = () => "gasground";
 groundM.polygonOffset = true; groundM.polygonOffsetFactor = 2; groundM.polygonOffsetUnits = 4;   // the plain sits behind every slab and paint line
-export const ground = new THREE.Mesh(new THREE.PlaneGeometry(G, G), groundM); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+export const ground = new THREE.Mesh(new THREE.PlaneGeometry(G, G, 200, 200), groundM); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
 export const MAT = {
   asphalt: pbr("clean_asphalt", 1, { color: 0x8c8c8c }),
@@ -65,10 +65,11 @@ export const MAT = {
 MAT.soil.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
   { vec2 q = gl_FragCoord.xy * 0.11; float n = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453); diffuseColor.rgb *= 0.82 + 0.3 * n; }`); };
 
+// slabs and the plain are split into ≤20/40 m cells: one 7 km triangle lost depth precision near the camera (the road vanished under the grass)
 /** asphalt / concrete slab with world-scaled texture: w (x) × d (z), centred at (x, z), top at y */
 export function slab(mat, w, d, x, z, y = 0.02, tile = 6) {
   const m = mat.clone(); for (const k of ["map", "normalMap", "roughnessMap"]) if (m[k]) { m[k] = m[k].clone(); m[k].repeat.set(w / tile, d / tile); m[k].needsUpdate = true; }
-  const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d), m); s.position.set(x, y - 0.06, z); s.receiveShadow = true; scene.add(s); return s;
+  const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d, Math.min(400, Math.ceil(w / 20)), 1, Math.min(400, Math.ceil(d / 20))), m); s.position.set(x, y - 0.06, z); s.receiveShadow = true; scene.add(s); return s;
 }
 /** a painted line on the ground (instanced dashes): from (x0,z0) to (x1,z1), width w, dash / gap lengths */
 export function line(mat, x0, z0, x1, z1, w = 0.15, dash = 0, gap = 0, y = 0.03) {
@@ -149,7 +150,7 @@ export const mergeGeo = (gs) => mergeGeometries(gs.map((g) => { for (const k of 
 export function pbrConcrete(w, h, tile = 3) { const m = MAT.concrete.clone(); for (const k of ["map", "normalMap", "roughnessMap"]) { m[k] = m[k].clone(); m[k].repeat.set(w / tile, h / tile); m[k].needsUpdate = true; } m.color = new THREE.Color(0xb9a58a); return m; }
 /** a flat slab mesh (not added to the scene): w along x, d along z */
 export function slabMesh(mat, w, d, tile = 6) { const m = mat.clone(); for (const k of ["map", "normalMap", "roughnessMap"]) if (m[k]) { m[k] = m[k].clone(); m[k].repeat.set(w / tile, d / tile); m[k].needsUpdate = true; }
-  const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d), m); s.position.y = -0.04; s.receiveShadow = true; return s; }
+  const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d, Math.min(400, Math.ceil(w / 20)), 1, Math.min(400, Math.ceil(d / 20))), m); s.position.y = -0.04; s.receiveShadow = true; return s; }
 /** float copy of a geometry (quantized / normalized attributes → Float32), non-indexed */
 export function floatGeo(geo) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();

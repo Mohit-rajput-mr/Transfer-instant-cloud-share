@@ -54,9 +54,9 @@ export async function build() {
   // barbed-wire right-of-way fences (posts every 4 m, three strands), both sides, open at the driveways
   { const post = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 1.3, 0.09), new THREE.MeshStandardMaterial({ color: 0x7a6650, roughness: 0.95 }), 1600); const o = new THREE.Object3D(); let k = 0;
     const strands = [];
-    for (const z of [10, 80]) for (let x = -1600; x <= 1600; x += 4) { if (z === 10 && x > -60 && x < 60) continue; o.position.set(x, 0.62, z); o.rotation.set(0, 0, 0); o.updateMatrix(); post.setMatrixAt(k++, o.matrix); }
+    for (const z of [10, 80]) for (let x = -1600; x <= 1600; x += 4) { if (z === 10 && x > -170 && x < 170) continue; o.position.set(x, 0.62, z); o.rotation.set(0, 0, 0); o.updateMatrix(); post.setMatrixAt(k++, o.matrix); }
     post.count = k; post.castShadow = true; post.frustumCulled = false; W.scene.add(post);
-    for (const z of [10, 80]) for (const y of [0.55, 0.85, 1.15]) for (const [x0, x1] of z === 10 ? [[-1600, -60], [60, 1600]] : [[-1600, 1600]]) { const g = new THREE.BoxGeometry(x1 - x0, 0.012, 0.012); g.translate((x0 + x1) / 2, y, z); strands.push(g); }
+    for (const z of [10, 80]) for (const y of [0.55, 0.85, 1.15]) for (const [x0, x1] of z === 10 ? [[-1600, -170], [170, 1600]] : [[-1600, 1600]]) { const g = new THREE.BoxGeometry(x1 - x0, 0.012, 0.012); g.translate((x0 + x1) / 2, y, z); strands.push(g); }
     const st = new THREE.Mesh(mergeGeometries(strands), new THREE.MeshStandardMaterial({ color: 0x5c5c5c, metalness: 0.6, roughness: 0.5 })); st.frustumCulled = false; W.scene.add(st); }
 
   // oil pumpjacks out on the plains (the Permian Basin look), nodding
@@ -91,11 +91,11 @@ export async function build() {
 /** lot paint (stall stripes) and light poles for the travel center, shown with the store */
 export function lot() {
   const g = new THREE.Group(); const paint = new THREE.MeshStandardMaterial({ color: 0xf2f2ea, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 });
-  const n = 4 * 41; const st = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.12, 5.2), paint, n); const o = new THREE.Object3D(); let k = 0;
-  for (let r = 0; r < 4; r++) for (let i = 0; i <= 40; i++) { o.position.set(-112.8 + i * 5.6, 0.1, -84 - r * 6.5 + (r > 1 ? -3 : 0)); o.rotation.set(-PI / 2, 0, 0); o.updateMatrix(); st.setMatrixAt(k++, o.matrix); }
+  const n = 4 * 38; const st = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.12, 5.2), paint, n); const o = new THREE.Object3D(); let k = 0;
+  for (let r = 0; r < 4; r++) for (let i = 0; i <= 37; i++) { o.position.set(-112.8 + i * 5.6, 0.1, -84 - r * 6.5 + (r > 1 ? -3 : 0)); o.rotation.set(-PI / 2, 0, 0); o.updateMatrix(); st.setMatrixAt(k++, o.matrix); }
   st.frustumCulled = false; g.add(st);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 11, 10), W.MAT.galv), lamp = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.25, 0.5), W.MAT.dark);
-  for (let i = 0; i < 9; i++) for (const z of [-93, -80]) { const p = pole.clone(); p.position.set(-110 + i * 28, 5.5, z); g.add(p); const l = lamp.clone(); l.position.set(-110 + i * 28 + 0.5, 10.9, z); g.add(l); }
+  for (let i = 0; i < 8; i++) for (const z of [-93, -80]) { const p = pole.clone(); p.position.set(-110 + i * 28, 5.5, z); g.add(p); const l = lamp.clone(); l.position.set(-110 + i * 28 + 0.5, 10.9, z); g.add(l); }
   g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
   W.scene.add(g); return g;
 }

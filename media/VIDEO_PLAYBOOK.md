@@ -186,6 +186,9 @@ Still: commit a film when it is finished (source + MP4 together), not after ever
    This writes `vo/*.wav` and `vo/lines.json`; timings come from the voice.
 3. Check stills first: `node render.cjs still 1.5,6,12,20 /tmp/stills` and look at them before the full render.
 4. Full render (three.js on SwiftShader, about 1–2 s per frame):
+   - **ALWAYS on GitHub Actions (owner 2026-12-13):** commit the film, edit `media/render-request.json`, push → workflow
+     `render-film` renders on 20 runners and publishes `frames.mp4` (video only) as release `<tag>`; download it, add
+     `score.wav` with ffmpeg, encode. The local steps below are the fallback only.
    - run 6 workers in parallel, each on its own frame range: `node render.cjs <from> <to> frames &`;
    - the renderer skips frames that already exist, so you can resume after a timeout;
    - background jobs here are stopped after 30 min, so start the workers detached (`(node render.cjs … &)`) and poll with
