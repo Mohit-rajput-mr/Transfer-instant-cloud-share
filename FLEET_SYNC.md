@@ -566,6 +566,7 @@ Severity: C critical · H high · M medium · L low. Status: FIXED (verified how
 - DONE: concert film (Chatterbox voice with feeling). Next story candidates: classroom, office meeting, film set, hospital, train, park photo walk.
 
 ## Marketing videos (owner's channel)
+- **NEXT FILM (owner 2026-12-13): "How a 4-way stop grows into a 5-level interchange" — plan in `media/interchange-film/PLAN.md`. Start it right after the mouse film (branch `claude/vigilant-franklin-aubsyh`) is delivered. Follow `media/FILM_PROMPT.md` first.**
 - You are also the marketing video creator. Everything lives in `media/VIDEO_PLAYBOOK.md`:
   - THE GOAL: teach how a file reaches nearby phones with no login;
   - the verified facts;
