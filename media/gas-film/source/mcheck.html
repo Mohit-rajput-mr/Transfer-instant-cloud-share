@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{ "imports": { "three": "./kit/lib/three.module.js", "three/addons/": "./kit/lib/jsm/" } }</script></head>
+<body style="margin:0"><script type="module">
+import * as THREE from "three"; import { GLTFLoader } from "./kit/lib/jsm/loaders/GLTFLoader.js"; import { DRACOLoader } from "./kit/lib/jsm/loaders/DRACOLoader.js";
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(1600, 900); document.body.appendChild(r.domElement); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+const s = new THREE.Scene(); s.background = new THREE.Color(0x8fb4d8); s.add(new THREE.HemisphereLight(0xffffff, 0x666655, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 2.5); d.position.set(5, 10, 7); s.add(d);
+const L = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath("kit/lib/jsm/libs/draco/gltf/"));
+const name = new URLSearchParams(location.search).get("m"); const g = (await L.loadAsync("kit/models/gas/" + name + ".glb")).scene; s.add(g);
+const b = new THREE.Box3().setFromObject(g), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+const kids = []; g.traverse(o => { if (o.isMesh) { const bb = new THREE.Box3().setFromObject(o); kids.push([o.name, bb.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(2)), bb.getCenter(new THREE.Vector3()).toArray().map(v => +v.toFixed(2))]); } });
+window.INFO = { size: sz.toArray(), center: c.toArray(), n: kids.length, kids: kids.slice(0, 400) };
+const cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.01, 1e5); const R = sz.length(); const yaw = +(new URLSearchParams(location.search).get("yaw") || 0.7);
+cam.position.set(c.x + Math.sin(yaw) * R * 0.8, c.y + R * 0.45, c.z + Math.cos(yaw) * R * 0.8); cam.lookAt(c); r.render(s, cam); window.DONE = true;
+</script></body></html>
