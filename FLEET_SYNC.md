@@ -19,6 +19,14 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-13 · media/pizza-film v5/v6 (owner: "hand holding objects not accurate"). Root cause: held objects were placed at the palm and arms IK'd to rough points, fingers curled blind → hands through boxes / floating magnet / bag on an open hand. Fix: `source/grasp.js` contact solver (skinned hand verts vs box/cylinder/capsule SDF, palm settle, per-finger scan + bisection, thin-bar fist wrap, back-off, mid-reach back-off) used for phones, pizza box (under/side holds, box rides the hands), buckets (wall + tipping-axis holds, bail hang), bag strap, magnet (fridge moved within reach, Leo leans), Nico's dough. Also Brock's phone at his ear, wide n18–n20 shots. Test: HQC sweep every 0.5 s over the film → all holds 0.5 mm except two blend frames (−5 mm 31.9 s Brock reach, −1.4 mm 141.5 s); stills checked. Open risk: coin pinches during counting still use the old curl.
+- 2026-12-13 · media/pizza-film v4 (owner phone QC of v3). Root causes + fixes: cap was placed BEFORE the look-at turned the head → cut through / floated
+  above the head → cap is now a child of the head bone (moves exactly with the drawn skull); people crouched in the air → P.ground(plant) after every pose;
+  every close-up too tight → close-ups are chest-up phone-style mediums; phones floated beside an open hand → arm IK to the phone + finger grip, live feed
+  rendered every frame; Brock "caught" the box with no hands on it → Leo holds it out, Brock grabs both sides (IK), carries it; tosses were hidden/absent →
+  overhand toss (windup, snap, follow-through) on the camera side, wide shots with both people head to toe (porch + final toss; friends exit first so
+  nobody blocks); "2:14" now plays a real clip of the stream on Nico's phone, pauses, zooms + rings the 1943 coin (placed in the porch pile).
+  kit render.cjs: the first frame of each session drew a stale pose (would glitch every GH chunk start) → one warm-up render before the loop.
 - 2026-12-13 · media/pizza-film ("Keep the change", new film). Built porch + shop, 5 Rocketbox people with ARKit faces, lip sync, look-at, real-size cents + pour sim.
   Defects found by stills and fixed: night porch blown out (bloom + porch point lights 4× the key → bloom off, lights cut, porch exposure 0.78);
   close-ups inside heads / behind backs (fixed shots → shots built from bone positions, close-ups follow the head's look);

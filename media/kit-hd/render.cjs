@@ -23,6 +23,8 @@ const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "applic
   const dur = await page.evaluate(() => window.DURATION);
   const frames = a === "still" ? b.split(",").map((s) => Math.round(+s * FPS)) : Array.from({ length: Math.min(Math.round(dur * FPS), +b || Infinity) - +a }, (_, i) => +a + i);
   const t0 = Date.now();
+  const todo = frames.filter((f) => !fs.existsSync(path.join(outDir, `${String(f).padStart(5, "0")}.png`)));
+  if (todo.length) await page.evaluate((t) => window.render(t), todo[0] / FPS);   // warm-up: the first frame of a session drew a stale pose (pizza v4 QC)
   for (const f of frames.filter((f) => !fs.existsSync(path.join(outDir, `${String(f).padStart(5, "0")}.png`)))) {
     await page.evaluate((t) => window.render(t), f / FPS);
     await page.screenshot({ timeout: 0, path: path.join(outDir, `${String(f).padStart(5, "0")}.png`) });

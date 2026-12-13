@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: A; src: url(../source/kit/fonts/archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+* { margin: 0; box-sizing: border-box; } body { width: 1080px; height: 1920px; overflow: hidden; background: #000; font-family: A; position: relative; }
+.img { position: absolute; filter: brightness(1.06) contrast(1.14) saturate(1.2); }
+.t { position: absolute; left: 50px; right: 50px; color: #fff; font-weight: 900; font-stretch: 110%; text-transform: uppercase; line-height: 0.95; letter-spacing: -1px;
+  text-shadow: 0 6px 0 rgba(0,0,0,.55), 0 0 40px rgba(0,0,0,.6); -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.y { color: #ffd23a; } .r { color: #ff4a3a; }
+.shade { position: absolute; left: 0; right: 0; }
+svg { position: absolute; inset: 0; }
+.clip { position: absolute; left: 0; right: 0; overflow: hidden; }
+.tag { position: absolute; font: 900 62px/1 A; font-stretch: 110%; color: #000; background: #ffd23a; padding: 14px 26px; border-radius: 14px; text-transform: uppercase; box-shadow: 0 6px 0 rgba(0,0,0,.5); }
+</style></head><body>
+
+<!-- v1: the insult -->
+<div id="v1" hidden>
+  <img class="img" src="src-pour.jpg" style="width:1080px;left:0;top:210px">
+  <div class="shade" style="top:0;height:760px;background:linear-gradient(rgba(0,0,0,.78),transparent)"></div>
+  <div class="shade" style="bottom:0;height:700px;background:linear-gradient(transparent,rgba(0,0,0,.55) 45%,rgba(0,0,0,.9))"></div>
+  <div class="t" style="top:70px;font-size:132px"><span class="y">4,000 pennies</span><br>for a pizza<span class="r">?</span></div>
+  <div class="t" style="top:1600px;font-size:112px;text-align:right">Count it<span class="r">!</span></div>
+  <svg viewBox="0 0 1080 1920"><path d="M560 1640 C 470 1610, 450 1520, 470 1400" fill="none" stroke="#000" stroke-width="30" stroke-linecap="round"/>
+    <path d="M560 1640 C 470 1610, 450 1520, 470 1400" fill="none" stroke="#ffd23a" stroke-width="18" stroke-linecap="round"/>
+    <path d="M430 1410 L 505 1410 L 470 1345 Z" fill="#ffd23a" stroke="#000" stroke-width="6" stroke-linejoin="round"/></svg>
+</div>
+<!-- v2: the twist -->
+<div id="v2" hidden>
+  <img class="img" src="src-coin.jpg" style="width:1500px;left:-210px;top:-120px">
+  <div class="shade" style="top:0;height:700px;background:linear-gradient(rgba(0,0,0,.8),transparent)"></div>
+  <div class="shade" style="bottom:0;height:760px;background:linear-gradient(transparent,rgba(0,0,0,.6) 45%,rgba(0,0,0,.92))"></div>
+  <div class="t" style="top:90px;font-size:150px">This penny<br>= <span class="y" style="font-size:132px">$1,000,000</span><span class="r">?</span></div>
+  <div class="t" style="top:1440px;font-size:120px;text-align:center"><span class="y">1943</span> copper</div>
+</div>
+<!-- v3: the karma -->
+<div id="v3" hidden>
+  <img class="img" src="src-scream.jpg" style="width:1300px;left:-110px;top:-60px">
+  <div class="shade" style="top:0;height:640px;background:linear-gradient(rgba(0,0,0,.8),transparent)"></div>
+  <div class="shade" style="bottom:0;height:760px;background:linear-gradient(transparent,rgba(0,0,0,.6) 45%,rgba(0,0,0,.92))"></div>
+  <div class="t" style="top:80px;font-size:150px">Who's <span class="y">counting</span><br>now<span class="r">?</span></div>
+  <div class="t" style="top:1420px;font-size:112px;text-align:center">Rich boy<span class="r">!</span></div>
+</div>
+<script>const v=(location.hash||"#v1").slice(1);document.getElementById(v).hidden=false;</script>
+</body></html>
