@@ -352,8 +352,9 @@ H.frame("", async (t) => { NOW = t; if (window.DBG) console.log("FRAME", t.toFix
       const chest = bp.clone().addScaledVector(f, 0.46).add(V(0, 1.02, 0)), side = bp.clone().addScaledVector(f, 0.3).addScaledVector(rt, 0.24).add(V(0, 0.98, 0));   // box to his right hand: the left one tosses, toward the camera side
       if (t >= T.take) { pbox.position.copy(OFFER.clone().lerp(chest, pull).lerp(side, oneH)); pbox.rotation.set(0, brock.root.rotation.y, 0); }
       const c = pbox.position, bc = c.clone().add(V(0, 0.03, 0)); lean(brock, 0.42 * reach * (1 - pull));
-      pbox.updateMatrixWorld(true); boxGrip(brock, "R", pbox, BOX, 0.025, { w: reach, under: true, ox: (BOX[0] - 0.06) * (1 - oneH), oz: 0.02 });   // palms under it; then on one palm at his side
-      if (oneH < 1) boxGrip(brock, "L", pbox, BOX, 0.025, { w: reach * (1 - oneH), under: true, ox: BOX[0] - 0.06, oz: 0.02 });
+      for (let k = 0; k < 2; k++) { pbox.updateMatrixWorld(true); const cR = boxGrip(brock, "R", pbox, BOX, 0.025, { w: reach, under: true, ox: (BOX[0] - 0.06) * (1 - oneH), oz: 0.02 }) ?? 1;   // palms under it; then on one palm at his side
+        const cL = oneH < 1 ? boxGrip(brock, "L", pbox, BOX, 0.025, { w: reach * (1 - oneH), under: true, ox: BOX[0] - 0.06, oz: 0.02 }) ?? 1 : 1;
+        const lo = Math.min(cR, cL); if (lo >= 0) break; pbox.position.y += 0.0005 - lo; }   // a hand that cannot get under it lifts the box instead
       pbox.visible = true; }
     toss(brock, "L", t, T.flick, capW());
     // the pour (slow motion), the pile, Leo's stacks, then the sweep into the bag

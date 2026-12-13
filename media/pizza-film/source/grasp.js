@@ -78,9 +78,11 @@ export function grasp(P, s, shapes, wrist, f, p, pole, { w = 1, relax = 0.35, fl
   for (let it = 0; it < 6; it++) { const wv = solve(); if (wv >= CONTACT - 0.0002) break; W.addScaledVector(pd, wv - CONTACT - 0.001); pose(); }   // a finger that cannot clear: the whole hand backs off
   if (w < 1) { // reach / release: from the mocap hand to the grip
     const gQ = {}; for (const n of all) if (P.bones[n]) gQ[n] = P.bones[n].quaternion.clone(); const gHQ = hb.getWorldQuaternion(new THREE.Quaternion());
-    P.ik(s, "arm", animP.clone().lerp(W, w), pole); setWorldQ(hb, animHQ.clone().slerp(gHQ, w)); for (const n of all) if (P.bones[n]) { P.bones[n].quaternion.copy(animQ[n]).slerp(gQ[n], w); P.bones[n].updateMatrixWorld(true); } }
+    const BW = animP.clone().lerp(W, w), hq = animHQ.clone().slerp(gHQ, w);
+    const bl = () => { P.ik(s, "arm", BW, pole); setWorldQ(hb, hq); for (const n of all) if (P.bones[n]) { P.bones[n].quaternion.copy(animQ[n]).slerp(gQ[n], w); P.bones[n].updateMatrixWorld(true); } };
+    bl(); for (let it = 0; it < 4; it++) { const c = clearance(P, s, shapes, all, floorY); if (c >= CONTACT - 0.0002) break; BW.addScaledVector(pd, c - CONTACT - 0.001); bl(); } }   // mid-reach: never through the object
   if (window.DBG && shapes[0].box) { const inv = shapes[0].M.matrixWorld.clone().invert(); console.log("TIPS", P.root.name, s, [0, 1, 2, 3, 4].map((k) => P.bones[`Bip01 ${s} Finger${k}2`].getWorldPosition(V()).applyMatrix4(inv).toArray().map((v) => (v * 100).toFixed(1)).join(",")).join(" | "), "wrist", hb.getWorldPosition(V()).applyMatrix4(inv).toArray().map((v) => (v * 100).toFixed(1)).join(",")); }
   if (window.DBG) { const hq = hb.getWorldQuaternion(new THREE.Quaternion()); const c = calib(P, s); console.log("AX", P.root.name, s, JSON.stringify(c), "x.f", V(1, 0, 0).applyQuaternion(hq).dot(f.clone().normalize()).toFixed(2), "y.p", V(0, 1, 0).applyQuaternion(hq).dot(pd).toFixed(2), "z.p", V(0, 0, 1).applyQuaternion(hq).dot(pd).toFixed(2)); }
   if (window.DBG) console.log("HQC", P.root.name || "?", s, "worst mm", (clearance(P, s, shapes, all, floorY) * 1000).toFixed(2), "per finger", F.map((ch) => (clearance(P, s, shapes, ch, floorY) * 1000).toFixed(1)).join(" "), "palm", (clearance(P, s, shapes, [`Bip01 ${s} Hand`], floorY) * 1000).toFixed(1));
-  return worst;
+  return clearance(P, s, shapes, all, floorY);
 }
