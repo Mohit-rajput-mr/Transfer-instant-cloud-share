@@ -164,6 +164,11 @@ const ARROW = (() => { const sh = new THREE.Shape(); sh.moveTo(-0.009, -0.0016);
   const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3dff8c).multiplyScalar(1.6), toneMapped: false, transparent: true, opacity: 0, depthTest: false, side: THREE.DoubleSide }));
   m.rotation.x = -Math.PI / 2; m.renderOrder = 5; return m; })();
 const SH1 = SHEET(), SH2 = SHEET(); SH2.add(ARROW); ARROW.position.set(0, 0.0012, 0);
+// "trace": a ring that follows one fibre crossing, and four lines tying the pixel sheet to the fibre photo under it
+const RING = new THREE.Mesh(new THREE.RingGeometry(0.0026, 0.0034, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb84a).multiplyScalar(1.5), toneMapped: false, transparent: true, opacity: 0, depthTest: false, side: THREE.DoubleSide }));
+RING.rotation.x = -Math.PI / 2; RING.renderOrder = 6; SH2.add(RING); RING.visible = false;
+const CONN = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(24), 3)), new THREE.LineBasicMaterial({ color: 0x3dff8c, transparent: true, opacity: 0 }));
+CONN.frustumCulled = false; CONN.visible = false; DESK.add(CONN);
 const tmpC = new THREE.Color();
 function paint(inst, im, tint, k = 1) { for (let i = 0; i < im.length; i++) { const v = im[i] * k; inst.setColorAt(i, tmpC.setRGB(v * tint[0], v * tint[1], v * tint[2])); } inst.instanceColor.needsUpdate = true; }
 // the click's path: a glowing trace from the switch pins to the controller
@@ -207,7 +212,7 @@ hudEl("pkt", box(`${lab("ONE REPORT")}<div style="display:flex;gap:12px;margin-t
 hudEl("slowS", pill("SLOWED DOWN"), { left: "0px", top: "1780px" });
 H.callouts({ led: ["Red LED", C.red], pipe: ["Light pipe", C.red, "aims it low"], lens: ["Lens", C.blue], chip: ["Image sensor", C.green, "a tiny camera"], mcu: ["Processor", C.green],
   sw: ["Microswitch", C.amber], leaf: ["Bent metal strip", C.amber], disc: ["Slotted disc", C.amber], encs: ["Two light sensors", C.green], ball: ["Rubber ball", C.ink], roll: ["Rollers", C.amber, "turn slotted wheels"], lint: ["Dust", C.red],
-  noparts: ["No moving parts", C.green, "LED · lens · sensor"], fibre: ["Single fibres", C.ink, "~0.02 mm"] });
+  noparts: ["No moving parts", C.green, "LED · lens · sensor"], realF: ["Real fibres", C.ink, "what the lens shows · 1.5 mm"], track: ["Same fibre", C.amber, "slides left as the mouse moves right"], chipV: ["What the chip records", C.green, "30 × 30 pixels"], fibre: ["Single fibres", C.ink, "~0.02 mm"] });
 const setScale = (txt) => { const s = H.$("scaleT"); if (s.textContent !== txt) s.textContent = txt; };
 
 // ---------------------------------------------------------------- one camera track for the whole film (log-distance: the
@@ -270,9 +275,14 @@ K.push(
   [W("lens", "lens") + 0.3, SP(-0.085, 0.014, -0.006), SP(0.0, 0.0052, -0.0065), 30],
   [T_CAM + 0.6, SP(-0.07, 0.012, -0.003), SP(0.0, 0.0052, -0.003), 30],
   [W("camera", "pixels"), SP(-0.0004, 0.0021, 0.0019), SP(0, 0.0055, 0.0), 40],
-  [at("compare") + 0.3, SP(-0.0004, 0.0019, 0.0022), SP(0, 0.0055, 0.0), 40],
-  // out of the mouse to the frames (data view)
-  [W("compare", "picture"), SP(-0.11, 0.06, 0.1), SP(-0.055, 0.03, 0.0), 40],
+  [end("camera") + 0.1, SP(-0.0004, 0.0019, 0.0022), SP(0, 0.0055, 0.0), 40],
+  // out of the mouse to the frames (data view): the real fibres, then the chip's pixels above them
+  [at("trace") + 1.4, SP(-0.11, 0.06, 0.1), SP(-0.055, 0.03, 0.0), 40],
+  [W("trace", "chip") - 0.2, SP(-0.105, 0.058, 0.095), SP(-0.055, 0.03, 0.0), 40],
+  [end("trace") + 0.1, SP(-0.12, 0.075, 0.11), SP(-0.055, 0.045, 0.0), 40],
+  // the processor that compares them, then back to the frames
+  [W("compare", "processor") + 0.3, SP(-0.15, 0.085, 0.14), SP(-0.035, 0.035, -0.005), 40],
+  [W("compare", "picture") + 0.4, SP(-0.11, 0.06, 0.1), SP(-0.055, 0.03, 0.0), 40],
   [at("cursor") - 0.2, SP(-0.1, 0.05, 0.09), SP(-0.055, 0.03, 0.0), 40],
   [at("cursor") + 1.6, ...WIDE],
   [at("glass") + 0.4, V(0.66, 0.24, 0.06), V(0.22, 0.08, -0.05), 44],
@@ -349,7 +359,7 @@ async function shot(t) {
   // ---- x-ray / section / exploded (defaults: solid, whole)
   CLIP.constant = 10; SWC.constant = 10; MP.explode(0); MOUSE.visible = true; FIB.visible = H.cam.position.distanceTo(SPOT) < 0.02; P.root.visible = true;
   let gShell = 0, goneShell = 0, gPcb = 0, gonePcb = 0, gBase = 0, goneBase = 0, gHand = 0, goneHand = 0, goneLens = 0;
-  rays.children.forEach((r) => (r.material.opacity = 0)); SH1.visible = SH2.visible = false; ARROW.material.opacity = 0; PKT.forEach((p) => (p.visible = false)); clickTrace.material.opacity = 0;
+  rays.children.forEach((r) => (r.material.opacity = 0)); SH1.visible = SH2.visible = false; ARROW.material.opacity = 0; RING.visible = false; CONN.visible = false; PKT.forEach((p) => (p.visible = false)); clickTrace.material.opacity = 0;
   for (const id of ["photos", "px", "shift", "counts", "lost", "circ", "quad", "pkt", "slowS", "scale"]) hudShow(id, 0);
   let cur = glide(t).multiplyScalar(moveW(t)); const frozen = st.onGlass > 0.5;
   if (!frozen) drawScreen(SCR.w / 2 + cur.x * 6000, SCR.h * 0.42 + cur.z * 6000); else if (!drawScreen._f) { drawScreen(SCR.w / 2 + cur.x * 6000, SCR.h * 0.42 + cur.z * 6000, true); }
@@ -381,19 +391,23 @@ async function shot(t) {
     callout("chip", t, W("lens", "camera") - 0.2, end("lens") + 0.2, W2(V(0, 0.007, 0.004)), 780, 420);
     setScale(t < W("lens", "millimetre") - 0.3 ? "" : "PATCH ≈ 1 MM WIDE"); hudShow("scale", win(t, W("lens", "millimetre") - 0.3, end("lens"), 0.3, 0.3));
   }
-  if (key === "camera" || key === "compare") {
+  if (key === "camera" || key === "trace" || key === "compare") {
     goneHand = 1; gHand = 1; CLIP.constant = -W2(V(0, 0, 0)).x; goneLens = smooth(prog(t, at("camera") - 0.2, at("camera") + 0.6));
-    if (key === "compare") goneLens = 1 - smooth(prog(t, W("compare", "picture") - 0.6, W("compare", "picture")));
+    if (key === "trace") goneLens = 1 - smooth(prog(t, at("trace") + 0.4, at("trace") + 1.4));
+    if (key === "compare") goneLens = 0;
     // the die shows what it sees: the real weave under the spot, drifting as the hand moves it (slowed 50×)
-    const drift = (t - at("camera")) * 0.00004, sx = drift, sz = 0.0;   // the mouse drifts to the right (+x)
+    const PXL = 0.0015 / 30, SLIDE = 8 * PXL;   // "trace": the hand slides the mouse 8 pixels (0.4 mm) to the right
+    const slide = key === "camera" ? 0 : key === "compare" ? SLIDE : SLIDE * smooth(prog(t, W("trace", "move") - 0.1, W("trace", "follow") + 0.3));
+    const drift = (t - at("camera")) * 0.00004, sx = drift + slide, sz = 0.0;   // the mouse drifts to the right (+x)
     if (Math.abs(t - imgT) > 1e-6) { imgT = t; const im = frameImage(sx, sz); const inst = MP.pix; for (let i = 0; i < im.length; i++) inst.setColorAt(i, tmpC.setRGB(im[i] * 0.75, im[i] * 0.3, im[i] * 0.26)); inst.instanceColor.needsUpdate = true;
-      if (key === "compare" && t > W("compare", "picture") - 1.3) { const px = 0.0015 / 30, before = frameImage(sx - 2 * px, sz); paint(SH1.userData.inst, before, [0.4, 0.8, 1]); paint(SH2.userData.inst, im, [1, 0.35, 0.3]);
+      if (key === "trace") { paintPhoto(SH2, sx, sz, [1.15, 0.62, 0.52]); paint(SH1.userData.inst, im, [1.1, 0.6, 0.5]); }
+      if (key === "compare") { const px = 0.0015 / 30, before = frameImage(sx - 2 * px, sz); paint(SH1.userData.inst, before, [0.4, 0.8, 1]); paint(SH2.userData.inst, im, [1, 0.35, 0.3]);
         paintPhoto(SH1, sx - 2 * px, sz, [0.75, 1.0, 1.15]); paintPhoto(SH2, sx, sz, [1.15, 0.62, 0.52]); } }
     if (key === "camera") { H.$("fN").textContent = Math.floor((t - at("camera")) * 6400).toLocaleString("en-US"); hudShow("px", win(t, W("camera", "30") - 0.5, end("camera") + 0.3, 0.3, 0.3)); setScale("SENSOR: 1.5 MM ACROSS"); hudShow("scale", win(t, at("camera") + 0.6, W("camera", "30") - 0.5, 0.3, 0.3)); }
     if (key === "compare") {
       // the two latest frames rise out of the chip as sheets (frame N above, N+1 below), slide together until they match
       const a = W("compare", "picture") - 0.3, tl = W("compare", "pattern"), ts = W("compare", "shifted");
-      const up = smooth(prog(t, a - 0.8, a + 0.6)), sep = 1 - ease(prog(t, tl - 0.4, tl + 0.8));
+      const up = 1, sep = 1 - ease(prog(t, tl - 0.4, tl + 0.8));
       const base0 = SP(-0.055, 0.03, 0.0);
       const shiftK = smooth(prog(t, ts - 0.2, ts + 0.6));
       SH1.visible = SH2.visible = up > 0.01;
@@ -402,12 +416,34 @@ async function shot(t) {
       SH1.position.x -= 0.002 * shiftK * (sep < 0.05 ? 1 : 0);   // frame N slides 2 px left onto N+1: the image moved left = the mouse moved right
       // first the real fibres (cells faint), then the 30 pixels the chip makes of them
       const cellK = 0.15 + 0.75 * smooth(prog(t, tl - 0.6, tl + 0.4)); SH2.userData.inst.material.opacity = cellK; SH1.userData.inst.material.opacity = sep < 0.05 ? cellK * 0.35 : cellK;
-      SH1.userData.ph.material.opacity = sep < 0.05 ? 0.3 : 1;
-      const wayK = win(t, W("compare", "way") - 0.5, end("compare") + 0.3, 0.35, 0.3); ARROW.material.opacity = 0.95 * wayK; ARROW.scale.setScalar(0.6 + 0.4 * wayK);
+      SH1.userData.ph.material.opacity = (sep < 0.05 ? 0.3 : 1) * smooth(prog(t, at("compare"), a)); SH2.userData.ph.material.opacity = 1;
+      const wayK = win(t, W("compare", "way") - 0.5, end("compare") + 0.3, 0.35, 0.3); ARROW.position.set(0, 0.0012, 0); ARROW.material.opacity = 0.95 * wayK; ARROW.scale.setScalar(0.6 + 0.4 * wayK);
       for (const s of [SH1, SH2]) s.scale.setScalar(Math.max(0.01, up));
       H.$("sV").textContent = `Δx +${Math.round(2 * shiftK * (sep < 0.05 ? 1 : 0))} · Δy 0` + (wayK > 0.3 ? "  → RIGHT" : ""); hudShow("shift", win(t, ts - 0.4, end("compare") + 0.3, 0.3, 0.3));
       SH1.userData.fr.material.color.set(shiftK > 0.95 && sep < 0.05 ? 0x3dff8c : 0xffffff);
       callout("mcu", t, W("compare", "processor") - 0.2, W("compare", "picture") - 0.4, W2(V(0.013, 0.0115, -0.013)), 760, 520);
+    }
+    if (key === "trace") {
+      // 1. what the sensor really looks at: the fibres themselves (no pixels yet), on a sheet risen out of the chip
+      const tA = at("trace"), tM = W("trace", "move"), tC = W("trace", "chip"), base0 = SP(-0.055, 0.03, 0.0);
+      const up = smooth(prog(t, tA - 0.1, tA + 1.0));
+      SH2.visible = up > 0.01; SH2.position.copy(base0); SH2.rotation.set(Math.PI / 2 - 0.3, 0, 0); SH2.scale.setScalar(Math.max(0.01, up));
+      SH2.userData.inst.material.opacity = 0; SH2.userData.ph.material.opacity = 1; SH2.userData.fr.material.color.set(0xffffff);
+      callout("realF", t, tA + 0.8, tM - 0.2, SH2.localToWorld(V(-0.012, 0, -0.012)), 300, 330);
+      // 2. the mouse moves right: the same fibres slide left across the view, one crossing ringed so the eye can follow it
+      const X0 = Math.round(((tM - at("camera")) * 0.00004 + 0.0004) / PT) * PT + 0.5 * PT, Z0 = 0.5 * PT;   // a thread crossing just right of centre
+      RING.visible = SH2.visible; RING.position.set((X0 - sx) * 20, 0.0004, (Z0 - sz) * 20);
+      const mvK = win(t, tM - 0.3, tC - 0.2, 0.3, 0.3); RING.material.opacity = 0.95 * mvK;
+      ARROW.position.set(0, 0.0012, 0.0185); ARROW.scale.setScalar(0.55); ARROW.material.opacity = 0.9 * mvK;
+      callout("track", t, tM + 0.2, tC - 0.2, SH2.localToWorld(RING.position.clone()), 800, 1180);
+      // 3. the chip's version: the same view as 30 × 30 pixels, lifted above the real fibres and tied to them
+      const pk = smooth(prog(t, tC - 0.4, tC + 0.8));
+      SH1.visible = pk > 0.01; SH1.rotation.copy(SH2.rotation); SH1.position.copy(base0).add(V(0, 0.034 * pk + 0.0006, 0)); SH1.scale.setScalar(Math.max(0.01, pk));
+      SH1.userData.inst.material.opacity = 1; SH1.userData.ph.material.opacity = 0; SH1.userData.fr.material.color.set(0x3dff8c);
+      const cp = CONN.geometry.attributes.position; let q = 0;
+      for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { for (const S of [SH2, SH1]) { const w = S.localToWorld(V(x * 0.015, 0, z * 0.015)); cp.setXYZ(q++, w.x, w.y, w.z); } }
+      cp.needsUpdate = true; CONN.visible = pk > 0.01; CONN.material.opacity = 0.6 * pk;
+      callout("chipV", t, tC + 0.5, end("trace") + 0.2, SH1.localToWorld(V(0.012, 0, -0.012)), 800, 260);
     }
   }
   if (key === "cursor") {

@@ -3,6 +3,7 @@
  {"key": "under", "text": "Flip it over. That red glow is a tiny LED, aimed low across the surface, so every fibre and bump casts a shadow.", "emo": 0.95, "gap": 0.3},
  {"key": "lens", "text": "A plastic lens focuses a patch about a millimetre wide onto a camera chip.", "emo": 0.9, "gap": 0.3},
  {"key": "camera", "text": "Not much of a camera. It's only about thirty pixels across, but it snaps thousands of frames a second.", "emo": 0.95, "gap": 0.3},
+ {"key": "trace", "text": "Here's what it really sees: real fibres, lit from the side. Move the mouse, and the same fibres slide across, easy to follow. The chip turns each view into a tiny grid of light and dark pixels.", "emo": 0.95, "gap": 0.3},
  {"key": "compare", "text": "A tiny processor lines up each picture with the one before. The pattern shifted two pixels? That shift is exactly how far, and which way, the mouse moved.", "emo": 1.0, "gap": 0.3},
  {"key": "cursor", "text": "It turns that shift into counts, and the computer moves your cursor to match.", "emo": 0.95, "gap": 0.4},
  {"key": "glass", "text": "That's why it gets lost on clear glass. Nothing to photograph means nothing to track.", "emo": 1.05, "gap": 0.4},
