@@ -1,0 +1,90 @@
+# Renders a film's frames in parallel on GitHub's runners (no GPU there, so the speed comes from splitting the work).
+# Trigger: push the film's commit to a branch named render/<film-folder>, e.g. `git push origin HEAD:render/microsd-film`.
+#   (Vercel ignores those branches.) Optional env overrides in the commit: none needed.
+# Each shard renders its frames with media/kit/render.cjs (SwiftShader, 2 workers per runner) and encodes a near-lossless
+# H.264 segment; the last job joins them (stream copy) and publishes <film>-video.mp4 (no audio) as a pre-release asset,
+# tag render-<film>-<run id>. Download it, then mux the film's score.wav locally and make the small encode.
+name: render
+on:
+  push:
+    branches: ["render/**"]
+permissions:
+  contents: write
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FPS: "35"
+  RS: "0.8"
+  SHARDS: "20"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      film: ${{ steps.p.outputs.film }}
+      frames: ${{ steps.p.outputs.frames }}
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          film="${GITHUB_REF_NAME#render/}"
+          dur=$(jq .duration "media/$film/source/vo/lines.json")
+          frames=$(python3 -c "print(round($dur*$FPS))")
+          echo "film=$film" >> "$GITHUB_OUTPUT"; echo "frames=$frames" >> "$GITHUB_OUTPUT"
+          echo "shards=$(python3 -c "import json;print(json.dumps(list(range($SHARDS))))")" >> "$GITHUB_OUTPUT"
+          echo "film $film, $dur s, $frames frames"
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: playwright + chromium
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          sudo apt-get install -y ffmpeg >/dev/null
+      - name: render shard
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          cd "media/${{ needs.plan.outputs.film }}/source"
+          N=${{ needs.plan.outputs.frames }}; S=$SHARDS; i=${{ matrix.shard }}
+          a=$(( N * i / S )); b=$(( N * (i + 1) / S )); m=$(( (a + b) / 2 ))
+          echo "frames $a..$b"
+          node kit/render.cjs $a $m frames > r0.log 2>&1 &
+          node kit/render.cjs $m $b frames > r1.log 2>&1 &
+          wait; tail -3 r0.log r1.log
+          if grep -q pageerror r0.log r1.log; then echo "page errors"; exit 1; fi
+          n=$(ls frames | wc -l); [ "$n" -eq $(( b - a )) ] || { echo "expected $(( b - a )) frames, got $n"; exit 1; }
+          ffmpeg -loglevel error -framerate $FPS -start_number $a -i frames/%05d.png -frames:v $(( b - a )) \
+            -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p -g $FPS "$GITHUB_WORKSPACE/seg_$(printf %02d $i).mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seg-${{ matrix.shard }}
+          path: seg_*.mp4
+          retention-days: 2
+  join:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: seg-*
+          merge-multiple: true
+      - name: join + publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -y ffmpeg >/dev/null
+          ls seg_*.mp4 | sort | sed "s/^/file '/; s/$/'/" > list.txt
+          f=${{ needs.plan.outputs.film }}
+          ffmpeg -loglevel error -f concat -safe 0 -i list.txt -c copy -movflags +faststart "$f-video.mp4"
+          ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 "$f-video.mp4"
+          gh release create "render-$f-${{ github.run_id }}" "$f-video.mp4" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title "render $f ${{ github.run_id }}" --notes "Frames of $f rendered by the render workflow (video only)."
