@@ -6,6 +6,7 @@ window.NOENDCARD = true;
 import { THREE, H } from "./kit/hd.js";
 import * as W from "./world.js";
 import { loadAvatar } from "./kit/humans.js";
+import { grasp } from "./grasp.js";
 const { V, clamp, lerp, out, ease, win, prog, at, end, fr } = H;
 const PI = Math.PI, S = (x, y, z) => V(W.SH.x + x, y, z);   // shop coordinates
 const EVENTS = (window.EVENTS = []); const ev = (k, t) => EVENTS.push({ k, t });
@@ -107,10 +108,10 @@ function wearPrints(P) { const sb = P.bone("Bip01 Spine2"); if (!spRef) { const 
   printB.quaternion.copy(d).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), PI)); printB.position.copy(c).add(V(0, PRINT.by, PRINT.bz).applyQuaternion(d)); printF.visible = printB.visible = P.root.visible; }
 const PRINT = { fy: -0.04, fz: 0.178, by: 0.02, bz: -0.125 };
 W.porchMat.position.z = 0.5;
-W.shopParts.fridge.position.set(-3.75, 0, 2.35); W.shopParts.fridge.rotation.y = PI / 2;
+W.shopParts.fridge.position.set(-3.3, 0, 2.3); W.shopParts.fridge.rotation.y = PI / 2;
 // magnets on the drinks fridge (the one Leo grabs + a few)
 for (let i = 0; i < 4; i++) { const m = W.magnet(); m.position.set(0.12 + (i % 2) * 0.16 - 0.2, 1.45 + Math.floor(i / 2) * 0.14, 0.405); m.rotation.z = (i - 1.5) * 0.2; W.shopParts.fridge.add(m); }
-const MAG0 = S(-3.75 + 0.405, 1.6, 2.35 + 0.05);   // the NY magnet's spot on the fridge door (fridge turned to face +x)
+const MAG0 = S(-3.3 + 0.405, 1.5, 2.3 - 0.4);   // the NY magnet's spot on the fridge door (fridge turned to face +x)
 // phones with a live feed (rendered from the phone's own camera) + a UI layer
 const feedRT = new THREE.WebGLRenderTarget(240, 520); feedRT.texture.colorSpace = THREE.SRGBColorSpace;
 const feedCam = new THREE.PerspectiveCamera(62, 240 / 520, 0.05, 60);
@@ -129,17 +130,47 @@ function drawUI(ph, t, chat, viewers, title) { const { c, g } = ph.userData.ui.u
   if (title) { g.font = "800 17px Arial"; g.fillStyle = "#fff"; g.fillText(title, 14, 108); }
   g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 3; g.beginPath(); g.arc(w / 2, h - 34, 20, 0, 7); g.stroke(); ph.userData.ui.needsUpdate = true; }
 /** a held phone: at the palm, back camera facing away from the holder's head */
-function holdPhone(ph, P, side = "R", aim = null) {   // filming: the phone up in front of the face, screen to the eyes, the hand round its back
+const PHONE = (ph) => [{ M: ph, box: [0.037, 0.078, 0.0045] }];
+/** a phone gripped in one hand: palm on its back, fingers round the far edge, thumb on the near one (contact solver) */
+function gripPhone(ph, P, side, w = 1) { ph.updateMatrixWorld(true); const xw = V(1, 0, 0).transformDirection(ph.matrixWorld), yw = V(0, 1, 0).transformDirection(ph.matrixWorld), zw = V(0, 0, 1).transformDirection(ph.matrixWorld);
+  const hs = P.wpos(`Bip01 ${side} UpperArm`).sub(ph.position); const away = xw.clone().multiplyScalar(-Math.sign(hs.dot(xw)) || 1);   // the fingers reach across, away from the arm
+  const wr = ph.position.clone().addScaledVector(away, -0.115).addScaledVector(zw, -0.02).addScaledVector(yw, -0.035);
+  grasp(P, side, PHONE(ph), wr, away.clone().addScaledVector(yw, 0.12), zw, away.clone().multiplyScalar(-1).add(V(0, -1, 0)), { w, relax: 0.3 }); }
+/** two-handed / one-handed box holds (contact solver). `under`: palm up below the box, else palm cupping its side edge.
+ *  ox / oz: where along the box (from its centre) the hand goes: across the body, toward the holder. */
+function boxGrip(P, s, M, half, cy, { w = 1, under = false, ox, oz, floorY } = {}) {
+  if (w <= 0) return; M.updateMatrixWorld(true);
+  const ax = V(1, 0, 0).transformDirection(M.matrixWorld), az = V(0, 0, 1).transformDirection(M.matrixWorld), ay = V(0, 1, 0).transformDirection(M.matrixWorld);
+  const pf = fwd(P), rt = V(-pf.z, 0, pf.x), sg = s === "R" ? 1 : -1, xa = Math.abs(rt.dot(ax)) >= Math.abs(rt.dot(az));
+  const across = xa ? ax : az, along = xa ? az : ax, hx = xa ? half[0] : half[2], hz = xa ? half[2] : half[0];
+  const out = across.clone().multiplyScalar((Math.sign(rt.dot(across)) || 1) * sg), toMe = along.clone().multiplyScalar(-(Math.sign(pf.dot(along)) || 1));
+  const c = V(0, cy, 0).applyMatrix4(M.matrixWorld), shapes = [{ M, box: half, c: [0, cy, 0] }];
+  const pole = out.clone().add(V(0, -1, 0)).addScaledVector(toMe, 0.4);
+  if (under) { const f = toMe.clone().negate(), pt = c.clone().addScaledVector(out, ox ?? hx - 0.07).addScaledVector(toMe, oz ?? hz - 0.09).addScaledVector(ay, -half[1]);
+    return grasp(P, s, shapes, pt.addScaledVector(f, -0.07).addScaledVector(ay, -0.03), f, ay, pole, { w, relax: 0.25, floorY }); }
+  const p = out.clone().negate().addScaledVector(ay, 0.55).normalize(), f = toMe.clone().negate().addScaledVector(ay, -0.25).normalize();
+  const pt = c.clone().addScaledVector(out, hx).addScaledVector(toMe, oz ?? hz - 0.1).addScaledVector(ay, -half[1] * 0.5);
+  return grasp(P, s, shapes, pt.addScaledVector(f, -0.075).addScaledVector(p, -0.03), f, p, pole, { w, relax: 0.3, floorY }); }
+/** a hand on a bucket's wall near the rim: palm in toward its axis, fingers up toward the rim. side = the bucket-local direction of the hand (unit, horizontal) */
+function pail(P, s, B, side, pole, y = 0.2) { B.updateMatrixWorld(true); const bw = B.matrixWorld, by = V(0, 1, 0).transformDirection(bw), bx = side.clone().transformDirection(bw);
+  grasp(P, s, [{ M: B, cyl: [0.125, 0.1826, 0.32] }], side.clone().multiplyScalar(0.125 + y * 0.18 + 0.004).setY(y).applyMatrix4(bw).addScaledVector(by, -0.07).addScaledVector(bx, 0.03), by, bx.clone().negate(), pole, { relax: 0.35 }); }
+const BOX = [0.21, 0.025, 0.21], BAGB = [0.25, 0.12, 0.25];
+/** a carried object hanging from a bar handle on top (bucket bail, bag strap): put it under the hand, then close the fingers round the bar */
+function hang(P, s, obj, topY, r, w = 1) {
+  const pf = fwd(P), hp = palm(P, s); obj.position.copy(hp).add(V(0, -topY - r + 0.08, 0));   // the wrist sits above the palm point: lift the load so the arm is not over-stretched
+  obj.rotation.set(0, P.root.rotation.y - Math.PI / 2, 0); obj.updateMatrixWorld(true);
+  const bar = V(1, 0, 0).transformDirection(obj.matrixWorld), rt = V(-pf.z, 0, pf.x).multiplyScalar(s === "R" ? 1 : -1), inw = bar.clone().cross(V(0, 1, 0)); if (inw.dot(rt) > 0) inw.negate();   // fingers point in toward the body
+  const top = V(0, topY, 0).applyMatrix4(obj.matrixWorld);
+  grasp(P, s, [{ M: obj, cap: [[-0.05, topY, 0], [0.05, topY, 0], r] }], top.clone().addScaledVector(inw, -0.075).add(V(0, 0.03, 0)), inw, V(0, -1, 0), rt.clone().add(V(0, -0.5, 0)).addScaledVector(pf, -0.5), { w, relax: 0.4 }); }
+function holdPhone(ph, P, side = "R") {   // filming: the phone up in front of the face, screen to the eyes
   const hd = headP(P), f = faceDir(P), sd = V(f.z, 0, -f.x).multiplyScalar(side === "R" ? -1 : 1);
   const p = hd.clone().addScaledVector(f, 0.34).addScaledVector(sd, 0.07).add(V(0, -0.1 + 0.006 * Math.sin(NOW * 1.7 + hd.x), 0));
-  ph.position.copy(p); ph.up.set(0, 1, 0); ph.lookAt(hd.x, hd.y + 0.02, hd.z); if (aim) { const a = aim(); ph.lookAt(p.clone().multiplyScalar(2).sub(a)); } ph.visible = true; ph.updateMatrixWorld(true);
-  const back = V(0, 0, -1).transformDirection(ph.matrixWorld), up = V(0, 1, 0).transformDirection(ph.matrixWorld);
-  P.ik(side, "arm", p.clone().addScaledVector(back, 0.03).addScaledVector(up, -0.045).addScaledVector(sd, 0.02), V(side === "R" ? 1 : -1, -1.2, -0.3).applyAxisAngle(V(0, 1, 0), P.root.rotation.y)); grip(P, side, 0.85); }
+  ph.position.copy(p); ph.up.set(0, 1, 0); ph.lookAt(hd.x, hd.y + 0.02, hd.z); ph.visible = true; gripPhone(ph, P, side); }
 function feed(ph, t) { feedCam.position.copy(ph.position); const d = V(0, 0, -1).applyQuaternion(ph.quaternion); feedCam.lookAt(ph.position.clone().add(d)); ph.visible = false;
   const vis = []; for (const o of [phJ, phM]) { vis.push(o.visible); o.visible = false; } H.r.setRenderTarget(feedRT); H.r.render(W.scene, feedCam); H.r.setRenderTarget(null); [phJ, phM].forEach((o, i) => (o.visible = vis[i])); ph.visible = true; }
 
 // ================= coins =================
-const PO = V(0, 0.95, 1.2), OFFER = V(0, 0.72, 1.36);   // the bucket's mouth; where Leo holds the box out                                    // the bucket's mouth over the porch
+const PO = V(0, 0.95, 1.2), OFFER = V(0, 0.9, 1.3);   // the bucket's mouth; where Leo holds the box out                                    // the bucket's mouth over the porch
 const pourA = W.pour({ n: 4000, p0: PO, v0: V(0, -0.4, 0.55), spread: 0.9, dur: 1.5, y0: 0, seed: 11, cell: 0.017, repose: 0.5, clampR: 0.62 });
 const fieldA = W.coinField(4000);
 const pourC = W.pour({ n: 1400, p0: S(-2.5, 1.3, 1.0), v0: V(0, -0.3, 0.05), spread: 0.45, dur: 1.4, y0: 1.05, seed: 5, cell: 0.017, repose: 0.55, clampR: 0.3 });
@@ -276,7 +307,7 @@ const frameRec = W.shopParts.frame;
 
 // ================= per frame =================
 let NOW = 0;
-H.frame("", async (t) => { NOW = t;
+H.frame("", async (t) => { NOW = t; if (window.DBG) console.log("FRAME", t.toFixed(2));
   const sh = pickShot(t); const inShop = t >= T.shop;
   W.PORCH.visible = !inShop; W.SHOP.visible = inShop; inShop ? shopKey(t) : porchKey();
   for (const P of Object.values(PEOPLE)) P.root.visible = false;
@@ -294,13 +325,12 @@ H.frame("", async (t) => { NOW = t;
     act(leo, t, [[0, "knock", { once: true, speed: 0.8 }], [fr("n1", 0.48), "idle"], [T.pour + 1.2, "shrug", { once: true }], [at("n4") - 0.2, "crouchIn", { once: true }], [at("n4") + 1.0, "crouchG", { speed: 1.6 }], [at("n5") - 0.2, "crouch"],
       [T.flick + 0.2, "crouch"], [at("n7") + 0.3, "crouchG", { speed: 1.2 }]], LEO0.x, LEO0.z, PI);
     if (t < at("n4")) { // the box in both hands, then on the floor by his side
-      const hold = t < at("n3") + 0.4; if (hold) { const pl = palm(leo, "L"), pr = palm(leo, "R"); const c = pl.clone().lerp(pr, 0.5); pbox.position.set(c.x, c.y - 0.03, c.z - 0.12); pbox.rotation.set(0, 0, 0);
-        leo.ik("L", "arm", V(-0.17, pbox.position.y + 0.01, LEO0.z - 0.3), V(-1, -1, 0)); leo.ik("R", "arm", V(0.17, pbox.position.y + 0.01, LEO0.z - 0.3), V(1, -1, 0)); pbox.position.set(0, 1.0, LEO0.z - 0.32); }
+      const hold = t < at("n3") + 0.4; if (hold) { pbox.position.set(LEO0.x, 0.98, LEO0.z - 0.3); pbox.rotation.set(0, 0, 0); boxGrip(leo, "L", pbox, BOX, 0.025, { under: true }); boxGrip(leo, "R", pbox, BOX, 0.025, { under: true }); }
       else pbox.position.set(-0.55, 0, 1.75);
       pbox.visible = true;
     } else if (t < T.take) { const u = ease(clamp((t - T.offer) / 0.8)); pbox.position.set(-0.55, 0, 1.75).lerp(OFFER, u); pbox.rotation.set(0, 0.2 * (1 - u), 0); pbox.visible = true; }
-    if (t > T.offer - 0.3 && t < T.take + 0.2) { const c = pbox.position, r = clamp((t - T.offer + 0.3) / 0.3); const hy = c.y + 0.03; // Leo's hands on the far corners of the box
-      leo.ik("L", "arm", palm(leo, "L").lerp(V(c.x + 0.2, hy, c.z + 0.12), r), V(-1, -1, 0)); leo.ik("R", "arm", palm(leo, "R").lerp(V(c.x - 0.2, hy, c.z + 0.12), r), V(1, -1, 0)); }
+    if (t > T.offer - 0.3 && t < T.take + 0.3) { const r = clamp((t - T.offer + 0.3) / 0.3) * (1 - smooth(clamp((t - T.take + 0.05) / 0.3)));   // Leo cups the side edges, lets go as Brock takes it
+      for (const s of ["L", "R"]) boxGrip(leo, s, pbox, BOX, 0.025, { w: r, floorY: 0 }); }
     // counting: the right hand runs from the pile to the stacks
     const cnt = t < T.cnt0 ? 0 : t < T.cnt1 ? 3997 * smooth(clamp((t - T.cnt0) / (T.cnt1 - T.cnt0))) : 3997;
     const lk = t > at("n4") + 0.6 && t < T.flick ? smooth(clamp((t - at("n4") - 0.6) / 0.8)) * (1 - smooth(clamp((t - at("n5") - 0.3) / 0.8))) : t > T.sweep - 0.5 ? smooth(clamp((t - T.sweep + 0.5) / 0.6)) : 0; lean(leo, 0.6 * lk);
@@ -315,15 +345,15 @@ H.frame("", async (t) => { NOW = t;
     act(brock, t, [[0, "idle"], [T.open, "cocky", { speed: 0.6 }], [T.pour + 1.6, "laugh"], [at("b1"), "cocky"], [at("n3") + 0.5, "laugh"], [at("b2"), "cool"], [T.take - 0.1, "take", { once: true, speed: 1.3 }], [T.take + 1.2, "cocky"], [at("b3"), "laugh"], [T.slam - 1.7, "walkF"]], 0, bz, bYaw);
     { const tip = clamp((t - T.flip) / 0.45), back = clamp((t - T.pour - 3.4) / 0.6); const ang = PI * 0.82 * ease(tip) * (1 - ease(back));
       if (t < T.pour + 4.4) { const c = V(0, 1.02, bz + 0.38); bucketA.position.copy(c); bucketA.rotation.set(ang, 0, 0); bucketA.translateY(-0.16); bucketA.updateMatrixWorld(true);
-        const rimL = V(0.19, 0.3, 0).applyMatrix4(bucketA.matrixWorld), rimR = V(-0.19, 0.3, 0).applyMatrix4(bucketA.matrixWorld); brock.ik("L", "arm", rimL, V(1, -0.6, -0.4)); brock.ik("R", "arm", rimR, V(-1, -0.6, -0.4)); bucketA.visible = t > T.open - 0.3; }
+        pail(brock, "L", bucketA, V(1, 0, 0), V(1, -0.6, -0.4)); pail(brock, "R", bucketA, V(-1, 0, 0), V(-1, -0.6, -0.4)); bucketA.visible = t > T.open - 0.3; }
       else { bucketA.position.set(0.75, 0, -0.55); bucketA.rotation.set(0, 0, 0); bucketA.visible = true; } }
     if (t >= T.take - 0.45 && t < T.slam + 0.3) { const f = fwd(brock), rt = V(-f.z, 0, f.x), bp = brock.root.position;
       const reach = smooth(clamp((t - T.take + 0.45) / 0.4)), pull = ease(clamp((t - T.take) / 0.45)), oneH = ease(clamp((t - T.flick + 1.0) / 0.5));
-      const chest = bp.clone().addScaledVector(f, 0.38).add(V(0, 1.02, 0)), side = bp.clone().addScaledVector(f, 0.3).addScaledVector(rt, 0.24).add(V(0, 0.98, 0));   // box to his right hand: the left one tosses, toward the camera side
+      const chest = bp.clone().addScaledVector(f, 0.46).add(V(0, 1.02, 0)), side = bp.clone().addScaledVector(f, 0.3).addScaledVector(rt, 0.24).add(V(0, 0.98, 0));   // box to his right hand: the left one tosses, toward the camera side
       if (t >= T.take) { pbox.position.copy(OFFER.clone().lerp(chest, pull).lerp(side, oneH)); pbox.rotation.set(0, brock.root.rotation.y, 0); }
-      const c = pbox.position, bc = c.clone().add(V(0, 0.03, 0)); lean(brock, 0.28 * reach * (1 - pull));
-      brock.ik("R", "arm", palm(brock, "R").lerp(bc.clone().addScaledVector(rt, 0.2).addScaledVector(f, -0.1 * (1 - oneH)), reach), V(-1, -1, 0)); grip(brock, "R", 0.6 * reach);
-      if (oneH < 1) brock.ik("L", "arm", palm(brock, "L").lerp(bc.clone().addScaledVector(rt, -0.2).addScaledVector(f, -0.1), reach * (1 - oneH)), V(1, -1, 0));
+      const c = pbox.position, bc = c.clone().add(V(0, 0.03, 0)); lean(brock, 0.42 * reach * (1 - pull));
+      pbox.updateMatrixWorld(true); boxGrip(brock, "R", pbox, BOX, 0.025, { w: reach, under: true, ox: (BOX[0] - 0.06) * (1 - oneH), oz: 0.02 });   // palms under it; then on one palm at his side
+      if (oneH < 1) boxGrip(brock, "L", pbox, BOX, 0.025, { w: reach * (1 - oneH), under: true, ox: BOX[0] - 0.06, oz: 0.02 });
       pbox.visible = true; }
     toss(brock, "L", t, T.flick, capW());
     // the pour (slow motion), the pile, Leo's stacks, then the sweep into the bag
@@ -359,14 +389,15 @@ H.frame("", async (t) => { NOW = t;
     const morning = t > at("n16") - 0.5;
     ovenSteel.forEach((m) => { const nw = t > T.sold + 1.2; m.color.set(nw ? 0xdfe3e6 : 0x8d8a84); m.roughness = nw ? 0.18 : 0.45; });
     frameRec.visible = t > T.sold + 2.5;
-    const LS = S(-2.5, 0, 1.75);   // Leo at the counter (customer side), night
+    const LS = S(-2.5, 0, 1.55);   // Leo at the counter (customer side), night
     // Nico: at the prep table; walks to the counter when the bag is poured
     const nWalk = clamp((t - (T.pourC + 1.0)) / 2.2); const nPos = t < T.later ? S(1.5, 0, -2.95).lerp(S(-2.3, 0, 0.3), ease(nWalk)) : S(-2.0, 0, 0.3);
     act(nico, t, [[0, "table"], [T.pourC + 1.0, "walk"], [T.pourC + 3.2, "think"], [at("n12"), "idle"], [T.drop, "excited", { speed: 0.6 }], [at("c2"), "excited"], [T.later, "idle"], [at("n17"), "cool"], [at("b5"), "shrug", { once: true }], [at("n19"), "idle"], [at("n22"), "excited"]], nPos.x, nPos.z, t < T.pourC + 1.0 ? PI : nWalk < 1 && t < T.later ? yawTo(S(1.5, 0, -2.95), S(-2.3, 0, 0.3)) : 0);
     // the dough: spun over Nico's hands, then dropped
-    if (t < T.later) { const hp = palm(nico, "R").lerp(palm(nico, "L"), 0.5); if (t < T.drop) { doughM.position.copy(hp).add(V(0, t < T.pourC + 1 ? 0.03 : 0.25 + 0.03 * Math.sin(t * 9), 0)); doughM.rotation.set(0.1 * Math.sin(t * 3), t * 9, 0); }
+    if (t < T.later) { const hp = nico.root.position.clone().addScaledVector(fwd(nico), 0.34).add(V(0, 1.0, 0)); /* in front of him, over the counter's back edge */ if (t < T.drop) { doughM.position.copy(hp).add(V(0, t < T.pourC + 1 ? 0.03 : 0.25 + 0.03 * Math.sin(t * 9), 0)); doughM.rotation.set(0.1 * Math.sin(t * 3), t * 9, 0); }
       else { const u = t - T.drop, y0 = hp.y + 0.25; doughM.position.set(hp.x + u * 0.1, Math.max(0.006, y0 - 4.9 * u * u), hp.z + 0.05); doughM.rotation.set(Math.min(1, u * 3) * 0.0, u * 2, 0); if (Math.abs(u - Math.sqrt(y0 / 4.9)) < 0.017) ev("thud", t); }
-      if (t > T.pourC + 1.0 && t < T.drop) { nico.ik("R", "arm", doughM.position.clone().add(V(0.08, -0.02, 0)), V(1, -0.5, -0.5)); nico.ik("L", "arm", doughM.position.clone().add(V(-0.08, -0.02, 0)), V(-1, -0.5, -0.5)); }
+      if (t < T.drop) { doughM.updateMatrixWorld(true); const nf = fwd(nico), nr = V(-nf.z, 0, nf.x), DSH = [{ M: doughM, cyl: [0.15, 0.16, 0.012], c: [0, -0.006, 0] }];   // flat palms under the dough
+        for (const [s, sg] of [["R", 1], ["L", -1]]) { const pt = doughM.position.clone().addScaledVector(nr, 0.09 * sg).add(V(0, -0.006, 0)); grasp(nico, s, DSH, pt.addScaledVector(nf, -0.06).add(V(0, -0.03, 0)), nf, V(0, 1, 0), nr.clone().multiplyScalar(sg).add(V(0, -0.5, -0.5)), { relax: 0.12 }); } }
       doughM.visible = true; } else { doughM.position.set(W.SH.x - 1.9, 0.006, 0.45); doughM.visible = t < T.sold; }
     if (t > T.later - 0.6 && t < at("n16") - 0.3) holdPhone(phN, nico, "R");   // two days later: the stream on Nico's phone
     // Leo: walks in, pours, reads, magnet; later behind the counter; bucket; flick
@@ -374,18 +405,19 @@ H.frame("", async (t) => { NOW = t;
       const wk = clamp((t - T.shop) / 2.6); const p = S(0.3, 0, 4.4).lerp(LS, ease(wk));
       act(leo, t, [[T.shop - 1, "walk"], [T.shop + 2.6, "idle"], [at("n11"), "think"], [T.mag - 0.1, "take", { once: true }], [T.mag + 1.4, "idle"], [at("c2"), "touch", { once: true }]], p.x, p.z, wk < 1 ? yawTo(S(0.3, 0, 4.4), LS) : PI);
       // the bag: carried, then tipped over the counter
-      const tip = clamp((t - T.pourC + 0.6) / 0.6); bag.position.copy(t < T.pourC - 0.6 ? palm(leo, "R").add(V(0, -0.26, 0)) : S(-2.5, 1.12 + 0.18 * ease(tip), 1.12)); bag.rotation.set(-2.0 * ease(tip) * (1 - clamp((t - T.pourC - 1.6) / 0.5)), 0, 0); bag.visible = true;
-      if (t > T.pourC - 0.6 && t < T.pourC + 2.0) { leo.ik("R", "arm", bag.position.clone().add(V(0.2, 0.1, 0.15)), V(1, -0.5, 0)); leo.ik("L", "arm", bag.position.clone().add(V(-0.2, 0.1, 0.15)), V(-1, -0.5, 0)); }
+      const tip = clamp((t - T.pourC + 0.6) / 0.6); if (t < T.pourC - 0.6) hang(leo, "R", bag, 0.4, 0.012); else { bag.position.copy(S(-2.5, 1.12 + 0.18 * ease(tip), 1.12)); bag.rotation.set(-2.0 * ease(tip) * (1 - clamp((t - T.pourC - 1.6) / 0.5)), 0, 0); } bag.visible = true;
+      if (t > T.pourC - 0.6 && t < T.pourC + 2.0) for (const s of ["L", "R"]) boxGrip(leo, s, bag, BAGB, 0.12, { oz: 0.05 });
       // the magnet: off the fridge door, over the coin
-      const mk = clamp((t - T.mag - 0.5) / 0.4), mv = clamp((t - T.mag - 1.2) / 1.1); if (t < T.mag + 0.5) mag.position.copy(MAG0); else if (mv <= 0) mag.position.copy(MAG0).lerp(palm(leo, "L"), ease(mk)); else mag.position.copy(MAG0.clone().lerp(palm(leo, "L"), 1)).lerp(S(-2.37, 1.1 + 0.01 * Math.sin(t * 5), 1.05), ease(mv));
-      mag.rotation.set(mv > 0 ? -PI / 2 * ease(mv) : 0, PI / 2 * (1 - ease(mv)), 0); mag.visible = true; if (t > T.mag + 0.4 && t < at("c2")) leo.ik("L", "arm", mag.position.clone().add(V(0, 0.05, 0.03)), V(-1, -0.4, 0));
+      const mk = clamp((t - T.mag - 0.5) / 0.4), mv = clamp((t - T.mag - 1.2) / 1.1); const MH = S(-2.72, 1.28, 1.3); if (t < T.mag + 0.5) mag.position.copy(MAG0); else if (mv <= 0) mag.position.copy(MAG0).lerp(MH, ease(mk)); else mag.position.copy(MH).lerp(S(-2.37, 1.1 + 0.01 * Math.sin(t * 5), 1.05), ease(mv)); if (t < at("c2")) lean(leo, 0.32 * ease(mv) * (1 - smooth(clamp((t - at("c2") + 0.4) / 0.4))));
+      mag.rotation.set(mv > 0 ? -PI / 2 * ease(mv) : 0, PI / 2 * (1 - ease(mv)), 0); mag.visible = true; if (t > T.mag + 0.1 && t < at("c2")) { mag.updateMatrixWorld(true); const my = V(0, 1, 0).transformDirection(mag.matrixWorld), mz = V(0, 0, 1).transformDirection(mag.matrixWorld); const toSh = leo.wpos("Bip01 L UpperArm").sub(mag.position);   // pinched: palm on the face toward him, fingers up its long side
+        const pz = mz.clone().multiplyScalar(-(Math.sign(toSh.dot(mz)) || 1)); grasp(leo, "L", [{ M: mag, box: [0.025, 0.0175, 0.004] }], mag.position.clone().addScaledVector(pz, -0.03).addScaledVector(my, -0.07), my, pz, V(-1, -0.4, 0), { w: smooth(clamp((t - T.mag - 0.1) / 0.4)) * (1 - smooth(clamp((t - at("c2") + 0.3) / 0.3))), relax: 0.5 }); }
     } else {
       const wb = clamp((t - (at("n18") + 0.3)) / 2.2); const bk = S(1.6, 0, 2.6).lerp(S(-1.45, 0, 2.05), ease(wb));
       const lp = t < at("n18") + 0.3 ? S(-1.3, 0, 0.3) : bk; const ly = t < at("n18") + 0.3 ? 0 : wb < 1 ? yawTo(S(1.6, 0, 2.6), S(-1.45, 0, 2.05)) : t > T.out ? -0.12 : -1.3;
       act(leo, t, [[T.later, "idle"], [at("n16"), "idle"], [at("n18") + 0.3, "walk"], [at("n18") + 2.5, "idle"], [at("l1"), "cocky"], [at("n19"), "idle"], [T.out, "cool"], [at("l2"), "idle"]], lp.x, lp.z, ly);
-      if (t > at("n18")) { const dk = clamp((t - T.dump + 0.5) / 0.5); if (t < T.dump - 0.5) { bucketB.position.copy(palm(leo, "R").add(V(0, -0.34, 0))); bucketB.rotation.set(0, 0, 0); }
-        else { const c = S(-1.95, 0.75, 1.95); bucketB.position.copy(c); bucketB.rotation.set(0, 0, 0); bucketB.rotateOnWorldAxis(V(1, 0, 0), 0); bucketB.rotation.z = 2.4 * ease(dk) * (1 - clamp((t - T.dump - 1.8) / 0.6)); bucketB.translateY(-0.16);
-          bucketB.updateMatrixWorld(true); leo.ik("R", "arm", V(-0.19, 0.3, 0).applyMatrix4(bucketB.matrixWorld), V(1, -0.5, 0.3)); leo.ik("L", "arm", V(0.0, 0.02, 0).applyMatrix4(bucketB.matrixWorld), V(-1, -0.5, 0.3)); }
+      if (t > at("n18")) { const dk = clamp((t - T.dump + 0.5) / 0.5); if (t < T.dump - 0.5) hang(leo, "R", bucketB, 0.51, 0.006);
+        else { const c = S(-1.8, 1.05, 2.12); bucketB.position.copy(c); bucketB.rotation.set(0, 0, 0); bucketB.rotateOnWorldAxis(V(1, 0, 0), 0); bucketB.rotation.z = 2.4 * ease(dk) * (1 - clamp((t - T.dump - 1.8) / 0.6)); bucketB.translateY(-0.16);
+          bucketB.updateMatrixWorld(true); pail(leo, "R", bucketB, V(0, 0, -1), V(0.3, -0.6, -1)); pail(leo, "L", bucketB, V(0, 0, 1), V(0.3, -0.6, 1)); }   // both hands on the walls at the tipping axis
         bucketB.visible = t < T.dump + 2.6; if (t >= T.dump + 2.6) { bucketB.position.set(W.SH.x - 1.2, 0, 2.5); bucketB.rotation.set(0, 0, 0); bucketB.visible = true; } }
     }
     // the counter pour (the bag) + the 1943 coin on top, its glint
@@ -406,7 +438,7 @@ H.frame("", async (t) => { NOW = t;
         const ear = hd.clone().addScaledVector(rt, 0.095).addScaledVector(f, 0.035).add(V(0, 0.02, 0)), low = brock.wpos("Bip01 R Forearm").lerp(palm(brock, "R"), 0.9);
         phB.position.copy(low.lerp(ear, ease(up))); phB.up.set(0, 1, 0); phB.lookAt(hd.x, phB.position.y, hd.z); phB.rotateX(0.35 * ease(up)); phB.visible = true; phB.updateMatrixWorld(true);
         const back = V(0, 0, -1).transformDirection(phB.matrixWorld), pu = V(0, 1, 0).transformDirection(phB.matrixWorld);
-        brock.ik("R", "arm", phB.position.clone().addScaledVector(back, 0.03).addScaledVector(pu, -0.035), rt.clone().add(V(0, -1, 0))); grip(brock, "R", 0.8); }
+        grasp(brock, "R", PHONE(phB), phB.position.clone().addScaledVector(pu, -0.08).addScaledVector(back, 0.02), pu.clone().addScaledVector(back, -0.3), back.clone().multiplyScalar(-1), rt.clone().add(V(0, -1, 0)), { relax: 0.3 }); }
       const EXIT = S(-0.2, 0, 6.4);   // the friends walk out during the sale montage: the last toss has Leo and Brock alone, nobody in between
       const fr2 = (P, x, z, list) => { const w = clamp((t - T.kick - 0.6) / 1.8), o = ease(clamp((t - T.leave) / 2.8)); const p = S(-0.2, 0, 5.6).lerp(S(x, 0, z), ease(w)).lerp(EXIT, o); act(P, t, list, p.x, p.z, t > T.leave ? yawTo(S(x, 0, z), EXIT) : w < 1 ? yawTo(S(-0.2, 0, 5.6), S(x, 0, z)) : yawTo(S(x, 0, z), BP)); };
       if (t < T.leave + 2.8) { fr2(jay, -1.3, 2.95, [[0, "walk"], [T.kick + 2.4, "picture", { speed: 0.4 }], [at("j2"), "laugh"], [at("n20"), "picture", { speed: 0.3, off: 1.2 }], [at("n21") + 0.5, "laughx"], [T.leave, "walk"]]);
