@@ -26,53 +26,59 @@
    "at": 19.3
   },
   {
+   "key": "trace",
+   "text": "Here's what it really sees: real fibres, lit from the side. Move the mouse, and the same fibres slide across, easy to follow. The chip turns each view into a tiny grid of light and dark pixels.",
+   "dur": 12.54,
+   "at": 25.08
+  },
+  {
    "key": "compare",
    "text": "A tiny processor lines up each picture with the one before. The pattern shifted two pixels? That shift is exactly how far, and which way, the mouse moved.",
    "dur": 9.869,
-   "at": 25.08
+   "at": 37.92
   },
   {
    "key": "cursor",
    "text": "It turns that shift into counts, and the computer moves your cursor to match.",
    "dur": 5.517,
-   "at": 35.25
+   "at": 48.09
   },
   {
    "key": "glass",
    "text": "That's why it gets lost on clear glass. Nothing to photograph means nothing to track.",
    "dur": 5.799,
-   "at": 41.16
+   "at": 54.0
   },
   {
    "key": "click",
    "text": "Under each button sits a tiny switch. A bent metal strip snaps over, closes the circuit, and that snap is the click you hear and feel.",
    "dur": 9.421,
-   "at": 47.36
+   "at": 60.2
   },
   {
    "key": "wheel",
    "text": "In many mice, the wheel turns a slotted disc between a light and two sensors. Which one goes dark first tells it which way you scrolled.",
    "dur": 10.68,
-   "at": 57.13
+   "at": 69.97
   },
   {
    "key": "report",
    "text": "All of it is packed into a few bytes and sent hundreds of times a second, a thousand or more on gaming mice.",
    "dur": 6.925,
-   "at": 68.16
+   "at": 81.0
   },
   {
    "key": "ball",
    "text": "Old mice used a rubber ball rolling two little wheels, and they clogged with dust. The camera has no moving parts to clog.",
    "dur": 8.589,
-   "at": 75.49
+   "at": 88.33
   },
   {
    "key": "end",
    "text": "So when you move your mouse, it's really watching the desk slide by underneath.",
    "dur": 4.621,
-   "at": 84.48
+   "at": 97.32
   }
  ],
- "duration": 91.2
+ "duration": 104.04
 }

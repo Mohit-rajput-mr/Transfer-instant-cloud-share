@@ -159,6 +159,22 @@ function paintPhoto(sh, cx, cz, tint, fov = 0.0015, glass = false) { const { ctx
   for (let r = 0; r < PHN; r++) for (let c = 0; c < PHN; c++) { const v = seen(cx + ((c + 0.5) / PHN - 0.5) * fov, cz + ((r + 0.5) / PHN - 0.5) * fov, glass), o = (r * PHN + c) * 4;
     d[o] = 255 * Math.min(1, v * tint[0]); d[o + 1] = 255 * Math.min(1, v * tint[1]); d[o + 2] = 255 * Math.min(1, v * tint[2]); d[o + 3] = 255; }
   ctx.putImageData(img, 0, 0); tex.needsUpdate = true; }
+/** the REAL fibres under a sheet: the 3D fibre patch itself (twisted fibres, fuzz, the LED's grazing light and its shadows),
+ *  photographed straight down by an orthographic camera over the same 1.5 mm field the chip sees, into the sheet's own texture */
+const FOC = new THREE.OrthographicCamera(-0.00075, 0.00075, 0.00075, -0.00075, 0.00002, 0.004); FOC.up.set(0, 0, -1);
+function fibrePhoto(sh, cx, cz, gain = 1) {
+  const u = sh.userData; if (!u.rt) { u.rt = new THREE.WebGLRenderTarget(640, 640, { samples: 4 }); u.rt.texture.colorSpace = THREE.SRGBColorSpace; }
+  u.ph.material.map = u.rt.texture; u.ph.material.color.setScalar(gain); u.ph.material.needsUpdate = true;
+  const fv = FIB.visible, mv = MOUSE.visible, li = ledSpot.intensity, sf = secFill.intensity; FIB.visible = true; MOUSE.visible = false;   // the shell would sit between this camera and the pad ledSpot.intensity = 2.8; secFill.intensity = 0.02;
+  FOC.position.set(SPOT.x + cx, SPOT.y + 0.0015, SPOT.z + cz); FOC.lookAt(SPOT.x + cx, SPOT.y, SPOT.z + cz); FOC.updateMatrixWorld();
+  const R = H.r, tm = R.toneMapping; R.setRenderTarget(u.rt); R.render(H.scene, FOC); R.setRenderTarget(null); R.toneMapping = tm;
+  // the chip's version of exactly this view: each of its 30 × 30 pixels = the average of the photo over that pixel
+  const B = u.buf || (u.buf = new Uint8Array(640 * 640 * 4)); R.readRenderTargetPixels(u.rt, 0, 0, 640, 640, B);
+  const px = u.px || (u.px = new Float32Array(900 * 3)); px.fill(0);
+  for (let y = 0; y < 640; y++) { const j = 29 - Math.floor(y / 21.334); for (let x = 0; x < 640; x++) { const i = Math.floor(x / 21.334), o = (y * 640 + x) * 4, q = (j * 30 + i) * 3; px[q] += B[o]; px[q + 1] += B[o + 1]; px[q + 2] += B[o + 2]; } }
+  const n = 21.334 * 21.334 * 255; for (let k = 0; k < px.length; k++) px[k] = Math.pow(px[k] / n, 2.2) * gain;   // sRGB bytes → linear for the cells
+  FIB.visible = fv; MOUSE.visible = mv; ledSpot.intensity = li; secFill.intensity = sf;
+}
 // which way the mouse moved: a glowing arrow over the matched frames
 const ARROW = (() => { const sh = new THREE.Shape(); sh.moveTo(-0.009, -0.0016); sh.lineTo(0.004, -0.0016); sh.lineTo(0.004, -0.0042); sh.lineTo(0.011, 0); sh.lineTo(0.004, 0.0042); sh.lineTo(0.004, 0.0016); sh.lineTo(-0.009, 0.0016); sh.closePath();
   const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3dff8c).multiplyScalar(1.6), toneMapped: false, transparent: true, opacity: 0, depthTest: false, side: THREE.DoubleSide }));
@@ -170,6 +186,9 @@ RING.rotation.x = -Math.PI / 2; RING.renderOrder = 6; SH2.add(RING); RING.visibl
 const CONN = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(24), 3)), new THREE.LineBasicMaterial({ color: 0x3dff8c, transparent: true, opacity: 0 }));
 CONN.frustumCulled = false; CONN.visible = false; DESK.add(CONN);
 const tmpC = new THREE.Color();
+/** cells from measured colours (linear RGB per pixel); tint > 0 recolours by brightness (frame N in blue) */
+function paintRGB(inst, px, tint = null) { for (let i = 0; i < 900; i++) { const r = px[i * 3], g = px[i * 3 + 1], b = px[i * 3 + 2];
+    if (tint) { const l = 0.5 * r + 0.35 * g + 0.15 * b; tmpC.setRGB(l * tint[0], l * tint[1], l * tint[2]); } else tmpC.setRGB(r, g, b); inst.setColorAt(i, tmpC); } inst.instanceColor.needsUpdate = true; }
 function paint(inst, im, tint, k = 1) { for (let i = 0; i < im.length; i++) { const v = im[i] * k; inst.setColorAt(i, tmpC.setRGB(v * tint[0], v * tint[1], v * tint[2])); } inst.instanceColor.needsUpdate = true; }
 // the click's path: a glowing trace from the switch pins to the controller
 const clickTrace = tube([V(-0.0145, 0.0106, -0.036), V(-0.008, 0.0106, -0.03), V(0.004, 0.0106, -0.022), V(0.011, 0.0106, -0.0155)], 0.00028, rayM(0x40ff90), 48, 6); MOUSE.add(clickTrace);
@@ -400,9 +419,9 @@ async function shot(t) {
     const slide = key === "camera" ? 0 : key === "compare" ? SLIDE : SLIDE * smooth(prog(t, W("trace", "move") - 0.1, W("trace", "follow") + 0.3));
     const drift = (t - at("camera")) * 0.00004, sx = drift + slide, sz = 0.0;   // the mouse drifts to the right (+x)
     if (Math.abs(t - imgT) > 1e-6) { imgT = t; const im = frameImage(sx, sz); const inst = MP.pix; for (let i = 0; i < im.length; i++) inst.setColorAt(i, tmpC.setRGB(im[i] * 0.75, im[i] * 0.3, im[i] * 0.26)); inst.instanceColor.needsUpdate = true;
-      if (key === "trace") { paintPhoto(SH2, sx, sz, [1.15, 0.62, 0.52]); paint(SH1.userData.inst, im, [1.1, 0.6, 0.5]); }
+      if (key === "trace") { fibrePhoto(SH2, sx, sz); paintRGB(SH1.userData.inst, SH2.userData.px); }
       if (key === "compare") { const px = 0.0015 / 30, before = frameImage(sx - 2 * px, sz); paint(SH1.userData.inst, before, [0.4, 0.8, 1]); paint(SH2.userData.inst, im, [1, 0.35, 0.3]);
-        paintPhoto(SH1, sx - 2 * px, sz, [0.75, 1.0, 1.15]); paintPhoto(SH2, sx, sz, [1.15, 0.62, 0.52]); } }
+        fibrePhoto(SH1, sx - 2 * px, sz); fibrePhoto(SH2, sx, sz); paintRGB(SH1.userData.inst, SH1.userData.px, [0.45, 0.85, 1.25]); paintRGB(SH2.userData.inst, SH2.userData.px); } }
     if (key === "camera") { H.$("fN").textContent = Math.floor((t - at("camera")) * 6400).toLocaleString("en-US"); hudShow("px", win(t, W("camera", "30") - 0.5, end("camera") + 0.3, 0.3, 0.3)); setScale("SENSOR: 1.5 MM ACROSS"); hudShow("scale", win(t, at("camera") + 0.6, W("camera", "30") - 0.5, 0.3, 0.3)); }
     if (key === "compare") {
       // the two latest frames rise out of the chip as sheets (frame N above, N+1 below), slide together until they match
@@ -458,7 +477,7 @@ async function shot(t) {
     const k = key === "cursor" ? smooth(prog(t, W("cursor", "computer"), W("cursor", "computer") + 0.6)) : 1 - smooth(prog(t, end("glass"), end("glass") + 0.4));
     if (k > 0.01) { SH2.visible = true; SH2.scale.setScalar(k * 1.6); SH2.position.copy(W2(V(0, 0.075, 0))); SH2.lookAt(H.cam.position); SH2.rotateX(Math.PI / 2);
       const g = glide(t).multiplyScalar(moveW(t)); paint(SH2.userData.inst, frameImage(g.x * 0.02, g.z * 0.02, st.onGlass > 0.5), [1, 0.4, 0.34]); SH2.userData.inst.material.opacity = 0.8;
-      paintPhoto(SH2, g.x * 0.02, g.z * 0.02, [1.15, 0.62, 0.52], 0.0015, st.onGlass > 0.5); SH2.userData.ph.material.opacity = 1; SH2.userData.fr.material.color.set(st.onGlass > 0.5 ? 0xff5a3c : 0xffffff); }
+      SH2.userData.ph.material.map = SH2.userData.photo.tex; SH2.userData.ph.material.color.setScalar(1); paintPhoto(SH2, g.x * 0.02, g.z * 0.02, [1.15, 0.62, 0.52], 0.0015, st.onGlass > 0.5); SH2.userData.ph.material.opacity = 1; SH2.userData.fr.material.color.set(st.onGlass > 0.5 ? 0xff5a3c : 0xffffff); }
   }
   if (key === "click") {
     const z = smooth(prog(t, at("click") + 1.2, W("click", "switch") - 0.2));

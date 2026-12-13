@@ -5,6 +5,6 @@ S = json.load(open("script.json")); out, at = [], 0.35
 for l in S:
     d = sf.info(f"vo/{l['key']}.wav").duration
     out.append({"key": l["key"], "text": l["text"], "dur": round(d, 3), "at": round(at, 2)}); at += d + l["gap"]
-sr = sf.info("vo/can.wav").samplerate
+sr = sf.info("vo/hook.wav").samplerate
 json.dump({"sr": sr, "lines": out, "duration": round(at + 1.8, 2)}, open("vo/lines.json", "w"), indent=1)
 print("duration", round(at + 1.8, 2))
