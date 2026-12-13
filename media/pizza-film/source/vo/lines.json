@@ -2,215 +2,251 @@
  "sr": 24000,
  "lines": [
   {
-   "key": "n1",
-   "text": "Last delivery of my Friday shift. A mansion on the hill. The guy opened the door, ignored the pizza, and tipped a bucket upside down.",
-   "dur": 8.099,
+   "key": "h0",
+   "text": "One of these pennies was worth a million dollars. A rich kid threw it at a pizza guy.",
+   "dur": 5.788,
    "at": 0.35
   },
   {
+   "key": "n1",
+   "text": "Friday night. Leo's last delivery. The rich kid opened the door, ignored the pizza, and tipped over a bucket.",
+   "dur": 7.134,
+   "at": 6.65
+  },
+  {
    "key": "n2",
-   "text": "Four thousand pennies poured across his porch.",
-   "dur": 2.915,
-   "at": 8.65
+   "text": "Four thousand pennies.",
+   "dur": 1.651,
+   "at": 13.95
   },
   {
    "key": "b1",
    "text": "Forty bucks, pizza boy. Count it.",
    "dur": 2.513,
-   "at": 11.81
+   "at": 15.82
   },
   {
    "key": "n3",
-   "text": "His two friends already had their phones up.",
-   "dur": 1.848,
-   "at": 14.63
+   "text": "His friends were already live.",
+   "dur": 1.807,
+   "at": 18.58
   },
   {
    "key": "j1",
    "text": "Chat! Pizza guy's about to count rent money!",
    "dur": 2.851,
-   "at": 16.62
+   "at": 20.52
   },
   {
    "key": "n4",
-   "text": "So I got down on my knees and counted. One by one. Their live stream couldn't stop laughing.",
-   "dur": 6.264,
-   "at": 19.78
+   "text": "So Leo knelt down and counted. One by one.",
+   "dur": 3.741,
+   "at": 23.62
   },
   {
    "key": "m1",
-   "text": "He's gonna be here till New Year's!",
-   "dur": 1.976,
-   "at": 26.24
+   "text": "He's gonna be here all night counting pennies!",
+   "dur": 2.509,
+   "at": 27.53
   },
   {
    "key": "n5",
    "text": "3,997.",
-   "dur": 2.616,
-   "at": 28.52
+   "dur": 2.669,
+   "at": 30.3
   },
   {
    "key": "b2",
    "text": "Three short? Guess the pizza's free, then.",
    "dur": 2.536,
-   "at": 31.48
+   "at": 33.27
   },
   {
    "key": "n6",
-   "text": "He grabbed the box and flicked three pennies off my cap.",
-   "dur": 3.299,
-   "at": 34.27
+   "text": "He took the pizza, and flicked three pennies at Leo's cap.",
+   "dur": 3.21,
+   "at": 36.01
   },
   {
    "key": "b3",
    "text": "There's your tip.",
    "dur": 1.02,
-   "at": 37.67
+   "at": 39.31
+  },
+  {
+   "key": "h1",
+   "text": "Worst tip ever. Or so he thought.",
+   "dur": 3.454,
+   "at": 40.58
   },
   {
    "key": "n7",
-   "text": "Then he slammed the door. I swept every last penny into my delivery bag.",
-   "dur": 5.005,
-   "at": 38.99
+   "text": "Leo swept every penny into his bag.",
+   "dur": 2.347,
+   "at": 44.29
   },
   {
    "key": "n8",
-   "text": "Back at the shop, Nico didn't even look up.",
-   "dur": 2.275,
-   "at": 44.49
+   "text": "Back at the shop, his boss Nico wasn't impressed.",
+   "dur": 3.22,
+   "at": 46.89
   },
   {
    "key": "c1",
    "text": "Three cents short? That's coming out of your check.",
    "dur": 2.791,
-   "at": 46.92
+   "at": 50.24
   },
   {
    "key": "n9",
-   "text": "So I poured the whole bag onto the counter to prove it. And one coin caught the light.",
-   "dur": 4.792,
-   "at": 50.06
+   "text": "So Leo poured the bag on the counter. One coin caught the light.",
+   "dur": 4.531,
+   "at": 53.33
   },
   {
    "key": "n10",
-   "text": "Every penny was brown. This one was bright copper. And the date said 1943.",
-   "dur": 5.863,
-   "at": 55.15
+   "text": "Bright copper. Dated 1943.",
+   "dur": 2.906,
+   "at": 58.12
   },
   {
    "key": "n11",
-   "text": "I looked it up. In 1943, pennies were made of steel, because copper was needed for the war. A few copper ones were struck by mistake. One sold for over a million dollars.",
-   "dur": 10.851,
-   "at": 61.36
+   "text": "In 1943, pennies were made of steel. A few copper ones slipped out by mistake. One sold for over a million.",
+   "dur": 8.852,
+   "at": 61.32
   },
   {
    "key": "n12",
-   "text": "Steel sticks to a magnet. I pulled one off the fridge and held it over the coin.",
-   "dur": 4.259,
-   "at": 72.56
+   "text": "The test: steel sticks to a magnet. The paper clip jumped. The coin didn't move.",
+   "dur": 5.549,
+   "at": 70.47
   },
   {
    "key": "n13",
-   "text": "Nothing. Nico dropped the dough he was spinning.",
-   "dur": 2.787,
-   "at": 77.22
+   "text": "Nico dropped the dough.",
+   "dur": 1.645,
+   "at": 76.27
+  },
+  {
+   "key": "n13b",
+   "text": "3.11 grams. Bronze.",
+   "dur": 3.109,
+   "at": 78.17
   },
   {
    "key": "c2",
    "text": "He paid with it. On camera. That's a payment, kid. Paid in full.",
    "dur": 3.623,
-   "at": 80.31
+   "at": 81.54
   },
   {
    "key": "n14",
-   "text": "Two days later, their stream blew up. Six million views. But the top comment wasn't about me.",
-   "dur": 7.075,
-   "at": 84.43
+   "text": "The stream hit six million views. The top comment wasn't about Leo.",
+   "dur": 4.602,
+   "at": 85.41
   },
   {
    "key": "n15",
    "text": "Pause at 2:14. That's the million-dollar penny.",
-   "dur": 3.256,
-   "at": 91.7
+   "dur": 3.515,
+   "at": 90.19
   },
   {
    "key": "n16",
-   "text": "The next morning, he kicked our door open.",
-   "dur": 2.3,
-   "at": 95.41
+   "text": "Next morning, the rich kid kicked the door in.",
+   "dur": 2.677,
+   "at": 93.96
   },
   {
    "key": "b4",
    "text": "That's my penny! Give it back!",
    "dur": 2.023,
-   "at": 97.86
+   "at": 96.76
   },
   {
    "key": "n17",
-   "text": "Nico slid a receipt across the counter. Paid in full.",
-   "dur": 2.957,
-   "at": 100.13
+   "text": "Nico slid him the receipt. Paid in full.",
+   "dur": 3.1,
+   "at": 99.0
   },
   {
    "key": "b5",
    "text": "I'm calling my lawyer!",
    "dur": 1.42,
-   "at": 103.29
+   "at": 102.27
   },
   {
    "key": "n18",
-   "text": "So I walked to the back, grabbed a bucket of four thousand pennies, and dumped it at his feet.",
-   "dur": 5.027,
-   "at": 105.06
+   "text": "So Leo dumped a bucket of pennies at his feet.",
+   "dur": 3.046,
+   "at": 103.98
   },
   {
    "key": "l1",
-   "text": "Forty bucks. Count it. If there's another special one, it's all yours.",
-   "dur": 4.557,
-   "at": 110.34
+   "text": "Here's forty bucks. Count it. And find your penny.",
+   "dur": 2.829,
+   "at": 107.24
   },
   {
    "key": "n19",
-   "text": "He dropped to his knees. And his own friends pulled out their phones.",
-   "dur": 2.893,
-   "at": 115.24
+   "text": "Now his own friends were filming him.",
+   "dur": 2.436,
+   "at": 110.37
   },
   {
    "key": "j2",
    "text": "Chat! Rich boy's counting pennies!",
    "dur": 2.108,
-   "at": 118.29
+   "at": 112.93
   },
   {
    "key": "n20",
-   "text": "He counted for three hours, in front of two million people. Then he found a shiny one and held it up to the camera, screaming.",
-   "dur": 6.52,
-   "at": 120.7
+   "text": "Three hours later, he found a shiny one, and screamed at the camera.",
+   "dur": 4.292,
+   "at": 115.3
   },
   {
    "key": "n21",
    "text": "1982.",
-   "dur": 1.187,
-   "at": 127.52
+   "dur": 1.214,
+   "at": 119.84
+  },
+  {
+   "key": "s1",
+   "text": "Nico had sold the real one that morning, at auction. Over a million dollars.",
+   "dur": 5.281,
+   "at": 121.31
+  },
+  {
+   "key": "s2",
+   "text": "And the shiny one? Nico dropped it in that bucket himself.",
+   "dur": 3.556,
+   "at": 126.89
   },
   {
    "key": "n22",
-   "text": "Nico had sold the real one at auction that morning. New ovens. A raise for everyone. And one framed receipt by the register. Paid in full.",
-   "dur": 9.059,
-   "at": 129.2
+   "text": "New ovens. Raises for everyone. And a framed receipt. Paid in full.",
+   "dur": 5.221,
+   "at": 130.7
   },
   {
    "key": "n23",
-   "text": "On his way out, I flicked three pennies at him.",
-   "dur": 3.0,
-   "at": 138.66
+   "text": "On his way out, Leo flicked three pennies at him.",
+   "dur": 3.368,
+   "at": 136.18
   },
   {
    "key": "l2",
    "text": "Keep the change.",
    "dur": 0.86,
-   "at": 141.91
+   "at": 139.76
+  },
+  {
+   "key": "mo",
+   "text": "Respect costs nothing. Disrespect can cost you a million dollars.",
+   "dur": 5.102,
+   "at": 141.13
   }
  ],
- "duration": 145.37
+ "duration": 148.37
 }
