@@ -124,7 +124,7 @@ export function handOnMouse(P, M, { press = 0, wheel = 0, roll = 0, k = 1, floor
       b.quaternion.copy(q0); bend(b, a); } }
   // 3. the index finger presses (the button travels 0.6 mm) or rolls the wheel
   const ix = P.bones["Bip01 R Finger1"], ix2 = P.bones["Bip01 R Finger12"];
-  if (ix) { bend(ix, 0.05 * press + 0.03 * wheel * Math.sin(roll)); }
+  if (ix) { bend(ix, 0.025 * press + 0.03 * wheel * Math.sin(roll)); }
   if (ix2 && wheel) bend(ix2, 0.04 * wheel);
   P.root.updateMatrixWorld(true);
   if (window.HANDDBG) window.DBGOUT = "hand clearance mm: " + FINGERS.map((ch) => (clearance(P, M, ch, floorY) * 1000).toFixed(2)).join(" ") + " palm " + (clearance(P, M, ["Bip01 R Hand"], floorY) * 1000).toFixed(2) + " seg " + FINGERS.flat().map((n) => (clearance(P, M, [n], floorY) * 1000).toFixed(1)).join(",");
