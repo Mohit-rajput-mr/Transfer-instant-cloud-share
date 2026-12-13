@@ -103,7 +103,7 @@ const BOX = (hw, d) => [[-hw, 0], [hw, 0], [hw * 0.92, -0.25], [hw * 0.62, -d], 
 
 /** build a road. opts: lanes, kind ("two" | "one"), ground (true = on the terrain), barriers, color tint, deck depth.
  *  returns a group with userData { path, width, piers: [{p, h}], level } */
-export function road(path, { lanes = 2, kind = "one", barriers = true, depth = 2.2, pierEvery = 32, s0 = 0, s1 = path.len, name = "", noPier = () => false } = {}) {
+export function road(path, { lanes = 2, kind = "one", barriers = true, depth = 2.2, pierEvery = 32, s0 = 0, s1 = path.len, name = "", noPier = () => false, straddle = false } = {}) {
   const G = new THREE.Group(); G.name = name;
   const width = lanes * LANE + 2 * SHOULDER, hw = width / 2;
   // the path runs along the road centre; lateral offsets measured from it (+ right)
@@ -115,7 +115,8 @@ export function road(path, { lanes = 2, kind = "one", barriers = true, depth = 2
   for (const [a, b] of spans) {
     const gir = new THREE.Mesh(sweep(path, BOX(hw, depth), 0.0, a, b), MAT.concrete); gir.castShadow = gir.receiveShadow = true; gir.userData.girder = true; G.add(gir);
     // hammerhead piers on firm ground
-    for (let s = a + pierEvery / 2; s < b - 4; s += pierEvery) { const p = path.at(s); if (p.y < 3 || noPier(p.x, p.z)) continue;
+    for (let s = a + pierEvery / 2; s < b - 4; s += pierEvery) { const p = path.at(s); if (p.y < 3) continue;
+      if (noPier(p.x, p.z)) { if (straddle && p.y - depth > 19) G.add(bent(path, s, p, depth, width, noPier)); continue; }
       const t = path.tan(s), h = p.y - depth, pier = new THREE.Group(); pier.position.set(p.x, 0, p.z); pier.rotation.y = Math.atan2(-t.z, t.x) + Math.PI / 2;
       const colW = Math.min(2.6, 1.4 + h * 0.03);
       const col = new THREE.Mesh(new THREE.BoxGeometry(colW, h - 1.6, colW * 1.25), MAT.concrete); col.position.y = (h - 1.6) / 2; pier.add(col);
@@ -128,6 +129,20 @@ export function road(path, { lanes = 2, kind = "one", barriers = true, depth = 2
   if (barriers) for (const sd of [-1, 1]) { const b = new THREE.Mesh(sweep(path, JERSEY(-sd).map(([o, u]) => [sd * hw + o, u]), 0.02, s0, s1), MAT.barrier); b.castShadow = b.receiveShadow = true; G.add(b); }
   G.userData = { path, width, lanes, kind, s0, s1 };
   return G;
+}
+
+/** a straddle bent: where the ground under a high deck is taken by lower roads, two columns stand clear on either side
+ *  and a cap beam spans across under the deck (how real stacks carry their top ramps over the highways) */
+function bent(path, s, p, depth, width, noPier) {
+  const t = path.tan(s), r = right(t), top = p.y - depth, G = new THREE.Group();
+  const side = (sg) => { for (let o = 6; o < 46; o += 1) { const q = p.clone().addScaledVector(r, sg * o); if (!noPier(q.x, q.z)) return o + 1.5; } return null; };
+  const oL = side(-1), oR = side(1); if (oL === null || oR === null) return G;
+  const colW = Math.min(2.6, 1.4 + top * 0.03);
+  for (const [sg, o] of [[-1, oL], [1, oR]]) { const q = p.clone().addScaledVector(r, sg * o); const c = new THREE.Mesh(new THREE.CylinderGeometry(colW * 0.6, colW * 0.66, top - 1.0, 14), MAT.concrete); c.position.set(q.x, (top - 1.0) / 2, q.z); G.add(c); }
+  const span = oL + oR, mid = p.clone().addScaledVector(r, (oR - oL) / 2);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(span + colW, 2.0, colW * 1.1), MAT.concrete); cap.position.set(mid.x, top - 1.0, mid.z); cap.rotation.y = Math.atan2(-r.z, r.x); G.add(cap);
+  G.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.pier = true; } });
+  G.userData = { s, h: top, top, bent: true }; return G;
 }
 
 /** lane centre offset for lane l (0 = rightmost) on a one-way road of n lanes, or on the right half of a two-way road */

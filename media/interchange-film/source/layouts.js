@@ -132,7 +132,7 @@ export function stack() {
   const fly = new Path([-AUX, -D - 160], Math.PI / 2, [{ line: 160 }, { arc: Rr, turn: Math.PI / 2 }, { line: 160 }], p4);
   const flys = [fly, fly.rotated(-Math.PI / 2, p5), fly.rotated(Math.PI, p4), fly.rotated(Math.PI / 2, p5)];   // SB→EB, EB→NB, NB→WB, WB→SB
   const low = (lv) => (x, z) => onFront(x, z) || onB(x) || onA(x, z);
-  flys.forEach((p, k) => { const lv = k % 2 ? 4 : 3; add(lv, road(p, { lanes: 1, depth: 2.0, noPier: low(lv) })); routes.push({ path: p, off: 0, flow: true, tag: "fly" + k, level: lv, ramp: true }); });
+  flys.forEach((p, k) => { const lv = k % 2 ? 4 : 3; add(lv, road(p, { lanes: 1, depth: 2.0, noPier: low(lv), straddle: true })); routes.push({ path: p, off: 0, flow: true, tag: "fly" + k, level: lv, ramp: true }); });
   // right turns: wide outer connectors L2 ↔ L3
   const rp = prof([0, 8], [0.25, 8], [0.75, 16], [1, 16]), rpd = (u) => 24 - rp(u) - 0 * u;
   const rt0 = Path.spline([[-AUX, -560], [-AUX, -460], [-26, -390], [-80, -300], [-190, -190], [-300, -80], [-390, -26], [-460, -AUX], [-560, -AUX]], rp);

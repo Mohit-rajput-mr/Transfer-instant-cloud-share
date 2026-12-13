@@ -1,0 +1,13 @@
+import { THREE, H } from "./kit/hd.js";
+import { HTEXP } from "./kit/humans.js";
+import { sky, ground } from "./world.js";
+import { heroCar, loadDriver, seatDriver, handsOnWheel } from "./driver.js";
+const { V } = H; window.THREE = THREE; window.NOENDCARD = 1; H.$("endc").style.display = "none"; window.NOSUB = 1;
+H.floor.visible = false; H.backdrop.visible = false; sky(H.scene); ground(H.scene);
+H.key.position.set(-400, 600, 500); H.key.intensity = 3.0; H.hemi.color.set(0xcfe2ff); H.hemi.groundColor.set(0x9a927a); H.hemi.intensity = 1.3; H.rimA.intensity = 0; H.rimB.intensity = 0; H.envK.value = 0.25;
+H.cam.far = 8000; H.cam.near = 0.02; H.cam.updateProjectionMatrix();
+const scr = H.canvasTex(512, 310, (g, w, h) => { g.fillStyle = "#0c1116"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.font = "30px sans-serif"; g.fillText("screen", 40, 60); });
+const car = heroCar(H.scene, scr); window.CAR = car;
+const P = await loadDriver(car); window.P = P; await Promise.all(HTEXP);
+await H.ready();
+H.frame("", async (t) => { seatDriver(P); if (window.DBG) for (const c of window.DBG) (0, eval)(c); handsOnWheel(P, car, window.GRIP || {}); if (window.DBG2) (0, eval)(window.DBG2); const c = window.CAM || [V(-1.3, 1.6, 0.25), V(0.3, 1.05, -0.4), 50]; H.look(c[0], c[1], c[2]); });

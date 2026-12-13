@@ -11,62 +11,62 @@
    "key": "stop",
    "text": "At a four-way stop, every car stops and drivers take turns. Each one needs a few seconds to clear the crossing.",
    "dur": 6.797,
-   "at": 8.52
+   "at": 9.77
   },
   {
    "key": "queue",
    "text": "That's fine for a village. But the town grows, and at rush hour the line of waiting cars stretches back down the road.",
    "dur": 6.456,
-   "at": 15.62
+   "at": 17.47
   },
   {
    "key": "lights",
    "text": "Traffic lights let a whole lane go at once, about one car every two seconds, and a green arrow gives left turns their own turn. But while one road has green, the other one waits.",
    "dur": 10.253,
-   "at": 22.37
+   "at": 25.52
   },
   {
    "key": "highway",
    "text": "Then a highway arrives. A single lane can carry around two thousand cars an hour, and none of them can stop for a red light. So one road goes over the other.",
    "dur": 9.4,
-   "at": 32.93
+   "at": 37.58
   },
   {
    "key": "diamond",
    "text": "Ramps connect them, but the ramps still end at traffic lights on the bridge.",
    "dur": 4.045,
-   "at": 42.63
+   "at": 47.88
   },
   {
    "key": "clover",
    "text": "A cloverleaf gets rid of the lights. To turn left, you loop three quarters of a circle to the right. But now cars leaving and cars joining fight for the same short lane.",
    "dur": 10.424,
-   "at": 46.97
+   "at": 53.52
   },
   {
    "key": "stack",
    "text": "The stack fixes that. Every left turn gets its own flyover bridge, so no two paths ever cross on the same level.",
    "dur": 7.825,
-   "at": 57.7
+   "at": 65.55
   },
   {
    "key": "levels",
    "text": "Count them. Local streets on the ground, two highways crossing above, and two layers of turning ramps over those. Five levels.",
-   "dur": 7.612,
-   "at": 65.82
+   "dur": 7.484,
+   "at": 74.37
   },
   {
    "key": "build",
    "text": "The top ramps run more than thirty metres up, as high as a ten storey building, on concrete columns holding hollow box beams packed with steel bars.",
    "dur": 9.464,
-   "at": 73.73
+   "at": 82.86
   },
   {
    "key": "end",
    "text": "Now a driver can go from any road to any other without ever stopping. All because one quiet crossroads got busy.",
    "dur": 7.8,
-   "at": 83.5
+   "at": 93.52
   }
  ],
- "duration": 93.4
+ "duration": 103.62
 }
