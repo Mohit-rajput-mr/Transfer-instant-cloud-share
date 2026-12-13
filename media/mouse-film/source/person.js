@@ -111,21 +111,25 @@ export function handOnMouse(P, M, { press = 0, wheel = 0, roll = 0, k = 1, floor
   const wrist = L(G.wx, G.wy, G.wz); const palm = ["Bip01 R Hand", "Bip01 R Finger1", "Bip01 R Finger2", "Bip01 R Finger3", "Bip01 R Finger4"];
   for (let it = 0; it < 6; it++) { pose(wrist); const c = clearance(P, M, palm, floorY); if (Math.abs(c - CONTACT) < 0.0001) break; wrist.addScaledVector(up, CONTACT - c); }
   pose(wrist);
-  // 2. each finger, joint by joint (base → tip): bend until that segment and the rest of the finger touch the surface
+  // 2. each finger bends as a real finger does (all three joints together, the base most), by one amount per finger,
+  //    found by bisection so the whole finger just rests on the surface; if a finger can't clear it even straight, the hand lifts
   const bend = (b, a) => { b.rotateZ(a); b.updateMatrixWorld(true); };
-  for (let f = 0; f < 5; f++) { const ch = FINGERS[f];
-    for (let j = 0; j < 3; j++) { const b = P.bones[ch[j]]; if (!b) continue; const q0 = b.quaternion.clone(), names = ch.slice(j);
-      const lo = f === 0 ? -0.4 : -0.25, hi = f === 0 ? 1.0 : j === 0 ? 1.3 : 1.5;
-      const f_ = (a) => { b.quaternion.copy(q0); bend(b, a); return clearance(P, M, names, floorY); };
-      let a0 = lo, a1 = hi, a;
-      if (f_(a1) > CONTACT) a = Math.min(hi, (f === 0 ? G.thumb : G.curl) * k * 1.6);   // can't reach anything: relaxed curl
-      else if (f_(a0) < CONTACT) a = a0;
-      else { for (let s = 0; s < 14; s++) { const m = (a0 + a1) / 2; if (f_(m) > CONTACT) a0 = m; else a1 = m; } a = a0; }
-      b.quaternion.copy(q0); bend(b, a); } }
+  const SPLIT = [0.45, 0.33, 0.27], TSPLIT = [0.35, 0.3, 0.35];
+  const setCurl = (f, c, q0) => { const ch = FINGERS[f]; for (let j = 0; j < 3; j++) { const b = P.bones[ch[j]]; if (!b) continue; b.quaternion.copy(q0[j]); bend(b, c * (f === 0 ? TSPLIT : SPLIT)[j]); } };
+  const solveFingers = () => { let worst = Infinity;
+    for (let f = 0; f < 5; f++) { const ch = FINGERS[f], q0 = ch.map((n) => P.bones[n] && P.bones[n].quaternion.clone());
+      const F = (c) => { setCurl(f, c, q0); return clearance(P, M, ch, floorY); };
+      const lo = f === 0 ? -0.6 : -0.35, hi = f === 0 ? 1.6 : 2.4; let c;
+      if (F(hi) > CONTACT) c = (f === 0 ? G.thumb : G.curl) * k * 2.2;              // nothing to touch: a relaxed curl
+      else if (F(lo) < CONTACT) { c = lo; worst = Math.min(worst, F(lo)); }
+      else { let c0 = lo, c1 = hi; for (let s = 0; s < 16; s++) { const m = (c0 + c1) / 2; if (F(m) > CONTACT) c0 = m; else c1 = m; } c = c0; }
+      setCurl(f, c, q0); (P._ang ||= {})[f] = c.toFixed(2); }
+    return worst; };
+  for (let it = 0; it < 4; it++) { const w = solveFingers(); if (w >= CONTACT - 0.0001) break; wrist.addScaledVector(up, CONTACT - w + 0.0003); pose(wrist); }
   // 3. the index finger presses (the button travels 0.6 mm) or rolls the wheel
   const ix = P.bones["Bip01 R Finger1"], ix2 = P.bones["Bip01 R Finger12"];
   if (ix) { bend(ix, 0.025 * press + 0.03 * wheel * Math.sin(roll)); }
   if (ix2 && wheel) bend(ix2, 0.04 * wheel);
   P.root.updateMatrixWorld(true);
-  if (window.HANDDBG) window.DBGOUT = "hand clearance mm: " + FINGERS.map((ch) => (clearance(P, M, ch, floorY) * 1000).toFixed(2)).join(" ") + " palm " + (clearance(P, M, ["Bip01 R Hand"], floorY) * 1000).toFixed(2) + " seg " + FINGERS.flat().map((n) => (clearance(P, M, [n], floorY) * 1000).toFixed(1)).join(",");
+  if (window.HANDDBG) window.DBGOUT = "ang " + JSON.stringify(P._ang) + " hand clearance mm: " + FINGERS.map((ch) => (clearance(P, M, ch, floorY) * 1000).toFixed(2)).join(" ") + " palm " + (clearance(P, M, ["Bip01 R Hand"], floorY) * 1000).toFixed(2) + " seg " + FINGERS.flat().map((n) => (clearance(P, M, [n], floorY) * 1000).toFixed(1)).join(",");
 }

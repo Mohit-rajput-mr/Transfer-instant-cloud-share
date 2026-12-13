@@ -120,7 +120,7 @@ glassSlab.position.set(GLASS.x, GLASS.top / 2, GLASS.z); DESK.add(glassSlab);
 const hsh = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 // ---------------------------------------------------------------- the mouse, the person, the cloth under the sensor
 const wordT = ctex(720, 96, (g, w, h) => wordmark(g, w / 2, h / 2, w * 0.95, "#e8e6da"));
-const MOUSE = buildMouse({ wordTex: wordT }); DESK.add(MOUSE); const MP = MOUSE.userData.P;
+const MOUSE = buildMouse({ wordTex: wordT }); DESK.add(MOUSE); window.MOUSE = MOUSE; const MP = MOUSE.userData.P;
 const MREST = V(PAD.x, PAD.top, PAD.z - 0.03);                 // where the hand rests the mouse
 const SPOT = MREST.clone().add(MP.SPOT);                        // the sensor's patch on the pad when resting
 const FIB = buildFibres(SPOT, PAD.top); DESK.add(FIB);
