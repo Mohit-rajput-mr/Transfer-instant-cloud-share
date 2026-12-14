@@ -1,0 +1,156 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "park",
+   "text": "If you park a fighter jet on a boat, you've got an aircraft carrier.",
+   "dur": 3.875,
+   "at": 0.35
+  },
+  {
+   "key": "sink",
+   "text": "But the jet has no room to take off, and the boat is sinking.",
+   "dur": 3.064,
+   "at": 4.37
+  },
+  {
+   "key": "build",
+   "text": "So you build a giant ship and flatten the whole top.",
+   "dur": 2.851,
+   "at": 7.59
+  },
+  {
+   "key": "deck",
+   "text": "This is a flight deck.",
+   "dur": 2.424,
+   "at": 10.59
+  },
+  {
+   "key": "short",
+   "text": "But a loaded jet needs a runway way longer than your deck.",
+   "dur": 3.789,
+   "at": 13.16
+  },
+  {
+   "key": "sling",
+   "text": "So you hook it to a giant slingshot and throw it from zero to a hundred and sixty five miles an hour in two seconds.",
+   "dur": 7.309,
+   "at": 17.1
+  },
+  {
+   "key": "cat",
+   "text": "This is a catapult.",
+   "dur": 1.976,
+   "at": 24.56
+  },
+  {
+   "key": "land",
+   "text": "But now it has to land, and no brakes are that strong.",
+   "dur": 3.64,
+   "at": 26.69
+  },
+  {
+   "key": "hook",
+   "text": "So you put a hook on the jet and stretch steel cables across the deck.",
+   "dur": 4.003,
+   "at": 30.48
+  },
+  {
+   "key": "wire",
+   "text": "This is an arresting wire.",
+   "dur": 2.573,
+   "at": 34.63
+  },
+  {
+   "key": "miss",
+   "text": "But sometimes the hook misses, and the jet is flying straight at every plane you own.",
+   "dur": 4.92,
+   "at": 37.35
+  },
+  {
+   "key": "angle",
+   "text": "So you angle the runway off to the side.",
+   "dur": 2.616,
+   "at": 42.42
+  },
+  {
+   "key": "crazy",
+   "text": "And here's the crazy part. The moment the wheels touch, the pilot slams full power. On purpose.",
+   "dur": 6.712,
+   "at": 45.19
+  },
+  {
+   "key": "holds",
+   "text": "If the hook catches, the wire holds the jet. If it misses, the jet just flies away.",
+   "dur": 5.709,
+   "at": 52.05
+  },
+  {
+   "key": "angled",
+   "text": "This is an angled deck.",
+   "dur": 1.635,
+   "at": 57.91
+  },
+  {
+   "key": "park60",
+   "text": "But now you have sixty planes and nowhere to park.",
+   "dur": 3.085,
+   "at": 59.7
+  },
+  {
+   "key": "lift",
+   "text": "So you pack them in tight and take them downstairs on a giant elevator.",
+   "dur": 4.348,
+   "at": 62.93
+  },
+  {
+   "key": "hangar",
+   "text": "This is a hangar.",
+   "dur": 1.485,
+   "at": 67.43
+  },
+  {
+   "key": "fuel",
+   "text": "But a ship this big runs out of fuel.",
+   "dur": 2.575,
+   "at": 69.06
+  },
+  {
+   "key": "nuke",
+   "text": "So you put two nuclear reactors inside, and it sails for over twenty years without refuelling.",
+   "dur": 5.731,
+   "at": 71.79
+  },
+  {
+   "key": "target",
+   "text": "But now you're the biggest target in the ocean.",
+   "dur": 2.915,
+   "at": 77.67
+  },
+  {
+   "key": "escort",
+   "text": "So you surround yourself with destroyers and your own submarines.",
+   "dur": 4.28,
+   "at": 80.73
+  },
+  {
+   "key": "group",
+   "text": "This is a strike group.",
+   "dur": 1.741,
+   "at": 85.16
+  },
+  {
+   "key": "crew",
+   "text": "Add five thousand sailors, a barbershop, and an ice cream machine.",
+   "dur": 4.387,
+   "at": 87.06
+  },
+  {
+   "key": "end",
+   "text": "Congratulations. You have built an aircraft carrier.",
+   "dur": 4.007,
+   "at": 91.59
+  }
+ ],
+ "duration": 97.55
+}

@@ -22,7 +22,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 let WORDS = {}; try { WORDS = await (await fetch("vo/words.json")).json(); } catch (e) {}
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 function W(key, word, nth = 0) {
-  const w = WORDS[key]; if (w) { let n = 0; for (const [tx, a] of w) if (norm(tx) === norm(word) || norm(tx).startsWith(norm(word))) { if (n++ === nth) return at(key) + a; } }
+  const AL = { sixty: ["60"], five: ["5000"], barbershop: ["barber"], hangar: ["hanger"], twenty: ["20"], zero: ["0"] }, cand = [word, ...(AL[norm(word)] || [])].map(norm);   // (whisper writes numbers as digits)
+  const w = WORDS[key]; if (w) { let n = 0; for (const [tx, a] of w) if (cand.some((c) => norm(tx) === c || norm(tx).startsWith(c))) { if (n++ === nth) return at(key) + a; } }
   const L = H.L[key], ws = L.text.split(" "), tot = ws.reduce((s, x) => s + x.length + 2, 0); let acc = 0, n = 0;
   for (const x of ws) { if ((norm(x) === norm(word) || norm(x).startsWith(norm(word))) && n++ === nth) return L.at + (acc / tot) * L.dur; acc += x.length + 2; }
   console.log("W miss", key, word, nth); return L.at;
@@ -67,7 +68,13 @@ OU.uShip.value.copy(SHIPINV); OU.uShipDim.value.set(CV.beam / 2, CU.box.min.z + 
 H.r.localClippingEnabled = true;
 const CUT = [V(-1, 0, 0), V(1, 0, 0), V(0, -1, 0), V(0, 1, 0), V(0, 0, -1), V(0, 0, 1)].map((n) => new THREE.Plane(n, 0));
 const CMATS = []; carrier.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) if (!CMATS.includes(m)) CMATS.push(m); });
-for (const m of CMATS) { m.clippingPlanes = CUT; m.clipIntersection = true; m.clipShadows = true; m.needsUpdate = true; }
+// the cut faces: the hull's inner side shows as plain grey steel (back faces), as in a cutaway drawing (the deck, with its
+// coplanar downward-facing twin, stays one-sided)
+const backGrey = (src) => src.replace("#include <map_fragment>", "#include <map_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.30, 0.32, 0.35);");
+for (const m of CMATS) { m.clippingPlanes = CUT; m.clipIntersection = true; m.clipShadows = true; m.needsUpdate = true;
+  if (m.side !== THREE.DoubleSide) continue;
+  const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); sh.fragmentShader = backGrey(sh.fragmentShader); };
+  m.customProgramCacheKey = () => "cut" + (m.name || "") + m.uuid; }
 function cutBox(a, b) { if (!a) { CUT.forEach((p) => { p.normal.set(0, 1, 0); p.constant = 1e6; }); return; }   // (intersection of "everything" = nothing clipped)
   [[-1, 0, 0, a.x], [1, 0, 0, -b.x], [0, -1, 0, a.y], [0, 1, 0, -b.y], [0, 0, -1, a.z], [0, 0, 1, -b.z]].forEach(([x, y, z, c], i) => { CUT[i].normal.set(x, y, z); CUT[i].constant = c; }); }
 cutBox(null);
@@ -89,10 +96,10 @@ function addParts(j) {
   const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.6, 12), hookM); arm.rotation.x = Math.PI / 2; arm.position.z = -1.3; piv.add(arm);
   const tip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.32), new THREE.MeshStandardMaterial({ color: 0xd8d0c0, metalness: 0.6, roughness: 0.4 })); tip.position.set(0, -0.06, -2.65); piv.add(tip);
   const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 1.4), hookM); bar.position.set(0, 0.32, NOSEZ + 0.55); bar.rotation.x = 0.38; j.add(bar);
-  const fl = []; for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.45, 4.5, 20, 1, true), new THREE.MeshBasicMaterial({ map: flameTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  const fl = []; for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.36, 4.0, 20, 1, true), new THREE.MeshBasicMaterial({ map: flameTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     m.rotation.x = -Math.PI / 2; m.position.set(s * 0.62, 1.55, TAILZ - 2.0); m.visible = false; j.add(m); fl.push(m); }
   j.userData.hook = piv; j.userData.bar = bar; piv.rotation.x = -0.05;
-  j.userData.ab = (k) => fl.forEach((m) => { m.visible = k > 0.02; m.scale.set(0.8 + 0.2 * k, 0.5 + 0.5 * k, 0.8 + 0.2 * k); m.material.opacity = k; });
+  j.userData.ab = (k) => fl.forEach((m) => { m.visible = k > 0.02; m.scale.set(0.8 + 0.2 * k, 0.5 + 0.5 * k, 0.8 + 0.2 * k); m.material.opacity = 0.55 * k; });
   return j; }
 const mkJet = () => addParts(J0.clone(true));
 const jFly = mkJet(), jCat = mkJet(), jLand = mkJet(), jMiss = mkJet(), jC = mkJet(), jBolt = mkJet(), jLift = mkJet(), jEnd = mkJet();
@@ -108,7 +115,7 @@ const mkSet = (list) => list.map(([x, z, r]) => { const j = mkJet(); j.position.
 const few = mkSet(placeSet([[-26, -32, -0.9], [-26, -20, -0.9], [-26, -8, -0.9], [-27, -150, 0.7], [-27, -137, 0.7]], 10));
 const packC = []; for (let z = -158; z <= 162; z += 9) for (let x = -32; x <= 34; x += 9.5) packC.push([x + (Math.round(z / 9) % 2) * 2, z, ((Math.round(z / 9) + Math.round(x / 9.5)) % 2 ? 1 : -1) * 0.6 + Math.PI]);
 const nearLift = ([x, z]) => Math.abs(x + 31.5) < 14 && Math.abs(z - 16) < 18;
-const packed = mkSet(placeSet(packC.filter((c) => !nearLift(c)), 8.6));
+const packAll = placeSet(packC.filter((c) => !nearLift(c)), 8.6), packed = mkSet(packAll.filter((_, i) => Math.floor((i * 64) / packAll.length) !== Math.floor(((i - 1) * 64) / packAll.length)));   // ≈ 64 jets: a full air wing
 const bowRows = mkSet(placeSet(packC.filter(([x, z]) => z > 75), 8.6));   // the rows the missed jet flies at
 console.log("parked", few.length, packed.length, bowRows.length);
 const HJ = []; for (let i = 0; i < 16; i++) { const j = mkJet(); j.position.set(-6 + (i % 2 ? 7.5 : -7.5), IN.HF, -105 + Math.floor(i / 2) * 24 + (i % 2) * 10); j.rotation.y = (i % 2 ? -1 : 1) * 0.4; j.userData.bar.visible = false; scene.add(j); HJ.push(j); }
@@ -116,14 +123,14 @@ const HJ = []; for (let i = 0; i < 16; i++) { const j = mkJet(); j.position.set(
 // the fishing boat far out at sea; the giant plain ship that is flattened into the carrier; escorts; submarines
 const boat = await loadBoat(); scene.add(boat); const BOATP = V(-1600, 0, 2600);
 const bigShip = await loadDestroyer(); scene.add(bigShip); const BIGS = 333 / 128.5;
-const esc = [await loadDestroyer(), await loadDestroyer(), await loadDestroyer()]; const ESCP = [V(-430, 0, 620), V(480, 0, 240), V(-300, 0, -820)]; esc.forEach((e, i) => { e.position.copy(ESCP[i]); scene.add(e); });
+const esc = [await loadDestroyer(), await loadDestroyer(), await loadDestroyer()]; const ESCP = [V(-250, 0, 520), V(290, 0, 170), V(-210, 0, -560)]; esc.forEach((e, i) => { e.position.copy(ESCP[i]); scene.add(e); });
 function submarine() { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x17191c, metalness: 0.25, roughness: 0.5 });
   const hull = new THREE.Mesh(new THREE.CapsuleGeometry(5.1, 100, 8, 32), m); hull.rotation.x = Math.PI / 2; g.add(hull);
   const sail = new THREE.Mesh(new RoundedBoxGeometry(2.6, 8.5, 9, 3, 0.6), m); sail.position.set(0, 7.2, 22); g.add(sail);
   for (const s of [-1, 1]) { const pl = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.35, 2.2), m); pl.position.set(s * 3.2, 8.5, 22.5); g.add(pl); }
   const fin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6, 4), m); fin.position.set(0, 3.5, -52); g.add(fin);
   g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return g; }
-const subs = [submarine(), submarine()]; const SUBP = [V(240, 0, -560), V(-640, 0, -120)]; subs.forEach((s, i) => { s.position.copy(SUBP[i]); scene.add(s); });
+const subs = [submarine(), submarine()]; const SUBP = [V(190, 0, -420), V(-330, 0, -60)]; subs.forEach((s, i) => { s.position.copy(SUBP[i]); scene.add(s); });
 
 // the landing strip overlay for the "angle it" shot (straight → angled to port)
 const strip = new THREE.Group(); strip.position.set(LAND0.x - 2.5, D + 0.12, LAND0.z); scene.add(strip);
@@ -269,7 +276,7 @@ const VT = 67, STOP = 95, AT = (VT * VT) / (2 * STOP), TT = VT / AT, SC3 = WIRES
 const LP = (s, o = 0, y = 0) => LAND0.clone().addScaledVector(LDIR, s).addScaledVector(LSIDE, o).setY(D + y);
 /** a trap: at tTrap the hook takes wire 3 (s = SC3) and the jet stops in STOP m; before, it flies the 3.5° glide slope */
 const trapS = (t, tTrap) => { const u = t - tTrap; if (u <= 0) return SC3 + VT * u; if (u < TT) return SC3 + VT * u - 0.5 * AT * u * u; return SC3 + STOP; };
-const glide = (s, sTd) => Math.max(0, sTd - s) * GS;
+const glide = (s, sTd) => Math.max(0, sTd - s) * GS + 0.1 * Math.max(0, sTd - 250 - s);   // (steeper far out: the jet shows above the ship)
 cap(W("sink", "room"), "NO ROOM", C.red, 1.3); cap(W("sink", "sinking") - 0.1, "SINKING", C.red, 1.5);
 cap(W("build", "giant") - 0.1, "GIANT SHIP", C.yel, 1.2); cap(W("build", "flatten") - 0.1, "FLATTEN", C.yel); cap(W("deck", "flight") - 0.15, "FLIGHT DECK", C.grn);
 cap(W("short", "longer") - 0.2, "TOO SHORT", C.red, 2.0); cap(W("sling", "slingshot") - 0.2, "SLINGSHOT", C.yel, 1.4);
@@ -294,18 +301,18 @@ cap(W("crew", "barbershop") - 0.15, "BARBERSHOP", C.yel, 1.3); cap(W("crew", "ic
 const jp = (j, x = 0, y = 1.2, z = 0) => j.localToWorld(V(x, y, z));
 const SHOTS = [
   // if you park a fighter jet on a boat: the jet comes in low over the sea and sets down on the little boat
-  { t: 0, cam: (t, u) => ({ p: BOATP.clone().add(V(-24 + u * 1.5, 3.6, -20 + u * 1.2)), g: jp(jFly).lerp(BOATP.clone().add(V(0, 2, 0)), 0.4), f: 34 }) },
+  { t: 0, cam: (t, u) => ({ p: BOATP.clone().add(V(-30 + u * 1.5, 4.5, 26 - u)), g: jp(jFly).lerp(BOATP.clone().add(V(0, 2, 0)), 0.3), f: 36 }) },
   { t: T.land + 0.25, cam: (t, u) => ({ p: BOATP.clone().add(V(-20 - u, 5.5, 14 + u * 0.8)), g: BOATP.clone().add(V(0, 2.4, 0)), f: 32 }) },
   // no room to take off: from ahead of the boat, the jet's nose hanging over the bow
   { t: at("sink"), cam: (t, u) => ({ p: BOATP.clone().add(V(3.5, 2.6, 21 - u * 1.2)), g: BOATP.clone().add(V(0, 2.6, 0)), f: 34 }) },
   // the boat is sinking
-  { t: W("sink", "boat") - 0.25, cam: (t, u) => ({ p: BOATP.clone().add(V(-23, 2.2 + u * 0.3, 10)), g: BOATP.clone().add(V(0, 0.8 - u * 0.5, 0)), f: 34 }) },
+  { t: W("sink", "boat") - 0.25, cam: (t, u) => ({ p: BOATP.clone().add(V(-34, 3.2 + u * 0.3, 16)), g: BOATP.clone().add(V(0, 0.6 - u * 0.4, 0)), f: 32 }) },
   // so you build a giant ship and flatten the whole top
   { t: at("build"), cam: (t, u) => ({ p: V(-700 + u * 20, 40, 260 - u * 10), g: V(0, 22, 0), f: 30 }) },
   // this is a flight deck: high off the quarter, the wake behind
   { t: at("deck"), cam: (t, u) => ({ p: V(170 - u * 10, 200 - u * 6, -400 + u * 18), g: V(0, 10, 30), f: 34 }) },
   // a loaded jet needs a runway: low behind the jet on the catapult, then the deck from above: TOO SHORT
-  { t: at("short"), cam: (t, u) => ({ p: V(CAT.x + 3, D + 2.6, CAT.z0 - NOSEZ - 24 + u * 1.2), g: V(CAT.x, D + 2.0, CAT.z0 + 40), f: 32 }) },
+  { t: at("short"), cam: (t, u) => ({ p: V(CAT.x - 8, D + 5, CAT.z0 - NOSEZ - 24 + u * 1.2), g: V(CAT.x, D + 1.8, CAT.z0 + 12), f: 34 }) },
   { t: W("short", "runway") - 0.1, cam: (t, u) => ({ p: V(150 - u * 8, 240, 230 - u * 10), g: V(0, D, 60), f: 34 }) },
   // the slingshot: close beside the nose gear, the launch bar on the shuttle
   { t: at("sling"), cam: (t, u) => ({ p: V(CAT.x + 4.2 - u * 0.3, D + 1.2, CAT.z0 + 5.5), g: V(CAT.x, D + 0.9, CAT.z0 + 0.4), f: 34 }) },
@@ -320,11 +327,11 @@ const SHOTS = [
   // steel cables across the deck, the island beyond
   { t: W("hook", "stretch") - 0.15, cam: (t, u) => ({ p: LP(WIRES[0] - 8 + u * 2, 16, 1.0), g: LP(WIRES[2], -12, 2.5), f: 34 }) },
   // this is an arresting wire: the trap
-  { t: at("wire") - 0.2, cam: (t, u) => ({ p: LP(SC3 + 40, 12, 1.6), g: jp(jLand, 0, 0.8, -4).lerp(LP(SC3 + 14, 0, 1.5), 0.25), f: 34 }) },
+  { t: at("wire") - 0.2, cam: (t, u) => ({ p: LP(SC3 + 130, 13, 2.4), g: jp(jLand, 0, 0.8, 0).lerp(LP(SC3 + 60, 0, 1.5), 0.3), f: 30 }) },
   // sometimes the hook misses: low behind the jet, the hook skipping off the deck in sparks
   { t: at("miss"), cam: (t, u) => ({ p: jMiss.localToWorld(V(5, 1.4, -24)), g: jMiss.localToWorld(V(0, 0.6, -3)), f: 34 }) },
   // ... flying straight at every plane you own: among the parked jets at the bow, looking aft
-  { t: W("miss", "and") - 0.1, cam: (t, u) => ({ p: V(-6, D + 3.4, 152), g: jp(jMiss).lerp(V(0, D + 4, 60), 0.2), f: 34 }) },
+  { t: W("miss", "and") - 0.1, cam: (t, u) => ({ p: V(-3, D + 10, 178), g: V(0, D + 2, 10), f: 34 }) },
   // so you angle the runway off to the side: straight down from above
   { t: at("angle"), cam: (t, u) => ({ p: V(4, 620 - u * 15, -4), g: V(4, D, -5), f: 34, up: V(0, 0, 1) }) },
   // the crazy part: low on deck, the jet coming in
@@ -336,7 +343,7 @@ const SHOTS = [
   // the hook catches, the wire holds
   { t: at("holds"), cam: (t, u) => ({ p: jC.localToWorld(V(7, 1.8, -20)), g: jC.localToWorld(V(0, 0.4, -9)), f: 34 }) },
   // if it misses, the jet just flies away: off the end of the angled deck
-  { t: W("holds", "if", 1) - 0.1, cam: (t, u) => ({ p: LP(140, 48, -6), g: jp(jBolt), f: 32 }) },
+  { t: W("holds", "if", 1) - 0.1, cam: (t, u) => ({ p: LP(270, 70, 22), g: jp(jBolt).lerp(LP(220, 0, 5), 0.3), f: 30 }) },
   // this is an angled deck
   { t: at("angled"), cam: (t, u) => ({ p: V(320 - u * 10, 300, -320 + u * 20), g: V(5, D, 10), f: 34 }) },
   // sixty planes and nowhere to park
@@ -344,29 +351,29 @@ const SHOTS = [
   // pack them in tight: low along the packed jets
   { t: at("lift"), cam: (t, u) => ({ p: V(38, D + 3.2, 40 + u * 4), g: V(0, D + 1.2, 62 + u * 4), f: 34 }) },
   // downstairs on a giant elevator
-  { t: W("lift", "take") - 0.1, cam: (t, u) => ({ p: V(-70, D + 20, 52), g: IN.plat.getWorldPosition(V()).add(V(0, 1, 0)), f: 34 }) },
+  { t: W("lift", "take") - 0.1, cam: (t, u) => ({ p: V(-105, D + 14, 62), g: IN.plat.getWorldPosition(V()).add(V(0, 2, 0)), f: 34 }) },
   // this is a hangar (inside)
   { t: at("hangar"), cam: (t, u) => ({ p: V(-6, IN.HF + 3.4, -111 + u * 5), g: V(-6, IN.HF + 2.6, -40), f: 44 }) },
   // a ship this big runs out of fuel: low beside the ship
-  { t: at("fuel"), cam: (t, u) => ({ p: V(-300, 7, 160 - u * 15), g: V(0, 18, 0), f: 34 }) },
+  { t: at("fuel"), cam: (t, u) => ({ p: V(300, 9, 170 - u * 15), g: V(0, 18, 0), f: 34 }) },
   // two nuclear reactors inside (x-ray)
-  { t: at("nuke"), cam: (t, u) => ({ p: V(-240, 20, -40 + u * 6), g: V(0, -3, -10), f: 34 }) },
+  { t: at("nuke"), cam: (t, u) => ({ p: V(170, 75, 70 - u * 6), g: V(0, -3, -25), f: 34 }) },
   // the biggest target in the ocean: from straight above, the target rings
   { t: at("target"), cam: (t, u) => ({ p: V(0, 1300 - u * 60, 20), g: V(0, 0, 20), f: 34, up: V(0, 0, 1) }) },
   // surround yourself with destroyers and your own submarines → this is a strike group
-  { t: at("escort"), cam: (t, u) => ({ p: V(-1000 + u * 30, 760 + u * 40, -1350 - u * 30), g: V(-60, 0, 0), f: 34 }) },
+  { t: at("escort"), cam: (t, u) => ({ p: V(-120 + u * 10, 820 + u * 30, -1350 - u * 30), g: V(0, 0, 0), f: 40 }) },
   // five thousand sailors
   { t: at("crew"), cam: (t, u) => ({ p: V(26 - u * 2, D + 2.2, 22 + u * 1.2), g: V(6, D + 1.3, 31), f: 38 }) },
   { t: W("crew", "barbershop") - 0.2, cam: (t, u) => ({ p: ROOM.clone().add(V(-1.1 + u * 0.2, 1.55, -0.9)), g: ROOM.clone().add(V(-2.5, 0.9, -3.6)), f: 42 }) },
-  { t: W("crew", "ice") - 0.2, cam: (t, u) => ({ p: ROOM.clone().add(V(2.2 + u * 0.12, 1.5, -3.8)), g: ROOM.clone().add(V(3, 1.15, -5.6)), f: 40 }) },
+  { t: W("crew", "ice") - 0.2, cam: (t, u) => ({ p: ROOM.clone().add(V(1.7 + u * 0.1, 1.45, -2.5)), g: ROOM.clone().add(V(3, 1.1, -5.4)), f: 34 }) },
   // congratulations: the whole thing
-  { t: at("end"), cam: (t, u) => ({ p: V(-400 - u * 50, 160 + u * 35, -480 - u * 50), g: V(0, 15, 40), f: 34 }) },
+  { t: at("end"), cam: (t, u) => ({ p: V(-250 - u * 30, 120 + u * 30, -330 - u * 35), g: V(0, 15, 40), f: 34 }) },
 ];
 for (let i = 1; i < SHOTS.length; i++) if (SHOTS[i].t <= SHOTS[i - 1].t + 0.4) { console.log("shot", i, "too short"); SHOTS[i].t = SHOTS[i - 1].t + 0.4; }
 window.SFX_CUES = () => ({ T, TL, TT, STROKE, duration: H.LINES.duration, cuts: SHOTS.map((s) => s.t), kit: KIT.map((k) => k.t), w: { flat: T.flat, lift: T.lift, subs: T.subs, room: W("crew", "barbershop") - 0.2, ice: W("crew", "ice") - 0.2, end: at("end") } });
 
 // ---------------------------------------------------------------- per frame (everything from t alone: frames render in shards)
-const UP = V(0, 1, 0), HEAD = Math.atan2(LDIR.x, LDIR.z);
+const LIFTX = -16.5, UP = V(0, 1, 0), HEAD = Math.atan2(LDIR.x, LDIR.z);
 H.frame("", async (t) => {
   puffI = 0; EM = []; puffs.forEach((m) => (m.visible = false));
   if (window.DBG) for (const c of window.DBG) eval(c);
@@ -377,7 +384,7 @@ H.frame("", async (t) => {
 
   // --- the sea, the boat, the plain ship, the carrier, the escorts
   const boatOn = t < at("build"), deckOn = t >= T.flat[1] - 0.05;
-  OU.uFlow.value.set(0, boatOn ? 0.6 : 15);          // the carrier makes 30 knots; the boat drifts
+  OU.uFlow.value.set(0, boatOn ? 0.6 : 15); OU.uSea.value = boatOn ? 0.3 : 0.7;   // calm water round the little boat          // the carrier makes 30 knots; the boat drifts
   boat.visible = boatOn; jFly.visible = boatOn;
   const fk = span(t, ...T.flat);
   bigShip.visible = t >= at("build") && t < T.flat[1]; bigShip.scale.set(BIGS, BIGS * (1 - 0.75 * fk), BIGS);
@@ -390,15 +397,15 @@ H.frame("", async (t) => {
     if (on) { e.updateMatrixWorld(true); OU.uEsc.value[i].copy(e.matrixWorld).invert(); OU.uEscDim.value[i].set(i < 3 ? 8 : 5.5, i < 3 ? -60 : -52, i < 3 ? 62 : 52); } else OU.uEscDim.value[i].set(0, 0, 0); }
   // the boat: the jet comes in and sets down on it, the boat settles, then floods and goes under
   const sk = span(t, ...T.sink), seaB = ocean.userData.height(BOATP.x, BOATP.z), load = span(t, T.land, T.land + 0.6);
-  boat.position.set(BOATP.x, seaB * 0.8 - 0.35 * load - sk * sk * 7, BOATP.z);
+  boat.position.set(BOATP.x, seaB - 0.95 - 0.45 * load - sk * sk * 7, BOATP.z);
   boat.rotation.set(0.03 * Math.sin(t * 0.9) + 0.06 * load * Math.sin(t * 2.2) * (1 - sk) + sk * 0.32, 0, 0.04 * Math.sin(t * 0.7 + 1) - sk * 0.18); boat.updateMatrixWorld(true);
   OU.uBoat.value.copy(boat.matrixWorld).invert(); OU.uBoatSink.value = boatOn ? Math.max(sk, 0.3 * load) : 0;
   if (t < T.land) { const u0 = clamp(t / T.land), e = 1 - (1 - u0) * (1 - u0); const a = BOATP.clone().add(V(-26, 26, -200)), b = boat.localToWorld(V(0, 2.05, -0.6));
     jFly.position.copy(a.lerp(b, e)); jFly.rotation.set(-0.06 * (1 - e), 0.13 * (1 - e), 0.05 * (1 - e)); jFly.userData.hook.rotation.x = -0.05; }
   else { jFly.position.copy(boat.localToWorld(V(0, 2.05, -0.6))); jFly.quaternion.copy(boat.quaternion); }
   jFly.userData.bar.visible = false; jFly.userData.ab(0);
-  emit(t, T.sink[0], T.sink[1], 46, (ts, i) => boat.position.clone().add(V((rnd(i, 5) - 0.5) * 9, 0.3, (rnd(i, 6) - 0.5) * 5)).setY(0.2), { vel: V(0, 1.0, 0), spread: 3, size: [1.5, 5], life: 2.2, op: 0.6 });
-  emit(t, T.land - 0.05, T.land + 0.4, 18, () => boat.position.clone().setY(0.3), { vel: V(0, 2.0, 0), spread: 10, size: [2, 7], life: 1.4, op: 0.55 });
+  emit(t, T.sink[0], T.sink[1], 46, (ts, i) => boat.position.clone().add(V((rnd(i, 5) - 0.5) * 9, 0.3, (rnd(i, 6) - 0.5) * 5)).setY(0.2), { vel: V(0, 0.8, 0), spread: 3, size: [1.2, 3.5], life: 1.8, op: 0.35 });
+  emit(t, T.land - 0.05, T.land + 0.4, 18, () => boat.position.clone().setY(0.3), { vel: V(0, 2.0, 0), spread: 8, size: [1.5, 5], life: 1.2, op: 0.4 });
   // the plain ship flattening: spray off the sides
   emit(t, T.flat[0], T.flat[1], 30, (ts, i) => V((rnd(i, 7) - 0.5) * 50, 24 * (1 - span(ts, ...T.flat)) + 18, (rnd(i, 8) - 0.5) * 320), { vel: V(0, 2, 0), spread: 12, size: [8, 26], life: 1.4, op: 0.5 });
 
@@ -408,7 +415,7 @@ H.frame("", async (t) => {
   jCat.position.set(CAT.x, D + climb, CAT.z0 + 1.0 - NOSEZ + cs); jCat.rotation.set(-Math.min(0.2, Math.max(0, cOff - 8) * 0.005), 0, 0);
   jCat.userData.bar.visible = cs < STROKE + 1; jCat.userData.ab(t > T.launch - 1.3 && t < T.launch + 9 ? 1 : 0);
   jCat.visible = t >= at("short") - 0.05 && t < at("land");
-  CP.setShuttle(Math.min(CAT.z1, CAT.z0 + 1.0 + Math.min(cs, STROKE))); CP.jbd(t > at("short") - 0.1 && t < T.launch + 6 ? 1 : 0);
+  CP.setShuttle(Math.min(CAT.z1, CAT.z0 + 1.0 + Math.min(cs, STROKE))); CP.jbd(t > at("sling") - 0.1 && t < T.launch + 6 ? 1 : 0);
   emit(t, T.launch - 0.1, T.launch + TL + 0.8, 80, (ts) => V(CAT.x + (rnd(ts * 3, 9) - 0.5) * 0.6, D + 0.15, CAT.z0 + Math.min(STROKE, 0.5 * AL * Math.pow(clamp(ts - T.launch, 0, TL), 2)) - 3), { vel: V(0, 1.6, -3), spread: 2.4, size: [1.2, 5], life: 2.4, op: 0.7 });
   emit(t, at("sling"), T.launch, 26, (ts, i) => V(CAT.x + (rnd(i, 10) - 0.5) * 0.4, D + 0.1, CAT.z0 - 2 + rnd(i, 11) * 60), { vel: V(0, 0.5, -0.5), spread: 0.8, size: [0.4, 1.6], life: 1.6, op: 0.4 });
   // the first trap (wire beat): glide slope, hook down, caught by wire 3
@@ -416,8 +423,8 @@ H.frame("", async (t) => {
   jLand.userData.hook.rotation.x = -0.05 + 0.62 * span(t, at("hook") + 0.2, at("hook") + 1.4); jLand.userData.bar.visible = false;
   jLand.visible = t >= at("land") - 0.1 && t < at("miss"); jLand.userData.ab(t > T.trap - 0.1 && t < T.trap + TT ? 0.9 : 0);
   // the missed hook (straight deck): touches down on the centre line, the hook skips (sparks), full power, over the bow rows
-  const mu = t - T.mtd, ms = 40 + VT * mu + (mu > 0 ? 3.5 * mu * mu : 0); const mAlt = mu < 0 ? -mu * VT * GS : Math.max(0, ms - 140) * 0.16;
-  jMiss.position.set(0, D + mAlt, -150 + ms); jMiss.rotation.set(mu < 0 ? -0.07 : ms > 140 ? -0.12 : 0, 0, 0); jMiss.userData.hook.rotation.x = 0.57; jMiss.userData.bar.visible = false;
+  const mu = t - T.mtd, ms = 40 + VT * mu + (mu > 0 ? 3.5 * mu * mu : 0); const mAlt = mu < 0 ? -mu * VT * GS : Math.max(0, ms - 215) * 0.22;
+  jMiss.position.set(0, D + mAlt, -150 + ms); jMiss.rotation.set(mu < 0 ? -0.07 : ms > 215 ? -0.16 : 0, 0, 0); jMiss.userData.hook.rotation.x = 0.57; jMiss.userData.bar.visible = false;
   jMiss.visible = t >= at("miss") - 0.1 && t < at("angle"); jMiss.userData.ab(mu > 0.1 ? 1 : 0);
   emit(t, T.mtd, T.mtd + 0.8, 40, (ts, i) => V((rnd(i, 12) - 0.5) * 0.3, D + 0.08, -150 + 40 + VT * (ts - T.mtd) + TAILZ + 0.8), { vel: V(0, 1.2, -3), spread: 1.2, size: [0.15, 0.05], life: 0.4, col: 0xffa040, op: 1, add: true });
   // the crazy-part jet (angled deck): touchdown, full power, caught by wire 3
@@ -440,18 +447,18 @@ H.frame("", async (t) => {
   // the landing strip overlay (angle shot): straight → angled
   strip.visible = t >= at("angle") && t < at("crazy"); strip.rotation.y = HEAD * span(t, ...T.ang);
   // parked jets: a few by the island for flight ops; the bow rows for the missed jet; the packed deck from "sixty planes"
-  const packOn = (t >= at("park60") && t < at("crew")) || t >= at("end"); packed.forEach((j) => (j.visible = packOn));
+  const packOn = (t >= at("park60") && t < at("nuke")) || (t >= at("target") && t < at("crew")) || t >= at("end"); packed.forEach((j) => (j.visible = packOn));
   bowRows.forEach((j) => (j.visible = t >= at("miss") && t < at("angle")));
-  few.forEach((j) => (j.visible = deckOn && !packOn && !(t >= at("miss") && t < at("angle"))));
+  few.forEach((j) => (j.visible = deckOn && !packOn && !(t >= at("nuke") && t < at("target")) && !(t >= at("miss") && t < at("angle"))));
   // the elevator takes a jet down to the hangar
-  const lk = span(t, ...T.lift); IN.elev.position.y = -lk * (D - IN.HF);
-  jLift.position.set(-31.5, D - lk * (D - IN.HF), 16); jLift.rotation.y = 0; jLift.userData.bar.visible = false; jLift.visible = t >= at("lift") && t < at("fuel");
+  const lk = span(t, ...T.lift); IN.elev.position.set(LIFTX, -lk * (D - IN.HF), 0);   // (moved outboard of the deck edge, like a real deck-edge lift)
+  jLift.position.set(-31.5 + LIFTX, D - lk * (D - IN.HF), 16); jLift.rotation.y = 0; jLift.userData.bar.visible = false; jLift.visible = t >= at("lift") && t < at("fuel");
   // hangar (cut out of the hull, lit), reactors (x-ray, glowing)
   IN.hang.visible = t >= at("lift") && t < at("fuel"); HJ.forEach((j) => (j.visible = inHang));
-  hangLights.forEach((l) => (l.intensity = inHang ? 900 : 0));
-  cutBox(inHang ? V(-23, IN.HF - 0.3, -116) : null, inHang ? V(11, IN.HF + 8.3, 96) : null);
+  hangLights.forEach((l) => (l.intensity = inHang ? 22 : 0));
   const xr = t >= at("nuke") && t < at("target") ? span(t, at("nuke") - 0.05, W("nuke", "nuclear")) : 0;
-  ghost(0.86 * xr); OU.uSee.value = xr; IN.mach.visible = xr > 0;
+  if (inHang) cutBox(V(-23, IN.HF - 0.3, -116), V(11, IN.HF + 8.3, 96)); else if (xr > 0) cutBox(V(lerp(60, 0.5, xr), -14, -175), V(80, D + 60, 175)); else cutBox(null);   // the x-ray: the port half of the hull cut away
+  ghost(0); OU.uSee.value = xr; IN.mach.visible = xr > 0;
   IN.reactors.forEach((r) => (r.material.emissiveIntensity = 2.4 * xr * (0.85 + 0.15 * Math.sin(t * 5))));
   IN.shafts.forEach((q, i) => (q.prop.rotation.z = t * 3.2 * (i % 2 ? 1 : -1)));
   // crew: deck crew around the catapult and the island; the rows of sailors
@@ -473,7 +480,7 @@ H.frame("", async (t) => {
   H.key.position.copy(c.g).addScaledVector(SUN, d * 3 + 80); H.key.target.position.copy(c.g); H.key.target.updateMatrixWorld();
   const sc = H.key.shadow.camera, ss = Math.min(450, d * 0.9 + 15); Object.assign(sc, { left: -ss, right: ss, top: ss, bottom: -ss, near: 0.5, far: d * 6 + 900 }); sc.updateProjectionMatrix();
   H.key.shadow.normalBias = Math.max(0.0005, d * 0.0015); H.key.shadow.bias = -0.0004;
-  H.key.intensity = inRoom || inHang ? 0 : 2.6; H.envK.value = inRoom ? 0.35 : inHang ? 0.12 : 0.9; H.hemi.intensity = inRoom || inHang ? 0.05 : 0.2;
+  H.key.intensity = inRoom || inHang ? 0 : 2.6; H.envK.value = inRoom ? 0.35 : inHang ? 0.08 : 0.9; H.hemi.intensity = inRoom || inHang ? 0.05 : 0.2;
   scene.background = inRoom || inHang ? null : BG;
   for (const a of EM) runEmit(...a);
 
@@ -482,7 +489,7 @@ H.frame("", async (t) => {
     return `<div style="font:700 25px M, monospace;line-height:1.35;color:${on ? (fresh ? "#fff" : "#d6dde3") : "rgba(255,255,255,0.38)"};padding:1px 6px;border-radius:6px;${fresh ? "background:rgba(61,255,110,0.28);" : ""}"><span style="display:inline-block;width:30px;color:${on ? "#3dff6e" : "rgba(255,255,255,0.35)"}">${on ? "✓" : "□"}</span>${k.name}</div>`; }).join("");
   hudShow("kit", t > 0.3 ? 1 : 0);
   const cc = CAPS.filter((k) => t >= k.t && t < k.t + k.dur).pop();
-  if (cc) { const a = t - cc.t, s = a < 0.1 ? 0.55 + 0.6 * (a / 0.1) : a < 0.2 ? 1.15 - 1.5 * (a - 0.1) : 1; H.$("capT").textContent = cc.text; H.$("capT").style.color = cc.col; H.$("capT").style.transform = `scale(${s.toFixed(3)})`; }
+  if (cc) { const a = t - cc.t, s = a < 0.1 ? 0.55 + 0.6 * (a / 0.1) : a < 0.2 ? 1.15 - 1.5 * (a - 0.1) : 1; H.$("capT").textContent = cc.text; H.$("capT").style.fontSize = `${Math.min(112, Math.floor(1350 / Math.max(...cc.text.split(" ").map((w) => w.length))))}px`; H.$("capT").style.color = cc.col; H.$("capT").style.transform = `scale(${s.toFixed(3)})`; }
   hudShow("cap", cc ? Math.min(1, (cc.t + cc.dur - t) / 0.15) : 0);
   const v = cu <= 0 ? 0 : cu < TL ? AL * cu : VL; H.$("mphN").textContent = String(Math.round(v / 0.44704));
   hudShow("mph", t > T.launch - 0.3 && t < T.launch + TL + 1.0 ? 1 : 0);
