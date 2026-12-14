@@ -1,150 +1,183 @@
 [
  {
   "key": "h0",
-  "text": "You push in a quarter. In about one second, this machine decides: real, or fake?",
+  "text": "How does a vending machine tell a real coin from a fake?",
   "emo": 0.6,
-  "gap": 0.3,
-  "voice": "voices/narr.wav",
-  "say": "You push in a quarter. In about one second, this machine decides. Real, or fake?"
+  "gap": 0.35,
+  "voice": "voices/narr.wav"
  },
  {
-  "key": "n1",
-  "text": "Behind the slot sits a coin mech. Let's ride in with your quarter.",
+  "key": "s1",
+  "text": "Picture the simplest machine: a box of soda with a hole in it.",
+  "emo": 0.5,
+  "gap": 0.25,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s2",
+  "text": "Drop in anything, even a bottle cap, and out comes a can.",
+  "emo": 0.6,
+  "gap": 0.35,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s3",
+  "text": "So the slot is cut to fit one coin, and nothing bigger.",
+  "emo": 0.5,
+  "gap": 0.25,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s4",
+  "text": "But a plastic disc the same size slides right in.",
   "emo": 0.55,
-  "gap": 0.3,
+  "gap": 0.35,
   "voice": "voices/narr.wav"
  },
  {
-  "key": "n2",
-  "text": "Test one: size. The slot is a hair wider and thicker than a quarter.",
+  "key": "s5",
+  "text": "So the coin lands on a tiny balance arm. A real quarter is heavy enough to tip it and roll on.",
   "emo": 0.5,
-  "gap": 0.3,
+  "gap": 0.25,
   "voice": "voices/narr.wav"
  },
  {
-  "key": "n3",
-  "text": "A bigger coin won't fit. A smaller one drops through a gap the quarter rolls across.",
-  "emo": 0.5,
-  "gap": 0.3,
-  "voice": "voices/narr.wav"
- },
- {
-  "key": "n4",
-  "text": "Test two: weight. The quarter lands on a tiny balance and tips it.",
-  "emo": 0.5,
-  "gap": 0.3,
-  "voice": "voices/narr.wav"
- },
- {
-  "key": "n5",
-  "text": "A plastic token the same size is too light. The balance won't tip, so out it goes.",
+  "key": "s6",
+  "text": "The plastic disc is too light. It drops to coin return.",
   "emo": 0.55,
-  "gap": 0.3,
+  "gap": 0.35,
   "voice": "voices/narr.wav"
  },
  {
-  "key": "n6",
-  "text": "Test three: a magnet. A steel washer is heavy enough, but the magnet grabs it.",
-  "emo": 0.55,
-  "gap": 0.3,
-  "voice": "voices/narr.wav"
- },
- {
-  "key": "n13",
-  "text": "Something jammed? Press coin return. A lever swings the gates open, and everything drops out.",
-  "emo": 0.55,
-  "gap": 0.3,
-  "voice": "voices/narr.wav"
- },
- {
-  "key": "n7",
-  "text": "Now the clever part. A coin rolling past a magnet gets braked, even if it's not steel.",
-  "emo": 0.6,
-  "gap": 0.3,
-  "voice": "voices/narr.wav"
- },
- {
-  "key": "n8",
-  "text": "The moving magnetic field stirs swirling currents inside the metal, and they push back.",
-  "emo": 0.55,
-  "gap": 0.3,
-  "voice": "voices/narr.wav"
- },
- {
-  "key": "n9",
-  "text": "Every metal brakes by a different amount. The quarter leaves at just the right speed,",
+  "key": "s7",
+  "text": "A steel washer weighs enough to tip the arm too.",
   "emo": 0.5,
-  "gap": 0.3,
+  "gap": 0.25,
   "voice": "voices/narr.wav"
  },
  {
-  "key": "n10",
-  "text": "and flies over a knife edge into the accept chute.",
-  "emo": 0.6,
-  "gap": 0.3,
-  "voice": "voices/narr.wav"
- },
- {
-  "key": "n11",
-  "text": "A pure copper slug brakes harder, comes out too slow, and falls short.",
-  "emo": 0.6,
-  "gap": 0.3,
-  "voice": "voices/narr.wav"
- },
- {
-  "key": "n12",
-  "text": "Coin on a string? A one-way gate lets it in, and catches the string on the way out.",
-  "emo": 0.6,
-  "gap": 0.3,
-  "voice": "voices/narr.wav"
- },
- {
-  "key": "n14",
-  "text": "Newer machines go further. The coin rolls between two coils.",
-  "emo": 0.5,
-  "gap": 0.3,
-  "voice": "voices/narr.wav"
- },
- {
-  "key": "n15",
-  "text": "Their field measures its metal, its width and its thickness, as it rolls past.",
-  "emo": 0.5,
-  "gap": 0.3,
-  "voice": "voices/narr.wav"
- },
- {
-  "key": "n16",
-  "text": "A fast field only reads the skin. A slow one reaches the copper core inside.",
+  "key": "s8",
+  "text": "So a magnet sits beside the ramp, and the steel sticks.",
   "emo": 0.55,
-  "gap": 0.3,
+  "gap": 0.35,
   "voice": "voices/narr.wav"
  },
  {
-  "key": "n17",
-  "text": "A Canadian quarter looks almost the same, but it's steel inside. Rejected.",
+  "key": "s9",
+  "text": "A lead slug isn't magnetic. Now the clever part.",
   "emo": 0.6,
-  "gap": 0.3,
+  "gap": 0.25,
   "voice": "voices/narr.wav"
  },
  {
-  "key": "n18",
-  "text": "Your quarter passes every test. Twenty-five cents. Your soda drops.",
-  "emo": 0.6,
-  "gap": 0.3,
-  "voice": "voices/narr.wav",
-  "say": "Your quarter passes every test. Twenty-five cents. Your soda drops."
+  "key": "s10",
+  "text": "Any metal rolling past a magnet gets braked, and every metal brakes by a different amount.",
+  "emo": 0.55,
+  "gap": 0.25,
+  "voice": "voices/narr.wav"
  },
  {
-  "key": "n19",
-  "text": "If a real coin keeps coming back, it may be dirty or worn. Try another one.",
+  "key": "s11",
+  "text": "The quarter leaves at just the right speed and lands in the accept chute.",
   "emo": 0.5,
-  "gap": 0.3,
+  "gap": 0.25,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s12",
+  "text": "Lead barely slows down. It flies too far and misses.",
+  "emo": 0.6,
+  "gap": 0.35,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s13",
+  "text": "A copper alloy can brake almost like a quarter. Made thin, it's too light to tip the arm.",
+  "emo": 0.5,
+  "gap": 0.25,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s14",
+  "text": "Made thicker for weight, it hits two spring stops that measure thickness, and it's blocked.",
+  "emo": 0.55,
+  "gap": 0.35,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s15",
+  "text": "Then came tokens with a hole in the middle. So a spring pin presses on every coin.",
+  "emo": 0.55,
+  "gap": 0.25,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s16",
+  "text": "A real coin slides past. A token with a hole catches on the pin and stops.",
+  "emo": 0.55,
+  "gap": 0.35,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s17",
+  "text": "Some people tie a coin to a string, to pull it back out after the soda drops.",
+  "emo": 0.6,
+  "gap": 0.25,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s18",
+  "text": "When the string pulls tight, it slips into a toothed slot and gets caught.",
+  "emo": 0.55,
+  "gap": 0.35,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s19",
+  "text": "But with all these catches, one stuck token can jam the whole machine.",
+  "emo": 0.55,
+  "gap": 0.25,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s20",
+  "text": "So the coin return button works a lever. It sweeps the track, and everything drops out.",
+  "emo": 0.55,
+  "gap": 0.35,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s21",
+  "text": "Levers wear out, though, and then the machine keeps your money.",
+  "emo": 0.6,
+  "gap": 0.35,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s22",
+  "text": "So newer machines roll the coin between two coils.",
+  "emo": 0.5,
+  "gap": 0.25,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s23",
+  "text": "Their field reads the metal, the width and the thickness, even the copper core inside a quarter.",
+  "emo": 0.5,
+  "gap": 0.25,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "s24",
+  "text": "That's how a Canadian quarter, with steel inside, gets rejected in an instant.",
+  "emo": 0.55,
+  "gap": 0.4,
   "voice": "voices/narr.wav"
  },
  {
   "key": "mo",
-  "text": "Size, weight, magnet, speed. A fake has to beat them all.",
-  "emo": 0.7,
+  "text": "If a real coin keeps coming back, don't hit the machine. Try another coin, or report that the coin mech needs cleaning.",
+  "emo": 0.5,
   "gap": 0.3,
   "voice": "voices/narr.wav"
  }

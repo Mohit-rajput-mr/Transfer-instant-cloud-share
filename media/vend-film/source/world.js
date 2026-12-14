@@ -6,6 +6,9 @@
 import { THREE, H, RoundedBoxGeometry } from "./kit/hd.js";
 import { GLTFLoader } from "./kit/lib/jsm/loaders/GLTFLoader.js";
 import { RGBELoader } from "./kit/lib/jsm/loaders/RGBELoader.js";
+import { LineSegments2 } from "./kit/lib/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "./kit/lib/jsm/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "./kit/lib/jsm/lines/LineMaterial.js";
 import * as MC from "./mech.js";
 const { V } = H; const PI = Math.PI;
 export const scene = H.scene;
@@ -47,6 +50,12 @@ export const MAT = {
   copper: new THREE.MeshStandardMaterial({ color: 0xc8714a, metalness: 1, roughness: 0.3 }),
   pcb: new THREE.MeshStandardMaterial({ color: 0x1f5f3a, metalness: 0.1, roughness: 0.45 }),
   rubber: new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.95 }),
+  plateBlue: new THREE.MeshStandardMaterial({ color: 0x7fa6d8, metalness: 0.05, roughness: 0.8 }),   // the mech backplate: light blue (reads clearly behind dark rails)
+  rail: new THREE.MeshStandardMaterial({ color: 0x30363f, metalness: 0.35, roughness: 0.45 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x1d2228, metalness: 0.3, roughness: 0.5 }),
+  arm: new THREE.MeshStandardMaterial({ color: 0xf7c21b, metalness: 0.15, roughness: 0.45 }),          // the balance: yellow
+  magRed: new THREE.MeshStandardMaterial({ color: 0xe0302a, metalness: 0.1, roughness: 0.45 }),       // the magnet: red
+  acrylic: (col, op = 0.42) => new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.15, metalness: 0, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide }),
   smoke: new THREE.MeshPhysicalMaterial({ color: 0x5a6470, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
   glass: new THREE.MeshPhysicalMaterial({ color: 0xdfeaf0, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.12, depthWrite: false }),
 };
@@ -82,7 +91,7 @@ try { const ch = await load("kit/ph/bar_chair_round_01/bar_chair_round_01_1k.glt
 // a small round table with a mug (our brand on the mug)
 { const top = cyl(0.32, 0.32, 0.03, new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.35 }), 48); top.position.set(3.0, 0.74, 0.6); ROOM.add(top);
   const leg = cyl(0.03, 0.03, 0.72, MAT.blackSteel); leg.position.set(3.0, 0.37, 0.6); ROOM.add(leg); const foot = cyl(0.22, 0.24, 0.02, MAT.blackSteel, 32); foot.position.set(3.0, 0.01, 0.6); ROOM.add(foot);
-  props.mug = new THREE.Group(); props.mug.position.set(2.92, 0.755, 0.66); ROOM.add(props.mug); }
+  props.mug = new THREE.Group(); props.mug.position.set(2.8, 0.755, 0.8); ROOM.add(props.mug); }
 
 // ================= M1: the glass-front drinks machine (front at z = 0, x −0.475…0.475, 1.83 m tall) =================
 export const M1 = { g: new THREE.Group() }; scene.add(M1.g);
@@ -193,50 +202,74 @@ export const MP = {};   // moving parts
   const G = MECH, seg = (a, b, th, depth, mat, z = 0, off = 0) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); const m = new THREE.Mesh(new THREE.BoxGeometry(L, th, depth), mat);
     const ang = Math.atan2(dy, dx); m.position.set((a[0] + b[0]) / 2 + Math.sin(ang) * (th / 2 + off), (a[1] + b[1]) / 2 - Math.cos(ang) * (th / 2 + off), z); m.rotation.z = ang; m.castShadow = m.receiveShadow = true; G.add(m); return m; };
   // backplate: die-cast zinc with ribs and bosses; behind the coin plane (Z < 0)
-  const bp = new THREE.Shape(); bp.moveTo(-0.004, 0.04); bp.lineTo(0.325, 0.04); bp.lineTo(0.325, -0.26); bp.lineTo(-0.004, -0.26); bp.closePath();
-  const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(bp, { depth: 0.004, bevelEnabled: true, bevelSize: 0.0012, bevelThickness: 0.0008, bevelSegments: 2 }), MAT.zinc); plate.position.z = -0.0105; plate.castShadow = plate.receiveShadow = true; G.add(plate); MP.plate = plate;
-  for (const [x0, y0, x1, y1] of [[0.0, 0.038, 0.32, 0.038], [0.0, -0.258, 0.32, -0.258], [0.322, 0.04, 0.322, -0.26]]) seg([x0, y0], [x1, y1], 0.004, 0.01, MAT.zinc, -0.004);
-  for (const [x, y] of [[0.01, 0.03], [0.31, 0.03], [0.31, -0.245], [0.01, -0.245], [0.17, -0.18]]) { const s = cyl(0.0035, 0.0035, 0.003, MAT.chrome, 16); s.rotation.x = PI / 2; s.position.set(x, y, 0.0045); G.add(s);
+  const bp = new THREE.Shape(); bp.moveTo(-0.004, 0.04); bp.lineTo(0.35, 0.04); bp.lineTo(0.35, -0.30); bp.lineTo(-0.004, -0.30); bp.closePath();
+  const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(bp, { depth: 0.004, bevelEnabled: true, bevelSize: 0.0012, bevelThickness: 0.0008, bevelSegments: 2 }), MAT.plateBlue); plate.position.z = -0.0105; plate.castShadow = plate.receiveShadow = true; G.add(plate); MP.plate = plate;
+  for (const [x0, y0, x1, y1] of [[0.0, 0.038, 0.345, 0.038], [0.0, -0.298, 0.345, -0.298], [0.347, 0.04, 0.347, -0.30]]) seg([x0, y0], [x1, y1], 0.004, 0.01, MAT.dark, -0.004);
+  for (const [x, y] of [[0.01, 0.03], [0.335, 0.03], [0.335, -0.285], [0.01, -0.285], [0.17, -0.18]]) { const s = cyl(0.0035, 0.0035, 0.003, MAT.chrome, 16); s.rotation.x = PI / 2; s.position.set(x, y, 0.0045); G.add(s);
     const sl = box(0.005, 0.0008, 0.001, MAT.black, x, y, 0.0062, G); sl.rotation.z = 0.6; }
-  const inset = new THREE.MeshStandardMaterial({ color: 0x3a4555, metalness: 0.5, roughness: 0.6 });
+  const inset = new THREE.MeshStandardMaterial({ color: 0x6d93c6, metalness: 0.05, roughness: 0.8 });
   for (const [x0, x1, y0, y1] of [[0.04, 0.115, -0.11, -0.02], [0.13, 0.31, -0.15, -0.13], [0.02, 0.2, -0.25, -0.225]]) box(x1 - x0, y1 - y0, 0.001, inset, (x0 + x1) / 2, (y0 + y1) / 2, -0.0058, G);
   const stamp = (txt, x, y, w = 0.05, col = "#c9d1d9") => { const t = canvasTex(512, 96, (c, ww, hh) => { c.fillStyle = col; c.font = "800 64px Arial"; c.textAlign = "center"; c.fillText(txt, ww / 2, 70); });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 96 / 512), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6 })); m.position.set(x, y, -0.0052); G.add(m); };
-  stamp("ACCEPT ▸", P.knife[0] + 0.03, -0.075, 0.045, "#7dff9a"); stamp("◂ REJECT", 0.12, -0.205, 0.05, "#ff8a7a"); stamp("CM-25", 0.08, -0.065, 0.04); stamp("WEIGH", 0.12, -0.035, 0.035);
+  stamp("ACCEPT", (P.knife[0] + P.far[0]) / 2, -0.262, 0.03, "#0f7a3a"); stamp("◂ REJECT", 0.12, -0.232, 0.05, "#c2410c"); stamp("CM-25", 0.08, -0.065, 0.04, "#2a3a50"); stamp("WEIGH", 0.12, -0.035, 0.035, "#2a3a50");
   const ys = canvasTex(256, 128, (c, ww, hh) => { c.fillStyle = "#f2c230"; c.fillRect(0, 0, ww, hh); c.fillStyle = "#1a1a1a"; c.font = "900 54px Arial"; c.textAlign = "center"; c.fillText("25¢", ww / 2, 60); c.font = "800 28px Arial"; c.fillText("US ONLY", ww / 2, 104); });
   const yl = new THREE.Mesh(new THREE.PlaneGeometry(0.024, 0.012), new THREE.MeshStandardMaterial({ map: ys, roughness: 0.7 })); yl.position.set(0.29, 0.02, -0.0052); G.add(yl);
   const stk = canvasTex(256, 96, (g, w, h) => { g.fillStyle = "#e9e4d6"; g.fillRect(0, 0, w, h); g.fillStyle = "#222"; g.font = "800 34px Arial"; g.fillText("CM-25", 14, 40); g.font = "600 22px Arial"; g.fillText("25¢ ACCEPTOR · MECH", 14, 72); });
   const st = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.019), new THREE.MeshStandardMaterial({ map: stk, roughness: 0.8 })); st.position.set(0.06, -0.24, -0.0058); G.add(st);
   // entry chute (the slot's back), its cap, and the anti-string pawl: a toothed, one-way gate hanging in the entry
-  seg([0.031, 0.034], [0.031, -0.004], 0.0025, 0.009, MAT.steel); seg([0.0, 0.034], [0.031, 0.034], 0.0025, 0.009, MAT.steel);
+  seg([0.031, 0.034], [0.031, -0.004], 0.0025, 0.009, MAT.rail); seg([0.0, 0.034], [0.031, 0.034], 0.0025, 0.009, MAT.rail);
   MP.pawl = new THREE.Group(); MP.pawl.position.set(0.026, 0.028, 0.0); G.add(MP.pawl);
   { const sh = new THREE.Shape(); sh.moveTo(0, 0.002); sh.lineTo(-0.006, -0.002); for (let i = 0; i < 5; i++) { sh.lineTo(-0.008 - i * 0.0018, -0.004 - i * 0.0026); sh.lineTo(-0.006 - i * 0.0018, -0.0058 - i * 0.0026); } sh.lineTo(-0.0125, -0.019); sh.lineTo(0.002, -0.002); sh.closePath();
-    const pm2 = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.0016, bevelEnabled: false }), MAT.blackSteel); pm2.position.z = 0.0034; MP.pawl.add(pm2);
+    const pm2 = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.0016, bevelEnabled: false }), MAT.dark); pm2.position.z = 0.0034; MP.pawl.add(pm2);
     const pin = cyl(0.0012, 0.0012, 0.012, MAT.chrome, 12); pin.rotation.x = PI / 2; MP.pawl.add(pin); }
   // rail 1 with the undersize gap; the light-coin gap; the balance (cradle on a pivot with a counterweight); rail 2
-  for (const r of [P.r1a, P.r1b]) { seg(r[0], r[1], 0.0026, 0.009, MAT.steel); seg(r[0], r[1], 0.009, 0.0012, MAT.steel, -0.0048, 0.0); }
+  MP.r1 = []; for (const r of [P.r1a, P.r1b]) MP.r1.push(seg(r[0], r[1], 0.0026, 0.009, MAT.rail), seg(r[0], r[1], 0.009, 0.0012, MAT.rail, -0.0048, 0.0));
   // rail 2 sits on a hinged gate: the coin return lever swings it back out of the coin's path
   MP.r2 = new THREE.Group(); G.add(MP.r2);
-  for (const m of [seg(P.r2[0], P.r2[1], 0.0026, 0.009, MAT.steel), seg(P.r2[0], P.r2[1], 0.009, 0.0012, MAT.steel, -0.0048, 0.0), seg(P.r2[0], [P.r2[0][0], P.r2[0][1] + 0.012], 0.002, 0.009, MAT.steel)]) MP.r2.add(m);
+  for (const m of [seg(P.r2[0], P.r2[1], 0.0026, 0.009, MAT.rail), seg(P.r2[0], P.r2[1], 0.009, 0.0012, MAT.rail, -0.0048, 0.0), seg(P.r2[0], [P.r2[0][0], P.r2[0][1] + 0.012], 0.002, 0.009, MAT.rail)]) MP.r2.add(m);
   MP.cradle = new THREE.Group(); MP.cradle.position.set(P.cradle.piv[0], P.cradle.piv[1], 0); G.add(MP.cradle);
-  { const c = MP.cradle, hf = P.cradle.half, y = P.cradle.y; box(hf * 2, 0.0022, 0.009, MAT.brass, 0, y - 0.0011, 0, c); box(hf * 2, 0.006, 0.0012, MAT.brass, 0, y - 0.003, -0.0048, c);
-    box(0.0025, 0.004, 0.009, MAT.brass, -hf + 0.001, y + 0.001, 0, c).visible = false;
-    const arm = box(0.003, 0.028, 0.002, MAT.brass, 0.004, -0.012, -0.002, c); arm.rotation.z = -0.15;
+  { const c = MP.cradle, hf = P.cradle.half, y = P.cradle.y; box(hf * 2, 0.0022, 0.009, MAT.arm, 0, y - 0.0011, 0, c); box(hf * 2, 0.006, 0.0012, MAT.arm, 0, y - 0.003, -0.0048, c);
+    box(0.0025, 0.004, 0.009, MAT.arm, -hf + 0.001, y + 0.001, 0, c).visible = false;
+    const arm = box(0.003, 0.028, 0.002, MAT.arm, 0.004, -0.012, -0.002, c); arm.rotation.z = -0.15;
     MP.cw = rbox(0.014, 0.01, 0.006, 0.0015, new THREE.MeshStandardMaterial({ color: 0x6e7378, metalness: 0.9, roughness: 0.45 }), 0.007, -0.027, -0.002, c);
     const pv = cyl(0.0022, 0.0022, 0.016, MAT.chrome, 16); pv.rotation.x = PI / 2; c.add(pv); }
   // the magnet: two ferrite blocks either side of rail 2, steel pole plates, a bracket hinged on the return lever
   MP.mag = new THREE.Group(); const mcx = (P.mag.x0 + P.mag.x1) / 2, mw = P.mag.x1 - P.mag.x0; MP.mag.position.set(mcx, P.mag.yc + 0.03, 0); G.add(MP.mag); MP.magHome = MP.mag.position.clone();
-  { const g = MP.mag; MP.magNear = []; for (const s of [1, -1]) { const fm = s > 0 ? MAT.ferrite.clone() : MAT.ferrite, sm = s > 0 ? MAT.steel.clone() : MAT.steel;
+  { const g = MP.mag; MP.magNear = []; for (const s of [1, -1]) { const fm = s > 0 ? MAT.magRed.clone() : MAT.magRed, sm = s > 0 ? MAT.rail.clone() : MAT.rail;
       const f = rbox(mw, 0.026, 0.006, 0.0012, fm, 0, -0.03, s * 0.0072, g), p = box(mw + 0.002, 0.028, 0.0012, sm, 0, -0.03, s * 0.0108, g); if (s > 0) { fm.transparent = sm.transparent = true; MP.magNear.push(f, p); } }
-    box(mw + 0.004, 0.003, 0.025, MAT.steel, 0, -0.0155, 0, g);
+    // the yoke: a red arch over the rail joins the two legs into a horseshoe magnet; silver pole tips at the bottom of each leg
+    { const sh = new THREE.Shape(); sh.absarc(0, 0, 0.0102, 0, Math.PI, false); sh.lineTo(-0.0042, 0); sh.absarc(0, 0, 0.0042, Math.PI, 0, true); sh.lineTo(0.0102, 0);
+      const yk = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: mw, bevelEnabled: true, bevelSize: 0.0006, bevelThickness: 0.0006, bevelSegments: 2, curveSegments: 24 }), MAT.magRed);
+      yk.rotation.y = Math.PI / 2; yk.position.set(-mw / 2, -0.017, 0); yk.castShadow = yk.receiveShadow = true; g.add(yk); MP.yoke = yk; }
+    for (const s of [1, -1]) { const cm = s > 0 ? MAT.chrome.clone() : MAT.chrome; const tp = box(mw + 0.0004, 0.005, 0.0064, cm, 0, -0.0405, s * 0.0072, g); if (s > 0) { cm.transparent = true; MP.magNear.push(tp); } }
     const hb = cyl(0.0024, 0.0024, 0.028, MAT.chrome, 16); hb.rotation.x = PI / 2; hb.position.set(-mw / 2 - 0.004, -0.012, 0); g.add(hb);
     const lab = canvasTex(128, 64, (c) => { c.fillStyle = "#e9e4d6"; c.fillRect(0, 0, 128, 64); c.fillStyle = "#c0392b"; c.font = "900 30px Arial"; c.textAlign = "center"; c.fillText("N", 64, 46); });
     const l = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.004), new THREE.MeshStandardMaterial({ map: lab })); l.position.set(0, -0.024, 0.0115); g.add(l); }
   // knife edge, reject slide (to the coin return), accept chute (to the coin tube)
-  MP.knife = seg(P.knife, [P.knife[0], -0.25], 0.0018, 0.009, MAT.steel);
-  { const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0016, 0.004, 4), MAT.steel); tip.position.set(P.knife[0], P.knife[1] + 0.0005, 0); G.add(tip); }
-  seg(P.rejTop[0], P.rejTop[1], 0.0022, 0.009, MAT.steel); seg(P.rejTop[0], P.rejTop[1], 0.008, 0.0012, MAT.steel, -0.0048);
-  seg([P.knife[0] + 0.06, -0.06], [P.knife[0] + 0.06, -0.25], 0.0022, 0.009, MAT.steel);
+  MP.knife = seg(P.knife, [P.knife[0], -0.25], 0.0018, 0.009, MAT.rail);
+  { const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0016, 0.004, 4), MAT.rail); tip.position.set(P.knife[0], P.knife[1] + 0.0005, 0); G.add(tip); }
+  seg(P.rejTop[0], P.rejTop[1], 0.0022, 0.009, MAT.rail); seg(P.rejTop[0], P.rejTop[1], 0.008, 0.0012, MAT.rail, -0.0048);
+  seg(P.far, [P.far[0], -0.295], 0.0018, 0.009, MAT.rail); { const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0016, 0.004, 4), MAT.rail); tip.position.set(P.far[0], P.far[1] + 0.0005, 0); G.add(tip); }
+  seg([P.backX, -0.06], [P.backX, -0.295], 0.0022, 0.009, MAT.rail);
+  // coloured acrylic chute plates behind the coin path: green = accept (between the knife and the far edge), orange = reject
+  const plateQ = (pts, mat, z = -0.0052) => { const s = new THREE.Shape(); s.moveTo(...pts[0]); for (const p of pts.slice(1)) s.lineTo(...p); s.closePath(); const m = new THREE.Mesh(new THREE.ShapeGeometry(s), mat); m.position.z = z; m.renderOrder = 2; G.add(m); return m; };
+  MP.accPlate = plateQ([[P.knife[0], P.knife[1]], [P.far[0], P.far[1]], [P.far[0], -0.295], [P.knife[0], -0.295]], MAT.acrylic(0x22c55e, 0.55));
+  MP.fastPlate = plateQ([[P.far[0], P.far[1]], [P.backX, P.far[1] + 0.02], [P.backX, -0.295], [P.far[0], -0.295]], MAT.acrylic(0xff7a1a, 0.5));
+  MP.rejPlate = plateQ([[P.rejTop[0][0], P.rejTop[0][1]], [P.knife[0], P.knife[1] - 0.004], [P.knife[0], -0.295], [0.0, -0.295], [0.0, P.rejTop[1][1] - 0.004], [P.rejTop[1][0], P.rejTop[1][1]]], MAT.acrylic(0xff7a1a, 0.35), -0.0054);
+  // the thickness gauge: two purple spring stops either side of the coin path, just inside the slot (a coin thicker than 2.1 mm can't pass)
+  MP.stops = new THREE.Group(); MP.stops.position.set(P.stops[0], P.stops[1] - 0.0128, 0); G.add(MP.stops);
+  { const pm = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, metalness: 0.1, roughness: 0.4 }); MP.stopJaw = [];
+    for (const s of [1, -1]) { const j = new THREE.Group(); j.position.z = s * (MC.Q.maxH / 2 + 0.0009); MP.stops.add(j); MP.stopJaw.push(j);
+      rbox(0.014, 0.004, 0.0018, 0.0006, pm, 0, 0, 0, j); const sp = new THREE.Mesh(new THREE.TubeGeometry(new (class extends THREE.Curve { getPoint(u, o = V()) { const a = u * 6 * PI * 2; return o.set(Math.sin(a) * 0.0011, Math.cos(a) * 0.0011, u * 0.005 * s); } })(), 80, 0.00022, 5), MAT.chrome); sp.position.z = s * 0.0009; j.add(sp); } }
+  // the spring pin over rail 1b: it presses on each coin's face at the coin's centre line; a hole lets it drop in
+  const r1bY = (x) => P.r1b[0][1] + (x - P.r1b[0][0]) / (P.r1b[1][0] - P.r1b[0][0]) * (P.r1b[1][1] - P.r1b[0][1]);
+  MP.pinG = new THREE.Group(); MP.pinG.position.set(P.pin[0], r1bY(P.pin[0]) + 0.0121 + 0.0013, 0); G.add(MP.pinG);
+  { const cm = new THREE.MeshStandardMaterial({ color: 0x06b6d4, metalness: 0.3, roughness: 0.35 }); MP.pin = new THREE.Group(); MP.pinG.add(MP.pin);
+    const pn = cyl(0.0014, 0.0014, 0.006, cm, 20); pn.rotation.x = PI / 2; pn.position.z = 0.0003 + 0.003; MP.pin.add(pn);
+    const hd = cyl(0.0026, 0.0026, 0.0012, cm, 20); hd.rotation.x = PI / 2; hd.position.z = 0.0066; MP.pin.add(hd);
+    const sp = new THREE.Mesh(new THREE.TubeGeometry(new (class extends THREE.Curve { getPoint(u, o = V()) { const a = u * 7 * PI * 2; return o.set(Math.sin(a) * 0.0022, Math.cos(a) * 0.0022, 0.0072 + u * 0.006); } })(), 90, 0.00025, 5), MAT.chrome); MP.pinG.add(sp);
+    const br = box(0.008, 0.003, 0.002, MAT.dark, 0, 0, 0.0142, MP.pinG); }
+  MP.pinG.userData.r1bY = r1bY;
   MP.tube = new THREE.Group(); MP.tube.position.set(P.knife[0] + 0.03, -0.25, 0); G.add(MP.tube);
   { const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.11, 32, 1, true), MAT.smoke.clone()); tb.rotation.x = PI / 2; tb.rotation.z = 0; MP.tube.add(tb); tb.visible = false; }
   // the front gate: a hinged smoked polycarbonate cover over the coin path (real mechs have one; we fade it for the x-ray view)
@@ -244,8 +277,8 @@ export const MP = {};   // moving parts
   MP.cover = new THREE.Mesh(new THREE.ShapeGeometry(gs), MAT.smoke.clone()); MP.cover.position.z = 0.0062; G.add(MP.cover);
   // the return lever: a steel bar from the return button over the top of the mech; pushing it swings the magnet and wipes the rails
   MP.lever = new THREE.Group(); MP.lever.position.set(0.0, 0.05, 0.0); G.add(MP.lever);
-  { box(0.2, 0.004, 0.0025, MAT.blackSteel, 0.1, 0, 0.0085, MP.lever); for (const x of [0.03, 0.17]) { const s = cyl(0.002, 0.002, 0.004, MAT.chrome, 12); s.rotation.x = PI / 2; s.position.set(x, 0, 0.0105); MP.lever.add(s); } }
-  MP.spring = new THREE.Mesh(new THREE.TubeGeometry(new (class extends THREE.Curve { getPoint(u, o = V()) { const a = u * 12 * PI * 2; return o.set(u * 0.022, Math.sin(a) * 0.0018, Math.cos(a) * 0.0018); } })(), 200, 0.0003, 5), MAT.steel);
+  { box(0.2, 0.004, 0.0025, MAT.dark, 0.1, 0, 0.0085, MP.lever); for (const x of [0.03, 0.17]) { const s = cyl(0.002, 0.002, 0.004, MAT.chrome, 12); s.rotation.x = PI / 2; s.position.set(x, 0, 0.0105); MP.lever.add(s); } }
+  MP.spring = new THREE.Mesh(new THREE.TubeGeometry(new (class extends THREE.Curve { getPoint(u, o = V()) { const a = u * 12 * PI * 2; return o.set(u * 0.022, Math.sin(a) * 0.0018, Math.cos(a) * 0.0018); } })(), 200, 0.0003, 5), MAT.rail);
   MP.spring.position.set(0.205, 0.05, 0.0085); G.add(MP.spring);
   G.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
 }
@@ -283,14 +316,17 @@ function coinMats(kind) {
   if (kind === "token") { const m = new THREE.MeshPhysicalMaterial({ color: 0x7b3fb8, roughness: 0.35, clearcoat: 0.6, normalMap: NRM.tok, normalScale: new THREE.Vector2(0.8, 0.8) }); return [new THREE.MeshPhysicalMaterial({ color: 0x6a2fa4, roughness: 0.4 }), m, m]; }
   if (kind === "copper") { NRM.slug ??= heightToNormal(canvasTex(512, 512, (g, s) => { g.fillStyle = "#808080"; g.fillRect(0, 0, s, s); for (let r = s / 2; r > 4; r -= 3) { const v = 110 + Math.random() * 40 | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1.5; g.beginPath(); g.arc(s / 2, s / 2, r, 0, 2 * PI); g.stroke(); } }), 1.2);
     const f = new THREE.MeshStandardMaterial({ color: 0xc99a7c, metalness: 1, roughness: 0.2, normalMap: NRM.slug }), e = new THREE.MeshStandardMaterial({ color: 0xbf8c6c, metalness: 1, roughness: 0.26, roughnessMap: noiseTex(128, 140, 230, 2) }); return [e, f, f]; }
+  if (kind === "lead") { const m = new THREE.MeshStandardMaterial({ color: 0x6f7780, metalness: 0.6, roughness: 0.62, roughnessMap: noiseTex(128, 120, 230, 2) }); return [m, m, m]; }   // dull grey lead
+  if (kind === "alloyThin" || kind === "alloyThick") { const m = new THREE.MeshStandardMaterial({ color: 0xd9894a, metalness: 0.9, roughness: 0.3, roughnessMap: noiseTex(128, 150, 230, 2) }); return [m, m, m]; }   // reddish copper alloy
+  if (kind === "holed") { const m = new THREE.MeshStandardMaterial({ color: 0xe3b341, metalness: 0.9, roughness: 0.3 }); return [m, m, m]; }   // brass token
   if (kind === "washer") { const m = new THREE.MeshStandardMaterial({ color: 0xb9bec4, metalness: 1, roughness: 0.42, roughnessMap: noiseTex(128, 120, 230, 2) }); return [m, m, m]; }
 }
 /** a coin: a group whose local Z is the coin's axis (faces look along ±Z), spun about Z with .spin */
 export function coin(kind) {
   const C = MC.COINS[kind === "worn" ? "quarter" : kind]; const g = new THREE.Group(); g.userData.kind = kind; g.userData.C = C;
-  let geo; if (kind === "washer") { const pts = [V(0.0042, -C.h / 2), V(C.r, -C.h / 2), V(C.r, C.h / 2), V(0.0042, C.h / 2), V(0.0042, -C.h / 2)].map((p) => new THREE.Vector2(p.x, p.y)); geo = new THREE.LatheGeometry(pts, 64); }
+  let geo; if (kind === "washer" || kind === "holed") { const ri = kind === "holed" ? C.hole : 0.0042; const pts = [V(ri, -C.h / 2), V(C.r, -C.h / 2), V(C.r, C.h / 2), V(ri, C.h / 2), V(ri, -C.h / 2)].map((p) => new THREE.Vector2(p.x, p.y)); geo = new THREE.LatheGeometry(pts, 64); }
   else { geo = new THREE.CylinderGeometry(C.r, C.r, C.h, 96, 1); const uv = geo.attributes.uv, p = geo.attributes.position, n = geo.attributes.normal; for (let i = 0; i < p.count; i++) if (Math.abs(n.getY(i)) > 0.9) uv.setXY(i, 0.5 + p.getX(i) / (2 * C.r), 0.5 - p.getZ(i) / (2 * C.r) * Math.sign(n.getY(i))); }
-  const mats = coinMats(kind); const m = new THREE.Mesh(geo, kind === "washer" ? mats[0] : mats); m.rotation.x = PI / 2; m.castShadow = m.receiveShadow = true; g.add(m); g.userData.mesh = m; return g;
+  const mats = coinMats(kind); const m = new THREE.Mesh(geo, kind === "washer" || kind === "holed" ? mats[0] : mats); m.rotation.x = PI / 2; m.castShadow = m.receiveShadow = true; g.add(m); g.userData.mesh = m; outline(m); return g;
 }
 
 // ================= M2: the newer machine (front at z = 0, x 0.725…1.575) with an electronic validator =================
@@ -378,6 +414,31 @@ const [mark, markD, word] = await Promise.all([img("assets/mark_white.png"), img
   const sk = canvasTex(512, 256, (c, w, h) => { c.fillStyle = "#0c1220"; c.fillRect(0, 0, w, h); if (mark) c.drawImage(mark, 26, 38, 180, 180); if (word) c.drawImage(word, 220, 80, 270, 270 * 290 / 2172); c.fillStyle = "#3dff8c"; c.font = "800 34px Arial"; c.fillText("share in seconds", 222, 176); });
   const s = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.15), new THREE.MeshStandardMaterial({ map: sk, roughness: 0.4 })); s.position.set(-0.477, 1.55, -0.3); s.rotation.y = -PI / 2; M1.g.add(s); props.sticker = s;
 }
+
+// ================= outlines: a dark ink line round every part of the mech, the validator and the coins (an illustrated, easy-to-read look) =================
+export const INK = new LineMaterial({ color: 0x14181e, linewidth: 2.2, worldUnits: false, transparent: true, depthWrite: false });
+{ const s = new THREE.Vector2(); H.r.getSize(s); INK.resolution.set(s.x, s.y); }
+export function outline(root, angle = 32) { const list = []; root.traverse((m) => { if (m.isMesh && !m.userData.noInk && !(m.material && m.material.transparent && m.material.opacity < 0.6 && !m.userData.ink)) list.push(m); });
+  for (const m of list) { const eg = new THREE.EdgesGeometry(m.geometry, angle); if (!eg.attributes.position.count) continue; const lg = new LineSegmentsGeometry().fromEdgesGeometry(eg); const l = new LineSegments2(lg, INK); l.userData.noInk = true; l.renderOrder = 3; m.add(l); } }
+outline(MECH); outline(VAL);
+// the cash box under the accept chute: a clear box already holding a few quarters
+export const CASH = new THREE.Group(); CASH.position.set((P.knife[0] + P.far[0]) / 2, -0.318, 0); MECH.add(CASH);
+{ const cb = MAT.acrylic(0xdbeafe, 0.35); box(0.06, 0.04, 0.03, cb, 0, 0, 0, CASH).userData.ink = true; for (let i = 0; i < 6; i++) { const c = coin("quarter"); c.rotation.set(PI / 2 + (Math.random() - 0.5) * 0.4, 0, Math.random() * 6); c.position.set(-0.018 + (i % 3) * 0.018, -0.016 + Math.floor(i / 3) * 0.003, -0.004 + (i % 2) * 0.008); CASH.add(c); }
+  const t = canvasTex(256, 64, (g, w, h) => { g.fillStyle = "#16a34a"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.font = "900 44px Arial"; g.textAlign = "center"; g.fillText("CASH BOX", w / 2, 48); });
+  const l = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.01), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); l.position.set(0, 0.008, 0.0152); CASH.add(l); outline(CASH); }
+// the simplest machine: a cardboard box of soda with a hole cut in the top, a flap at the bottom front where a can comes out
+export const BOXM = new THREE.Group(); BOXM.position.set(3.08, 0.755, 0.5); BOXM.rotation.y = -0.5; scene.add(BOXM);
+{ const card = new THREE.MeshStandardMaterial({ color: 0xc8955a, roughness: 0.85 }), cardIn = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.9, side: THREE.BackSide });
+  const bw = 0.26, bh = 0.2, bd = 0.2; box(bw, 0.004, bd, card, 0, 0.002, 0, BOXM); box(0.004, bh, bd, card, -bw / 2, bh / 2, 0, BOXM); box(0.004, bh, bd, card, bw / 2, bh / 2, 0, BOXM); box(bw, bh, 0.004, card, 0, bh / 2, -bd / 2, BOXM);
+  box(bw, bh - 0.05, 0.004, card, 0, 0.05 + (bh - 0.05) / 2, bd / 2, BOXM);   // front, open at the bottom 5 cm (the can comes out there)
+  const top = new THREE.Shape(); top.moveTo(-bw / 2, -bd / 2); top.lineTo(bw / 2, -bd / 2); top.lineTo(bw / 2, bd / 2); top.lineTo(-bw / 2, bd / 2); top.closePath();
+  const hole = new THREE.Path(); hole.absarc(0.04, 0.02, 0.022, 0, PI * 2, true); top.holes.push(hole);
+  const tm = new THREE.Mesh(new THREE.ShapeGeometry(top, 24), new THREE.MeshStandardMaterial({ color: 0xc8955a, roughness: 0.85, side: THREE.DoubleSide })); tm.rotation.x = -PI / 2; tm.position.y = bh; BOXM.add(tm);
+  const lt = canvasTex(512, 256, (g, w, h) => { g.fillStyle = "#c8955a"; g.fillRect(0, 0, w, h); g.fillStyle = "#3b2410"; g.font = "900 64px Arial"; g.textAlign = "center"; g.fillText("SODA", w / 2, 110); g.font = "800 40px Arial"; g.fillText("$1 → hole ↑", w / 2, 180); });
+  const lb = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.1), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.85 })); lb.position.set(0, 0.12, bd / 2 + 0.0025); BOXM.add(lb);
+  BOXM.userData.size = [bw, bh, bd]; outline(BOXM); }
+export const CAP = new THREE.Group(); scene.add(CAP); CAP.visible = false;   // a crimped bottle cap
+{ const cm = new THREE.MeshStandardMaterial({ color: 0xd62828, metalness: 0.6, roughness: 0.35 }); const c = cyl(0.0145, 0.0145, 0.0065, cm, 21); CAP.add(c); const tp = cyl(0.0132, 0.0132, 0.001, new THREE.MeshStandardMaterial({ color: 0xf2f2f2, metalness: 0.5, roughness: 0.4 }), 32); tp.position.y = 0.0033; CAP.add(tp); outline(CAP); }
 
 // ================= visual aids: field lines, eddy-current loops, arrows, trajectory traces =================
 export const FX = new THREE.Group(); scene.add(FX);
