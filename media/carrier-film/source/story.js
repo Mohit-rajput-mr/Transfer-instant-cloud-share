@@ -442,7 +442,7 @@ const SHOTS = [
   { t: at("end"), cam: (t, u) => ({ p: V(-250 - u * 30, 120 + u * 30, -330 - u * 35), g: V(0, 15, 40), f: 34 }) },
 ];
 for (let i = 1; i < SHOTS.length; i++) if (SHOTS[i].t <= SHOTS[i - 1].t + 0.4) { console.log("shot", i, "too short"); SHOTS[i].t = SHOTS[i - 1].t + 0.4; }
-window.SFX_CUES = () => ({ T, TL, TT, STROKE, duration: H.LINES.duration, cuts: SHOTS.map((s) => s.t), kit: [], w: { flat: T.flat, lift: T.lift, subs: T.subs, room: W("crew", "barbershop") - 0.2, ice: W("crew", "ice") - 0.2, end: at("end") } });
+window.SFX_CUES = () => ({ T, TL, TT, STROKE, duration: H.LINES.duration, cuts: SHOTS.map((s) => s.t), kit: [], w: { flat: T.flat, lift: T.lift, subs: T.subs, room: W("crew", "barbershop") - 0.2, ice: W("crew", "ice") - 0.2, end: at("end"), nuke: at("nuke"), target: at("target") } });
 
 // ---------------------------------------------------------------- per frame (everything from t alone: frames render in shards)
 const LIFTX = 19.5, UP = V(0, 1, 0), HEAD = Math.atan2(LDIR.x, LDIR.z);
@@ -518,7 +518,7 @@ H.frame("", async (t) => {
   // wire 3 pulled into a V behind the hook of whichever jet it holds
   const W3 = AR.wires[2]; const holder = t > T.trap - 0.02 && t < at("miss") ? jLand : t > T.ctd + 0.15 && t < W("holds", "if", 1) ? jC : null;
   const hs = holder === jLand ? ls : holder === jC ? cs3 : 0;
-  if (holder && hs > SC3 - 0.4) { holder.updateMatrixWorld(true); const hp = holder.userData.hook.localToWorld(V(0, -0.3 * Math.cos(HOOKDN), -HOOK.L - 0.1));   // the claw's throat const pts = [W3.a.clone().setY(D - 0.15), W3.a.clone().setY(D + 0.02), hp.setY(Math.max(D + 0.05, hp.y)), W3.b.clone().setY(D + 0.02), W3.b.clone().setY(D - 0.15)];
+  if (holder && hs > SC3 - 0.4) { holder.updateMatrixWorld(true); const hp = holder.userData.hook.localToWorld(V(0, -0.3 * Math.cos(HOOKDN), -HOOK.L - 0.1)); const pts = [W3.a.clone().setY(D - 0.15), W3.a.clone().setY(D + 0.02), hp.setY(Math.max(D + 0.05, hp.y)), W3.b.clone().setY(D + 0.02), W3.b.clone().setY(D - 0.15)];
     if (W3.caught) W3.tube.geometry.dispose(); W3.tube.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.1), 80, CAB_R, 10); W3.caught = true;
     AR.setEngine(2, clamp((hs - SC3) / STOP)); }
   else if (W3.caught) { W3.tube.geometry.dispose(); W3.tube.geometry = new THREE.TubeGeometry(W3.curve, 160, CAB_R, 12); W3.caught = false; AR.setEngine(2, 0); }

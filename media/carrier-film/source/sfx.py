@@ -60,7 +60,7 @@ for td, catch in ((T["mtd"], False), (T["ctd"] + 0.2, True), (T["btd"], False)):
     else: n = int(0.8 * SR); put(noise(0.8, 2000, 7000) * env(n, 0.02, 0.6), td, 0.10)
 # the lift's motor, the reactors' hum, the escorts, the room on board
 l0, l1 = T["lift"]; n = int((l1 - l0) * SR); tt = np.arange(n) / SR; put((np.sin(2 * np.pi * 95 * tt) * 0.5 + noise(l1 - l0, 300, 900) * 0.3) * env(n, 0.2, 0.3), l0, 0.10)
-x0 = C["cuts"][29] if len(C["cuts"]) > 30 else l1 + 8; x1 = C["cuts"][30] if len(C["cuts"]) > 30 else x0 + 5
+x0 = Wd["nuke"]; x1 = Wd["target"]
 n = int((x1 - x0) * SR); tt = np.arange(n) / SR; put((np.sin(2 * np.pi * 48 * tt) + 0.5 * np.sin(2 * np.pi * 96.5 * tt)) * env(n, 0.2, 0.2), x0, 0.10)
 sb = T["subs"]; n = int(3 * SR); put(noise(3, 80, 700) * env(n, 0.3, 0.5), sb, 0.18)
 r0, r1 = Wd["room"], Wd["end"]; n = int((r1 - r0) * SR); put(noise(r1 - r0, 100, 600) * env(n, 0.05, 0.05), r0, 0.05)
