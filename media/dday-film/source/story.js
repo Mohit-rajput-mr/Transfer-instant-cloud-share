@@ -89,7 +89,7 @@ const GP = { grip: V(-0.34, -0.12, 0.0), top: V(-0.15, 0.02, 0.0), jacket: V(0.2
   const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.1), st); yoke.position.set(0, -0.04, 0); GUN.add(yoke); }
 // the barrel glow (red hot), the muzzle flash, the hot-barrel shimmer
 const glowM = new THREE.MeshBasicMaterial({ color: 0xff3a10, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.42, 16), glowM); glow.rotation.z = Math.PI / 2; glow.position.set(0.41, 0.09, 0.032); GUN.add(glow);
+const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.3, 16), glowM); glow.rotation.z = Math.PI / 2; glow.position.set(0.33, 0.09, 0.032); GUN.add(glow);
 const flashTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
   const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, "rgba(255,250,220,1)"); gr.addColorStop(0.25, "rgba(255,200,90,0.9)"); gr.addColorStop(0.6, "rgba(255,120,30,0.35)"); gr.addColorStop(1, "rgba(255,80,0,0)");
   g.fillStyle = gr; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = "lighter";
@@ -488,7 +488,7 @@ H.frame("", async (t) => {
   flash.material.opacity = fire && (shotN % 2 === 0) ? 0.85 : 0; flash.scale.setScalar(0.22 + 0.14 * rnd(shotN, 1)); flash.material.rotation = rnd(shotN, 2) * 6;
   flashL.intensity = flash.material.opacity * 6;
   const heat = clamp(roundsFired(t) / 90) * (t < TT.swap + 0.6 ? 1 : 0);
-  glowM.opacity = 0.9 * sm((heat - 0.35) / 0.65) * (0.85 + 0.15 * Math.sin(t * 9));
+  glowM.opacity = 0.75 * sm((heat - 0.35) / 0.65) * (0.85 + 0.15 * Math.sin(t * 9));
   // the swap: the barrel slides out to the right on its hinge, the glove pulls it, the fresh one goes in
   const sw = span(t, TT.swap - 0.1, TT.swap + 0.9), sw2 = span(t, TT.swap + 1.1, TT.swap + 2.0);
   spare.visible = t >= at("swap") - 0.1 && t < end("swap") + 0.2;
