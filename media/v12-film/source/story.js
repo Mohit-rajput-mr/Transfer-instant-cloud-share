@@ -156,12 +156,12 @@ hudEl("tag", `<div style="width:${H.W - 120}px;display:flex;justify-content:spac
 hudEl("cap", `<div style="width:${H.W - 120}px"><div id="c1" style="font:900 68px/1.06 D;color:${C.ink};text-shadow:0 6px 28px rgba(0,0,0,.7)"></div><div id="c2" style="font:900 58px/1.08 D;color:${C.amber};text-shadow:0 6px 28px rgba(0,0,0,.7);margin-top:6px"></div></div>`, { left: "60px", top: "140px" });
 hudEl("rev", `<div style="width:${H.W - 220}px"><div style="display:flex;justify-content:space-between;font:700 22px M;letter-spacing:.16em;color:${C.dim}"><span id="note" style="white-space:nowrap">EVERY FLASH = THE BANG YOU HEAR</span><span style="white-space:nowrap"><span id="rpm" style="color:${C.ink};font:800 32px M"></span></span></div>
   <div id="bar" style="display:flex;gap:6px;margin-top:10px">${Array.from({ length: 36 }, () => '<i style="flex:1;height:14px;border-radius:3px;background:#2a2a33"></i>').join("")}</div>
-  <div style="display:flex;justify-content:space-between;font:600 19px M;color:${C.dim};margin-top:8px"><span>IDLE</span><span id="bps" style="color:${C.amber};font:700 20px M;letter-spacing:.08em"></span><span>8.5K</span></div></div>`, { left: "110px", top: "345px" });
-hudEl("fire", `<div style="text-align:right"><div style="font:600 20px M;letter-spacing:.2em;color:${C.dim}">FIRING</div><div style="display:grid;grid-template-columns:repeat(6,18px);gap:9px;justify-content:end;margin-top:10px">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `<i id="d${n}" style="width:18px;height:18px;border-radius:50%;background:#2a2a33;display:inline-block"></i>`).join("")}</div></div>`, { left: `${H.W - 260}px`, top: "1380px" });
+  <span id="bps" style="display:none"></span></div>`, { left: "110px", top: "345px" });
+hudEl("fire", `<div style="text-align:right"><div style="display:grid;grid-template-columns:repeat(6,18px);gap:9px;justify-content:end;margin-top:10px">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `<i id="d${n}" style="width:18px;height:18px;border-radius:50%;background:#2a2a33;display:inline-block"></i>`).join("")}</div></div>`, { left: `${H.W - 260}px`, top: "1380px" });
 hudEl("temp", `<div style="text-align:right;padding:16px 22px;border-radius:16px;background:rgba(10,10,14,.62);border:1.5px solid rgba(220,220,235,.18)"><div style="font:700 19px M;letter-spacing:.2em;color:${C.dim}">GAS IN THE CYLINDER</div><div id="tmp" style="font:800 52px M;margin-top:6px"></div><div id="tmpL" style="font:600 19px M;letter-spacing:.12em;color:${C.dim};margin-top:4px"></div></div>`, { left: `${H.W - 450}px`, top: "1300px" });
 hudEl("car", `<div style="display:flex;gap:24px;align-items:flex-end"><div style="width:380px;height:236px;border-radius:18px;overflow:hidden;border:2px solid rgba(220,220,235,.35);box-shadow:0 10px 40px rgba(0,0,0,.6);background:#000"><img id="carimg" src="${crd.file}" style="width:100%;height:100%;object-fit:cover"/></div>
-  <div style="padding-bottom:4px"><div style="font:600 20px M;letter-spacing:.2em;color:${C.dim}">FOUND IN</div><div style="font:800 34px M;color:${C.ink};margin-top:8px;max-width:540px">${crd.car}</div>
-  <div id="carx" style="font:700 24px M;color:${C.amber};margin-top:10px;max-width:540px">6.5 L V12 · 770 PS · NO TURBOS</div><div style="font:500 15px M;color:${C.dim};margin-top:10px;max-width:540px;opacity:.8">Photo: ${crd.author} · ${crd.license} · Wikimedia Commons</div></div></div>`, { left: "60px", top: "1530px" });
+  <div style="padding-bottom:4px"><div style="font:800 34px M;color:${C.ink};margin-top:8px;max-width:540px">${crd.car}</div>
+  <div style="font:500 15px M;color:${C.dim};margin-top:10px;max-width:540px;opacity:.8">Photo: ${crd.author} · ${crd.license} · Wikimedia Commons</div></div></div>`, { left: "60px", top: "1530px" });
 hudEl("foot", `<div style="width:${H.W - 120}px;display:flex;justify-content:space-between;font:700 24px M;letter-spacing:.1em"><span style="color:${C.ink}">@orbitransfer</span><span style="color:${C.dim}">NOT AFFILIATED WITH ANY MAKER</span></div>`, { left: "60px", top: "1820px" });
 await new Promise((r) => { const im = H.$("carimg"); if (im.complete) r(); else im.onload = im.onerror = r; });
 
@@ -197,13 +197,14 @@ function captions(t) {
   const la = lastAdd(t); H.$("c1").textContent = c[2] === "@ADD" ? `Cylinder ${la ? la.no : 1}.` : c[2]; H.$("c2").textContent = c[3];
   H.$("sect").textContent = c[4] === "@N" ? `${nAdded(t)} OF 12` : c[4];
   const big = c[2] === "BANG."; H.$("c1").style.fontSize = big ? `${lerp(150, 112, out(clamp((t - c[0]) / 0.5)))}px` : "68px"; H.$("c1").style.color = big ? C.amber : C.ink; }
+const sm_vis = (k) => 1 - clamp(k * 2);   // the rev bar steps aside in slow motion
 function stats(t, th, thp, slowK) {
   const rpm = rpmAt(t); let nv = 0; for (let n = 1; n <= 12; n++) nv += heard(n, t) ? 1 : 0; const sm_ = slowK > 0.5;
-  hudShow("rev", clamp((t - 0.3) / 0.4)); H.$("rpm").textContent = sm_ ? "SLOW MOTION" : `${(Math.round(rpm / 10) * 10).toLocaleString("en-US")} RPM`;
-  const bps = rpm * nv / 120; H.$("bps").textContent = sm_ ? "" : `${bps < 10 ? bps.toFixed(1) : Math.round(bps)} BANGS / SECOND`;
+  hudShow("rev", sm_vis(slowK)); H.$("rpm").textContent = sm_ ? "" : `${(Math.round(rpm / 10) * 10).toLocaleString("en-US")} RPM`;
+  const bps = rpm * nv / 120; H.$("bps").textContent = "" &&  `${bps < 10 ? bps.toFixed(1) : Math.round(bps)} BANGS / SECOND`;
   const f = clamp(rpm / 8500), n = Math.round(f * 36); [...H.$("bar").children].forEach((el, j) => { const c = j > 31 ? C.red : j > 24 ? C.amber : C.blue; el.style.background = j < n ? c : "#2a2a33"; el.style.boxShadow = j < n ? `0 0 12px ${c}` : "none"; });
   const wReal = rpm * 6, wPic = Math.abs(th - thp) * H.fps, slowBy = wReal / Math.max(1e-3, wPic);
-  H.$("note").textContent = sm_ ? "ONE CYLINDER · ONE BANG" : slowBy > 1.5 ? `PICTURE SLOWED ${Math.round(slowBy)}× · SOUND REAL` : "EVERY FLASH = THE BANG YOU HEAR";
+  H.$("note").textContent = ""; void slowBy;
   hudShow("fire", sm_ ? 0 : clamp((t - 0.3) / 0.4));
   for (let no = 1; no <= 12; no++) { const cy = byNo[no], ph = (((th - cy.c.fire) % 720) + 720) % 720, on = heard(no, t), lit = on && ph < 50 ? 1 - ph / 50 : 0; const el = H.$("d" + no);
     el.style.background = lit ? C.amber : on ? "#4a4a56" : "#1c1c22"; el.style.boxShadow = lit ? `0 0 14px ${C.amber}` : "none"; } }
@@ -262,7 +263,7 @@ H.frame("", async (t) => {
   const dth = Math.abs(th - thp); H.trail.enabled = dth > 25; H.trailSteps = dth > 25 ? 2 : 0; H.trailDt = 0.15 / H.fps / 2;
   H.bloom.strength = 0.18 + fx.fl * 0.3 + heat * 0.08; H.grade.uniforms.uCA.value = 0.0012 + fx.fl * 0.003; H.grade.uniforms.uVig.value = 0.38;
   // ---- HUD
-  captions(t); stats(t, th, thp, slowK); temp(t, slowK > 0.5 ? win(t, S0, S1 + 0.3, 0.3, 0.3) : 0);
+  stats(t, th, thp, slowK);   // owner 2026-12-14: no captions, labels or gas panel — the picture tells it
   hudShow("car", 1); hudShow("foot", 1);
 });
 await H.ready();
