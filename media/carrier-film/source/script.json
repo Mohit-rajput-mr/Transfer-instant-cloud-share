@@ -98,6 +98,13 @@
   "voice": "voices/narr.wav"
  },
  {
+  "key": "again",
+  "text": "And then it tries again.",
+  "emo": 0.55,
+  "gap": 0.15,
+  "voice": "voices/narr.wav"
+ },
+ {
   "key": "angled",
   "text": "This is an angled deck.",
   "emo": 0.5,

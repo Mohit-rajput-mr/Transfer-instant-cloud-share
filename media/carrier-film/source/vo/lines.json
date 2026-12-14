@@ -86,71 +86,77 @@
    "at": 55.29
   },
   {
+   "key": "again",
+   "text": "And then it tries again.",
+   "dur": 1.485,
+   "at": 61.99
+  },
+  {
    "key": "angled",
    "text": "This is an angled deck.",
    "dur": 1.827,
-   "at": 61.99
+   "at": 63.62
   },
   {
    "key": "park60",
    "text": "But now you have sixty planes and nowhere to park.",
    "dur": 3.896,
-   "at": 63.96
+   "at": 65.6
   },
   {
    "key": "lift",
    "text": "So you pack them in tight and take them downstairs on a giant elevator.",
    "dur": 5.411,
-   "at": 68.01
+   "at": 69.64
   },
   {
    "key": "hangar",
    "text": "This is a hangar.",
    "dur": 1.613,
-   "at": 73.57
+   "at": 75.2
   },
   {
    "key": "fuel",
    "text": "But a ship this big runs out of fuel.",
    "dur": 2.787,
-   "at": 75.33
+   "at": 76.97
   },
   {
    "key": "nuke",
    "text": "So you put two nuclear reactors inside, and it sails for over twenty years without refueling.",
    "dur": 6.776,
-   "at": 78.27
+   "at": 79.9
   },
   {
    "key": "target",
    "text": "But now you're the biggest target in the ocean.",
    "dur": 2.573,
-   "at": 85.2
+   "at": 86.83
   },
   {
    "key": "escort",
    "text": "So you surround yourself with destroyers and your own submarines.",
    "dur": 4.92,
-   "at": 87.92
+   "at": 89.55
   },
   {
    "key": "group",
    "text": "This is a strike group.",
    "dur": 1.699,
-   "at": 92.99
+   "at": 94.62
   },
   {
    "key": "crew",
    "text": "Add five thousand sailors, a barbershop, and an ice cream machine.",
    "dur": 5.304,
-   "at": 94.84
+   "at": 96.47
   },
   {
    "key": "end",
    "text": "Congratulations. You have built an aircraft carrier.",
    "dur": 3.917,
-   "at": 100.29
+   "at": 101.93
   }
  ],
- "duration": 106.16
+ "duration": 107.79
 }
