@@ -38,3 +38,7 @@ barrel, the smoke, the last crate, the destroyer, the climbers behind you, and t
 
 The casemate, corridor, supply room, trench, range board and all effects are built in code (`source/bunker.js`, `source/story.js`).
 No insignia or real people are shown.
+
+## Delivery (2026-12-14)
+- Preview artifact: https://claude.ai/artifact/QNLNdGNzbmoRy9JibKP2Pu (video, 3 thumbnails, downloads).
+- Frames: release render-dday-film-49401573689 (render run 49365300255; its last shard timed out on the dusk shots and was finished by render-tail). Muxed locally with source/score.wav; full file dday-bunker.mp4 and preview/dday.mp4 are not committed.

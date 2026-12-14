@@ -3,3 +3,4 @@ source/frames/
 *.mp4
 !preview/*.mp4
 source/dummy_lines.json
+preview/dday.mp4
