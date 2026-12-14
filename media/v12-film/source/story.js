@@ -24,7 +24,7 @@ const heatAt = (t) => atR(HEAT, t, 50);
 
 // ---------------------------------------------------------------- set: the Engine Lab (graphite, polished black turntable)
 const img = (src) => new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
-const [WORD, MARK] = await Promise.all([img("kit/logo.svg"), img("assets/mark_white.png")]);
+const [WORD, MARK] = window.THUMB ? [null, null] : await Promise.all([img("kit/logo.svg"), img("assets/mark_white.png")]);   // thumbnails carry no logo
 H.floor.visible = false; H.backdrop.material.uniforms.top.value.set(0x121318); H.backdrop.material.uniforms.bot.value.set(0x030304); H.backdrop.material.uniforms.hl.value.set(0x1d1a22);
 const floorTex = H.canvasTex(1024, 1024, (g, w, h) => { const r0 = g.createRadialGradient(512, 512, 0, 512, 512, 512); r0.addColorStop(0, "#2a2a31"); r0.addColorStop(0.45, "#141418"); r0.addColorStop(1, "#08080a"); g.fillStyle = r0; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 2600; i++) { const a = Math.random() * Math.PI * 2, rr = Math.random() * 512, l = 6 + Math.random() * 30; g.strokeStyle = `rgba(255,255,255,${0.012 + Math.random() * 0.02})`; g.lineWidth = 1; g.beginPath(); g.arc(512, 512, rr, a, a + l / Math.max(rr, 40)); g.stroke(); }
@@ -248,6 +248,7 @@ H.frame("", async (t) => {
   else { const k = ease(prog(t, T.all, T.all + 2)); const orb = 0.6 * smooth(prog(t, T.power[0], T.dur)); P = blend(orbit(0.7, 0.5, 1.38), orbit(0.62 + orb, lerp(0.5, 0.42, smooth(prog(t, T.pay, T.dur))), lerp(1.38, 1.22, smooth(prog(t, T.power[0], T.dur)))), k);
     const sh = clamp((rpm - 6000) / 2500) * 0.0035; P.p.add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)); }
   if (t < T.iso) { const sh = 0.003; P.p.add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)); }
+  if (window.THUMB && window.DBG) { const c = JSON.parse(window.DBG[0]); P = orbit(c[0], c[1], c[2], c[3] ? fc.clone().add(V(0, c[3], 0)) : ENGC); fov = c[4] || fov; }   // thumbnails: a closer hero camera
   H.cam.up.set(0, 1, 0); H.cam.near = 0.01; H.cam.far = 60; look(P.p, P.t, fov); H.cam.setViewOffset(H.W, H.HH, 0, H.HH * 0.1, H.W, H.HH);
   glow.material.opacity = 0.6 + 0.8 * heat;
   const dth = Math.abs(th - thp); H.trail.enabled = dth > 25; H.trailSteps = dth > 25 ? 2 : 0; H.trailDt = 0.15 / H.fps / 2;
