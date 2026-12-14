@@ -146,9 +146,10 @@ const VIS = {}; for (const [no, iv] of SY.vis) VIS[no] = iv;
 const popK = (t, a) => { const k = clamp((t - a) / 0.45); return k <= 0 ? 0 : back(k); };
 function visK(no, t) { let s = 0; for (const [a, b] of VIS[no]) { const i = a < 0 ? 1 : popK(t, a), o = t < b ? 1 : 1 - ease(clamp((t - b) / 0.35)); s = Math.max(s, i * o); } return s; }
 const heard = (no, t) => VIS[no].some(([a, e]) => t >= a + 0.1 && t < e + 0.1);
-// gear changes: the ignition is cut (no bang, no flash) for a few hundredths of a second, then the exhaust pops (flames at the tail pipes)
-const inCut = (t) => T.cuts.some(([a, b]) => t >= a && t < b);
-const cutFire = (t, p, rpm) => inCut(t - p / Math.max(1, rpm * 6));   // did the firing p° ago fall in a cut?
+// gear changes: the engine keeps firing while the rpm falls, at part load (== v12_sound.py shift_load: the bangs are softer, the
+// flashes dimmer), and the exhaust pops (flames at the tail pipes)
+const shiftLoad = (t) => { let k = 1; for (const [a, b] of T.shifts) { const e = Math.min(clamp((t - a) / 0.02), clamp((b + 0.02 - t) / 0.02)); k = Math.min(k, 1 - 0.45 * e); } return k; };
+const fireLoad = (t, p, rpm) => shiftLoad(t - p / Math.max(1, rpm * 6));   // the load of the firing p° ago
 const popAt = (t) => { let v = 0; for (const q of T.pops) if (t >= q) v = Math.max(v, Math.exp(-(t - q) / 0.045)); return v; };
 function setCyl(cy, s) { const on = s > 0.002; for (const o of [cy.bore, cy.thr]) { o.visible = on; if (on) o.scale.setScalar(Math.max(0.002, s)); } }
 function setExtras(s) { for (const o of U.extras) { o.visible = s > 0.002; if (o.visible) o.scale.setScalar(Math.max(0.002, s)); } }
@@ -175,7 +176,7 @@ function stats(t, th, thp, slowK) {
   const wReal = rpm * 6, wPic = Math.abs(th - thp) * H.fps, slowBy = wReal / Math.max(1e-3, wPic);
   H.$("note").textContent = ""; void slowBy;
   hudShow("fire", sm_ ? 0 : clamp((t - 0.3) / 0.4));
-  for (let no = 1; no <= 12; no++) { const cy = byNo[no], ph = (((th - cy.c.fire) % 720) + 720) % 720, on = heard(no, t), lit = on && ph < 50 && !cutFire(t, ph, rpm) ? 1 - ph / 50 : 0; const el = H.$("d" + no);
+  for (let no = 1; no <= 12; no++) { const cy = byNo[no], ph = (((th - cy.c.fire) % 720) + 720) % 720, on = heard(no, t), lit = on && ph < 50 ? (1 - ph / 50) * fireLoad(t, ph, rpm) : 0; const el = H.$("d" + no);
     el.style.background = lit ? C.amber : on ? "#4a4a56" : "#1c1c22"; el.style.boxShadow = lit ? `0 0 14px ${C.amber}` : "none"; } }
 // ---------------------------------------------------------------- camera: world-space framing round the engine (front = −x, left bank = −z)
 const ENGC = V(0, 0.45, 0);
@@ -208,11 +209,11 @@ H.frame("", async (ts) => {
   for (const cy of CY) setCyl(cy, clamp(visK(NO(cy), t), 0, 1.2));
   const dress = t < T.iso + 0.2 ? 1 - ease(clamp((t - T.iso + 0.25) / 0.45)) : popK(t, T.all - 0.2); setExtras(clamp(dress, 0, 1.2));
   { const rk = t < S0 ? popK(t, T.one[0] - 0.6) : 1 - ease(clamp((t - S1 - 0.4) / 0.4)); RUN.visible = rk > 0.002; if (RUN.visible) RUN.scale.setScalar(clamp(rk, 0.002, 1.2)); }
-  const since = E.update(th, clamp(rpm / 8500), 0.85 * heat * (1 - slowK * 0.85), thp, !inCut(t)); { const pv = popAt(tF); E.setFlame(pv, Math.floor(tF * 50)); }
+  const since = E.update(th, clamp(rpm / 8500), 0.85 * heat * (1 - slowK * 0.85), thp, true); { const pv = popAt(tF); E.setFlame(pv, Math.floor(tF * 50)); }
   E.updateMatrixWorld(true);
   // at speed many bangs land in one frame (17 at 8,500 rpm): each flash is then fainter and smaller, so the blurred pistons stay visible
   const bpf = Math.abs(thF - thpF) / 60, qf = 1 / (1 + Math.max(0, bpf - 1) / 4);
-  if (slowK < 1) { const D = Math.max(20, 1.15 * Math.abs(thF - thpF)); for (const cy of CY) { if (!heard(NO(cy), tF) || (slowK > 0 && cy === FEAT)) continue; const p = (((thF - cy.c.fire) % 720) + 720) % 720, f = p < 4 * D && !cutFire(tF, p, rpmF) ? Math.exp(-p / D) : 0; if (f <= 0.01) continue;
+  if (slowK < 1) { const D = Math.max(20, 1.15 * Math.abs(thF - thpF)); for (const cy of CY) { if (!heard(NO(cy), tF) || (slowK > 0 && cy === FEAT)) continue; const p = (((thF - cy.c.fire) % 720) + 720) % 720, f = p < 4 * D ? Math.exp(-p / D) * fireLoad(tF, p, rpmF) : 0; if (f <= 0.01) continue;
     cy.burn.material.color.copy(cFlame).lerp(cHot, clamp(p / (2 * D))).multiplyScalar(1.5); cy.burn.material.opacity = Math.max(cy.burn.material.opacity, 0.85 * f * Math.sqrt(qf)); cy.flash.material.opacity = Math.max(cy.flash.material.opacity, 0.95 * f * qf); const sc = 0.6 + 0.4 * qf; cy.flash.scale.set((1 + 0.5 * f) * sc, (0.45 + 0.4 * f) * sc, (1 + 0.5 * f) * sc); } }
   // each new cylinder glows as it arrives
   for (const q of ADDS) { const cy = byNo[q.no], nw = t > q.a ? Math.exp(-(t - q.a) / 0.4) : 0; if (nw > 0.02) cy.burn.material.opacity = Math.max(cy.burn.material.opacity, 0.35 * nw); }
@@ -221,7 +222,7 @@ H.frame("", async (ts) => {
   // every bang kicks the engine on its mounts; the last cylinder to fire lights its corner of the lab (slow phases)
   { const kick = slowK > 0.5 ? fx.fl * 0.6 : Math.exp(-since / 0.035) * (rpm < 2000 ? 1 : 0.25); holder.position.y = 0.42 + kick * 0.004; holder.rotation.z = kick * 0.008;
     const spin = window.THUMB ? 0 : 2 * Math.PI * smooth(prog(t, SPIN0, SPIN1)); holder.rotation.y = spin; floor.rotation.z = spin; holder.updateMatrixWorld(true); }
-  let bp = 1e9, bc = null; if (slowK <= 0) for (const cy of CY) { if (!heard(NO(cy), tF)) continue; const p = (((thF - cy.c.fire) % 720) + 720) % 720; if (p < bp && !cutFire(tF, p, rpmF)) { bp = p; bc = cy; } }
+  let bp = 1e9, bc = null; if (slowK <= 0) for (const cy of CY) { if (!heard(NO(cy), tF)) continue; const p = (((thF - cy.c.fire) % 720) + 720) % 720; if (p < bp) { bp = p; bc = cy; } }
   if (bc) { bangL.position.copy(cylC(bc)); bangL.intensity = (rpmF < 2000 ? 2.6 : 1.8) * Math.exp(-bp / Math.max(30, 1.15 * Math.abs(thF - thpF))); } else bangL.intensity = 0;
   // ---- camera
   const fc = cylC(FEAT);

@@ -64,10 +64,11 @@ def clock(T, N):
     return t, phi, base, rpm
 
 # ------------------------------------------------------------------ the run (owner 2026-12-14): idle → launch → 1st → shift → 2nd →
-# shift → 3rd gear, one long full-power pull to 8,500 rpm, held. Aventador SVJ: 7-speed ISR (single-clutch, paddles); its upshift cuts
-# the ignition for a few hundredths of a second (no bangs, the exhaust pops) and the rpm falls by the ratio step. Ratios (approx.,
+# shift → 3rd gear, one long full-power pull to 8,500 rpm, held. Aventador SVJ: 7-speed ISR (single-clutch, paddles). At the upshift the
+# throttle/ignition backs off while the rpm falls by the ratio step, but the engine NEVER stops firing (owner 2026-12-14: a silent cut
+# sounded like a hole — the other engine films keep firing at low load through the shift): the bangs go on, softer, + exhaust pops. Ratios (approx.,
 # published Aventador ISR): 1st 3.91, 2nd 2.44, 3rd 1.81 → the rpm falls to ×0.62 (1→2) and ×0.74 (2→3).
-G = [3.91, 2.44, 1.81]; UP = 8250.0; CUT = 0.07
+G = [3.91, 2.44, 1.81]; UP = 8250.0; SHIFT_LOAD = 0.55
 PW = dict(idle=1.6, launch=2.2, slip=0.35, g1=2.0, g2=2.6, g3=4.0, hold=4.5, drop=0.14)
 def gear_times():
     L = PW["launch"]; s1 = L + PW["slip"] + PW["g1"]; s2 = s1 + PW["drop"] + PW["g2"]; top = s2 + PW["drop"] + PW["g3"]
@@ -98,7 +99,7 @@ def schedule(t, phi):
     allT = round(prev + 1.4, 2); p0 = round(allT + 2.6, 2); off = round(p0 + GT["off"], 3)
     return dict(adds=out, track=out[3][1] if len(out) > 3 else allT, all=allT, power=[p0, round(p0 + GT["top"], 3)], pay=round(p0 + GT["top"], 3), off=off, end=round(off + 1.0, 3), dur=round(off + 3.5, 1),
                 gears=[[round(p0 + GT["launch"], 3), 1], [round(p0 + GT["s1"], 3), 2], [round(p0 + GT["s2"], 3), 3]],
-                cuts=[[round(p0 + GT["s1"], 3), round(p0 + GT["s1"] + CUT, 3)], [round(p0 + GT["s2"], 3), round(p0 + GT["s2"] + CUT, 3)]])
+                shifts=[[round(p0 + GT["s1"], 3), round(p0 + GT["s1"] + PW["drop"], 3)], [round(p0 + GT["s2"], 3), round(p0 + GT["s2"] + PW["drop"], 3)]])
 
 def picture_phase(phi):   # owner 2026-12-14: the pistons run at the SOUND's speed — the picture is the true crank (motion blur in story.js)
     return phi.copy()
@@ -154,6 +155,12 @@ def bang_core(seed):
     y = 1.0 * crack + 0.3 * body + 0.75 * rush; return y / np.abs(y).max()
 
 def smoothstep_(x): return x * x * (3 - 2 * x)
+def shift_load(tf):
+    """1 at full throttle; during an upshift it eases down to SHIFT_LOAD and back up (20 ms edges) — the engine keeps firing"""
+    k = 1.0
+    for a, b in T.get("shifts", []):
+        e = min(np.clip((tf - a) / 0.02, 0, 1), np.clip((b + 0.02 - tf) / 0.02, 0, 1)); k = min(k, 1 - (1 - SHIFT_LOAD) * e)
+    return k
 
 def engine_track(t, theta, rpm, vis, NS, skip):
     """ONE sound model for every firing at every speed (owner 2026-12-14: no switch of sound as it speeds up): each bang, on its
@@ -167,12 +174,11 @@ def engine_track(t, theta, rpm, vis, NS, skip):
         for tf in crossings_of(theta, FIRE[c], t):
             if not audible(iv, tf): continue
             if c == 1 and skip[0] <= tf <= skip[1]: continue
-            if any(a <= tf < b for a, b in T.get("cuts", [])): continue                              # gear change: ignition cut, no bang
             r = float(np.interp(tf, t, rpm))
             if r < 1: continue
             nv = sum(audible(v[1], tf) for v in vis); rate = max(0.2, nv * r / 120)
             a = min(1.0, (8 / rate) ** 0.35) * gain[c] * (1 + 1.4 / (1 + (rate / 10) ** 2))   # louder alone, smoothly
-            ld = float(np.clip(0.6 + 0.4 * r / TOP, 0, 1)); s = int(tf * SR); n += 1
+            ld = float(np.clip(0.6 + 0.4 * r / TOP, 0, 1)) * shift_load(tf); s = int(tf * SR); n += 1
             jit = int(rng.uniform(-2e-4, 2e-4) * SR) if rate > 60 else 0                       # a real engine is never a perfect pulse train
             if 0 <= s + jit < NS: trains[BANK[c]][s + jit] += a * ld * rng.uniform(0.9, 1.1); rasp[s + jit] += a * ld
             wb = 0.4 + 0.6 / (1 + (rate / 80) ** 1.5)                                                   # the crack fades into the pipe voice
@@ -196,18 +202,18 @@ def engine_track(t, theta, rpm, vis, NS, skip):
     fr = np.clip(np.log(np.maximum(r_s[:NS], 90) / 90) / np.log(TOP / 90), 0, 1); tgt = e0 * (e1 / e0) ** smoothstep_(fr)
     g = np.where((ts >= T["all"]) & (ts < T["off"] - 0.5), tgt / env, 1.0); g = np.clip(g, 0.5, 2.5)
     g = signal.sosfiltfilt(signal.butter(1, 3, "lowpass", fs=SR, output="sos"), g); y = y * g
-    # gear changes: the ISR's ignition cut → a soft thump of the dogs engaging + 3 exhaust pops (each through its bank's pipe)
+    # gear changes: a soft thump of the dogs engaging + 3 exhaust pops (each through its bank's pipe) ON TOP of the running engine
     pops = []
-    for a, b in T.get("cuts", []):
+    for a, b in T.get("shifts", []):
         lv = float(np.sqrt(np.mean(y[int((a - 0.3) * SR):int(a * SR)] ** 2)))
         n0 = int(a * SR); tq = np.arange(int(0.12 * SR)) / SR
         th_ = np.sin(2 * np.pi * np.cumsum(90 + 60 * np.exp(-tq / 0.01)) / SR) * np.exp(-tq / 0.04) * np.minimum(1, tq / 0.001)
         y[n0:n0 + len(tq)] += th_ * lv * 0.8
-        tp = b + 0.012
+        tp = a + 0.02
         for j in range(3):
             core = bang_core(40 + j + int(a * 10)); m = min(len(core), int(0.08 * SR)); pc = core[:m] * np.exp(-np.arange(m) / SR / 0.012)
             pc = pc + signal.fftconvolve(pc, signal.sosfilt(HP, bank_ir(j % 2, 0.12)))[:m] * 0.5
-            i0 = int(tp * SR); mm = min(m, len(y) - i0); y[i0:i0 + mm] += pc[:mm] / (np.abs(pc).max() + 1e-9) * lv * (2.6 - 0.5 * j)
+            i0 = int(tp * SR); mm = min(m, len(y) - i0); y[i0:i0 + mm] += pc[:mm] / (np.abs(pc).max() + 1e-9) * lv * (1.8 - 0.35 * j)
             pops.append(round(tp, 3)); tp += 0.035 + 0.02 * rng.random()
     T["pops"] = pops
     print(f"  firings placed: {n}")

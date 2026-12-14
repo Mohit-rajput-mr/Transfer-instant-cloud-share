@@ -1,6 +1,7 @@
 # Renders a film in parallel on GitHub's free runners (public repo: unlimited minutes, 4 cores each).
 # Trigger: push a change to media/render-request.json, e.g.
 #   {"film": "gas-film", "page": "film.html", "fps": 35, "rs": 0.85, "frames": 3377, "chunks": 20, "tag": "gas-film-v3"}
+#   optional "start": N → renders only frames N .. N+frames-1 (patch a few seconds; splice the result into the full render)
 # Each chunk renders its frame range (2 processes per runner) and encodes a near-lossless segment; the last job
 # joins the segments into frames.mp4 (video only) and publishes it as a pre-release asset under `tag`.
 # The film dir must commit everything the page loads, including vo/lines.json (timings), not the wavs.
@@ -42,6 +43,7 @@ jobs:
       RS: ${{ fromJson(needs.plan.outputs.req).rs }}
       N: ${{ fromJson(needs.plan.outputs.req).frames }}
       C: ${{ fromJson(needs.plan.outputs.req).chunks }}
+      START: ${{ fromJson(needs.plan.outputs.req).start || 0 }}   # optional: re-render only frames START..START+frames-1 (a patch)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,7 +61,7 @@ jobs:
         working-directory: media/${{ env.FILM }}/source
         run: |
           export NODE_PATH=~/pw/node_modules
-          S=$(( (N + C - 1) / C )); A=$(( ${{ matrix.i }} * S )); B=$(( A + S < N ? A + S : N )); M=$(( (A + B) / 2 ))
+          S=$(( (N + C - 1) / C )); A=$(( START + ${{ matrix.i }} * S )); E=$(( START + N )); B=$(( A + S < E ? A + S : E )); M=$(( (A + B) / 2 ))
           echo "frames $A..$B"; mkdir -p frames
           node kit/render.cjs $A $M frames & node kit/render.cjs $M $B frames & wait
           [ "$(ls frames | wc -l)" -eq $(( B - A )) ] || { echo "missing frames"; exit 1; }
