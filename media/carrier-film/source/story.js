@@ -179,7 +179,7 @@ const subs = [submarine(), submarine()]; const SUBP = [V(190, 0, -420), V(-330, 
 const CABHI = AR.wires.map((w) => { const m = new THREE.Mesh(new THREE.TubeGeometry(w.curve, 160, 0.11, 10), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0, depthWrite: false }));
   m.position.y = 0.04; m.renderOrder = 6; m.visible = false; scene.add(m); return m; });
 // the slingshot explained: the shuttle lit, an arrow down the track, labels that point at the parts
-const shGlow = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.4, 1.5), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0, depthWrite: false })); shGlow.position.y = 0.12; CP.shuttle.add(shGlow);
+const shGlow = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 1.25), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0, depthWrite: false })); shGlow.position.y = 0.1; CP.shuttle.add(shGlow);
 const arrowTex = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 1024; const g = c.getContext("2d"); g.fillStyle = "#ffd23f";
   g.fillRect(22, 120, 20, 900); g.beginPath(); g.moveTo(32, 0); g.lineTo(62, 130); g.lineTo(2, 130); g.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const arrow = new THREE.Mesh(new THREE.PlaneGeometry(3, CAT.stroke - 6), new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, opacity: 0, depthWrite: false }));
@@ -384,7 +384,7 @@ const SHOTS = [
   // ... the slingshot itself: the deck cut open along the track: the shuttle is tied to two steam pistons that run the whole stroke
   // ... the slingshot itself, through the launch: the deck cut open along the track, the shuttle tied to two steam pistons; the camera
   // runs alongside as the pistons fling shuttle and jet down the 74 m stroke (0 → 165 mph in 2 s)
-  { t: W("sling", "slingshot") + 0.15, cam: (t, u) => { const z = CAT.z0 + Math.min(STROKE, Math.max(0, cs3z(t))); return { p: V(CAT.x + 30, D + 21, z - 24), g: V(CAT.x, D - 0.6, z + 8), f: 40 }; } },
+  { t: W("sling", "slingshot") + 0.15, cam: (t, u) => { const z = CAT.z0 + Math.min(STROKE, Math.max(0, cs3z(t))); return { p: V(CAT.x + 7, D + 15, z - 34), g: V(CAT.x, D - 0.5, z + 6), f: 40 }; } },
   // 0 → 165 mph: low beside the track, the jet rips past
 
   // ... and away: from the bow, the jet climbing out ahead
@@ -393,11 +393,11 @@ const SHOTS = [
   // now it has to land: from ahead of the bow, the carrier coming at us, the jet small in the sky behind it
   { t: at("land"), cam: (t, u) => ({ p: V(-60 + u * 3, 12 + u, 380 - u * 8), g: V(0, 26 + u * 2, -60), f: 30 }) },
   // a hook on the jet: under and behind the jet on approach, the hook swinging down
-  { t: at("hook"), cam: (t, u) => ({ p: jLand.localToWorld(V(-27, -1.5, -7)), g: jLand.localToWorld(V(0, -0.2, -6)), f: 40 }) },
+  { t: at("hook"), cam: (t, u) => ({ p: jLand.localToWorld(V(-26, -1.0, -9)), g: jLand.localToWorld(V(0, 0.4, -8)), f: 40 }) },
   // steel cables across the deck, the island beyond
   // the hook's point of view: riding just behind the lowered hook as the jet comes in, the deck and the four lit cables slide
   // underneath until the hook point snags one
-  { t: W("hook", "stretch") - 0.15, cam: (t, u) => ({ p: jLand.localToWorld(V(0.35, 0.55, HOOK.z - HOOK.L * Math.cos(HOOKDN) - 1.6)), g: jLand.localToWorld(V(0, -3.2, 14)), f: 62 }) },
+  { t: W("hook", "stretch") - 0.15, cam: (t, u) => ({ p: jLand.localToWorld(V(0.5, 1.0, HOOK.z - HOOK.L * Math.cos(HOOKDN) - 4.2)), g: jLand.localToWorld(V(0, -3.5, 16)), f: 58 }) },
   // this is an arresting wire: the trap
   { t: T.trap + 0.45, cam: (t, u) => ({ p: LP(SC3 + 70, 26, 17), g: LP(SC3 + 30, 0, 0), f: 40 }) },
   // sometimes the hook misses: low behind the jet, the hook skipping off the deck in sparks
@@ -490,7 +490,7 @@ H.frame("", async (t) => {
   { const s1 = W("sling", "slingshot") + 0.15, hookK = span(t, at("sling") + 0.3, at("sling") + 1.3);   // the launch bar swings down onto the shuttle
     jCat.userData.bar.rotation.x = lerp(-0.35, 0.38, hookK); jCat.userData.bar.material.color.set(t >= at("sling") && t < T.launch ? 0xffd23f : 0x45484c);
     jCat.userData.bar.material.emissive.set(t >= at("sling") && t < T.launch ? 0x6a5000 : 0x000000);
-    shGlow.material.opacity = t >= at("sling") && t < T.launch ? 0.45 + 0.2 * Math.sin(t * 8) : 0;
+    shGlow.material.opacity = t >= at("sling") && t < T.launch ? 0.3 + 0.12 * Math.sin(t * 8) : 0;
     const cutK = t >= s1 && t < T.launch + TL + 0.6; CP.under.visible = cutK; window.__catCut = cutK;
     arrow.material.opacity = cutK ? span(t, s1 + 0.4, s1 + 1.0) * 0.9 : 0; arrow.scale.y = cutK ? 0.2 + 0.8 * span(t, s1 + 0.4, s1 + 1.4) : 1; arrow.position.z = CAT.z0 + 3 + (CAT.stroke - 6) / 2 * arrow.scale.y; }
   CP.setShuttle(Math.min(CAT.z1, CAT.z0 + 1.0 + Math.min(cs, STROKE))); CP.jbd(t > at("sling") - 0.1 && t < T.launch + 6 ? 1 : 0);
@@ -574,7 +574,7 @@ H.frame("", async (t) => {
   if (cc) { const a = t - cc.t, s = a < 0.1 ? 0.55 + 0.6 * (a / 0.1) : a < 0.2 ? 1.15 - 1.5 * (a - 0.1) : 1; H.$("capT").textContent = cc.text; H.$("capT").style.fontSize = `${Math.min(112, Math.floor(1350 / Math.max(...cc.text.split(" ").map((w) => w.length))))}px`; H.$("capT").style.color = cc.col; H.$("capT").style.transform = `scale(${s.toFixed(3)})`; }
   hudShow("cap", cc ? Math.min(1, (cc.t + cc.dur - t) / 0.15) : 0);
   { const a = at("sling") + 0.4, b = W("sling", "slingshot") + 0.15; jCat.updateMatrixWorld(true);
-    placeTag("bar", jCat.userData.bar.localToWorld(V(0, 0.1, 0.5)), t > a && t < b ? 1 : 0); placeTag("shut", CP.shuttle.localToWorld(V(0, 0.2, 0.4)), t > a + 0.5 && t < b ? 1 : 0);
+    placeTag("bar", jCat.userData.bar.localToWorld(V(0, 0.1, 0.5)).add(V(0, 1.4, 0)), t > a && t < b ? 1 : 0); placeTag("shut", CP.shuttle.localToWorld(V(0, 0.2, -0.3)).add(V(-0.8, 0, -1.2)), t > a + 0.5 && t < b ? 1 : 0);
     placeTag("pist", V(CAT.x, D - 1.0, CAT.z0 + 1 + Math.min(cs, STROKE) - 3), t > b + 0.4 && t < T.launch + 1.2 ? 1 : 0); }
   const v = cu <= 0 ? 0 : cu < TL ? AL * cu : VL; H.$("mphN").textContent = String(Math.round(v / 0.44704));
   hudShow("mph", t > T.launch - 0.3 && t < T.launch + TL + 1.0 ? 1 : 0);
