@@ -1,0 +1,10 @@
+frames/
+score.wav
+extra.wav
+log_*.txt
+vo/*
+!vo/lines.json
+!vo/lip.json
+test.html
+vo_est.json
+thumb.html
