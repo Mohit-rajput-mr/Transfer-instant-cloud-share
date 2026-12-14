@@ -21,10 +21,18 @@ export const COINS = {
   washer: { name: "steel washer", r: 0.0120, h: 0.0016, m: 5.4, st: 0, steel: true },         // 24 mm zinc-plated steel washer
   copper: { name: "copper slug", r: 0.01213, h: 0.00175, m: 7.25, st: 101.5, steel: false },    // solid copper, same size: 7.25 g
   canada: { name: "Canadian quarter", r: 0.01194, h: 0.00158, m: 4.4, st: 0, steel: true },   // 23.88 mm × 1.58 mm, multi-ply plated steel
+  // lead: σ ≈ 4.8 MS/m and dense (11.3 g/cm³): st = 4.8·1.75 = 8.4 for 9.1 g → it hardly brakes at all
+  lead: { name: "lead slug", r: 0.01213, h: 0.00175, m: 9.1, st: 8.4, steel: false },
+  // a low-alloy copper (σ ≈ 50 MS/m, 8.9 g/cm³): σ/ρ ≈ the quarter's, so it brakes almost the same at any thickness.
+  //   thin (0.6 mm): 2.5 g, below what tips the balance; thick (2.4 mm): heavy enough, but thicker than the gauge allows
+  alloyThin: { name: "thin copper alloy", r: 0.01213, h: 0.0006, m: 2.47, st: 30, steel: false },
+  alloyThick: { name: "thick copper alloy", r: 0.01213, h: 0.0024, m: 9.9, st: 120, steel: false },
+  // a brass token with a 6 mm hole in the middle: the spring pin drops into the hole and holds it
+  holed: { name: "token with a hole", r: 0.01213, h: 0.00175, m: 6.1, st: 25, steel: false, hole: 0.003 },
 };
 // ---- the parts (segments the coin's rim touches), built from a few numbers so the layout can be tuned against the sim ----
 const S = (a, b, tag) => ({ a, b, tag });
-export const Q = { s1: 0.28, g1: 0.0205, d1: 0.0020, l1a: 0.036, l1b: 0.030, g2: 0.022, d2: 0.014, half: 0.019, rest: 0.16, tip: -0.30, s2: 0.31, l2: 0.085, dr2: 0.018, knife: 0.0302, kdy: 0.035, kmag: 0.9, m0: 0.3, m1: 0.75 };
+export const Q = { s1: 0.28, g1: 0.0205, d1: 0.0020, l1a: 0.036, l1b: 0.030, g2: 0.022, d2: 0.014, half: 0.019, rest: 0.16, tip: -0.30, s2: 0.31, l2: 0.085, dr2: 0.018, knife: 0.0302, kdy: 0.035, kmag: 0.9, m0: 0.3, m1: 0.75, far: 0.0344, fdy: 0.03, back: 0.075, maxH: 0.0021, pin: 0.016 };
 export const P = {};
 export function build(q = Q) {
   Object.assign(Q, q); const y0 = -0.030, x0 = -0.001;
@@ -38,6 +46,10 @@ export function build(q = Q) {
     cradle: { piv, half: Q.half, y: 0.0045, rest: Q.rest, tip: Q.tip, need: 3.0 },
     r2: [a2, b2], mag: { x0: a2[0] + Q.l2 * Q.m0, x1: a2[0] + Q.l2 * Q.m1, yc: 0, gap: 0.0042 },
     knife: [b2[0] + Q.knife, b2[1] - Q.kdy] });
+  P.far = [P.knife[0] + Q.far, P.knife[1] - Q.fdy];   // the accept window's far edge: a coin flying past it was too fast
+  P.backX = P.knife[0] + Q.back;
+  P.pin = [a1b[0] + Q.pin, 0];   // the spring pin over rail 1b (its height is set by the coin track)
+  P.stops = [P.entryX, P.slotY];   // the thickness gauge: two spring stops at the entry
   P.mag.yc = a2[1] - (P.mag.x0 + P.mag.x1 - 2 * a2[0]) / 2 * Q.s2 + 0.012;
   P.rejTop = [[P.knife[0] - 0.001, P.knife[1] - 0.012], [0.006, -0.214]];
   P.lightDrop = [b1b[0], cf[0]]; P.smallDrop = [b1[0], a1b[0]];
@@ -45,17 +57,17 @@ export function build(q = Q) {
 }
 build();
 // static walls: the door, the entry chute, the rails, the chutes
-export function walls(st, open = false) {   // open: the return lever has swung the magnet and rail 2 away
+export function walls(st, open = false) {   // open: the return lever has swung the rails, the balance and the magnet back: everything drops to the reject slide
   const w = [
     S([0, 0.03], [0, -0.031], "door"), S([0.031, 0.03], [0.031, -0.004], "entryBack"),
-    S(P.r1a[0], P.r1a[1], "r1"), S(P.r1b[0], P.r1b[1], "r1"),
-    ...(open ? [] : [S(P.r2[0], P.r2[1], "r2"), S(P.r2[0], [P.r2[0][0], P.r2[0][1] + 0.012], "r2lip")]),
+    ...(open ? [] : [S(P.r1a[0], P.r1a[1], "r1"), S(P.r1b[0], P.r1b[1], "r1"), S(P.r2[0], P.r2[1], "r2"), S(P.r2[0], [P.r2[0][0], P.r2[0][1] + 0.012], "r2lip")]),
     ...(Q.noKnife ? [] : [S(P.knife, [P.knife[0], -0.30], "knife")]),
     S(P.rejTop[0], P.rejTop[1], "rej"),
     S([0.006, -0.214], [-0.004, -0.2165], "rejLip"),
-    S([P.knife[0] + 0.06, -0.05], [P.knife[0] + 0.06, -0.30], "back"),
+    S(P.far, [P.far[0], -0.30], "far"),
+    S([P.backX, -0.05], [P.backX, -0.30], "back"),
   ];
-  const c = cradleSeg(st ? st.cradleA : P.cradle.rest); w.push(S(c[0], c[1], "cradle"));
+  if (!open) { const c = cradleSeg(st ? st.cradleA : P.cradle.rest); w.push(S(c[0], c[1], "cradle")); }
   return w;
 }
 export function cradleSeg(a) {
@@ -88,6 +100,8 @@ export function run(coinKey, opts = {}) {
     // the magnet: a steel coin is pulled in and held; a conductor is braked (eddy currents)
     const inMag = p[0] > P.mag.x0 - R * 0.6 && p[0] < P.mag.x1 + R * 0.6 && Math.abs(p[1] - P.mag.yc) < 0.02 && !(opts.magOpen && opts.magOpen(t));
     if (inMag) mark("magIn"); else if (ev.find((e) => e.k === "magIn")) mark("magOut");
+    if (!stuck && C.h > Q.maxH && t < 0.05) { stuck = P.stops.slice(); mark("blocked"); }   // too thick: the gauge's stops hold it in the entry
+    if (!stuck && C.hole && mode === "roll" && tag === "r1" && p[0] >= P.pin[0]) { stuck = p.slice(); mark("pinned"); }   // the pin drops into the hole
     if (stuck) { if (opts.magOpen && opts.magOpen(t)) { stuck = null; mode = "fall"; } else { p = stuck.slice(); v = [0, 0]; w = 0; } }
     if (!stuck) {
       let ax = 0, ay = -G;
@@ -110,7 +124,8 @@ export function run(coinKey, opts = {}) {
         if (tag === "r1") mark("r1"); if (tag === "cradle") mark("cradle"); if (tag === "r2") mark("r2"); if (tag === "rej") mark("reject"); }
       else mode = "fly";
       spin += w * dt;
-      if (p[0] > P.knife[0] && p[1] < P.knife[1] + 0.01) mark("accept");
+      if (p[0] > P.knife[0] && p[0] < P.far[0] && p[1] < P.far[1] - 0.012) mark("accept");
+      if (p[0] > P.far[0] && p[1] < P.far[1] - 0.008) mark("fast");
       if (!ev.find((e) => e.k === "cross") && p[1] < P.knife[1] && p[0] > P.r2[1][0]) ev.push({ k: "cross", t, x: p[0], y: p[1], v: Math.hypot(v[0], v[1]) });
       if (p[1] < -0.29) { done = true; }
       if (p[0] < -0.004 && p[1] < -0.2) { mark("returned"); done = true; }

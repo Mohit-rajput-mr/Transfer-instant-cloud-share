@@ -3,130 +3,160 @@
  "lines": [
   {
    "key": "h0",
-   "text": "You push in a quarter. In about one second, this machine decides: real, or fake?",
-   "dur": 6.456,
+   "text": "How does a vending machine tell a real coin from a fake?",
+   "dur": 3.896,
    "at": 0.35
   },
   {
-   "key": "n1",
-   "text": "Behind the slot sits a coin mech. Let's ride in with your quarter.",
-   "dur": 4.6,
-   "at": 7.11
-  },
-  {
-   "key": "n2",
-   "text": "Test one: size. The slot is a hair wider and thicker than a quarter.",
-   "dur": 5.432,
-   "at": 12.01
-  },
-  {
-   "key": "n3",
-   "text": "A bigger coin won't fit. A smaller one drops through a gap the quarter rolls across.",
-   "dur": 6.2,
-   "at": 17.74
-  },
-  {
-   "key": "n4",
-   "text": "Test two: weight. The quarter lands on a tiny balance and tips it.",
-   "dur": 4.856,
-   "at": 24.24
-  },
-  {
-   "key": "n5",
-   "text": "A plastic token the same size is too light. The balance won't tip, so out it goes.",
-   "dur": 7.011,
-   "at": 29.39
-  },
-  {
-   "key": "n6",
-   "text": "Test three: a magnet. A steel washer is heavy enough, but the magnet grabs it.",
-   "dur": 5.88,
-   "at": 36.7
-  },
-  {
-   "key": "n13",
-   "text": "Something jammed? Press coin return. A lever swings the gates open, and everything drops out.",
-   "dur": 5.88,
-   "at": 42.88
-  },
-  {
-   "key": "n7",
-   "text": "Now the clever part. A coin rolling past a magnet gets braked, even if it's not steel.",
-   "dur": 6.2,
-   "at": 49.06
-  },
-  {
-   "key": "n8",
-   "text": "The moving magnetic field stirs swirling currents inside the metal, and they push back.",
-   "dur": 6.371,
-   "at": 55.56
-  },
-  {
-   "key": "n9",
-   "text": "Every metal brakes by a different amount. The quarter leaves at just the right speed,",
-   "dur": 5.581,
-   "at": 62.24
-  },
-  {
-   "key": "n10",
-   "text": "and flies over a knife edge into the accept chute.",
-   "dur": 3.533,
-   "at": 68.12
-  },
-  {
-   "key": "n11",
-   "text": "A pure copper slug brakes harder, comes out too slow, and falls short.",
-   "dur": 5.539,
-   "at": 71.95
-  },
-  {
-   "key": "n12",
-   "text": "Coin on a string? A one-way gate lets it in, and catches the string on the way out.",
-   "dur": 5.944,
-   "at": 77.79
-  },
-  {
-   "key": "n14",
-   "text": "Newer machines go further. The coin rolls between two coils.",
+   "key": "s1",
+   "text": "Picture the simplest machine: a box of soda with a hole in it.",
    "dur": 4.899,
-   "at": 84.03
+   "at": 4.6
   },
   {
-   "key": "n15",
-   "text": "Their field measures its metal, its width and its thickness, as it rolls past.",
-   "dur": 5.453,
-   "at": 89.23
+   "key": "s2",
+   "text": "Drop in anything, even a bottle cap, and out comes a can.",
+   "dur": 4.536,
+   "at": 9.74
   },
   {
-   "key": "n16",
-   "text": "A fast field only reads the skin. A slow one reaches the copper core inside.",
-   "dur": 5.667,
-   "at": 94.98
+   "key": "s3",
+   "text": "So the slot is cut to fit one coin, and nothing bigger.",
+   "dur": 3.917,
+   "at": 14.63
   },
   {
-   "key": "n17",
-   "text": "A Canadian quarter looks almost the same, but it's steel inside. Rejected.",
-   "dur": 5.411,
-   "at": 100.95
+   "key": "s4",
+   "text": "But a plastic disc the same size slides right in.",
+   "dur": 3.917,
+   "at": 18.8
   },
   {
-   "key": "n18",
-   "text": "Your quarter passes every test. Twenty-five cents. Your soda drops.",
-   "dur": 5.069,
-   "at": 106.66
+   "key": "s5",
+   "text": "So the coin lands on a tiny balance arm. A real quarter is heavy enough to tip it and roll on.",
+   "dur": 7.331,
+   "at": 23.06
   },
   {
-   "key": "n19",
-   "text": "If a real coin keeps coming back, it may be dirty or worn. Try another one.",
-   "dur": 5.347,
-   "at": 112.03
+   "key": "s6",
+   "text": "The plastic disc is too light. It drops to coin return.",
+   "dur": 4.259,
+   "at": 30.65
+  },
+  {
+   "key": "s7",
+   "text": "A steel washer weighs enough to tip the arm too.",
+   "dur": 3.427,
+   "at": 35.25
+  },
+  {
+   "key": "s8",
+   "text": "So a magnet sits beside the ramp, and the steel sticks.",
+   "dur": 4.067,
+   "at": 38.93
+  },
+  {
+   "key": "s9",
+   "text": "A lead slug isn't magnetic. Now the clever part.",
+   "dur": 4.259,
+   "at": 43.35
+  },
+  {
+   "key": "s10",
+   "text": "Any metal rolling past a magnet gets braked, and every metal brakes by a different amount.",
+   "dur": 5.965,
+   "at": 47.86
+  },
+  {
+   "key": "s11",
+   "text": "The quarter leaves at just the right speed and lands in the accept chute.",
+   "dur": 4.515,
+   "at": 54.07
+  },
+  {
+   "key": "s12",
+   "text": "Lead barely slows down. It flies too far and misses.",
+   "dur": 4.728,
+   "at": 58.84
+  },
+  {
+   "key": "s13",
+   "text": "A copper alloy can brake almost like a quarter. Made thin, it's too light to tip the arm.",
+   "dur": 6.435,
+   "at": 63.92
+  },
+  {
+   "key": "s14",
+   "text": "Made thicker for weight, it hits two spring stops that measure thickness, and it's blocked.",
+   "dur": 4.963,
+   "at": 70.6
+  },
+  {
+   "key": "s15",
+   "text": "Then came tokens with a hole in the middle. So a spring pin presses on every coin.",
+   "dur": 5.688,
+   "at": 75.91
+  },
+  {
+   "key": "s16",
+   "text": "A real coin slides past. A token with a hole catches on the pin and stops.",
+   "dur": 5.56,
+   "at": 81.85
+  },
+  {
+   "key": "s17",
+   "text": "Some people tie a coin to a string, to pull it back out after the soda drops.",
+   "dur": 4.728,
+   "at": 87.76
+  },
+  {
+   "key": "s18",
+   "text": "When the string pulls tight, it slips into a toothed slot and gets caught.",
+   "dur": 4.877,
+   "at": 92.74
+  },
+  {
+   "key": "s19",
+   "text": "But with all these catches, one stuck token can jam the whole machine.",
+   "dur": 5.24,
+   "at": 97.97
+  },
+  {
+   "key": "s20",
+   "text": "So the coin return button works a lever. It sweeps the track, and everything drops out.",
+   "dur": 6.477,
+   "at": 103.46
+  },
+  {
+   "key": "s21",
+   "text": "Levers wear out, though, and then the machine keeps your money.",
+   "dur": 3.981,
+   "at": 110.28
+  },
+  {
+   "key": "s22",
+   "text": "So newer machines roll the coin between two coils.",
+   "dur": 3.896,
+   "at": 114.61
+  },
+  {
+   "key": "s23",
+   "text": "Their field reads the metal, the width and the thickness, even the copper core inside a quarter.",
+   "dur": 6.285,
+   "at": 118.76
+  },
+  {
+   "key": "s24",
+   "text": "That's how a Canadian quarter, with steel inside, gets rejected in an instant.",
+   "dur": 4.856,
+   "at": 125.3
   },
   {
    "key": "mo",
-   "text": "Size, weight, magnet, speed. A fake has to beat them all.",
-   "dur": 4.899,
-   "at": 117.68
+   "text": "If a real coin keeps coming back, don't hit the machine. Try another coin, or report that the coin mech needs cleaning.",
+   "dur": 8.525,
+   "at": 130.55
   }
  ],
- "duration": 124.68
+ "duration": 141.18
 }
