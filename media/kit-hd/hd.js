@@ -110,14 +110,15 @@ const trail = new AfterimagePass(0.8); trail.enabled = false; comp.addPass(trail
 const bloom = new UnrealBloomPass(new THREE.Vector2(RW / 2, RH / 2), 0.32, 0.55, 0.92); comp.addPass(bloom);
 comp.addPass(new OutputPass());
 const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.045 }, uCA: { value: 0.0012 }, uSepia: { value: 0 }, uLift: { value: 0.0 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.045 }, uCA: { value: 0.0012 }, uSepia: { value: 0 }, uLift: { value: 0.0 }, uSat: { value: 1.0 }, uCon: { value: 1.0 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig, uGrain, uCA, uSepia, uLift; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig, uGrain, uCA, uSepia, uLift, uSat, uCon; varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + uTime*61.7) * 43758.5453); }
   void main(){
     vec2 d = vUv - 0.5; float r2 = dot(d,d);
     vec3 c; c.r = texture2D(tDiffuse, vUv - d*uCA*r2*8.0).r; c.g = texture2D(tDiffuse, vUv).g; c.b = texture2D(tDiffuse, vUv + d*uCA*r2*8.0).b;
     float l = dot(c, vec3(0.299,0.587,0.114));
+    c = max(mix(vec3(l), c, uSat), 0.0); c = clamp((c - 0.42) * uCon + 0.42, 0.0, 1.0);
     c = mix(c, vec3(l*1.07, l*0.9, l*0.66) + vec3(0.03,0.02,0.0), uSepia);
     c = c * (1.0 - uVig * smoothstep(0.12, 0.62, r2*2.2)) + uLift;
     c += (h(vUv*vec2(1080.0,1920.0)) - 0.5) * uGrain;
