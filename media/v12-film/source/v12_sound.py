@@ -116,10 +116,23 @@ def bark(seed):
     rush = signal.sosfilt(signal.butter(2, [250, 2400], "bandpass", fs=SR, output="sos"), r.standard_normal(L)) * np.exp(-tt / 0.045) * np.minimum(1, tt / 0.004)
     y = 1.0 * crack + 0.3 * body + 1.0 * ring + 0.75 * rush; return y / np.abs(y).max()
 
+def bang_core(seed):
+    """the cylinder's own bang without the pipe: crack + short body + gas rush (the pipe ring is added by the bank's pipe below)"""
+    r = np.random.default_rng(seed); L = int(0.3 * SR); tt = np.arange(L) / SR
+    crack = signal.sosfilt(signal.butter(2, [1500, 7000], "bandpass", fs=SR, output="sos"), r.standard_normal(L)) * np.exp(-tt / 0.006)
+    f0 = 96 + 8 * r.random(); body = np.sin(2 * np.pi * np.cumsum(f0 + 50 * np.exp(-tt / 0.03)) / SR) * np.exp(-tt / 0.07) * np.minimum(1, tt / 0.001)
+    rush = signal.sosfilt(signal.butter(2, [250, 2400], "bandpass", fs=SR, output="sos"), r.standard_normal(L)) * np.exp(-tt / 0.045) * np.minimum(1, tt / 0.004)
+    y = 1.0 * crack + 0.3 * body + 0.75 * rush; return y / np.abs(y).max()
+
+def smoothstep_(x): return x * x * (3 - 2 * x)
+
 def engine_track(t, theta, rpm, vis, NS, skip):
-    """every visible cylinder: a pulse on its firing angle into its bank's pipes (fast) or a full bang (countable)"""
+    """ONE sound model for every firing at every speed (owner 2026-12-14: no switch of sound as it speeds up): each bang, on its
+    cylinder's firing angle, is (a) a pressure pulse into its bank's tuned pipes — the pipe ring is the V12's voice, at 1 bang a
+    second you hear it ring out, at 850 a second the rings overlap into the scream — and (b) the cylinder's own crack, whose
+    weight and length shrink smoothly as the bangs come faster (it can never be longer than the gap to the next bang)."""
     out = np.zeros(NS + SR); trains = [np.zeros(NS + SR), np.zeros(NS + SR)]; rasp = np.zeros(NS + SR); n = 0
-    BK = [bark(s) for s in range(8)]
+    BK = [bang_core(s) for s in range(8)]; tt = np.arange(len(BK[0])) / SR
     gain = {c: 1 + 0.08 * rng.standard_normal() for c in ORDER}
     for c, iv in vis:
         for tf in crossings_of(theta, FIRE[c], t):
@@ -128,20 +141,30 @@ def engine_track(t, theta, rpm, vis, NS, skip):
             r = float(np.interp(tf, t, rpm))
             if r < 1: continue
             nv = sum(audible(v[1], tf) for v in vis); rate = max(0.2, nv * r / 120)
-            a = min(1.0, (8 / rate) ** 0.35) * gain[c]; ld = float(np.clip(0.6 + 0.4 * r / TOP, 0, 1)); s = int(tf * SR); n += 1
-            if rate < 30:                                                     # single, countable bangs: the full bark, louder alone
-                b = BK[(n + c) % 8]; m = min(len(b), NS + SR - s); out[s:s + m] += b[:m] * a * (1 + 1.4 * (1 - rate / 30)); continue
-            jit = int(rng.uniform(-2e-4, 2e-4) * SR)                           # a real engine is never a perfect pulse train
-            if 0 <= s + jit < NS: trains[BANK[c]][s + jit] += a * ld * rng.uniform(0.88, 1.12); rasp[s + jit] += a * ld
+            a = min(1.0, (8 / rate) ** 0.35) * gain[c] * (1 + 1.4 / (1 + (rate / 10) ** 2))   # louder alone, smoothly
+            ld = float(np.clip(0.6 + 0.4 * r / TOP, 0, 1)); s = int(tf * SR); n += 1
+            jit = int(rng.uniform(-2e-4, 2e-4) * SR) if rate > 60 else 0                       # a real engine is never a perfect pulse train
+            if 0 <= s + jit < NS: trains[BANK[c]][s + jit] += a * ld * rng.uniform(0.9, 1.1); rasp[s + jit] += a * ld
+            wb = 0.4 + 0.6 / (1 + (rate / 80) ** 1.5)                                                   # the crack fades into the pipe voice
+            if wb > 0.01:
+                tau = float(np.clip(0.45 / rate, 0.004, 1.0)); b = BK[(n + c) % 8] * np.exp(-tt / tau) * a * wb * 1.3
+                m = min(len(b), NS + SR - s); out[s:s + m] += b[:m]
     y = out.copy()
-    for b in (0, 1): y += signal.fftconvolve(trains[b], bank_ir(b))[:NS + SR] * 0.9
+    HP = signal.butter(2, 200, "highpass", fs=SR, output="sos")                                # slight bass only (owner rule)
+    for b in (0, 1): y += signal.fftconvolve(trains[b], signal.sosfilt(HP, bank_ir(b, 0.3)))[:NS + SR] * 0.9
     # dry rasp: turbulent gas after each pulse (stronger with throttle) — noise shaped by the pulse train
     env = signal.sosfilt(signal.butter(1, 300, "lowpass", fs=SR, output="sos"), rasp) * 60
     y += signal.sosfilt(signal.butter(2, [1200, 6000], "bandpass", fs=SR, output="sos"), rng.standard_normal(len(y))) * np.clip(env, 0, 3) * 0.06
-    # intake roar: 12 throttle bodies breathing, rises with rpm, pulsing at the firing rate
+    # intake roar: 12 throttle bodies breathing, rises with rpm
     r_s = np.interp(np.arange(len(y)) / SR, t, rpm); k = np.clip(r_s / TOP, 0, 1) ** 1.6
     y += signal.sosfilt(signal.butter(2, [180, 1400], "bandpass", fs=SR, output="sos"), rng.standard_normal(len(y))) * k * 0.05
     y = signal.sosfilt(signal.butter(4, 35, "highpass", fs=SR, output="sos"), y[:NS])
+    # one smooth loudness from "all 12" to full power: no dip where the single cracks hand over to the pipe voice
+    ts = np.arange(NS) / SR; env = np.sqrt(signal.sosfiltfilt(signal.butter(1, 1.2, "lowpass", fs=SR, output="sos"), y ** 2) + 1e-10)
+    a0, a1 = int(T["all"] * SR), int((T["off"] - 0.5) * SR); e0, e1 = env[a0], np.median(env[int(T["pay"] * SR):a1])
+    tgt = e0 * (e1 / e0) ** smoothstep_(np.clip((ts - T["all"]) / (T["pay"] - T["all"]), 0, 1))
+    g = np.where((ts >= T["all"]) & (ts < T["off"] - 0.5), tgt / env, 1.0); g = np.clip(g, 0.5, 2.5)
+    g = signal.sosfiltfilt(signal.butter(1, 2, "lowpass", fs=SR, output="sos"), g); y = y * g
     print(f"  firings placed: {n}")
     return y
 
