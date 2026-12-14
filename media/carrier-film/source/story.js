@@ -42,7 +42,12 @@ for (const ln of H.LINES.lines) { const tw = ln.text.split(" "), ww = WORDS[ln.k
 // ---------------------------------------------------------------- the real sky (Poly Haven, CC0) and the sun
 const HDR = await new RGBELoader().loadAsync("assets/sky.hdr");
 HDR.generateMipmaps = true; HDR.minFilter = THREE.LinearMipmapLinearFilter; HDR.magFilter = THREE.LinearFilter; HDR.needsUpdate = true;
-H.eqrTex = HDR; H.eqrU.uEqrRot.value = 0;
+// reflections and ambient light come from the sky photo with its sun clipped (the key light is the sun): a rough deck reflecting
+// the raw sun through a coarse mip showed as a big square glow
+const ENV = HDR.clone(); { const src = HDR.image.data, half = src instanceof Uint16Array, d = half ? new Uint16Array(src.length) : new Float32Array(src.length), MX = 3.0;
+  for (let i = 0; i < src.length; i++) { const v = half ? THREE.DataUtils.fromHalfFloat(src[i]) : src[i]; const c = Math.min(v, MX); d[i] = half ? THREE.DataUtils.toHalfFloat(c) : c; }
+  ENV.image = { data: d, width: HDR.image.width, height: HDR.image.height }; ENV.needsUpdate = true; }
+H.eqrTex = ENV; H.eqrU.uEqrRot.value = 0;
 const BG = HDR.clone(); BG.mapping = THREE.EquirectangularReflectionMapping; BG.needsUpdate = true;
 scene.background = BG;
 H.backdrop.visible = false; H.floor.visible = false;

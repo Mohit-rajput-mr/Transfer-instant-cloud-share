@@ -119,7 +119,7 @@ export function buildCatapult(D) {
   const tr = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, L), new THREE.MeshStandardMaterial({ color: 0x4a4f55, metalness: 0.6, roughness: 0.5, transparent: true, opacity: 0.6, depthWrite: false })); tr.position.set(CAT.x, yC - 0.4, zc); under.add(tr);
   const setShuttle = (z) => { sh.position.set(CAT.x, D, z); pistons.position.z = z; };
   setShuttle(CAT.z0);
-  const jbd = (k) => { jbdG.rotation.x = -(1 - k) * Math.PI / 2 + k * (-0.28); };   // 0 = flush with the deck, 1 = raised (≈ 74°)
+  const jbd = (k) => { jbdG.rotation.x = -(1 - k) * Math.PI / 2 + k * (-0.28); jbdG.visible = k > 0.01; };   // lowered, it is flush with the deck   // 0 = flush with the deck, 1 = raised (≈ 74°)
   jbd(0);
   return { group: g, under, setShuttle, jbd, yC };
 }
