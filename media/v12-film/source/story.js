@@ -52,6 +52,8 @@ holder.position.y = 0.42;
 const NO = (cy) => cy.c.no;                       // the cylinder's number on the engine (1–6 left bank, 7–12 right, front to back)
 const byNo = {}; for (const cy of CY) byNo[NO(cy)] = cy;
 const FEAT = byNo[1];
+// every bang: a hot amber flash in its combustion chamber, drawn over the covers so each bang can be followed in turn (owner: no bang may look skipped)
+for (const cy of CY) { const m = cy.flash.material; m.color.setRGB(1.0, 0.62, 0.22).multiplyScalar(3.2); m.depthTest = false; cy.flash.renderOrder = 10; }
 // brand in the world 2: the OrbiTransfer mark on the face of the front timing gear (turns with the crank)
 if (MARK) { const xs = CY.map((c) => c.c.x), xmin = Math.min(...xs) - R * 1.6; const disc = new THREE.Mesh(new THREE.CircleGeometry(R * 0.78, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture((() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.fillStyle = "#16171b"; g.beginPath(); g.arc(128, 128, 128, 0, 7); g.fill(); g.drawImage(MARK, 40, 40, 176, 176); return c; })()), transparent: true }));
   disc.material.map.colorSpace = THREE.SRGBColorSpace; disc.rotation.y = -Math.PI / 2; disc.position.set(xmin - R * 0.34, 0, 0); U.crankObjs[0].spin.add(disc); }
@@ -72,7 +74,7 @@ function pts(n) {
   p.commit = () => { for (const k of ["position", "col", "a", "sz"]) g.attributes[k].needsUpdate = true; m.uniforms.px.value = H.r.domElement.height; };
   return p; }
 const AIR = pts(420), CHG = pts(360), EXH = pts(420), SPK = pts(120);
-EXH.material.depthTest = false; EXH.renderOrder = 9;   // x-ray: the hot gas shows through the copper header
+
 const hsh = (i, s = 0) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
 const cAir = new THREE.Color(0x63c0ff), cFuel = new THREE.Color(0x9fe8ff), cHot = new THREE.Color(0xff7a22), cFlame = new THREE.Color(0xfff0c0), cGrey = new THREE.Color(0x8b8580);
 const core = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff2d0).multiplyScalar(3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); FEAT.bore.add(core);
@@ -92,6 +94,8 @@ const RUN = new THREE.Group(); { const gm = new THREE.ShaderMaterial({ transpare
   const bell = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.5, R * 0.26, R * 0.4, 28, 1, true), gm); bell.position.copy(pts0[0]).add(V(0, R * 0.12, -VS * R * 0.16)); bell.rotation.x = VS * 1.0; bell.renderOrder = 5; RUN.add(bell);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 0.5, R * 0.04, 8, 32), new THREE.MeshPhysicalMaterial({ color: 0xc9ced4, metalness: 1, roughness: 0.25 })); ring.position.copy(bell.position).add(V(0, R * 0.2 * Math.cos(1.0), -VS * R * 0.2 * Math.sin(1.0))); ring.rotation.x = Math.PI / 2 + VS * 1.0; RUN.add(ring); }
 FEAT.bore.add(RUN);
+const PIPE0 = FEAT.pipe.material; FEAT.pipe.material = PIPE0.clone();   // its own copy: see-through in slow motion so the exhaust is seen flowing inside
+function pipeSee(k) { const m = FEAT.pipe.material; m.color.copy(PIPE0.color); m.emissive.copy(PIPE0.emissive); m.emissiveIntensity = PIPE0.emissiveIntensity; m.transparent = k > 0.01; m.opacity = 1 - 0.6 * k; m.depthWrite = k < 0.01; }
 const pistonS = (th, fire) => { const a = (th - fire) * D2R; return rr * Math.cos(a) + Math.sqrt(ll * ll - (rr * Math.sin(a)) ** 2); };
 const lift = (pp, kind) => { const o = kind === "ex" ? [140, 380] : [340, 580]; const q = (((pp % 720) + 720) % 720 - o[0]) / (o[1] - o[0]); return q > 0 && q < 1 ? Math.sin(q * Math.PI) ** 1.5 : 0; };
 function slowFX(t, th, k) {
@@ -99,10 +103,10 @@ function slowFX(t, th, k) {
    s = pistonS(th, 0), crown = s + R * 0.68, top = DECK - R * 0.02, gap = Math.max(R * 0.05, top - crown);
   const li = lift(pp, "in"), le = lift(pp, "ex");
   // intake (pp 340–580): air + fuel stream down the runner, past the open valve, and fill the cylinder
-  AIR.clear(); if (k > 0 && li > 0.01) for (let i = 0; i < 420; i++) { const age = (t * 0.55 + hsh(i)) % 1; const jit = V((hsh(i, 1) - 0.5) * R * 0.5, (hsh(i, 2) - 0.5) * R * 0.25, (hsh(i, 3) - 0.5) * R * 0.25);
+  AIR.clear(); if (k > 0 && li > 0.01) for (let i = 0; i < 420; i++) { const age = (t * 0.55 + hsh(i)) % 1; const jit = V((hsh(i, 1) - 0.5) * R * 0.22, (hsh(i, 2) - 0.5) * R * 0.22, (hsh(i, 3) - 0.5) * R * 0.22);
     let q; if (age < 0.6) q = inPath.getPoint(age / 0.6).add(jit);
     else { const u = (age - 0.6) / 0.4, a0 = hsh(i, 4) * 6.283 + u * 4, rad = R * (0.2 + 0.7 * hsh(i, 5)) * Math.min(1, u * 2.5); q = V(Math.sin(a0) * rad * 0.6, lerp(DECK, crown + gap * hsh(i, 6), u), Math.cos(a0) * rad - VS * R * 0.45 * (1 - u)); }
-    AIR.set(i, local(FEAT, q.x, q.y, q.z), hsh(i, 7) < 0.25 ? cFuel : cAir, k * li * 0.6 * Math.sin(Math.PI * Math.min(1, age * 1.2)), R * K2 * (0.22 + 0.12 * hsh(i, 8))); }
+    AIR.set(i, local(FEAT, q.x, q.y, q.z), hsh(i, 7) < 0.25 ? cFuel : cAir, k * li * 0.6 * Math.sin(Math.PI * Math.min(1, age * 1.2)), R * K2 * (0.14 + 0.08 * hsh(i, 8))); }
   AIR.commit();
   // the trapped charge: fills during intake, is squeezed into the shrinking space as the piston rises, burns at the bang
   CHG.clear(); const fillK = clamp((p - 360) / 200), squeeze = clamp((p - 580) / 140), alive = p >= 360 && p < 720 && pp < 719.5;
@@ -111,11 +115,11 @@ function slowFX(t, th, k) {
     CHG.set(i, local(FEAT, Math.cos(a0) * rad, y, Math.sin(a0) * rad), c, k * (0.35 + 0.5 * squeeze), R * K2 * (0.2 + 0.25 * (1 - squeeze * 0.5))); }
   CHG.commit();
   // exhaust (pp 860–1100): hot gas squeezed out past the exhaust valve, down the glowing copper header
-  EXH.clear(); if (k > 0 && le > 0.01 && pp > 800) for (let i = 0; i < 420; i++) { const age = (t * 0.6 + hsh(i, 13)) % 1; const jit = V((hsh(i, 14) - 0.5) * R * 0.45, (hsh(i, 15) - 0.5) * R * 0.3, (hsh(i, 16) - 0.5) * R * 0.3);
+  EXH.clear(); if (k > 0 && le > 0.01 && pp > 800) for (let i = 0; i < 420; i++) { const age = (t * 0.6 + hsh(i, 13)) % 1; const jit = V((hsh(i, 14) - 0.5) * R * 0.14, (hsh(i, 15) - 0.5) * R * 0.14, (hsh(i, 16) - 0.5) * R * 0.14);
     let q; if (age < 0.25) { const u = age / 0.25, a0 = hsh(i, 17) * 6.283; q = V(Math.cos(a0) * R * 0.7 * (1 - u), lerp(crown + gap * hsh(i, 18), DECK, u), Math.sin(a0) * R * 0.7 * (1 - u) + VS * R * 0.45 * u); }
     else q = exPath.getPoint((age - 0.25) / 0.75).add(jit);
     const blow = clamp(1 - (pp - 860) / 260) * 0.6 + 0.4;
-    EXH.set(i, local(FEAT, q.x, q.y, q.z), cHot.clone().lerp(cGrey, clamp(age - 0.5) * 0.9), k * le * blow * 0.55, R * K2 * (0.25 + 0.2 * age)); }
+    EXH.set(i, local(FEAT, q.x, q.y, q.z), cHot.clone().lerp(cGrey, clamp(age - 0.5) * 0.9), k * le * blow * 0.55, R * K2 * (0.12 + 0.06 * age)); }
   EXH.commit();
   // the burning gas fills the space between the crown and the head: blue charge → white flash → orange → fades as it leaves
   const bt = t - EV.bang, fl = bt >= 0 ? Math.exp(-bt / 0.35) : 0, burning = pp >= 719.5 && pp < 1100;
@@ -150,19 +154,14 @@ hudEl("tag", `<div style="width:${H.W - 120}px;display:flex;justify-content:spac
   <div style="font:800 28px M;letter-spacing:.14em;color:${C.ink}"><span style="display:inline-block;width:6px;height:28px;background:${C.amber};vertical-align:-5px;margin-right:16px"></span>ENGINE LAB <span style="color:${C.red}">V12</span></div>
   <div id="sect" style="font:700 24px M;letter-spacing:.14em;color:${C.amber}"></div></div>`, { left: "60px", top: "70px" });
 hudEl("cap", `<div style="width:${H.W - 120}px"><div id="c1" style="font:900 68px/1.06 D;color:${C.ink};text-shadow:0 6px 28px rgba(0,0,0,.7)"></div><div id="c2" style="font:900 58px/1.08 D;color:${C.amber};text-shadow:0 6px 28px rgba(0,0,0,.7);margin-top:6px"></div></div>`, { left: "60px", top: "140px" });
-hudEl("strokes", `<div style="display:flex;gap:12px;width:${H.W - 120}px">${["INTAKE", "SQUEEZE", "BANG · POWER", "EXHAUST"].map((s, i) => `<div id="st${i}" style="flex:1;text-align:center;padding:14px 0;border-radius:14px;font:800 24px M;letter-spacing:.06em;background:#1b1b22;color:${C.dim};border:2px solid #2a2a33">${i + 1} · ${s}</div>`).join("")}</div>`, { left: "60px", top: "1040px" });
-hudEl("stats", `<div style="width:${H.W - 120}px;padding:22px 28px;border-radius:20px;background:rgba(10,10,14,.66);border:1.5px solid rgba(220,220,235,.18);box-sizing:border-box">
-  <div style="display:flex;justify-content:space-between;align-items:flex-end">
-   <div><div style="font:700 20px M;letter-spacing:.2em;color:${C.dim}">CRANKSHAFT</div><div style="font:800 56px M;color:${C.ink};margin-top:6px"><span id="rpm">0</span><span style="font:700 26px M;color:${C.dim}"> RPM</span></div></div>
-   <div style="text-align:right"><div style="font:700 20px M;letter-spacing:.2em;color:${C.dim}">BANGS / SECOND</div><div style="font:800 56px M;color:${C.amber};margin-top:6px" id="bps">0</div></div></div>
-  <div id="bar" style="display:flex;gap:5px;margin-top:14px">${Array.from({ length: 36 }, () => '<i style="flex:1;height:14px;border-radius:3px;background:#2a2a33"></i>').join("")}</div>
-  <div style="display:flex;justify-content:space-between;margin-top:14px;font:600 19px M;letter-spacing:.1em;color:${C.dim}"><span id="note"></span><span id="ncyl"></span></div>
-  <div style="display:grid;grid-template-columns:auto repeat(6,1fr);gap:8px 10px;margin-top:12px;align-items:center">
-   <span style="font:700 17px M;letter-spacing:.14em;color:${C.dim}">LEFT</span>${[1, 2, 3, 4, 5, 6].map((n) => `<i id="d${n}" style="height:30px;border-radius:15px;background:#24242c;font:800 18px/30px M;color:#555;text-align:center;font-style:normal">${n}</i>`).join("")}
-   <span style="font:700 17px M;letter-spacing:.14em;color:${C.dim}">RIGHT</span>${[7, 8, 9, 10, 11, 12].map((n) => `<i id="d${n}" style="height:30px;border-radius:15px;background:#24242c;font:800 18px/30px M;color:#555;text-align:center;font-style:normal">${n}</i>`).join("")}</div></div>`, { left: "60px", top: "1150px" });
+hudEl("rev", `<div style="width:${H.W - 220}px"><div style="display:flex;justify-content:space-between;font:700 22px M;letter-spacing:.16em;color:${C.dim}"><span id="note" style="white-space:nowrap">EVERY FLASH = THE BANG YOU HEAR</span><span style="white-space:nowrap"><span id="rpm" style="color:${C.ink};font:800 32px M"></span></span></div>
+  <div id="bar" style="display:flex;gap:6px;margin-top:10px">${Array.from({ length: 36 }, () => '<i style="flex:1;height:14px;border-radius:3px;background:#2a2a33"></i>').join("")}</div>
+  <span id="bps" style="display:none"></span></div>`, { left: "110px", top: "345px" });
+hudEl("fire", `<div style="text-align:right"><div style="display:grid;grid-template-columns:repeat(6,18px);gap:9px;justify-content:end;margin-top:10px">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `<i id="d${n}" style="width:18px;height:18px;border-radius:50%;background:#2a2a33;display:inline-block"></i>`).join("")}</div></div>`, { left: `${H.W - 260}px`, top: "1380px" });
+hudEl("temp", `<div style="text-align:right;padding:16px 22px;border-radius:16px;background:rgba(10,10,14,.62);border:1.5px solid rgba(220,220,235,.18)"><div style="font:700 19px M;letter-spacing:.2em;color:${C.dim}">GAS IN THE CYLINDER</div><div id="tmp" style="font:800 52px M;margin-top:6px"></div><div id="tmpL" style="font:600 19px M;letter-spacing:.12em;color:${C.dim};margin-top:4px"></div></div>`, { left: `${H.W - 450}px`, top: "1300px" });
 hudEl("car", `<div style="display:flex;gap:24px;align-items:flex-end"><div style="width:380px;height:236px;border-radius:18px;overflow:hidden;border:2px solid rgba(220,220,235,.35);box-shadow:0 10px 40px rgba(0,0,0,.6);background:#000"><img id="carimg" src="${crd.file}" style="width:100%;height:100%;object-fit:cover"/></div>
-  <div style="padding-bottom:4px"><div style="font:600 20px M;letter-spacing:.2em;color:${C.dim}">FOUND IN</div><div style="font:800 34px M;color:${C.ink};margin-top:8px;max-width:540px">${crd.car}</div>
-  <div id="carx" style="font:700 24px M;color:${C.amber};margin-top:10px;max-width:540px">6.5 L V12 · 770 PS · NO TURBOS</div><div style="font:500 15px M;color:${C.dim};margin-top:10px;max-width:540px;opacity:.8">Photo: ${crd.author} · ${crd.license} · Wikimedia Commons</div></div></div>`, { left: "60px", top: "1530px" });
+  <div style="padding-bottom:4px"><div style="font:800 34px M;color:${C.ink};margin-top:8px;max-width:540px">${crd.car}</div>
+  <div style="font:500 15px M;color:${C.dim};margin-top:10px;max-width:540px;opacity:.8">Photo: ${crd.author} · ${crd.license} · Wikimedia Commons</div></div></div>`, { left: "60px", top: "1530px" });
 hudEl("foot", `<div style="width:${H.W - 120}px;display:flex;justify-content:space-between;font:700 24px M;letter-spacing:.1em"><span style="color:${C.ink}">@orbitransfer</span><span style="color:${C.dim}">NOT AFFILIATED WITH ANY MAKER</span></div>`, { left: "60px", top: "1820px" });
 await new Promise((r) => { const im = H.$("carimg"); if (im.complete) r(); else im.onload = im.onerror = r; });
 
@@ -179,10 +178,10 @@ const CAP = [
   [EV.bang + 1.8, EV.eo, "3 · POWER", "The blast shoves it down.", "SLOW MOTION"],
   [EV.eo, S1 + 0.2, "4 · EXHAUST", "Burnt gas out, into the hot pipe.", "SLOW MOTION"],
   [S1 + 0.2, A0, "That's one cylinder.", "Now add the next one…", "ONE CYLINDER"],
-  [A0, ADDS[1].a, "Cylinder 12.", "Right bank. Fires 60° later.", "2 OF 12"],
-  [ADDS[1].a, ADDS[2].a, "Cylinder 4.", "Back on the left.", "3 OF 12"],
+  [A0, ADDS[1].a, "Next: cylinder 12.", "The other side, not cylinder 2.", "2 OF 12"],
+  [ADDS[1].a, ADDS[2].a, "Then cylinder 4.", "Left, right: the bangs take turns.", "3 OF 12"],
   [ADDS[2].a, ADDS[NADD - 1].a + 0.9, "@ADD", "Its own bang.", "@N"],
-  [ADDS[NADD - 1].a + 0.9, T.power[0], "All 12.", "A bang every 60° of the crank.", "12 OF 12"],
+  [ADDS[NADD - 1].a + 0.9, T.power[0], "All 12. A bang every 60°.", "1-12-4-9-2-11-6-7-3-10-5-8", "12 OF 12"],
   [T.power[0], T.power[0] + 4.0, "Now speed it up.", "Every bang is still there.", "RUN-UP"],
   [T.power[0] + 4.0, T.pay, "Faster…", "…and faster.", "RUN-UP"],
   [T.pay, T.pay + 5, "Full power: 8,500 rpm.", "770 PS. No turbos.", "FULL POWER"],
@@ -198,18 +197,26 @@ function captions(t) {
   const la = lastAdd(t); H.$("c1").textContent = c[2] === "@ADD" ? `Cylinder ${la ? la.no : 1}.` : c[2]; H.$("c2").textContent = c[3];
   H.$("sect").textContent = c[4] === "@N" ? `${nAdded(t)} OF 12` : c[4];
   const big = c[2] === "BANG."; H.$("c1").style.fontSize = big ? `${lerp(150, 112, out(clamp((t - c[0]) / 0.5)))}px` : "68px"; H.$("c1").style.color = big ? C.amber : C.ink; }
+const sm_vis = (k) => 1 - clamp(k * 2);   // the rev bar steps aside in slow motion
 function stats(t, th, thp, slowK) {
-  hudShow("stats", clamp((t - 0.3) / 0.4)); const rpm = rpmAt(t); let nv = 0; for (let n = 1; n <= 12; n++) nv += heard(n, t) ? 1 : 0;
-  const sm_ = slowK > 0.5; H.$("rpm").textContent = sm_ ? "—" : Math.round(rpm / 10) * 10 >= 1000 ? (Math.round(rpm / 10) * 10).toLocaleString("en-US") : Math.round(rpm);
-  const bps = rpm * nv / 120; H.$("bps").textContent = sm_ ? "—" : bps < 10 ? bps.toFixed(1) : Math.round(bps);
-  const f = clamp(rpm / 8500), n = Math.round(f * 36); [...H.$("bar").children].forEach((el, j) => { const c = j > 31 ? C.red : j > 24 ? C.amber : C.blue; el.style.background = j < n ? c : "#2a2a33"; el.style.boxShadow = j < n ? `0 0 10px ${c}` : "none"; });
+  const rpm = rpmAt(t); let nv = 0; for (let n = 1; n <= 12; n++) nv += heard(n, t) ? 1 : 0; const sm_ = slowK > 0.5;
+  hudShow("rev", sm_vis(slowK)); H.$("rpm").textContent = sm_ ? "" : `${(Math.round(rpm / 10) * 10).toLocaleString("en-US")} RPM`;
+  const bps = rpm * nv / 120; H.$("bps").textContent = "" &&  `${bps < 10 ? bps.toFixed(1) : Math.round(bps)} BANGS / SECOND`;
+  const f = clamp(rpm / 8500), n = Math.round(f * 36); [...H.$("bar").children].forEach((el, j) => { const c = j > 31 ? C.red : j > 24 ? C.amber : C.blue; el.style.background = j < n ? c : "#2a2a33"; el.style.boxShadow = j < n ? `0 0 12px ${c}` : "none"; });
   const wReal = rpm * 6, wPic = Math.abs(th - thp) * H.fps, slowBy = wReal / Math.max(1e-3, wPic);
-  H.$("note").textContent = sm_ ? "SLOW MOTION · ONE CYLINDER" : slowBy > 1.5 ? `PICTURE SLOWED ${Math.round(slowBy)}× · SOUND REAL SPEED` : "EVERY BANG YOU SEE, YOU HEAR";
-  H.$("ncyl").textContent = `CYLINDERS ${nv}/12`;
-  for (let no = 1; no <= 12; no++) { const cy = byNo[no], ph = (((th - cy.c.fire) % 720) + 720) % 720, on = heard(no, t), lit = on && ph < 45 ? 1 - ph / 45 : 0; const el = H.$("d" + no);
-    el.style.background = lit ? C.amber : on ? "#3a3a46" : "#1a1a20"; el.style.color = lit ? "#1a1000" : on ? C.ink : "#444"; el.style.boxShadow = lit ? `0 0 ${10 + 10 * lit}px ${C.amber}` : "none"; } }
-function strokes(t, p, k) { hudShow("strokes", k); const s = p < 180 ? 2 : p < 360 ? 3 : p < 540 ? 0 : 1;
-  for (let i = 0; i < 4; i++) { const el = H.$("st" + i), on = i === s, col = [C.blue, "#7fd6ff", C.amber, C.red][i]; el.style.background = on ? col : "#1b1b22"; el.style.color = on ? "#0d0d10" : C.dim; el.style.borderColor = on ? col : "#2a2a33"; el.style.boxShadow = on ? `0 0 22px ${col}` : "none"; } }
+  H.$("note").textContent = ""; void slowBy;
+  hudShow("fire", sm_ ? 0 : clamp((t - 0.3) / 0.4));
+  for (let no = 1; no <= 12; no++) { const cy = byNo[no], ph = (((th - cy.c.fire) % 720) + 720) % 720, on = heard(no, t), lit = on && ph < 50 ? 1 - ph / 50 : 0; const el = H.$("d" + no);
+    el.style.background = lit ? C.amber : on ? "#4a4a56" : "#1c1c22"; el.style.boxShadow = lit ? `0 0 14px ${C.amber}` : "none"; } }
+// the Deltic's gas panel: the temperature of the gas in cylinder 1 through its four strokes (petrol engine, approximate)
+function gasTemp(pp) { const p = pp - 720;   // 0 = the bang (top dead centre)
+  if (p < -140) return [40, "1 · INTAKE · AIR + FUEL IN"];
+  if (p < -4) { const x = (p + 140) / 136; return [313 * Math.pow(1 + 10.8 * Math.pow(x, 1.8), 0.35) - 273, "2 · SQUEEZE · 11.8 : 1"]; }
+  if (p < 0) return [470, "SPARK"];
+  if (p < 40) return [lerp(470, 2200, out(p / 40)), "3 · BANG · BURNING"];
+  if (p < 140) return [lerp(2200, 1000, (p - 40) / 100), "3 · POWER · EXPANDING"];
+  return [lerp(1000, 780, clamp((p - 140) / 240)), "4 · EXHAUST · OUT"]; }
+function temp(t, k) { hudShow("temp", k); if (k <= 0) return; const [g, l] = gasTemp(thTrue(t) - BASE); const el = H.$("tmp"); el.textContent = `≈ ${Math.round(g / 10) * 10} °C`; el.style.color = g > 1500 ? "#fff0c0" : g > 300 ? C.amber : C.blue; H.$("tmpL").textContent = l; }
 
 // ---------------------------------------------------------------- camera: world-space framing round the engine (front = −x, left bank = −z)
 const ENGC = V(0, 0.45, 0);
@@ -226,26 +233,28 @@ H.frame("", async (t) => {
   { const rk = t < S0 ? popK(t, T.one[0] - 0.6) : 1 - ease(clamp((t - S1 - 0.4) / 0.4)); RUN.visible = rk > 0.002; if (RUN.visible) RUN.scale.setScalar(clamp(rk, 0.002, 1.2)); }
   const since = E.update(th, clamp(rpm / 8500), 0.85 * heat * (1 - slowK * 0.85), thp, true); E.setFlame(0, 0);
   E.updateMatrixWorld(true);
+  if (slowK < 1) { const D = Math.max(20, 1.15 * Math.abs(th - thp)); for (const cy of CY) { if (!heard(NO(cy), t) || (slowK > 0 && cy === FEAT)) continue; const p = (((th - cy.c.fire) % 720) + 720) % 720, f = p < 4 * D ? Math.exp(-p / D) : 0; if (f <= 0.01) continue;
+    cy.burn.material.color.copy(cFlame).lerp(cHot, clamp(p / (2 * D))).multiplyScalar(1.5); cy.burn.material.opacity = Math.max(cy.burn.material.opacity, 0.85 * f); cy.flash.material.opacity = Math.max(cy.flash.material.opacity, 0.95 * f); cy.flash.scale.set(1 + 0.5 * f, 0.45 + 0.4 * f, 1 + 0.5 * f); } }
   // each new cylinder glows as it arrives
   for (const q of ADDS) { const cy = byNo[q.no], nw = t > q.a ? Math.exp(-(t - q.a) / 0.4) : 0; if (nw > 0.02) cy.burn.material.opacity = Math.max(cy.burn.material.opacity, 0.35 * nw); }
-  let fx = { fl: 0, p: 0 };
+  pipeSee(slowK); let fx = { fl: 0, p: 0 };
   if (slowK > 0) fx = slowFX(t, th, slowK); else { for (const p of [AIR, CHG, EXH, SPK]) { p.clear(); p.commit(); } core.material.opacity = 0; shock.material.opacity = 0; fill.intensity = 0; }
   // every bang kicks the engine on its mounts; the last cylinder to fire lights its corner of the lab (slow phases)
   { const kick = slowK > 0.5 ? fx.fl * 0.6 : Math.exp(-since / 0.035) * (rpm < 2000 ? 1 : 0.25); holder.position.y = 0.42 + kick * 0.004; holder.rotation.z = kick * 0.008; }
-  let bp = 1e9, bc = null; if (slowK <= 0 && rpm < 2000) for (const cy of CY) { if (!heard(NO(cy), t)) continue; const p = (((th - cy.c.fire) % 720) + 720) % 720; if (p < bp) { bp = p; bc = cy; } }
-  if (bc) { bangL.position.copy(cylC(bc)); bangL.intensity = 2.2 * Math.exp(-bp / 30); } else bangL.intensity = 0;
+  let bp = 1e9, bc = null; if (slowK <= 0) for (const cy of CY) { if (!heard(NO(cy), t)) continue; const p = (((th - cy.c.fire) % 720) + 720) % 720; if (p < bp) { bp = p; bc = cy; } }
+  if (bc) { bangL.position.copy(cylC(bc)); bangL.intensity = (rpm < 2000 ? 2.6 : 1.8) * Math.exp(-bp / Math.max(30, 1.15 * Math.abs(th - thp))); } else bangL.intensity = 0;
   // ---- camera
   const fc = cylC(FEAT);
   const A = orbit(0.62 + 0.18 * Math.sin(t * 0.21), 0.5, 1.45);              // the 3/4 hero view: front-left, above
-  const close = (k) => orbit(0.95 + 0.25 * k, 0.36, lerp(0.64, 0.52, k), fc.clone().add(V(0, 0.012, 0))); // cylinder 1 from the front-left, outside the left bank
+  const close = (k) => orbit(0.14 + 0.1 * k, 0.16, lerp(0.62, 0.54, k), fc.clone().add(V(0, 0.02, 0))); // cylinder 1 from the FRONT (Deltic): the V's cross-section, runner inside, header outside
   let P, fov = 40;
-  if (t < T.iso) { const k = ease(prog(t, 0, T.iso)); P = orbit(0.62 + 0.2 * k, 0.42, lerp(1.62, 1.45, k)); }
-  else if (t < S1 + 0.6) { const k0 = ease(prog(t, T.iso, T.one[0] + 0.6)), c = close(ease(prog(t, T.one[0], S1))); P = blend(orbit(0.82, 0.42, 1.45), c, k0, 0.25);
+  if (t < T.iso) { const k = ease(prog(t, 0, T.iso)); P = orbit(0.62 + 0.2 * k, 0.4, lerp(1.32, 1.18, k)); }
+  else if (t < S1 + 0.6) { const k0 = ease(prog(t, T.iso, T.one[0] + 0.6)), c = close(ease(prog(t, T.one[0], S1))); P = blend(orbit(0.82, 0.4, 1.18), c, k0, 0.2);
     if (t > EV.bang - 0.02 && t < EV.bang + 1.5) { const bt = t - EV.bang, sh = Math.exp(-bt / 0.25) * 0.006; P.p.add(V(Math.sin(t * 93) * sh, Math.sin(t * 71) * sh, Math.sin(t * 57) * sh)); } }
   else if (t < T.all) { // follow each new cylinder, pulling back as the engine fills up
     const u = ease(prog(t, S1 + 0.6, ADDS[NADD - 1].a + 0.6)), tg = newestC(t).lerp(ENGC, 0.35 + 0.5 * u);
-    const Q = orbit(lerp(1.2, 0.7, u), lerp(0.36, 0.5, u), lerp(0.62, 1.38, Math.pow(u, 0.8)), tg); P = t < S1 + 1.6 ? blend(close(1), Q, ease(prog(t, S1 + 0.6, S1 + 1.6))) : Q; }
-  else { const k = ease(prog(t, T.all, T.all + 2)); const orb = 0.6 * smooth(prog(t, T.power[0], T.dur)); P = blend(orbit(0.7, 0.5, 1.38), orbit(0.62 + orb, lerp(0.5, 0.42, smooth(prog(t, T.pay, T.dur))), lerp(1.38, 1.22, smooth(prog(t, T.power[0], T.dur)))), k);
+    const Q = orbit(lerp(1.1, 0.7, u), lerp(0.34, 0.46, u), lerp(0.55, 1.18, Math.pow(u, 0.8)), tg); P = t < S1 + 1.8 ? blend(close(1), Q, ease(prog(t, S1 + 0.6, S1 + 1.8)), 0.15) : Q; }
+  else { const k = ease(prog(t, T.all, T.all + 2)); const orb = 0.6 * smooth(prog(t, T.power[0], T.dur)); P = blend(orbit(0.7, 0.46, 1.18), orbit(0.62 + orb, lerp(0.46, 0.38, smooth(prog(t, T.pay, T.dur))), lerp(1.18, 1.02, smooth(prog(t, T.power[0], T.dur)))), k);
     const sh = clamp((rpm - 6000) / 2500) * 0.0035; P.p.add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)); }
   if (t < T.iso) { const sh = 0.003; P.p.add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)); }
   if (window.THUMB && window.DBG) { const c = JSON.parse(window.DBG[0]); P = orbit(c[0], c[1], c[2], c[3] ? fc.clone().add(V(0, c[3], 0)) : ENGC); fov = c[4] || fov; }   // thumbnails: a closer hero camera
@@ -254,7 +263,7 @@ H.frame("", async (t) => {
   const dth = Math.abs(th - thp); H.trail.enabled = dth > 25; H.trailSteps = dth > 25 ? 2 : 0; H.trailDt = 0.15 / H.fps / 2;
   H.bloom.strength = 0.18 + fx.fl * 0.3 + heat * 0.08; H.grade.uniforms.uCA.value = 0.0012 + fx.fl * 0.003; H.grade.uniforms.uVig.value = 0.38;
   // ---- HUD
-  captions(t); stats(t, th, thp, slowK); strokes(t, fx.p, slowK > 0.5 ? win(t, S0 - 0.1, S1 + 0.3, 0.3, 0.3) : 0);
+  stats(t, th, thp, slowK);   // owner 2026-12-14: no captions, labels or gas panel — the picture tells it
   hudShow("car", 1); hudShow("foot", 1);
 });
 await H.ready();
