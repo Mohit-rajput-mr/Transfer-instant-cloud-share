@@ -81,27 +81,58 @@ cutBox(null);
 let ghostK = -1; const ghost = (k) => { if (k === ghostK) return; ghostK = k; for (const m of CMATS) { const g = k > 0.002; if (m.transparent !== g) { m.transparent = g; m.needsUpdate = true; } m.opacity = 1 - k; m.depthWrite = k < 0.5; } };
 
 // ---------------------------------------------------------------- jets: the model (nose +z) + tail hook, launch bar, afterburner flames
-const J0 = await loadJet(); J0.userData = {};   // (Object3D.clone JSON-copies userData)
+let WH_R = [0.43, 0.43, 0.3]; const J0 = await loadJet(); J0.userData = {};   // (Object3D.clone JSON-copies userData)
 const gearBox = new THREE.Box3(); J0.updateMatrixWorld(true);
 J0.traverse((m) => { if (m.isMesh && /landingon/i.test((m.parent?.name || "") + m.name)) gearBox.expandByObject(m); });
 const JB0 = new THREE.Box3().setFromObject(J0);
 const NOSEZ = gearBox.isEmpty() ? 4.6 : gearBox.max.z - 0.35, TAILZ = JB0.min.z;
 J0.traverse((m) => { if (m.isMesh && /landingoff/i.test((m.parent?.name || "") + m.name)) m.visible = false; });
+{ // the gear is one merged mesh: cut each wheel's triangles out into its own spinning part (pivot at the axle)
+  let gear; J0.traverse((m) => { if (m.isMesh && /landingon_/i.test(m.parent?.name || "") && m.geometry.index) gear = m; });
+  const G = gear.geometry, P = G.attributes.position, Wp = []; const v = V();
+  for (let i = 0; i < P.count; i++) Wp.push(v.fromBufferAttribute(P, i).applyMatrix4(gear.matrixWorld).clone());
+  const wheelAt = (sel) => { const pts = Wp.filter(sel); const ymin = Math.min(...pts.map((q) => q.y)); const low = pts.filter((q) => q.y < ymin + 0.03);
+    const cx = low.reduce((a, q) => a + q.x, 0) / low.length, cz = low.reduce((a, q) => a + q.z, 0) / low.length; let r = 0;
+    for (let y0 = ymin; y0 < ymin + 1.0; y0 += 0.05) { const b = pts.filter((q) => q.y >= y0 && q.y < y0 + 0.05 && Math.abs(q.z - cz) < 0.7); if (b.length) r = Math.max(r, (Math.max(...b.map((q) => q.z)) - Math.min(...b.map((q) => q.z))) / 2); }
+    const xs = pts.filter((q) => Math.hypot(q.y - (ymin + r), q.z - cz) < r * 1.02).map((q) => q.x); return { c: V(cx, ymin + r, cz), r, x0: Math.min(...xs), x1: Math.max(...xs) }; };
+  const WH = [wheelAt((q) => q.x < -0.6 && q.z < 0), wheelAt((q) => q.x > 0.6 && q.z < 0), wheelAt((q) => Math.abs(q.x) < 0.4 && q.z > 2)];
+  const idx = Array.from(G.index.array), keep = [], parts = WH.map(() => []);
+  for (let t = 0; t < idx.length; t += 3) { const tri = [idx[t], idx[t + 1], idx[t + 2]]; let w = -1;
+    WH.forEach((h, k) => { if (tri.every((n) => { const q = Wp[n]; return q.x >= h.x0 - 0.01 && q.x <= h.x1 + 0.01 && Math.hypot(q.y - h.c.y, q.z - h.c.z) < h.r * 1.03; })) w = k; });
+    (w < 0 ? keep : parts[w]).push(...tri); }
+  G.setIndex(keep); const inv = gear.matrixWorld.clone().invert(); WH_R = WH.map((h) => h.r);
+  WH.forEach((h, k) => { const g2 = new THREE.BufferGeometry(); for (const [nm, at] of Object.entries(G.attributes)) g2.setAttribute(nm, at); g2.setIndex(parts[k]);
+    const cL = h.c.clone().applyMatrix4(inv), axL = h.c.clone().add(V(1, 0, 0)).applyMatrix4(inv).sub(cL).normalize();
+    g2.translate(-cL.x, -cL.y, -cL.z); const piv = new THREE.Group(); piv.name = "wheel" + k; piv.position.copy(cL); piv.userData.ax = axL.toArray();
+    const wm = new THREE.Mesh(g2, gear.material); wm.castShadow = wm.receiveShadow = true; piv.add(wm); gear.add(piv); });
+  console.log("wheels", JSON.stringify(WH.map((h) => [h.c.toArray().map((x) => +x.toFixed(2)), +h.r.toFixed(2), parts[WH.indexOf(h)].length / 3]))); }
 const hookM = new THREE.MeshStandardMaterial({ color: 0x45484c, metalness: 0.8, roughness: 0.4 });
 const flameTex = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 256; const g = c.getContext("2d"); const gr = g.createLinearGradient(0, 0, 0, 256);
   gr.addColorStop(0, "rgba(255,60,20,0)"); gr.addColorStop(0.45, "rgba(255,90,30,0.45)"); gr.addColorStop(0.85, "rgba(255,170,80,0.95)"); gr.addColorStop(1, "rgba(255,240,220,1)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+// the hook arm points aft (-z): a NEGATIVE x rotation swings its tip DOWN to the deck (positive lifted it, upside down)
+const HOOK = { y: 1.15, z: -5.6, L: 3.2 };
+const HOOKUP = 0.05, HOOKDN = -Math.asin((HOOK.y - 0.05) / HOOK.L);   // down: the point just touches the deck (jet on its wheels)
+const stripeTex = (() => { const c = document.createElement("canvas"); c.width = 16; c.height = 128; const g = c.getContext("2d");
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#1b1b1b" : "#e8e4da"; g.fillRect(0, i * 16, 16, 16); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const hookShankM = new THREE.MeshStandardMaterial({ map: stripeTex, metalness: 0.3, roughness: 0.45 }), hookPtM = new THREE.MeshStandardMaterial({ color: 0x9a9da2, metalness: 0.9, roughness: 0.3 });
 function addParts(j) {
-  const piv = new THREE.Group(); piv.position.set(0, 1.1, TAILZ + 3.4); j.add(piv);
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.6, 12), hookM); arm.rotation.x = Math.PI / 2; arm.position.z = -1.3; piv.add(arm);
-  const tip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.32), new THREE.MeshStandardMaterial({ color: 0xd8d0c0, metalness: 0.6, roughness: 0.4 })); tip.position.set(0, -0.06, -2.65); piv.add(tip);
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 1.4), hookM); bar.position.set(0, 0.32, NOSEZ + 0.55); bar.rotation.x = 0.38; j.add(bar);
-  const fl = []; for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.36, 4.0, 20, 1, true), new THREE.MeshBasicMaterial({ map: flameTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    m.rotation.x = -Math.PI / 2; m.position.set(s * 0.62, 1.55, TAILZ - 2.0); m.visible = false; j.add(m); fl.push(m); }
-  j.userData.hook = piv; j.userData.bar = bar; piv.rotation.x = -0.05;
+  // tailhook, as on real carrier jets: a striped steel shank hinged under the rear fuselage between the engines; lowered it trails
+  // aft and down so its hook point rides the deck behind the main wheels and scoops up a cable lying across the deck
+  const piv = new THREE.Group(); piv.position.set(0, HOOK.y, HOOK.z); j.add(piv);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, HOOK.L, 16), hookShankM); arm.rotation.x = Math.PI / 2; arm.position.z = -HOOK.L / 2; piv.add(arm);
+  const heel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 16), hookM); heel.rotation.z = Math.PI / 2; piv.add(heel);
+  const pt = new THREE.Group(); pt.position.z = -HOOK.L; piv.add(pt);   // the hook point: a hardened steel head, its throat open forward-down
+  const head = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.16, 0.3, 3, 0.05), hookPtM); head.position.set(0, 0, -0.08); pt.add(head);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.045, 10, 20, Math.PI), hookPtM); lip.rotation.y = Math.PI / 2; lip.rotation.z = Math.PI; lip.position.set(0, -0.08, -0.06); pt.add(lip);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 1.4), hookM.clone()); bar.position.set(0, 0.32, NOSEZ + 0.55); bar.rotation.x = 0.38; j.add(bar);
+  const fl = []; for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.55, 4.0, 24, 1, true), new THREE.MeshBasicMaterial({ map: flameTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.position.set(s * 0.9, 1.8, -9.27 - 2.0);   // (measured nozzle centres) m.visible = false; j.add(m); fl.push(m); }
+  j.userData.hook = piv; j.userData.bar = bar; piv.rotation.x = HOOKUP;
   j.userData.ab = (k) => fl.forEach((m) => { m.visible = k > 0.02; m.scale.set(0.8 + 0.2 * k, 0.5 + 0.5 * k, 0.8 + 0.2 * k); m.material.opacity = 0.55 * k; });
   return j; }
-const mkJet = () => addParts(J0.clone(true));
+const mkJet = () => { const j = addParts(J0.clone(true)); const ws = []; j.traverse((o) => { if (/^wheel\d$/.test(o.name)) ws.push(o); });
+  j.userData.roll = (dist) => ws.forEach((w) => w.quaternion.setFromAxisAngle(V(...w.userData.ax), dist / WH_R[+w.name.slice(5)])); return j; };
 const jFly = mkJet(), jCat = mkJet(), jLand = mkJet(), jMiss = mkJet(), jC = mkJet(), jBolt = mkJet(), jLift = mkJet(), jEnd = mkJet();
 [jFly, jCat, jLand, jMiss, jC, jBolt, jLift, jEnd].forEach((j) => scene.add(j));
 
@@ -114,7 +145,7 @@ const placeSet = (cands, gap) => { const out = []; for (const [x, z, r] of cands
 const mkSet = (list) => list.map(([x, z, r]) => { const j = mkJet(); j.position.set(x, D, z); j.rotation.y = r; j.userData.bar.visible = false; scene.add(j); return j; });
 const few = mkSet(placeSet([[-26, -32, -0.9], [-26, -20, -0.9], [-26, -8, -0.9], [-27, -150, 0.7], [-27, -137, 0.7]], 10));
 const packC = []; for (let z = -158; z <= 162; z += 9) for (let x = -32; x <= 34; x += 9.5) packC.push([x + (Math.round(z / 9) % 2) * 2, z, ((Math.round(z / 9) + Math.round(x / 9.5)) % 2 ? 1 : -1) * 0.6 + Math.PI]);
-const nearLift = ([x, z]) => Math.abs(x + 31.5) < 14 && Math.abs(z - 16) < 18;
+const nearLift = ([x, z]) => Math.abs(x + 12) < 15 && Math.abs(z - 16) < 20;
 const packAll = placeSet(packC.filter((c) => !nearLift(c)), 8.6), packed = mkSet(packAll.filter((_, i) => Math.floor((i * 64) / packAll.length) !== Math.floor(((i - 1) * 64) / packAll.length)));   // ≈ 64 jets: a full air wing
 const bowRows = mkSet(placeSet(packC.filter(([x, z]) => z > 75), 8.6));   // the rows the missed jet flies at
 console.log("parked", few.length, packed.length, bowRows.length);
@@ -132,6 +163,18 @@ function submarine() { const g = new THREE.Group(), m = new THREE.MeshStandardMa
   g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return g; }
 const subs = [submarine(), submarine()]; const SUBP = [V(190, 0, -420), V(-330, 0, -60)]; subs.forEach((s, i) => { s.position.copy(SUBP[i]); scene.add(s); });
 
+// a glowing yellow highlight on each arresting cable (the "steel cables" and "arresting wire" shots: which cable we mean)
+const CABHI = AR.wires.map((w) => { const m = new THREE.Mesh(new THREE.TubeGeometry(w.curve, 160, 0.11, 10), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0, depthWrite: false }));
+  m.position.y = 0.04; m.renderOrder = 6; m.visible = false; scene.add(m); return m; });
+// the slingshot explained: the shuttle lit, an arrow down the track, labels that point at the parts
+const shGlow = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.4, 1.5), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0, depthWrite: false })); shGlow.position.y = 0.12; CP.shuttle.add(shGlow);
+const arrowTex = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 1024; const g = c.getContext("2d"); g.fillStyle = "#ffd23f";
+  g.fillRect(22, 120, 20, 900); g.beginPath(); g.moveTo(32, 0); g.lineTo(62, 130); g.lineTo(2, 130); g.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const arrow = new THREE.Mesh(new THREE.PlaneGeometry(3, CAT.stroke - 6), new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, opacity: 0, depthWrite: false }));
+arrow.rotation.x = -Math.PI / 2; arrow.rotation.z = Math.PI; arrow.position.set(CAT.x + 3.2, D + 0.08, CAT.z0 + 3 + (CAT.stroke - 6) / 2); arrow.renderOrder = 6; scene.add(arrow);
+const TAGS = {}; const tag = (id, text) => { TAGS[id] = hudEl("tag_" + id, `<div style="font:800 40px D, sans-serif;color:#ffd23f;-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:0 4px 14px rgba(0,0,0,.8);white-space:nowrap">${text}</div><div style="width:4px;height:70px;background:#ffd23f;margin:4px auto 0;box-shadow:0 0 0 2px #000"></div>`, { left: "0", top: "0", transform: "translate(-50%,-100%)" }); };
+tag("bar", "LAUNCH BAR"); tag("shut", "SHUTTLE"); tag("pist", "STEAM PISTONS");
+const placeTag = (id, wp, k) => { if (k <= 0) return; const q = wp.clone().project(H.cam); TAGS[id].style.left = `${((q.x + 1) / 2 * 1080).toFixed(0)}px`; TAGS[id].style.top = `${((1 - q.y) / 2 * 1920).toFixed(0)}px`; hudShow("tag_" + id, k); };
 // the landing strip overlay for the "angle it" shot (straight → angled to port)
 const strip = new THREE.Group(); strip.position.set(LAND0.x - 2.5, D + 0.12, LAND0.z); scene.add(strip);
 { const fill = new THREE.Mesh(new THREE.PlaneGeometry(24, 230), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.28, depthWrite: false })); fill.rotation.x = -Math.PI / 2; fill.position.z = 115; strip.add(fill);
@@ -219,6 +262,14 @@ const ROOM = V(4000, 40, 4000), room = new THREE.Group(); room.position.copy(ROO
   room.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); box.castShadow = false;
 }
 const roomLights = [V(-2.5, 2.7, -2), V(3, 2.7, -3.5), V(0, 2.7, 2)].map((p) => { const l = new THREE.PointLight(0xfff1e0, 0, 16, 1.2); l.position.copy(p).add(ROOM); scene.add(l); return l; });
+// the lift well: four steel walls from the deck down to the hangar ceiling, edge lights; the hangar ceiling gets a matching hole
+const well = new THREE.Group(); scene.add(well); well.visible = false;
+{ const wm = new THREE.MeshStandardMaterial({ color: 0x5c6167, roughness: 0.7, metalness: 0.3, side: THREE.DoubleSide }), hh = D - (IN.HF + 7.9);
+  for (const [w, d, x, z] of [[16.2, 0.2, -12, 3.4], [16.2, 0.2, -12, 28.6], [0.2, 25.2, -20.1, 16], [0.2, 25.2, -3.9, 16]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), wm); m.position.set(x, IN.HF + 7.9 + hh / 2, z); m.receiveShadow = true; well.add(m); }
+  for (const [w, d, x, z] of [[16.2, 0.25, -12, 3.3], [16.2, 0.25, -12, 28.7], [0.25, 25.4, -20.2, 16], [0.25, 25.4, -3.8, 16]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.6 })); m.position.set(x, D + 0.03, z); well.add(m); } }
+{ let ceil; IN.hang.traverse((o) => { if (o.isMesh && o.geometry.parameters && o.geometry.parameters.width === 33 && o.position.y > IN.HF + 7) ceil = o; });
+  if (ceil) { IN.hang.remove(ceil); const y = ceil.position.y; for (const [x0, x1, z0, z1] of [[-22.5, 10.5, -115, 3.4], [-22.5, 10.5, 28.6, 95], [-22.5, -20.1, 3.4, 28.6], [-3.9, 10.5, 3.4, 28.6]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.3, z1 - z0), ceil.material); m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); IN.hang.add(m); } } }
 // hangar walls and lights (the hull's own model is cut away inside the hangar volume for that shot)
 const HW = new THREE.Group(); IN.hang.add(HW);
 { const wm = new THREE.MeshStandardMaterial({ color: 0x8a9096, roughness: 0.75 });
@@ -315,33 +366,39 @@ const SHOTS = [
   { t: at("short"), cam: (t, u) => ({ p: V(CAT.x - 8, D + 5, CAT.z0 - NOSEZ - 24 + u * 1.2), g: V(CAT.x, D + 1.8, CAT.z0 + 12), f: 34 }) },
   { t: W("short", "runway") - 0.1, cam: (t, u) => ({ p: V(150 - u * 8, 240, 230 - u * 10), g: V(0, D, 60), f: 34 }) },
   // the slingshot: close beside the nose gear, the launch bar on the shuttle
-  { t: at("sling"), cam: (t, u) => ({ p: V(CAT.x + 4.2 - u * 0.3, D + 1.2, CAT.z0 + 5.5), g: V(CAT.x, D + 0.9, CAT.z0 + 0.4), f: 34 }) },
+  // "hook it to a giant slingshot": wide side view: the launch bar on the nose gear drops into the shuttle in the deck slot (both lit, labelled)
+  { t: at("sling"), cam: (t, u) => ({ p: V(CAT.x + 13 - u * 0.4, D + 2.6, CAT.z0 + 3), g: V(CAT.x, D + 0.9, CAT.z0 - 1.5), f: 42 }) },
+  // ... the slingshot itself: the deck cut open along the track: the shuttle is tied to two steam pistons that run the whole stroke
+  { t: W("sling", "slingshot") + 0.15, cam: (t, u) => ({ p: V(CAT.x + 26 - u * 2, D + 19, CAT.z0 - 14 + u * 3), g: V(CAT.x, D - 1.0, CAT.z0 + 30), f: 40 }) },
   // 0 → 165 mph: low beside the track, the jet rips past
-  { t: T.launch - 0.5, cam: (t, u) => ({ p: V(CAT.x - 8, D + 1.6, CAT.z0 + 70), g: jp(jCat, 0, 1.4, 2).lerp(V(CAT.x, D + 2, CAT.z0 + 110), clamp((t - T.launch - 1.7) / 1.0)), f: 30 }) },
+  { t: T.launch - 0.5, cam: (t, u) => ({ p: V(CAT.x - 16, D + 3, CAT.z0 + 82), g: jp(jCat, 0, 1.4, 2).lerp(V(CAT.x, D + 2, CAT.z0 + 110), clamp((t - T.launch - 1.7) / 1.0)), f: 40 }) },
   // ... and away: from the bow, the jet climbing out ahead
-  { t: T.launch + TL + 0.6, cam: (t, u) => ({ p: V(CAT.x - 10, D + 5, CAT.z1 + 4), g: jp(jCat), f: 30 }) },
+  // ... and away: side on, it flies forward off the bow and climbs gently
+  { t: T.launch + TL + 0.6, cam: (t, u) => ({ p: V(CAT.x - 150, D + 10, CAT.z1 + 150 + u * 40), g: jp(jCat), f: 34 }) },
   // now it has to land: from ahead of the bow, the carrier coming at us, the jet small in the sky behind it
   { t: at("land"), cam: (t, u) => ({ p: V(-60 + u * 3, 12 + u, 380 - u * 8), g: V(0, 26 + u * 2, -60), f: 30 }) },
   // a hook on the jet: under and behind the jet on approach, the hook swinging down
-  { t: at("hook"), cam: (t, u) => ({ p: jLand.localToWorld(V(-6, -2.4, -14)), g: jLand.localToWorld(V(0, 0.6, -6)), f: 34 }) },
+  { t: at("hook"), cam: (t, u) => ({ p: jLand.localToWorld(V(-27, -1.5, -7)), g: jLand.localToWorld(V(0, -0.2, -6)), f: 40 }) },
   // steel cables across the deck, the island beyond
-  { t: W("hook", "stretch") - 0.15, cam: (t, u) => ({ p: LP(WIRES[0] - 8 + u * 2, 16, 1.0), g: LP(WIRES[2], -12, 2.5), f: 34 }) },
+  // the hook's point of view: riding just behind the lowered hook as the jet comes in, the deck and the four lit cables slide
+  // underneath until the hook point snags one
+  { t: W("hook", "stretch") - 0.15, cam: (t, u) => ({ p: jLand.localToWorld(V(0.35, 0.55, HOOK.z - HOOK.L * Math.cos(HOOKDN) - 1.6)), g: jLand.localToWorld(V(0, -3.2, 14)), f: 62 }) },
   // this is an arresting wire: the trap
-  { t: at("wire") - 0.2, cam: (t, u) => ({ p: LP(SC3 + 130, 13, 2.4), g: jp(jLand, 0, 0.8, 0).lerp(LP(SC3 + 60, 0, 1.5), 0.3), f: 30 }) },
+  { t: T.trap + 0.45, cam: (t, u) => ({ p: LP(SC3 + 70, 26, 17), g: LP(SC3 + 30, 0, 0), f: 40 }) },
   // sometimes the hook misses: low behind the jet, the hook skipping off the deck in sparks
-  { t: at("miss"), cam: (t, u) => ({ p: jMiss.localToWorld(V(5, 1.4, -24)), g: jMiss.localToWorld(V(0, 0.6, -3)), f: 34 }) },
+  { t: at("miss"), cam: (t, u) => ({ p: jMiss.localToWorld(V(10, 3.2, -34)), g: jMiss.localToWorld(V(0, 0.6, -4)), f: 40 }) },
   // ... flying straight at every plane you own: among the parked jets at the bow, looking aft
   { t: W("miss", "and") - 0.1, cam: (t, u) => ({ p: V(-3, D + 10, 178), g: V(0, D + 2, 10), f: 34 }) },
   // so you angle the runway off to the side: straight down from above
   { t: at("angle"), cam: (t, u) => ({ p: V(4, 620 - u * 15, -4), g: V(4, D, -5), f: 34, up: V(0, 0, 1) }) },
   // the crazy part: low on deck, the jet coming in
-  { t: at("crazy"), cam: (t, u) => ({ p: LP(SC3 + 34, -15, 1.8), g: jp(jC), f: 30 }) },
+  { t: at("crazy"), cam: (t, u) => ({ p: LP(SC3 + 55, -24, 3.5), g: jp(jC), f: 36 }) },
   // the wheels touch: close on the main gear
-  { t: W("crazy", "moment") - 0.1, cam: (t, u) => ({ p: jC.localToWorld(V(-6, 0.9, 1.0)), g: jC.localToWorld(V(-1.4, 0.7, -1.8)), f: 34 }) },
+  { t: W("crazy", "moment") - 0.1, cam: (t, u) => ({ p: jC.localToWorld(V(-11, 1.3, -2.5)), g: jC.localToWorld(V(-1.0, 0.6, -3.2)), f: 40 }) },
   // full power, on purpose: behind the jet, the flames
-  { t: W("crazy", "pilot") - 0.1, cam: (t, u) => ({ p: jC.localToWorld(V(-9, 3.2, -20)), g: jC.localToWorld(V(0, 1.4, -2)), f: 34 }) },
+  { t: W("crazy", "pilot") - 0.1, cam: (t, u) => ({ p: jC.localToWorld(V(-15, 4.5, -32)), g: jC.localToWorld(V(0, 1.4, -3)), f: 40 }) },
   // the hook catches, the wire holds
-  { t: at("holds"), cam: (t, u) => ({ p: jC.localToWorld(V(7, 1.8, -20)), g: jC.localToWorld(V(0, 0.4, -9)), f: 34 }) },
+  { t: at("holds"), cam: (t, u) => ({ p: jC.localToWorld(V(13, 3.5, -30)), g: jC.localToWorld(V(0, 0.3, -8)), f: 40 }) },
   // if it misses, the jet just flies away: off the end of the angled deck
   { t: W("holds", "if", 1) - 0.1, cam: (t, u) => ({ p: LP(270, 70, 22), g: jp(jBolt).lerp(LP(220, 0, 5), 0.3), f: 30 }) },
   // this is an angled deck
@@ -351,7 +408,7 @@ const SHOTS = [
   // pack them in tight: low along the packed jets
   { t: at("lift"), cam: (t, u) => ({ p: V(38, D + 3.2, 40 + u * 4), g: V(0, D + 1.2, 62 + u * 4), f: 34 }) },
   // downstairs on a giant elevator
-  { t: W("lift", "take") - 0.1, cam: (t, u) => ({ p: V(-105, D + 14, 62), g: IN.plat.getWorldPosition(V()).add(V(0, 2, 0)), f: 34 }) },
+  { t: W("lift", "take") - 0.1, cam: (t, u) => ({ p: V(-36, D + 24, 52), g: IN.plat.getWorldPosition(V()).add(V(0, 1.5, 0)), f: 34 }) },
   // this is a hangar (inside)
   { t: at("hangar"), cam: (t, u) => ({ p: V(-6, IN.HF + 3.4, -111 + u * 5), g: V(-6, IN.HF + 2.6, -40), f: 44 }) },
   // a ship this big runs out of fuel: low beside the ship
@@ -370,10 +427,10 @@ const SHOTS = [
   { t: at("end"), cam: (t, u) => ({ p: V(-250 - u * 30, 120 + u * 30, -330 - u * 35), g: V(0, 15, 40), f: 34 }) },
 ];
 for (let i = 1; i < SHOTS.length; i++) if (SHOTS[i].t <= SHOTS[i - 1].t + 0.4) { console.log("shot", i, "too short"); SHOTS[i].t = SHOTS[i - 1].t + 0.4; }
-window.SFX_CUES = () => ({ T, TL, TT, STROKE, duration: H.LINES.duration, cuts: SHOTS.map((s) => s.t), kit: KIT.map((k) => k.t), w: { flat: T.flat, lift: T.lift, subs: T.subs, room: W("crew", "barbershop") - 0.2, ice: W("crew", "ice") - 0.2, end: at("end") } });
+window.SFX_CUES = () => ({ T, TL, TT, STROKE, duration: H.LINES.duration, cuts: SHOTS.map((s) => s.t), kit: [], w: { flat: T.flat, lift: T.lift, subs: T.subs, room: W("crew", "barbershop") - 0.2, ice: W("crew", "ice") - 0.2, end: at("end") } });
 
 // ---------------------------------------------------------------- per frame (everything from t alone: frames render in shards)
-const LIFTX = -16.5, UP = V(0, 1, 0), HEAD = Math.atan2(LDIR.x, LDIR.z);
+const LIFTX = 19.5, UP = V(0, 1, 0), HEAD = Math.atan2(LDIR.x, LDIR.z);
 H.frame("", async (t) => {
   puffI = 0; EM = []; puffs.forEach((m) => (m.visible = false));
   if (window.DBG) for (const c of window.DBG) eval(c);
@@ -401,7 +458,7 @@ H.frame("", async (t) => {
   boat.rotation.set(0.03 * Math.sin(t * 0.9) + 0.06 * load * Math.sin(t * 2.2) * (1 - sk) + sk * 0.32, 0, 0.04 * Math.sin(t * 0.7 + 1) - sk * 0.18); boat.updateMatrixWorld(true);
   OU.uBoat.value.copy(boat.matrixWorld).invert(); OU.uBoatSink.value = boatOn ? Math.max(sk, 0.3 * load) : 0;
   if (t < T.land) { const u0 = clamp(t / T.land), e = 1 - (1 - u0) * (1 - u0); const a = BOATP.clone().add(V(-26, 26, -200)), b = boat.localToWorld(V(0, 2.05, -0.6));
-    jFly.position.copy(a.lerp(b, e)); jFly.rotation.set(-0.06 * (1 - e), 0.13 * (1 - e), 0.05 * (1 - e)); jFly.userData.hook.rotation.x = -0.05; }
+    jFly.position.copy(a.lerp(b, e)); jFly.rotation.set(-0.06 * (1 - e), 0.13 * (1 - e), 0.05 * (1 - e)); jFly.userData.hook.rotation.x = HOOKUP; }
   else { jFly.position.copy(boat.localToWorld(V(0, 2.05, -0.6))); jFly.quaternion.copy(boat.quaternion); }
   jFly.userData.bar.visible = false; jFly.userData.ab(0);
   emit(t, T.sink[0], T.sink[1], 46, (ts, i) => boat.position.clone().add(V((rnd(i, 5) - 0.5) * 9, 0.3, (rnd(i, 6) - 0.5) * 5)).setY(0.2), { vel: V(0, 0.8, 0), spread: 3, size: [1.2, 3.5], life: 1.8, op: 0.35 });
@@ -411,39 +468,48 @@ H.frame("", async (t) => {
 
   // the catapult jet: launch bar on the shuttle; 0 → 165 mph in 2 s; climbing away nose first
   const cu = t - T.launch, cs = cu <= 0 ? 0 : cu < TL ? 0.5 * AL * cu * cu : STROKE + VL * (cu - TL) + 4 * (cu - TL) * (cu - TL);
-  const cOff = Math.max(0, cs - STROKE), climb = cOff > 10 ? 0.1 * (cOff - 10) + 0.0025 * (cOff - 10) * (cOff - 10) : 0;
-  jCat.position.set(CAT.x, D + climb, CAT.z0 + 1.0 - NOSEZ + cs); jCat.rotation.set(-Math.min(0.2, Math.max(0, cOff - 8) * 0.005), 0, 0);
-  jCat.userData.bar.visible = cs < STROKE + 1; jCat.userData.ab(t > T.launch - 1.3 && t < T.launch + 9 ? 1 : 0);
+  const cOff = Math.max(0, cs - STROKE), climb = cOff > 10 ? 0.05 * (cOff - 10) + 0.0003 * (cOff - 10) * (cOff - 10) : 0;   // a shallow climb-out: forward first
+  jCat.position.set(CAT.x, D + climb, CAT.z0 + 1.0 - NOSEZ + cs); jCat.rotation.set(-Math.min(0.12, Math.max(0, cOff - 8) * 0.002), 0, 0);
+  jCat.userData.bar.visible = cs < STROKE + 1; jCat.userData.roll(Math.min(cs, STROKE + 12)); jCat.userData.ab(t > T.launch - 1.3 && t < T.launch + 9 ? 1 : 0);
   jCat.visible = t >= at("short") - 0.05 && t < at("land");
+  { const s1 = W("sling", "slingshot") + 0.15, hookK = span(t, at("sling") + 0.3, at("sling") + 1.3);   // the launch bar swings down onto the shuttle
+    jCat.userData.bar.rotation.x = lerp(-0.35, 0.38, hookK); jCat.userData.bar.material.color.set(t >= at("sling") && t < T.launch ? 0xffd23f : 0x45484c);
+    jCat.userData.bar.material.emissive.set(t >= at("sling") && t < T.launch ? 0x6a5000 : 0x000000);
+    shGlow.material.opacity = t >= at("sling") && t < T.launch ? 0.45 + 0.2 * Math.sin(t * 8) : 0;
+    const cutK = t >= s1 && t < T.launch - 0.5; CP.under.visible = cutK; window.__catCut = cutK;
+    arrow.material.opacity = cutK ? span(t, s1 + 0.4, s1 + 1.0) * 0.9 : 0; arrow.scale.y = cutK ? 0.2 + 0.8 * span(t, s1 + 0.4, s1 + 1.4) : 1; arrow.position.z = CAT.z0 + 3 + (CAT.stroke - 6) / 2 * arrow.scale.y; }
   CP.setShuttle(Math.min(CAT.z1, CAT.z0 + 1.0 + Math.min(cs, STROKE))); CP.jbd(t > at("sling") - 0.1 && t < T.launch + 6 ? 1 : 0);
   emit(t, T.launch - 0.1, T.launch + TL + 0.8, 80, (ts) => V(CAT.x + (rnd(ts * 3, 9) - 0.5) * 0.6, D + 0.15, CAT.z0 + Math.min(STROKE, 0.5 * AL * Math.pow(clamp(ts - T.launch, 0, TL), 2)) - 3), { vel: V(0, 1.6, -3), spread: 2.4, size: [1.2, 5], life: 2.4, op: 0.7 });
   emit(t, at("sling"), T.launch, 26, (ts, i) => V(CAT.x + (rnd(i, 10) - 0.5) * 0.4, D + 0.1, CAT.z0 - 2 + rnd(i, 11) * 60), { vel: V(0, 0.5, -0.5), spread: 0.8, size: [0.4, 1.6], life: 1.6, op: 0.4 });
   // the first trap (wire beat): glide slope, hook down, caught by wire 3
   const ls = trapS(t, T.trap); jLand.position.copy(LP(ls, 0, glide(ls, SC3 - 4))); jLand.rotation.set(ls < SC3 - 4 ? -0.07 : 0, HEAD, 0);
-  jLand.userData.hook.rotation.x = -0.05 + 0.62 * span(t, at("hook") + 0.2, at("hook") + 1.4); jLand.userData.bar.visible = false;
+  jLand.userData.roll(Math.max(0, ls - (SC3 - 4))); jLand.userData.hook.rotation.x = HOOKUP + (HOOKDN - HOOKUP) * span(t, at("hook") + 0.2, at("hook") + 1.4); jLand.userData.bar.visible = false;
   jLand.visible = t >= at("land") - 0.1 && t < at("miss"); jLand.userData.ab(t > T.trap - 0.1 && t < T.trap + TT ? 0.9 : 0);
   // the missed hook (straight deck): touches down on the centre line, the hook skips (sparks), full power, over the bow rows
   const mu = t - T.mtd, ms = 40 + VT * mu + (mu > 0 ? 3.5 * mu * mu : 0); const mAlt = mu < 0 ? -mu * VT * GS : Math.max(0, ms - 215) * 0.22;
-  jMiss.position.set(0, D + mAlt, -150 + ms); jMiss.rotation.set(mu < 0 ? -0.07 : ms > 215 ? -0.16 : 0, 0, 0); jMiss.userData.hook.rotation.x = 0.57; jMiss.userData.bar.visible = false;
+  jMiss.position.set(0, D + mAlt, -150 + ms); jMiss.rotation.set(mu < 0 ? -0.07 : ms > 215 ? -0.16 : 0, 0, 0); jMiss.userData.hook.rotation.x = HOOKDN; jMiss.userData.roll(Math.max(0, ms - 40)); jMiss.userData.bar.visible = false;
   jMiss.visible = t >= at("miss") - 0.1 && t < at("angle"); jMiss.userData.ab(mu > 0.1 ? 1 : 0);
   emit(t, T.mtd, T.mtd + 0.8, 40, (ts, i) => V((rnd(i, 12) - 0.5) * 0.3, D + 0.08, -150 + 40 + VT * (ts - T.mtd) + TAILZ + 0.8), { vel: V(0, 1.2, -3), spread: 1.2, size: [0.15, 0.05], life: 0.4, col: 0xffa040, op: 1, add: true });
   // the crazy-part jet (angled deck): touchdown, full power, caught by wire 3
   const cs3 = trapS(t, T.ctd + 0.2); jC.position.copy(LP(cs3, 0, glide(cs3, SC3 - 13))); jC.rotation.set(cs3 < SC3 - 13 ? -0.07 : 0, HEAD, 0);
-  jC.userData.hook.rotation.x = 0.57; jC.userData.bar.visible = false; jC.visible = t >= at("crazy") - 0.1 && t < W("holds", "if", 1) - 0.1;
+  jC.userData.hook.rotation.x = HOOKDN; jC.userData.roll(Math.max(0, cs3 - (SC3 - 13))); jC.userData.bar.visible = false; jC.visible = t >= at("crazy") - 0.1 && t < W("holds", "if", 1) - 0.1;
   jC.userData.ab(t > W("crazy", "slams") - 0.1 ? 1 : 0);
   emit(t, T.ctd - 0.05, T.ctd + 0.5, 20, (ts, i) => LP(trapS(ts, T.ctd + 0.2), (i % 2 ? 1 : -1) * 1.45, 0.3).addScaledVector(LDIR, -1.5), { vel: V(0, 0.8, 0), spread: 1.0, size: [0.5, 3.5], life: 1.8, col: 0xdadada, op: 0.55 });
   // the bolter: touches down, misses, full power, off the end of the angled deck and away
   const bu = t - T.btd, bs = SC3 - 8 + VT * bu + (bu > 0 ? 3.5 * bu * bu : 0); jBolt.position.copy(LP(bs, 1.5, bu < 0 ? -bu * VT * GS : Math.max(0, bs - 180) * 0.15));
-  jBolt.rotation.set(bu < 0 ? -0.07 : bs > 175 ? -0.12 : 0, HEAD, 0); jBolt.userData.hook.rotation.x = 0.57; jBolt.userData.bar.visible = false; jBolt.userData.ab(bu > 0 ? 1 : 0);
+  jBolt.rotation.set(bu < 0 ? -0.07 : bs > 175 ? -0.12 : 0, HEAD, 0); jBolt.userData.hook.rotation.x = HOOKDN; jBolt.userData.roll(Math.max(0, bs - (SC3 - 8))); jBolt.userData.bar.visible = false; jBolt.userData.ab(bu > 0 ? 1 : 0);
   jBolt.visible = t >= W("holds", "if", 1) - 0.2 && t < at("angled");
   emit(t, T.btd, T.btd + 0.6, 24, (ts, i) => LP(SC3 - 8 + VT * (ts - T.btd), 1.5 + (rnd(i, 13) - 0.5) * 0.3, 0.08).addScaledVector(LDIR, TAILZ + 0.8), { vel: V(0, 1.2, 0), spread: 1.2, size: [0.15, 0.05], life: 0.4, col: 0xffa040, op: 1, add: true });
   // wire 3 pulled into a V behind the hook of whichever jet it holds
   const W3 = AR.wires[2]; const holder = t > T.trap - 0.02 && t < at("miss") ? jLand : t > T.ctd + 0.15 && t < W("holds", "if", 1) ? jC : null;
   const hs = holder === jLand ? ls : holder === jC ? cs3 : 0;
-  if (holder && hs > SC3 - 0.4) { holder.updateMatrixWorld(true); const hp = holder.userData.hook.localToWorld(V(0, -0.1, -2.6)); const pts = [W3.a.clone().setY(D - 0.15), W3.a.clone().setY(D + 0.02), hp.setY(Math.max(D + 0.05, hp.y)), W3.b.clone().setY(D + 0.02), W3.b.clone().setY(D - 0.15)];
+  if (holder && hs > SC3 - 0.4) { holder.updateMatrixWorld(true); const hp = holder.userData.hook.localToWorld(V(0, -0.1, -HOOK.L - 0.05)); const pts = [W3.a.clone().setY(D - 0.15), W3.a.clone().setY(D + 0.02), hp.setY(Math.max(D + 0.05, hp.y)), W3.b.clone().setY(D + 0.02), W3.b.clone().setY(D - 0.15)];
     if (W3.caught) W3.tube.geometry.dispose(); W3.tube.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.1), 80, CAB_R, 10); W3.caught = true;
     AR.setEngine(2, clamp((hs - SC3) / STOP)); }
   else if (W3.caught) { W3.tube.geometry.dispose(); W3.tube.geometry = new THREE.TubeGeometry(W3.curve, 160, CAB_R, 12); W3.caught = false; AR.setEngine(2, 0); }
+  { const t0 = W("hook", "steel") - 0.15, onC = t >= t0 && t < at("wire") - 0.2, onW = t >= W("wire", "arresting") - 0.3 && t < end("wire") + 0.3;
+    CABHI.forEach((m, i) => { const k = onC ? clamp((t - t0 - i * 0.25) / 0.25) : onW && i === 2 ? 1 : 0; m.visible = k > 0;
+      m.material.opacity = k * (0.55 + 0.3 * Math.sin(t * 7 + i)); }); }
   // the landing strip overlay (angle shot): straight → angled
   strip.visible = t >= at("angle") && t < at("crazy"); strip.rotation.y = HEAD * span(t, ...T.ang);
   // parked jets: a few by the island for flight ops; the bow rows for the missed jet; the packed deck from "sixty planes"
@@ -451,13 +517,14 @@ H.frame("", async (t) => {
   bowRows.forEach((j) => (j.visible = t >= at("miss") && t < at("angle")));
   few.forEach((j) => (j.visible = deckOn && !packOn && !(t >= at("nuke") && t < at("target")) && !(t >= at("miss") && t < at("angle"))));
   // the elevator takes a jet down to the hangar
-  const lk = span(t, ...T.lift); IN.elev.position.set(LIFTX, -lk * (D - IN.HF), 0);   // (moved outboard of the deck edge, like a real deck-edge lift)
+  const lk = span(t, ...T.lift); IN.elev.position.set(LIFTX, -lk * (D - IN.HF), 0);   // (an inboard lift: a well through the deck into the hangar)
   jLift.position.set(-31.5 + LIFTX, D - lk * (D - IN.HF), 16); jLift.rotation.y = 0; jLift.userData.bar.visible = false; jLift.visible = t >= at("lift") && t < at("fuel");
   // hangar (cut out of the hull, lit), reactors (x-ray, glowing)
   IN.hang.visible = t >= at("lift") && t < at("fuel"); HJ.forEach((j) => (j.visible = inHang));
   hangLights.forEach((l) => (l.intensity = inHang ? 22 : 0));
   const xr = t >= at("nuke") && t < at("target") ? span(t, at("nuke") - 0.05, W("nuke", "nuclear")) : 0;
-  if (inHang) cutBox(V(-23, IN.HF - 0.3, -116), V(11, IN.HF + 8.3, 96)); else if (xr > 0) cutBox(V(lerp(60, 0.5, xr), -14, -175), V(80, D + 60, 175)); else cutBox(null);   // the x-ray: the port half of the hull cut away
+  const liftCut = t >= at("lift") && t < at("hangar"); well.visible = liftCut || inHang;
+  if (window.__catCut) cutBox(V(CAT.x - 1.3, D - 2.8, CAT.z0 - 4), V(CAT.x + 1.3, D + 0.3, CAT.z1 + 8)); else if (liftCut) cutBox(V(-20.05, IN.HF - 0.5, 3.45), V(-3.95, D + 0.6, 28.55)); else if (inHang) cutBox(V(-23, IN.HF - 0.3, -116), V(11, IN.HF + 8.3, 96)); else if (xr > 0) cutBox(V(lerp(60, 0.5, xr), -14, -175), V(80, D + 60, 175)); else cutBox(null);   // the x-ray: the port half of the hull cut away
   ghost(0); OU.uSee.value = xr; IN.mach.visible = xr > 0;
   IN.reactors.forEach((r) => (r.material.emissiveIntensity = 2.4 * xr * (0.85 + 0.15 * Math.sin(t * 5))));
   IN.shafts.forEach((q, i) => (q.prop.rotation.z = t * 3.2 * (i % 2 ? 1 : -1)));
@@ -485,12 +552,15 @@ H.frame("", async (t) => {
   for (const a of EM) runEmit(...a);
 
   // --- HUD
-  H.$("kitL").innerHTML = KIT.map((k) => { const on = t >= k.t, fresh = on && t - k.t < 1.3;
+  if (0) H.$("kitL").innerHTML = KIT.map((k) => { const on = t >= k.t, fresh = on && t - k.t < 1.3;
     return `<div style="font:700 25px M, monospace;line-height:1.35;color:${on ? (fresh ? "#fff" : "#d6dde3") : "rgba(255,255,255,0.38)"};padding:1px 6px;border-radius:6px;${fresh ? "background:rgba(61,255,110,0.28);" : ""}"><span style="display:inline-block;width:30px;color:${on ? "#3dff6e" : "rgba(255,255,255,0.35)"}">${on ? "✓" : "□"}</span>${k.name}</div>`; }).join("");
-  hudShow("kit", t > 0.3 ? 1 : 0);
+  // (owner 2026-12-14: no CARRIER KIT panel: it covered a third of the picture)
   const cc = CAPS.filter((k) => t >= k.t && t < k.t + k.dur).pop();
   if (cc) { const a = t - cc.t, s = a < 0.1 ? 0.55 + 0.6 * (a / 0.1) : a < 0.2 ? 1.15 - 1.5 * (a - 0.1) : 1; H.$("capT").textContent = cc.text; H.$("capT").style.fontSize = `${Math.min(112, Math.floor(1350 / Math.max(...cc.text.split(" ").map((w) => w.length))))}px`; H.$("capT").style.color = cc.col; H.$("capT").style.transform = `scale(${s.toFixed(3)})`; }
   hudShow("cap", cc ? Math.min(1, (cc.t + cc.dur - t) / 0.15) : 0);
+  { const a = at("sling") + 0.4, b = W("sling", "slingshot") + 0.15; jCat.updateMatrixWorld(true);
+    placeTag("bar", jCat.userData.bar.localToWorld(V(0, 0.1, 0.5)), t > a && t < b ? 1 : 0); placeTag("shut", CP.shuttle.localToWorld(V(0, 0.2, 0.4)), t > a + 0.5 && t < b ? 1 : 0);
+    placeTag("pist", V(CAT.x, D - 1.0, CAT.z0 + 12), t > b + 0.5 && t < T.launch - 0.5 ? 1 : 0); }
   const v = cu <= 0 ? 0 : cu < TL ? AL * cu : VL; H.$("mphN").textContent = String(Math.round(v / 0.44704));
   hudShow("mph", t > T.launch - 0.3 && t < T.launch + TL + 1.0 ? 1 : 0);
   const tk = t >= at("target") && t < at("escort") ? 1 : 0;

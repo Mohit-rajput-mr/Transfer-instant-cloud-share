@@ -121,7 +121,7 @@ export function buildCatapult(D) {
   setShuttle(CAT.z0);
   const jbd = (k) => { jbdG.rotation.x = -(1 - k) * Math.PI / 2 + k * (-0.28); jbdG.visible = k > 0.01; };   // lowered, it is flush with the deck   // 0 = flush with the deck, 1 = raised (≈ 74°)
   jbd(0);
-  return { group: g, under, setShuttle, jbd, yC };
+  return { group: g, under, setShuttle, jbd, yC, shuttle: sh };
 }
 
 /** a straight cable piece between two points (a 35 mm cylinder) */
