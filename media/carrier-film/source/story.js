@@ -442,6 +442,8 @@ const SHOTS = [
   // if it misses, the jet just flies away: off the end of the angled deck
   { t: W("holds", "if", 1) - 0.1, cam: (t, u) => ({ p: LP(270, 70, 22), g: jp(jBolt).lerp(LP(220, 0, 5), 0.3), f: 30 }) },
   // this is an angled deck
+  // "and then it tries again": ahead and to the side of the climbing jet, the carrier behind it, as it banks round
+  { t: at("again"), cam: (t, u) => { const j = jp(jBolt); return { p: j.clone().addScaledVector(LDIR, 55).addScaledVector(LSIDE, 30).setY(j.y + 3), g: j.clone().addScaledVector(LDIR, -6).addScaledVector(LSIDE, 3).setY(j.y - 1), f: 40 }; } },
   { t: at("angled"), cam: (t, u) => ({ p: V(320 - u * 10, 300, -320 + u * 20), g: V(5, D, 10), f: 34 }) },
   // sixty planes and nowhere to park
   { t: at("park60"), cam: (t, u) => ({ p: V(-130 + u * 12, 360, -220 + u * 18), g: V(0, D, 10), f: 34 }) },
@@ -543,6 +545,8 @@ H.frame("", async (t) => {
   // the bolter: touches down, misses, full power, off the end of the angled deck and away
   const bu = t - T.btd, bs = SC3 - 8 + VT * bu + (bu > 0 ? 3.5 * bu * bu : 0); jBolt.position.copy(LP(bs, 1.5, bu < 0 ? -bu * VT * GS : Math.max(0, bs - 180) * 0.15));
   jBolt.rotation.set(bu < 0 ? -0.07 : bs > 175 ? -0.12 : 0, HEAD, 0); jBolt.userData.hook.rotation.x = HOOKDN; jBolt.userData.roll(Math.max(0, bs - (SC3 - 8))); jBolt.userData.bar.visible = false; jBolt.userData.ab(bu > 0 ? 1 : 0);
+  { const ga = span(t, at("again") - 0.6, at("angled"));   // "and then it tries again": it banks round to come back for another pass
+    if (ga > 0) { jBolt.position.addScaledVector(LSIDE, -26 * ga * ga); jBolt.rotation.set(-0.12, HEAD - 0.55 * ga * ga, 0, "YXZ"); jBolt.rotateZ(-0.75 * Math.min(1, ga * 2.2)); } }
   jBolt.visible = t >= W("holds", "if", 1) - 0.2 && t < at("angled");
   emit(t, T.btd, T.btd + 0.6, 24, (ts, i) => LP(SC3 - 8 + VT * (ts - T.btd), 1.5 + (rnd(i, 13) - 0.5) * 0.3, 0.08).addScaledVector(LDIR, TAILZ + 0.8), { vel: V(0, 1.2, 0), spread: 1.2, size: [0.15, 0.05], life: 0.4, col: 0xffa040, op: 1, add: true });
   // wire 3 pulled into a V behind the hook of whichever jet it holds
