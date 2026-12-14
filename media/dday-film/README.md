@@ -31,11 +31,8 @@ barrel, the smoke, the last crate, the destroyer, the climbers behind you, and t
 - "Low-poly MG42" by D_U, CC BY 4.0 (re-skinned: phosphate steel, bakelite, walnut, brass)
 - "Plane P-47 Thunderbolt" by Sara Molina, CC BY 4.0
 - "Soviet AT land mine" by GameDev Nick, CC BY 4.0
-- "Ammo crate box (animated)" by lil_bentley, CC BY 4.0
 - "VR-ready MG42 belt box" by DavidFalke, CC BY 4.0 (re-skinned: field-grey paint)
-- "Wooden beam" by Inuciian, CC BY 4.0
 - "WW2 Panzergrenadier 2k" by britdawgmasterfunk, CC BY 4.0 (face rig added in our shader)
-- "WW2 wood crates" by Foxx Assets, CC BY 4.0
 - Textures and sky HDRI ("Farmland overcast"): Poly Haven, CC0
 - Voice: Chatterbox TTS. The music and sound effects are synthesised in the repo.
 

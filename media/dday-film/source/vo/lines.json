@@ -4,159 +4,159 @@
   {
    "key": "open",
    "text": "Picture yourself in a concrete bunker on the morning of D-Day, and the whole sea goes black with ships.",
-   "dur": 6.307,
-   "at": 0.35
+   "dur": 5.269,
+   "at": 0.3
   },
   {
    "key": "phone",
    "text": "So you call your commander.",
-   "dur": 1.891,
-   "at": 6.78
+   "dur": 1.585,
+   "at": 5.629
   },
   {
    "key": "headed",
    "text": "But he wants to know where they're going, and they're coming straight at you.",
-   "dur": 4.152,
-   "at": 8.79
+   "dur": 3.477,
+   "at": 7.274
   },
   {
    "key": "gun",
    "text": "So you run to your machine gun, but the warships open fire, and your entire bunker shakes.",
-   "dur": 6.051,
-   "at": 13.06
+   "dur": 5.054,
+   "at": 10.811
   },
   {
    "key": "cover",
    "text": "So you stay down behind the concrete.",
-   "dur": 3.149,
-   "at": 19.23
+   "dur": 2.639,
+   "at": 15.925
   },
   {
    "key": "slit",
    "text": "Your gun slit doesn't face the sea. It faces down the beach.",
-   "dur": 4.387,
-   "at": 22.5
+   "dur": 3.664,
+   "at": 18.624
   },
   {
    "key": "planes",
    "text": "But hundreds of bombers appear right over your head.",
-   "dur": 3.469,
-   "at": 27.01
+   "dur": 2.897,
+   "at": 22.348
   },
   {
    "key": "floor",
    "text": "So you hit the floor, and their bombs fall behind you, in the fields.",
-   "dur": 4.877,
-   "at": 30.6
+   "dur": 4.072,
+   "at": 25.305
   },
   {
    "key": "missed",
    "text": "They missed.",
-   "dur": 1.016,
-   "at": 35.59
+   "dur": 0.853,
+   "at": 29.438
   },
   {
    "key": "craft",
    "text": "But the landing boats come in at low tide.",
-   "dur": 2.893,
-   "at": 36.73
+   "dur": 2.423,
+   "at": 30.351
   },
   {
    "key": "stakes",
-   "text": "Your mined stakes are sticking out of the sand, and they can see every one.",
-   "dur": 4.643,
-   "at": 39.74
+   "text": "Your stakes, with mines on top, are sticking out of the sand, and they can see every one.",
+   "dur": 5.054,
+   "at": 32.834
   },
   {
    "key": "sergeant",
    "text": "So your sergeant holds you back.",
-   "dur": 2.403,
-   "at": 44.5
+   "dur": 2.018,
+   "at": 37.948
   },
   {
    "key": "knees",
    "text": "You wait until the water reaches their knees, because then, they can't run.",
-   "dur": 5.411,
-   "at": 47.03
+   "dur": 4.518,
+   "at": 40.025
   },
   {
    "key": "red",
    "text": "But your gun fires so fast, the barrel glows red.",
-   "dur": 3.939,
-   "at": 52.56
+   "dur": 3.293,
+   "at": 44.603
   },
   {
    "key": "swap",
    "text": "So you swap it in seconds with an asbestos glove.",
-   "dur": 3.725,
-   "at": 56.62
+   "dur": 3.111,
+   "at": 47.956
   },
   {
    "key": "smoke",
    "text": "But smoke swallows the whole beach.",
-   "dur": 2.552,
-   "at": 60.46
+   "dur": 2.117,
+   "at": 51.127
   },
   {
    "key": "anyway",
    "text": "So you keep firing anyway.",
-   "dur": 1.976,
-   "at": 63.13
+   "dur": 1.66,
+   "at": 53.304
   },
   {
    "key": "ranges",
    "text": "Your distances are painted right above the slit.",
-   "dur": 2.808,
-   "at": 65.23
+   "dur": 2.347,
+   "at": 55.023
   },
   {
    "key": "ammo",
    "text": "But your ammo is running out.",
-   "dur": 1.997,
-   "at": 68.16
+   "dur": 1.666,
+   "at": 57.43
   },
   {
    "key": "crawl",
    "text": "So your sergeant crawls to the supply room, and drags back the last crate.",
-   "dur": 5.389,
-   "at": 70.28
+   "dur": 4.498,
+   "at": 59.156
   },
   {
    "key": "destroyer",
    "text": "But a destroyer comes in so close, its hull scrapes the sand, and it aims right at your slit.",
-   "dur": 6.413,
-   "at": 75.78
+   "dur": 5.347,
+   "at": 63.714
   },
   {
    "key": "dive",
    "text": "So you dive to the back wall.",
-   "dur": 2.445,
-   "at": 82.32
+   "dur": 2.042,
+   "at": 69.121
   },
   {
    "key": "cliff",
    "text": "But while you're watching the beach, small teams climb the cliff between the bunkers, and they come up right behind you.",
-   "dur": 6.812,
-   "at": 84.88
+   "dur": 5.689,
+   "at": 71.223
   },
   {
    "key": "run",
    "text": "So you drop the gun, and you run down the trench.",
-   "dur": 3.384,
-   "at": 91.82
+   "dur": 2.82,
+   "at": 76.972
   },
   {
    "key": "morning",
    "text": "That morning, your commanders say you're pushing them back.",
-   "dur": 3.277,
-   "at": 95.32
+   "dur": 2.741,
+   "at": 79.852
   },
   {
    "key": "night",
    "text": "By that night, thirty-four thousand of them are on your beach.",
-   "dur": 4.216,
-   "at": 98.72
+   "dur": 3.513,
+   "at": 82.653
   }
  ],
- "duration": 104.85
+ "duration": 88.03
 }

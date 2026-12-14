@@ -36,8 +36,8 @@ export function buildBunker(tx) {
   for (let k = 0; k < steps; k++) { const x0 = hx + k * sd, x1 = x0 + sd, w0 = EMB.z0 - 0.35 * k, w1 = EMB.z1 + 0.55 * k, y0 = EMB.y0 - 0.07 * k, y1 = EMB.y1 + 0.1 * k;
     box(x0, x1, 0, y0, -hz - t, Z1); box(x0, x1, y1, h, -hz - t, Z1); box(x0, x1, y0, y1, -hz - t, w0); box(x0, x1, y0, y1, w1, Z1); }
   // the sea-side wing wall: shields the slit from the sea (the gun can only see down the beach)
-  box(hx, hx + 7.5, 0, h + 0.8, Z1 - 0.2, Z1 + 2.2);
-  box(hx, hx + 7.5, h + 0.8, h + 1.3, Z1 + 0.2, Z1 + 1.8);
+  box(hx, hx + 3.6, 0, h + 0.8, Z1 - 0.2, Z1 + 2.2);
+  box(hx, hx + 3.6, h + 0.8, h + 1.3, Z1 + 0.2, Z1 + 1.8);
   // the MG table: a concrete shelf under the slit with a wooden top
   const wood = new THREE.MeshStandardMaterial({ map: tx.woodD, normalMap: tx.woodN, roughness: 0.85, color: 0x8a7a66 });
   box(hx - 0.85, hx, 0, 0.92, -0.9, 0.9);
@@ -68,6 +68,8 @@ export function buildBunker(tx) {
   box(DX0 - 0.35, DX0, 0, DH + 0.2, cz1, cz0); box(DX1, DX1 + 0.35, 0, DH + 0.2, cz1 + 1.2, cz0);
   box(DX0 - 0.35, DX1 + 0.35, DH + 0.2, DH + 0.6, cz1 - 1.2, cz0); box(DX0 - 0.35, DX1 + 0.35, -0.4, 0, cz1 - 1.2, cz0, floorM);
   box(DX0 - 4.0, DX1 + 2.5, 0, DH + 0.6, cz1 - 1.6, cz1 - 1.2);   // end wall of the T
+  const cl = new THREE.PointLight(0xffd9a8, 1.6, 6, 1.6); cl.position.set((DX0 + DX1) / 2, DH, cz0 - 2.8); g.add(cl);
+  { const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe2b0 })); bulb.position.set((DX0 + DX1) / 2, DH + 0.15, cz0 - 2.8); g.add(bulb); }
   // supply room (−x of the T): 3 × 2.6 m
   const sx1 = DX0 - 0.35, sx0 = sx1 - 3.0;
   box(sx0, sx1, -0.4, 0, cz1 - 1.2, cz1 + 1.6, floorM); box(sx0, sx1, DH + 0.2, DH + 0.6, cz1 - 1.2, cz1 + 1.6); box(sx0 - 0.3, sx0, 0, DH + 0.6, cz1 - 1.2, cz1 + 1.6); box(sx0, sx1, 0, DH + 0.6, cz1 + 1.6, cz1 + 1.9);

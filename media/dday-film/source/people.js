@@ -56,7 +56,8 @@ uniform float uJaw, uBrow, uSquint, uLips, uSneer, uBlink;`).replace("#include <
     };
     m.customProgramCacheKey = () => "grenface"; });
   const P = { holder, root, B, FU, k };
-  P.reset = () => { for (const n in rest) B[n].quaternion.copy(rest[n]); root.updateMatrixWorld(true); };
+  const y0 = root.position.y; P.y0 = y0;
+  P.reset = () => { for (const n in rest) B[n].quaternion.copy(rest[n]); root.position.set(0, y0, 0); root.rotation.set(0, 0, 0); root.updateMatrixWorld(true); };
   /** local euler (deg) on a bone, multiplied onto its rest pose */
   P.rot = (n, x = 0, y = 0, z = 0) => { const b = B[n]; if (!b) return; b.quaternion.copy(rest[n]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x * Math.PI / 180, y * Math.PI / 180, z * Math.PI / 180))); };
   P.ik = (side, target, pole) => { const S = side === "L" ? "Left" : "Right"; root.updateMatrixWorld(true); twoBone(B[S + "Arm"], B[S + "ForeArm"], B[S + "Hand"], target, pole); };

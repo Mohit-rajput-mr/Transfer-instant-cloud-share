@@ -63,7 +63,7 @@ const ttx = { sandW: ph("damp_beach_sand_02", "diff", 1), sandD: ph("coast_sand_
 // ---------------------------------------------------------------- the world: beach, bluff, sea
 const terrain = buildTerrain(ttx); terrain.castShadow = false; scene.add(terrain); const TU = terrain.userData.U;
 const ocean = buildOcean(HDR), OU = ocean.userData.U; scene.add(ocean); OU.uSun.value.copy(SUN);
-const TIDE = -1.0;   // low tide (the landing was timed for it: the obstacles stand dry); the water's edge is at z ≈ 256
+const TIDE = -0.4;   // low tide (the landing was timed for it: the obstacles stand dry); the water's edge is at z ≈ 256
 const sandY = (z) => BEACH.y0 - BEACH.slope * z;
 const shoreZ = (lv) => (BEACH.y0 - lv) / BEACH.slope;
 
@@ -79,7 +79,7 @@ TU.uCutA.value[1].set(BU.supply.x0 - 0.4, BP.y - 0.2, BU.supply.z0 - 0.5 + BP.z)
 const GUN = new THREE.Group(); bunker.add(GUN);
 const PIV = V(BK.hx - 0.28, 1.13, 0.0);   // the mount's pivot (local), the barrel through the slit
 GUN.position.copy(PIV);
-const mg = await prop("low-poly_mg42.glb", 1.22); skinMG42(mg); mg.rotation.y = 0; GUN.add(mg);
+const mg = await prop("low-poly_mg42.glb", 1.22); skinMG42(mg); mg.traverse((o) => { if (o.isMesh && o.material && o.material.name === "olive") o.visible = false; }); mg.rotation.y = 0; GUN.add(mg);
 { const b = new THREE.Box3().setFromObject(mg); mg.position.x -= 0.0; mg.position.y = -0.09; }
 // the gun's own frame: +x is the muzzle. Grips (measured on the model): pistol grip, top cover, barrel jacket, butt.
 const GP = { grip: V(-0.34, -0.12, 0.0), top: V(-0.15, 0.02, 0.0), jacket: V(0.25, 0.0, 0.0), muzzle: V(0.62, 0.0, 0.0), butt: V(-0.58, -0.05, 0) };
@@ -92,16 +92,17 @@ const glowM = new THREE.MeshBasicMaterial({ color: 0xff3a10, transparent: true, 
 const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.5, 16), glowM); glow.rotation.z = Math.PI / 2; glow.position.set(0.3, 0.005, 0); GUN.add(glow);
 const flashTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
   const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, "rgba(255,250,220,1)"); gr.addColorStop(0.25, "rgba(255,200,90,0.9)"); gr.addColorStop(0.6, "rgba(255,120,30,0.35)"); gr.addColorStop(1, "rgba(255,80,0,0)");
-  g.fillStyle = gr; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = "lighter"; g.strokeStyle = "rgba(255,230,160,0.8)"; g.lineWidth = 10;
-  for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.cos(a) * 125, 128 + Math.sin(a) * 125); g.stroke(); }
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.3, gr2 = g.createLinearGradient(128, 128, 128 + Math.cos(a) * 120, 128 + Math.sin(a) * 120); gr2.addColorStop(0, "rgba(255,220,140,0.7)"); gr2.addColorStop(1, "rgba(255,140,40,0)"); g.strokeStyle = gr2; g.lineWidth = 14; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.cos(a) * 120, 128 + Math.sin(a) * 120); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); flash.scale.setScalar(0.5); GUN.add(flash); flash.position.copy(GP.muzzle).add(V(0.12, 0, 0));
 const flashL = new THREE.PointLight(0xffb060, 0, 7, 2); GUN.add(flashL); flashL.position.copy(GP.muzzle).add(V(-0.2, 0.05, 0));
 // the ammunition belt: brass rounds in steel links, hanging from the box on the left into the feed tray
 const beltBox = await prop("vr_ready_mg42_belt_box_-_low_poly.glb", 0.3); skinBeltBox(beltBox); beltBox.position.set(BK.hx - 0.45, 0.98, -0.62); beltBox.rotation.y = Math.PI / 2; bunker.add(beltBox);
 const beltBox2 = beltBox.clone(); beltBox2.position.set(BK.hx - 0.7, 0.98, 0.75); bunker.add(beltBox2);
-const RND_N = 40; const round = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.08, 8).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb8913f, metalness: 1, roughness: 0.32 }), RND_N);
+const RND_N = 40; const round = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.078, 8).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb8913f, metalness: 1, roughness: 0.32 }), RND_N);
 round.castShadow = true; bunker.add(round);
+const links = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.016, 0.03), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.8, roughness: 0.5 }), RND_N); links.castShadow = true; bunker.add(links);
 const beltPath = (u) => { const a = V(BK.hx - 0.45, 1.18, -0.55), c = bunker.worldToLocal(GUN.localToWorld(V(-0.12, 0.01, -0.05))), b = V((a.x + c.x) / 2, Math.min(a.y, c.y) - 0.09, (a.z + c.z) / 2 + 0.05);
   return a.clone().multiplyScalar((1 - u) * (1 - u)).add(b.clone().multiplyScalar(2 * u * (1 - u))).add(c.clone().multiplyScalar(u * u)); };
 // spent cases on the floor (they pile up as you fire), and the ones in the air
@@ -114,12 +115,23 @@ const phone = await prop("german_field_telephone.glb", 0.3); phone.position.set(
 const binoc = await prop("german_binocular_6x30.glb", 0.17); binoc.position.set(BK.hx - 0.7, 0.98, -0.25); binoc.rotation.y = 1.2; bunker.add(binoc);
 const helm = await prop("german_stahlhelm_m16_ww1.glb", 0.3); helm.position.set(-BK.hx + 0.25, 1.5, -1.2); helm.rotation.set(0.3, 0.5, 0); bunker.add(helm);
 for (let i = 0; i < 3; i++) { const k = await prop("kar98k_free_model.glb", 1.1); skinKar(k); k.rotation.set(0, Math.PI / 2, -1.35); k.position.set(-BK.hx + 0.12, 0.05, 0.2 + i * 0.22); bunker.add(k); }
-const crates = await prop("ww2_wood_crates.glb", 1.1); crates.position.set(-BK.hx + 0.6, 0, -1.4); bunker.add(crates);
-const ammoCrate = await prop("soviet_weapons_ammo_crate_box_animated_low_poly.glb", 0.62); bunker.add(ammoCrate);   // the last crate (dragged in by the sergeant)
+// ammunition boxes: rough wooden crates with rope handles and a stencil (built here: the kit's crates carry other armies' markings)
+const boxTex = (() => { const c = document.createElement("canvas"); c.width = 512; c.height = 256; const g = c.getContext("2d"); g.fillStyle = "rgba(0,0,0,0)"; g.fillRect(0, 0, 512, 256);
+  g.fillStyle = "rgba(20,18,14,0.85)"; g.font = "bold 64px monospace"; g.fillText("PATRONEN", 70, 110); g.font = "bold 40px monospace"; g.fillText("7,9 mm  S.m.K.  1500", 60, 175); g.fillRect(40, 200, 430, 8);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const boxWood = weathered({ base: "rough_wood", tint: 0x8a7656, metal: 0, rough: 1, scale: 2.2, rust: 0, grime: 0.6 }), boxEdge = weathered({ base: "rough_wood", tint: 0x5a4a34, metal: 0, rough: 1, scale: 2.2, rust: 0, grime: 0.7 });
+const ropeM = new THREE.MeshStandardMaterial({ color: 0x8a7a5a, roughness: 1 });
+function ammoBox(w = 0.62, h = 0.3, d = 0.34) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), boxWood); b.position.y = h / 2; b.castShadow = b.receiveShadow = true; g.add(b);
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.04, h + 0.01, d + 0.01), boxEdge); e.position.set(sx * (w / 2 - 0.03), h / 2, 0); g.add(e);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.008, 6, 12, Math.PI), ropeM); r.position.set(sx * (w / 2 + 0.005), h * 0.62, 0); r.rotation.y = Math.PI / 2; g.add(r); }
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.8, h * 0.6), new THREE.MeshStandardMaterial({ map: boxTex, transparent: true, roughness: 1, depthWrite: false })); lab.position.set(0, h / 2, d / 2 + 0.002); g.add(lab);
+  const lab2 = lab.clone(); lab2.position.z = -d / 2 - 0.002; lab2.rotation.y = Math.PI; g.add(lab2); return g; }
+for (let i = 0; i < 5; i++) { const b = ammoBox(); b.position.set(-0.9 + (i % 3) * 0.66, Math.floor(i / 3) * 0.3, BK.hz - 0.25); b.rotation.y = (rnd(i, 3) - 0.5) * 0.15; bunker.add(b); }
+const ammoCrate = ammoBox(); bunker.add(ammoCrate);   // the last crate (dragged in by the sergeant)
 const bench = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 2.0), BU.wood); bench.position.set(-BK.hx + 0.35, 0.45, 0.6); bench.castShadow = true; bunker.add(bench);
 for (const z of [-0.2, 1.4]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.3), BU.wood); l.position.set(-BK.hx + 0.35, 0.22, z); bunker.add(l); }
 // supply room: stacked crates and belt boxes
-for (let i = 0; i < 4; i++) { const c = await prop("ww2_wood_crates.glb", 1.0); c.position.set(BU.supply.x0 + 0.6 + (i % 2) * 1.2, 0, BU.supply.z0 + 0.6 + Math.floor(i / 2) * 1.5); c.rotation.y = i * 0.7; bunker.add(c); }
+for (let i = 0; i < 14; i++) { const c = ammoBox(); c.position.set(BU.supply.x0 + 0.45 + (i % 3) * 0.68, Math.floor(i / 6) * 0.3, BU.supply.z0 + 0.4 + (Math.floor(i / 3) % 2) * 0.4); c.rotation.y = (rnd(i, 5) - 0.5) * 0.2; bunker.add(c); }
 // sandbags outside the slit and on the roof edge
 const bags = await prop("sandbag_wall.glb", 6); bags.position.set(BK.hx + 7, 0.0, -3.3); bags.rotation.y = 0.1; bunker.add(bags);
 
@@ -129,18 +141,37 @@ async function instanced(file, size, n, skin) { const p = await prop(file, size)
   p.traverse((o) => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, n); im.userData.base = o.matrixWorld.clone(); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; out.push(im); scene.add(im); });
   const _m = new THREE.Matrix4(); return { out, set: (i, m) => { for (const im of out) { _m.multiplyMatrices(m, im.userData.base); im.setMatrixAt(i, _m); } }, done: (c) => { for (const im of out) { im.count = c ?? n; im.instanceMatrix.needsUpdate = true; } } }; }
 const hogs = await instanced("czech_hedgehog.glb", 2.0, HOG_N, skinHedgehog);
-const stakes = await instanced("wooden_beam.glb", 3.2, STK_N);
+// the stakes: rough logs ~3 m long, driven in leaning toward the sea, a Teller mine wired on the top (Rommel's "asparagus")
+const stakes = (() => { const g = new THREE.CylinderGeometry(0.09, 0.12, 3.2, 9, 4); g.translate(0, 1.6, 0);
+  { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); const k = 1 + 0.08 * Math.sin(y * 7 + P.getX(i) * 30); P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k); } g.computeVertexNormals(); }
+  const m = weathered({ base: "rough_wood", tint: 0x6f5a44, metal: 0, rough: 1, scale: 1.5, rust: 0, grime: 0.8 });
+  const im = new THREE.InstancedMesh(g, m, STK_N); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
+  return { set: (i, M) => im.setMatrixAt(i, M), done: (c) => { im.count = c ?? STK_N; im.instanceMatrix.needsUpdate = true; } }; })();
 const mines = await instanced("soviet_at_land_mine.glb", 0.3, STK_N);
 const OB = [];   // obstacle positions (world) for the binocular shots
 { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = V(1, 1, 1);
   let h = 0, s = 0;
   for (let row = 0; row < 3; row++) for (let i = 0; i < 120; i++) {
-    const x = -600 + i * 14 + rnd(i, row) * 8, z = 140 + row * 38 + rnd(i, row + 5) * 10, y = sandY(z) - 0.15;
+    const x = -600 + i * 14 + rnd(i, row) * 8, z = 95 + row * 32 + rnd(i, row + 5) * 10, y = sandY(z) - 0.15;
     if (row === 1 && h < HOG_N) { Q.setFromEuler(new THREE.Euler(0, rnd(i, 9) * 3, 0)); M.compose(V(x, y, z), Q, S); hogs.set(h++, M); OB.push([x, z, 0]); }
     else if (s < STK_N) { // stakes lean toward the sea (a boat runs up them onto the mine)
       Q.setFromEuler(new THREE.Euler(0.55 + rnd(i, 3) * 0.12, (rnd(i, 4) - 0.5) * 0.3, 0, "YXZ")); M.compose(V(x, y - 0.3, z), Q, S); stakes.set(s, M);
-      const tip = V(0, 3.0, 0).applyQuaternion(Q).add(V(x, y - 0.3, z)); M.compose(tip, Q, S); mines.set(s++, M); OB.push([x, z, 1]); } }
+      const tip = V(0, 2.9, 0).applyQuaternion(Q).add(V(x, y - 0.3, z)); M.compose(tip, Q, S); mines.set(s++, M); OB.push([x, z, 1, tip.clone()]); } }
   hogs.done(h); stakes.done(s); mines.done(s); }
+// the bocage inland: fields boxed by thick hedgerows on earth banks, a few big trees, stone farm buildings
+{ const g = new THREE.IcosahedronGeometry(1, 4); { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const v = V(P.getX(i), P.getY(i), P.getZ(i)); const k = 1 + 0.22 * Math.sin(v.x * 5.1 + v.y * 3.7) * Math.sin(v.z * 4.3 + v.x * 2.1); P.setXYZ(i, v.x * k, v.y * k, v.z * k); } g.computeVertexNormals(); }
+  const leaf = weathered({ base: "aerial_grass_rock", tint: 0x56653a, metal: 0, rough: 1, scale: 0.35, rust: 0, grime: 0.5 });
+  const NH = 2600; const im = new THREE.InstancedMesh(g, leaf, NH); im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(); let n = 0;
+  const hedge = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), k = Math.floor(L / 6); for (let i = 0; i <= k && n < NH; i++) { const x = lerp(x0, x1, i / k) + (rnd(n, 1) - 0.5) * 3, z = lerp(z0, z1, i / k) + (rnd(n, 2) - 0.5) * 3;
+      const tree = rnd(n, 3) < 0.12, sx = tree ? 6 + rnd(n, 4) * 3 : 3 + rnd(n, 4) * 1.5; Q.setFromEuler(new THREE.Euler(0, rnd(n, 5) * 6, 0));
+      M.compose(V(x, heightAt(x, z) + (tree ? 7 : 1.6), z), Q, V(sx, tree ? sx * 1.2 : 2.2 + rnd(n, 6), sx)); im.setMatrixAt(n++, M); } };
+  for (let fx = -1500; fx < 1700; fx += 160 + rnd(fx, 1) * 60) hedge(fx, -260, fx + (rnd(fx, 2) - 0.5) * 60, -1900);
+  for (let fz = -270; fz > -1900; fz -= 120 + rnd(fz, 3) * 60) hedge(-1500, fz, 1700, fz + (rnd(fz, 4) - 0.5) * 40);
+  im.count = n; im.instanceMatrix.needsUpdate = true;
+  const stone = weathered({ base: "concrete_wall_008", tint: 0xa49a88, metal: 0, rough: 1, scale: 0.3, rust: 0, grime: 0.6 }), roof = weathered({ base: "rough_wood", tint: 0x4a3c34, metal: 0, rough: 1, scale: 0.3, rust: 0, grime: 0.5 });
+  for (let i = 0; i < 14; i++) { const x = -1200 + rnd(i, 7) * 2600, z = -260 - rnd(i, 8) * 1500, y = heightAt(x, z); const b = new THREE.Mesh(new THREE.BoxGeometry(14, 6, 8), stone); b.position.set(x, y + 3, z); b.rotation.y = rnd(i, 9) * 3; scene.add(b);
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 6.2, 4, 4, 1).rotateY(Math.PI / 4).scale(1.6, 1, 0.95), roof); r.position.set(x, y + 8, z); r.rotation.y = b.rotation.y; scene.add(r); } }
 // barbed wire along the shingle
 const WIRE = []; for (let i = 0; i < 16; i++) { const w = await prop("barbed_wire_wooden_-_2part.glb", 12.5); const x = -40 + i * 12.6; w.position.set(x, heightAt(x, 6) - 0.05, 6); w.rotation.y = 0; scene.add(w); WIRE.push(w); }
 
@@ -220,6 +251,13 @@ function burst(t, t0, p, { big = 1, water = false, seed = 0 } = {}) {
   runEmit(t, t0, t0 + 0.5, 16, () => p.clone().add(V(0, 2 * big, 0)), { vel: V(0.8, 7 * big, 0.3), spread: 7 * big, size: [4 * big, 18 * big], life: 7, col: water ? 0xe6ecef : 0x4a4540, op: water ? 0.8 : 0.85, seed: seed + 2 });
   runEmit(t, t0, t0 + 0.2, 10, () => p.clone(), { vel: V(0, 14 * big, 0), spread: 5 * big, size: [2 * big, 7 * big], life: 1.6, col: water ? 0xffffff : 0x9a8a70, op: 0.8, seed: seed + 3 });
 }
+/** a bomb far inland: a ground flash, a dark column that rises and leans with the wind, dirt thrown out */
+function bombBurst(t, t0, p, big, seed) {
+  if (t < t0 || t > t0 + 10) return;
+  runEmit(t, t0, t0 + 0.1, 4, () => p.clone().add(V(0, 3, 0)), { vel: V(0, 10, 0), spread: 8, size: [10, 26], life: 0.5, col: 0xffb050, op: 1, add: true, seed: seed + 1 });
+  runEmit(t, t0, t0 + 1.2, 14, (ts, i) => p.clone().add(V(0, 4 + i * 2.5, 0)), { vel: V(3, 11, 1), spread: 12, size: [14 * big / 3, 48 * big / 3], life: 9, col: 0x3c3732, op: 0.92, seed: seed + 2 });
+  runEmit(t, t0, t0 + 0.15, 8, () => p.clone().add(V(0, 2, 0)), { vel: V(0, 26, 0), spread: 14, size: [5, 14], life: 1.3, col: 0x6a5a44, op: 0.85, seed: seed + 3 });
+}
 const flashes = [];   // naval gun flashes: sprites on the battleships
 for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false })); scene.add(s); flashes.push(s); }
 // tracers: every 5th round of the MG42 burns (thin glowing streaks)
@@ -275,6 +313,19 @@ const BOMBS = []; for (let i = 0; i < 60; i++) { const x = -900 + rnd(i, 11) * 1
 // shots: { t, cam(t,u) → {p, g, f, up?}, inside (camera in the rooms), pov (show the arms), bino }
 const IN = (x, y, z) => bw(x, y, z);
 const GUNEYE = () => IN(BK.hx - 1.18, 1.56, -0.12);
+/** where the gunner aims (world): down the beach; then the men wading in, swept along the line; into the smoke */
+function aimAt(t) {
+  if (t < at("knees")) return V(520, 3.0, 30);
+  if (t < at("red")) { const sw = t > TT.fireK ? Math.sin((t - TT.fireK) * 1.1) * 50 : 0; return V(520 + sw, TIDE + 0.6, 215); }
+  if (t < at("smoke")) return V(520, TIDE + 0.6, 215);
+  return V(480 + Math.sin(t * 0.9) * 40, 1.5, 170);
+}
+/** the gun on its pivot turns to the aim (limits of the embrasure), with the recoil buzz while firing */
+function aimGun(t, fire) { GUN.updateMatrixWorld(true); const pw = bunker.localToWorld(PIV.clone()); const d = aimAt(t).sub(pw);
+  const yaw = clamp(-Math.atan2(d.z, d.x), -0.7, 0.3), pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+  GUN.rotation.set(0, yaw + (fire ? Math.sin(t * 117) * 0.003 : 0), pitch + (fire ? Math.sin(t * 125) * 0.005 : 0), "YZX"); GUN.updateMatrixWorld(true); }
+/** first person behind the gun: the eye rides with it (cheek near the top cover) */
+function gunCam(f) { GUN.updateMatrixWorld(true); return { p: GUN.localToWorld(V(-1.0, 0.36, -0.1)), g: GUN.localToWorld(V(8, -0.75, 0.0)), f }; }
 const shakeAt = (t) => { let s = 0; for (const e of SHELLS) { const d = t - e.t0; if (d > 0 && d < 1.2) s += Math.exp(-d * 4) * e.big * 0.5; }
   for (const e of BOMBS) { const d = t - e.t0; if (d > 0 && d < 1.5) s += Math.exp(-d * 3) * 0.03; }
   const dd = t - TT.ddFire; if (dd > 0 && dd < 2) s += Math.exp(-dd * 2.5) * 2.2; if (firing(t)) s += 0.08; return s; };
@@ -292,7 +343,7 @@ const SHOTS = [
   // headed: binoculars, the ships turning toward the beach
   { t: at("headed"), bino: 1, cam: (t, u) => ({ p: BINO(), g: BINO().add(V(-0.12, -0.035, 1).normalize().multiplyScalar(1000)), f: 12 - u * 0.6 }) },
   // gun: POV behind the MG, the beach through the slit; the warships open fire
-  { t: at("gun"), inside: 1, pov: "gun", cam: (t, u) => shake({ p: GUNEYE(), g: IN(BK.hx + 10, -0.7, 1.4), f: 74 }, t) },
+  { t: at("gun"), inside: 1, pov: "gun", cam: (t, u) => shake(gunCam(74), t) },
   // cover: down behind the wall, the sergeant opposite, dust raining down
   { t: at("cover"), inside: 1, cam: (t, u) => shake({ p: IN(BK.hx - 0.75, 0.62, -1.25), g: IN(-0.4, 0.9, 0.9), f: 75 }, t) },
   // slit: from the gun, the wall on the right where the sea is…
@@ -306,31 +357,32 @@ const SHOTS = [
   // …in the fields: from the bluff top, the carpet of bombs inland
   { t: TT.fields, cam: (t, u) => ({ p: V(30, heightAt(30, -80) + 2.0, -80), g: V(-40, 40, -900), f: 45 }) },
   // missed: the sergeant's face
-  { t: at("missed"), inside: 1, cam: (t, u) => ({ p: sgtHead().add(V(0.62, 0.02, 0.4)), g: sgtHead().add(V(0, -0.04, 0)), f: 50 }) },
+  { t: at("missed"), inside: 1, cam: (t, u) => ({ p: faceCam(sgt, 0.75, 0.25, -0.02), g: sgtHead().add(V(0, -0.06, 0)), f: 50 }) },
   // craft: binoculars, the landing boats coming in over the low tide
-  { t: at("craft"), bino: 1, cam: (t, u) => ({ p: BINO(), g: V(560, -1, 430), f: 10 }) },
+  { t: at("craft"), bino: 1, cam: (t, u) => ({ p: BINO(), g: V(620, -1, 330), f: 10 }) },
   // stakes: binoculars, close on a mined stake
-  { t: at("stakes"), bino: 1, cam: (t, u) => ({ p: BINO(), g: stakeTarget().add(V(u * 0.6, 0, 0)), f: 4.5 }) },
+  { t: at("stakes"), bino: 1, cam: (t, u) => ({ p: BINO(), g: stakeTarget().add(V(u * 0.4, -0.3, 0)), f: 3.2 }) },
   // sergeant: his hand up: wait
-  { t: at("sergeant"), inside: 1, cam: (t, u) => ({ p: sgtHead().add(V(0.9, -0.12, 0.6)), g: sgtHead().add(V(0, -0.2, 0)), f: 55 }) },
+  { t: at("sergeant"), inside: 1, cam: (t, u) => ({ p: faceCam(sgt, 1.25, -0.35, -0.1), g: sgtHead().add(V(0, -0.22, 0)), f: 55 }) },
   // knees: POV on the gun, the men wading in; at "then" you fire
-  { t: at("knees"), inside: 1, pov: "gun", cam: (t, u) => shake({ p: GUNEYE(), g: V(430, 0.2, 280), f: lerp(74, 58, span(t, at("knees"), at("knees") + 1.5)) }, t) },
+  { t: at("knees"), inside: 1, cam: (t, u) => ({ p: GUN.localToWorld(V(-0.62, 0.2, 0)), g: aimAt(t).add(V(0, 1.0, 0)), f: lerp(14, 7, span(t, at("knees"), at("knees") + 2.0)) }) },
+  { t: W("knees", "because") - 0.1, inside: 1, pov: "gun", cam: (t, u) => shake(gunCam(62), t) },
   // red: the barrel, glowing
-  { t: at("red"), inside: 1, cam: (t, u) => ({ p: IN(BK.hx - 0.2, 1.38, -0.45), g: IN(BK.hx + 0.35, 1.13, 0.0), f: 55 }) },
+  { t: at("red"), inside: 1, cam: (t, u) => ({ p: GUN.localToWorld(V(-0.05, 0.16, -0.42)), g: GUN.localToWorld(V(0.32, 0.0, 0.0)), f: 50 }) },
   // swap: the gloved hand pulls the barrel out sideways, a fresh one goes in
-  { t: at("swap"), inside: 1, pov: "swap", cam: (t, u) => ({ p: IN(BK.hx - 0.85, 1.5, -0.35), g: IN(BK.hx - 0.05, 1.08, 0.05), f: 65 }) },
+  { t: at("swap"), inside: 1, pov: "swap", cam: (t, u) => ({ p: GUN.localToWorld(V(-0.62, 0.42, -0.42)), g: GUN.localToWorld(V(0.15, -0.05, -0.05)), f: 62 }) },
   // smoke: out of the slit, the beach goes grey
-  { t: at("smoke"), inside: 1, pov: "gun", cam: (t, u) => ({ p: GUNEYE(), g: V(430, 1.5, 230), f: 70 }) },
+  { t: at("smoke"), inside: 1, pov: "gun", cam: (t, u) => gunCam(70) },
   // anyway: you fire into the smoke
-  { t: at("anyway"), inside: 1, pov: "gun", cam: (t, u) => shake({ p: GUNEYE(), g: V(430, 1.0, 230), f: 72 }, t) },
+  { t: at("anyway"), inside: 1, pov: "gun", cam: (t, u) => shake(gunCam(72), t) },
   // ranges: look up at the painted ranges over the slit
   { t: at("ranges"), inside: 1, cam: (t, u) => ({ p: IN(BK.hx - 1.25, 1.5, 0.15), g: IN(BK.hx, lerp(1.4, 1.85, span(t, at("ranges"), at("ranges") + 0.8)), 0.1), f: 70 }) },
   // ammo: the belt's last rounds run into the gun
-  { t: at("ammo"), inside: 1, pov: "gun", cam: (t, u) => ({ p: IN(BK.hx - 0.95, 1.55, -0.55), g: IN(BK.hx - 0.45, 1.05, -0.5), f: 65 }) },
+  { t: at("ammo"), inside: 1, pov: "gun", cam: (t, u) => ({ p: GUN.localToWorld(V(-0.42, 0.3, -0.5)), g: GUN.localToWorld(V(-0.2, -0.03, -0.12)), f: 55 }) },
   // crawl: low in the corridor, the sergeant crawls in dragging the crate
   { t: at("crawl"), inside: 1, cam: (t, u) => ({ p: IN(BU.door.x0 + 0.4, 0.35, -BK.hz + 0.8), g: IN(BU.door.x0 + 0.5, 0.3, BU.corr.z1), f: 75 }) },
   // destroyer: out of the slit, the destroyer running in close
-  { t: at("destroyer"), cam: (t, u) => ({ p: IN(BK.hx + 1.6, 1.3, 0.6), g: ddPos(t).add(V(0, 6, 0)), f: 40 }) },
+  { t: at("destroyer"), cam: (t, u) => ({ p: IN(BK.hx + 1.6, 1.3, 0.6), g: ddPos(t).add(V(0, 6, 0)), f: lerp(34, 24, span(t, at("destroyer"), TT.scrape)) }) },
   // …its hull scrapes the sand: low at the waterline by the bow
   { t: TT.scrape, cam: (t, u) => ({ p: ddPos(t).add(V(-70, 1.2, -40)), g: ddPos(t).add(V(0, 0, -35)), f: 55 }) },
   // …and it aims at your slit: down the barrels of the forward gun
@@ -344,7 +396,7 @@ const SHOTS = [
   // run: POV running down the trench
   { t: at("run"), run: 1, cam: (t, u) => { const x = -2 - u * 4.6; const b = Math.sin(u * 15); return { p: V(x, trY(x) - TR.d + 1.62 + Math.abs(b) * 0.06, TR.z + b * 0.04), g: V(x - 10, trY(x - 10) - TR.d + 1.45, TR.z), f: 80 }; } },
   // morning: in the trench, a commander on the phone, sure of himself
-  { t: at("morning"), cam: (t, u) => ({ p: cmdHead().add(V(0.9, -0.1, 0.25)), g: cmdHead().add(V(0, -0.25, 0)), f: 50 }) },
+  { t: at("morning"), cam: (t, u) => ({ p: faceCam(cmd, 1.1, 0.3, -0.1), g: cmdHead().add(V(0, -0.2, 0)), f: 50 }) },
   // night: the beach at dusk, full of men
   { t: at("night"), cam: (t, u) => ({ p: V(-60 + u * 3, 60 - u * 2, -40), g: V(200, 0, 120), f: 50 }) },
 ];
@@ -363,16 +415,19 @@ cap(W("knees", "knees") - 0.05, "KNEE DEEP", C.wht, 1.4);
 cap(W("red", "red") - 0.05, "RED HOT", C.red, 1.4);
 cap(at("smoke") + 0.3, "SMOKE", C.wht, 1.3);
 cap(W("ammo", "running") - 0.1, "LAST BELT", C.red, 1.4);
-cap(W("destroyer", "close") - 0.1, "200 m", C.yel, 1.4);
+cap(W("destroyer", "aims") - 0.05, "AT YOUR SLIT", C.red, 1.5);
 cap(W("cliff", "climb") - 0.1, "THE CLIFF", C.yel, 1.5);
 cap(at("run") + 0.1, "RUN", C.red, 1.0);
 const BIG = [[TT.fleet + 0.25, at("phone") - 0.05, "5,000", "SHIPS"], [W("night", "thirty") - 0.05, H.LINES.duration, "34,000", "MEN"], [W("swap", "seconds") - 0.1, end("swap") + 0.1, "6 SEC", "BARREL SWAP"]];
 
 // ---------------------------------------------------------------- helpers used by the shots
+/** a camera in front of a person's face: d m out along the face, side m to his left, up m */
+function faceCam(P, d, side, up) { P.root.updateMatrixWorld(true); const q = P.holder.getWorldQuaternion(new THREE.Quaternion()); const f = V(0, 0, 1).applyQuaternion(q), l = V(1, 0, 0).applyQuaternion(q);
+  return P.B.Head.getWorldPosition(V()).add(V(0, 0.08 + up, 0)).addScaledVector(f, d).addScaledVector(l, side); }
 function sgtHead() { sgt.root.updateMatrixWorld(true); return sgt.B.Head.getWorldPosition(V()).add(V(0, 0.08, 0)); }
 function cmdHead() { cmd.root.updateMatrixWorld(true); return cmd.B.Head.getWorldPosition(V()).add(V(0, 0.08, 0)); }
-let STAKE = null; function stakeTarget() { if (!STAKE) { const o = OB.filter(([x, z, k]) => k === 1 && x > 280 && x < 420 && z > 170).sort((a, b) => a[0] - b[0])[0] || OB[0]; STAKE = V(o[0], sandY(o[1]) + 2.2, o[1]); } return STAKE.clone(); }
-function ddPos(t) { const a = span(t, TT.dd - 3, TT.scrape + 0.5); const z = lerp(1400, 300, a); return V(DDX, 0, z); }
+let STAKE = null; function stakeTarget() { if (!STAKE) { const o = (OB.filter(([x, z, k]) => k === 1 && x > 280 && x < 420 && z > 150).sort((a, b) => a[0] - b[0])[0] || OB.find((o) => o[2] === 1)); STAKE = o[3].clone(); } return STAKE.clone(); }
+function ddPos(t) { const a = span(t, TT.dd - 2, TT.scrape + 0.3); const z = lerp(950, 250, a); return V(DDX, 0, z); }
 
 // ---------------------------------------------------------------- per frame
 H.frame("", async (t) => {
@@ -388,7 +443,7 @@ H.frame("", async (t) => {
 
   // --- landing craft: they come in during "craft" … "knees", ramps at the edge, then (night) beached in rows
   const lcT = span(t, at("craft") - 4, at("knees") + 1.5);
-  lcs.forEach((b, i) => { const x = 250 + i * 28 + rnd(i, 1) * 12, zEdge = shoreZ(lvl) + 40 + rnd(i, 2) * 25, z0 = zEdge + 900 + rnd(i, 3) * 500;
+  lcs.forEach((b, i) => { const x = 300 + i * 30 + rnd(i, 1) * 12, zEdge = shoreZ(lvl) + 40 + rnd(i, 2) * 25, z0 = zEdge + 900 + rnd(i, 3) * 500;
     const z = t >= at("night") ? shoreZ(lvl) + 6 : lerp(z0, zEdge, lcT); b.position.set(x - (t >= at("night") ? 600 : 0), lvl - 0.55 + 0.1 * Math.sin(t * 1.3 + i), z); b.rotation.set(0.02 * Math.sin(t * 1.1 + i), Math.PI + (rnd(i, 4) - 0.5) * 0.15, 0.03 * Math.sin(t * 0.9 + i)); b.visible = t > at("craft") - 4; });
 
   // --- the destroyer
@@ -406,7 +461,7 @@ H.frame("", async (t) => {
     const k = span(t, at("craft") + 1, at("smoke"));
     for (let i = 0; i < 260; i++) { const lc = lcs[i % LC_N]; const x0 = lc.position.x + (rnd(i, 1) - 0.5) * 3, d = 6 + rnd(i, 2) * 30 + k * 40;
       const z = lc.position.z - d; if (z > lc.position.z - 4 || t < at("knees") - 1) continue;
-      const fallen = t > TT.fireK + 0.4 && rnd(i, 7) < 0.25 * span(t, TT.fireK, TT.fireK + 3) && x0 < 560;
+      const fallen = t > TT.fireK + 0.4 && rnd(i, 7) < 0.25 * span(t, TT.fireK, TT.fireK + 3) && x0 < 800;
       crowd.add(V(x0, Math.max(sandY(z), lvl - 0.5) - (sandY(z) < lvl ? Math.min(0.5, lvl - sandY(z)) * 0 : 0), z), Math.PI, 1, rnd(i, 3) * 6, fallen ? 1 : 0); } }
   if (t >= at("cliff") && t < at("run")) {   // the climbing teams on the bluff face, then over the trench
     for (let i = 0; i < 24; i++) { const team = i % 3, x = 60 + team * 34 + (rnd(i, 1) - 0.5) * 6; const z = lerp(-18, -70, clamp((t - at("cliff")) * 0.07 + rnd(i, 2) * 0.35));
@@ -424,9 +479,9 @@ H.frame("", async (t) => {
 
   // --- the gun: recoil, flash, belt, glow, cases, swap
   const fire = firing(t), shotN = Math.floor(t * 20);
-  GUN.rotation.set(0, (shot.pov === "gun" && t > at("knees") ? Math.sin(t * 0.7) * 0.05 : 0) + 0.02, -0.03 + (fire ? Math.sin(t * 125) * 0.004 : 0));
+  aimGun(t, fire);
   mg.position.x = fire ? -0.012 * ((t * 20) % 1 < 0.5 ? 1 : 0) : 0;
-  flash.material.opacity = fire && (shotN % 2 === 0) ? 0.95 : 0; flash.scale.setScalar(0.35 + 0.2 * rnd(shotN, 1)); flash.material.rotation = rnd(shotN, 2) * 6;
+  flash.material.opacity = fire && (shotN % 2 === 0) ? 0.85 : 0; flash.scale.setScalar(0.22 + 0.14 * rnd(shotN, 1)); flash.material.rotation = rnd(shotN, 2) * 6;
   flashL.intensity = flash.material.opacity * 6;
   const heat = clamp(roundsFired(t) / 90) * (t < TT.swap + 0.6 ? 1 : 0);
   glowM.opacity = 0.9 * sm((heat - 0.35) / 0.65) * (0.85 + 0.15 * Math.sin(t * 9));
@@ -439,8 +494,8 @@ H.frame("", async (t) => {
   // belt: the rounds left run toward the feed; at the "ammo" beat the end of the belt runs in
   const left = t < at("ammo") ? 40 : Math.max(0, 40 - Math.floor((t - at("ammo") - 0.1) * 20)); const shift = fire ? (t * 20) % 1 : 0;
   for (let i = 0; i < RND_N; i++) { const uu = 1 - (i + shift) / RND_N; const vis = i < left; const p = beltPath(clamp(uu)); const p2 = beltPath(clamp(uu + 0.01));
-    const m = new THREE.Matrix4().lookAt(p, p2, UP); m.setPosition(p); if (!vis) m.makeScale(0, 0, 0); round.setMatrixAt(i, m); }
-  round.instanceMatrix.needsUpdate = true;
+    const m = new THREE.Matrix4().lookAt(p, p2, UP); m.setPosition(p); if (!vis) m.makeScale(0, 0, 0); round.setMatrixAt(i, m); links.setMatrixAt(i, m); }
+  round.instanceMatrix.needsUpdate = true; links.instanceMatrix.needsUpdate = true;
   { const n = Math.min(CASE_N, roundsFired(t)); const M = new THREE.Matrix4(), Q = new THREE.Quaternion();
     for (let i = 0; i < CASE_N; i++) { if (i >= n) { M.makeScale(0, 0, 0); cases.setMatrixAt(i, M); continue; }
       Q.setFromEuler(new THREE.Euler(Math.PI / 2, rnd(i, 1) * 6, 0)); M.compose(V(BK.hx - 0.6 - rnd(i, 2) * 0.5, 0.006, -0.3 + (rnd(i, 3) - 0.5) * 0.8), Q, V(1, 1, 1)); cases.setMatrixAt(i, M); }
@@ -466,13 +521,16 @@ H.frame("", async (t) => {
     s.position.copy(p).add(V(60, 4, 0)); s.scale.setScalar(140); s.material.opacity = on ? 1 - ph / 0.06 : 0;
     if (t > TT.fire && t < end("cover") + 2) runEmit(t, TT.fire, end("cover") + 2, 12, (ts) => p.clone().add(V(60, 10, 0)), { vel: V(15, 8, 0), spread: 60, size: [60, 160], life: 6, col: 0x8e8e8a, op: 0.5, seed: 40 + i }); });
   SHELLS.forEach((s, i) => burst(t, s.t0, s.p, { big: s.big * 1.6, seed: 100 + i }));
-  BOMBS.forEach((b, i) => burst(t, b.t0, b.p, { big: b.big * 2, seed: 300 + i }));
+  BOMBS.forEach((b, i) => bombBurst(t, b.t0, b.p, b.big, 300 + i));
   // the smoke screen of the battle (smoke beat on): it drifts along the beach and swallows it
   if (t > at("smoke") - 0.5 && t < at("destroyer")) runEmit(t, at("smoke") - 6, at("destroyer"), 90, (ts, i) => V(80 + rnd(i, 1) * 700, sandY(120 + rnd(i, 2) * 200) + 2, 60 + rnd(i, 2) * 220), { vel: V(-6, 1.5, -2), spread: 30, size: [40, 110], life: 14, col: 0x8a8a86, op: 0.9, seed: 600 });
   // MG impacts: sand spurts along the beach where the tracers go
-  if (fire && t > at("knees")) runEmit(t, t - 0.6, t, 8, (ts, i) => V(380 + rnd(i + Math.floor(ts * 20), 1) * 120, 0, 240 + rnd(i + Math.floor(ts * 20), 2) * 50).setY(lvl + 0.1), { vel: V(0, 3, 0), spread: 1.5, size: [0.6, 2.2], life: 0.6, col: 0xe8ece9, op: 0.7, seed: 700 });
+  if (fire && t > at("knees")) runEmit(t, t - 0.6, t, 8, (ts, i) => V(380 + rnd(i + Math.floor(ts * 20), 1) * 260, 0, 200 + rnd(i + Math.floor(ts * 20), 2) * 50).setY(lvl + 0.1), { vel: V(0, 3, 0), spread: 1.5, size: [0.6, 2.2], life: 0.6, col: 0xe8ece9, op: 0.7, seed: 700 });
   // the hot barrel smokes
   if (t > at("red") - 0.3 && t < TT.swap + 0.5) runEmit(t, at("red") - 2, TT.swap + 0.5, 50, (ts) => GUN.localToWorld(V(0.3 + rnd(Math.floor(ts * 10), 1) * 0.3, 0.03, 0)), { vel: V(0.02, 0.25, 0), spread: 0.05, size: [0.03, 0.25], life: 2.0, col: 0xcfcfcf, op: 0.35, seed: 800 });
+  // the hull in the shallows: churned sand and foam at the bow and along the waterline
+  if (t > TT.scrape - 0.3 && t < at("dive")) { const bp = ddPos(t); runEmit(t, TT.scrape - 0.5, at("dive"), 40, (ts, i) => bp.clone().add(V((rnd(i, 1) - 0.5) * 8, lvl + 0.2, -50 + rnd(i, 2) * 70)), { vel: V(0, 1.2, -1), spread: 4, size: [3, 12], life: 3, col: 0x8a7a5e, op: 0.55, seed: 1200 });
+    runEmit(t, TT.scrape - 0.5, at("dive"), 30, (ts, i) => bp.clone().add(V((rnd(i, 3) - 0.5) * 10, lvl + 0.3, -55 + rnd(i, 4) * 10)), { vel: V(0, 2, -2), spread: 3, size: [2, 7], life: 1.6, col: 0xf0f2f0, op: 0.7, seed: 1300 }); }
   // the destroyer's shot: a flash at the slit, then the blast fills the room
   if (t > TT.ddFire - 0.05 && t < at("cliff")) { const sp = bw(BK.hx + 1.2, 1.3, 0); runEmit(t, TT.ddFire, TT.ddFire + 0.6, 40, () => sp.clone(), { vel: V(-6, 0.5, 0), spread: 2, size: [0.8, 4], life: 3.0, col: 0x9c9284, op: 0.95, seed: 900 });
     runEmit(t, TT.ddFire, TT.ddFire + 0.1, 6, () => sp.clone(), { vel: V(-4, 0, 0), spread: 1, size: [1, 3], life: 0.35, col: 0xffb050, op: 1, add: true, seed: 901 }); }
@@ -514,7 +572,7 @@ H.frame("", async (t) => {
   hudShow("arrow", t >= TT.arrow && t < TT.fan ? 1 : 0);
   placeTag("phone", bw(BK.hx - 0.55, 1.32, 0.55), si === 2);
   placeTag("mine", stakeTarget().add(V(0, 0.4, 0)), shot === SHOTS[13] && t > W("stakes", "mined") - 0.1);
-  placeTag("range", bw(BK.hx - 0.03, EMB.y1 + 0.42, 0.1), t >= W("ranges", "painted") - 0.1 && t < end("ranges") + 0.1);
+  placeTag("range", bw(BK.hx - 0.03, EMB.y1 + 0.45, 0.27), t >= W("ranges", "painted") - 0.1 && t < end("ranges") + 0.1);
   placeTag("glove", pov.B.Bip01_R_Hand.getWorldPosition(V()).add(V(0, 0.05, 0)), si === 17 && t > TT.swap - 0.2);
   placeTag("crate", bw(ammoCrate.position.x, 0.7, ammoCrate.position.z), t > W("crawl", "last") - 0.1 && t < end("crawl"));
   // the field of fire, drawn on the sand from above
@@ -533,10 +591,10 @@ function poseSergeant(t) {
     P.rot("Head", 5, 8, 0); // the hold: right arm out, palm up toward you (and the gun)
     const tg = bw(BK.hx - 1.35, 1.32, 0.38); P.ik("R", tg, V(0, -1, -0.3)); P.fingers("R", 0.05, 0.1); P.rot("RightHand", 0, 0, 0); }
   else if (t < end("knees") + 0.3) { base = bw(BK.hx - 1.55, 0, 0.85); P.holder.rotation.y = Math.PI / 2 + 0.4; crouch(P, 0.3); face = { brow: 0.6, squint: 0.8, lips: 0.2, jaw: 0.25 }; }
-  else { // crawl: on the corridor floor, dragging the crate behind with the right hand
-    const k = span(t, at("crawl") + 0.2, end("crawl") - 0.2); const z = lerp(BU.corr.z1 + 0.2, -BK.hz - 0.4, k);
-    base = bw(BU.door.x0 + 0.45, 0.0, z); P.holder.rotation.y = 0; prone(P, t); face = { brow: 0.8, squint: 0.9, lips: 0.6, jaw: 0.35 };
-    ammoCrate.position.set(BU.door.x0 + 0.45, 0, z - 1.25); ammoCrate.rotation.y = 0.05 * Math.sin(t * 3); }
+  else { // crawl: on the corridor floor, dragging the crate ahead of him toward us
+    const k = span(t, at("crawl") + 0.2, end("crawl") - 0.2); const z = lerp(BU.corr.z1 + 0.6, -BK.hz - 1.2, k) + 0.04 * Math.sin(t * 8);
+    base = bw(BU.door.x0 + 0.45, 0.0, z); ammoCrate.position.set(BU.door.x0 + 0.45, 0, z + 0.95); ammoCrate.rotation.y = 0.05 * Math.sin(t * 3);
+    P.holder.position.copy(base); P.holder.rotation.y = 0; P.holder.updateMatrixWorld(true); prone(P, t); face = { brow: 0.8, squint: 0.9, lips: 0.6, jaw: 0.35 }; }
   if (t < at("crawl")) ammoCrate.position.set(BU.supply.x0 + 1.2, 0, BU.supply.z0 + 2.0);
   P.holder.position.copy(base);
   const bl = (t * 0.37 + 0.2) % 1 < 0.03 ? 1 : 0; face.blink = bl;
@@ -547,9 +605,15 @@ function crouch(P, k) { // a squat: thighs forward, knees bent, back curved
   P.rot("LeftFoot", -25 * k, 0, 0); P.rot("RightFoot", -25 * k, 0, 0); P.rot("Spine", 18 * k, 0, 0); P.rot("Spine1", 10 * k, 0, 0);
   P.rot("LeftArm", 0, 0, -55); P.rot("RightArm", 0, 0, 55); P.rot("LeftForeArm", 0, -60 * k, 0); P.rot("RightForeArm", 0, 60 * k, 0);
   P.root.position.y = P.root.position.y; P.holder.children[0].position.y = -0.5 * k * 1; }
-function prone(P, t) { P.holder.children[0].rotation.x = Math.PI / 2 * 0.95; P.holder.children[0].position.y = 0.25; const s = Math.sin(t * 4);
-  P.rot("LeftUpLeg", 10 + s * 20, 0, 8); P.rot("RightUpLeg", 10 - s * 20, 0, -8); P.rot("LeftLeg", 40 - s * 25, 0, 0); P.rot("RightLeg", 40 + s * 25, 0, 0);
-  P.rot("LeftArm", -60 + s * 25, 0, -20); P.rot("RightArm", 50, 0, 40); P.rot("Head", -45, 0, 0); P.rot("Neck", -20, 0, 0); }
+function prone(P, t) { const R = P.holder.children[0]; R.rotation.x = Math.PI / 2 * 0.93; R.position.set(0, 0.2, -0.9); const s = Math.sin(t * 8);
+  P.rot("LeftUpLeg", -15 - s * 22, 0, 12); P.rot("RightUpLeg", -15 + s * 22, 0, -12); P.rot("LeftLeg", 35 + s * 25, 0, 0); P.rot("RightLeg", 35 - s * 25, 0, 0);
+  P.rot("Head", -38, 0, 0); P.rot("Neck", -22, 0, 0); P.root.updateMatrixWorld(true);
+  const fl = P.holder.getWorldPosition(V()).y + 0.03, fwd = V(0, 0, 1).applyQuaternion(P.holder.getWorldQuaternion(new THREE.Quaternion())), lft = V(1, 0, 0).applyQuaternion(P.holder.getWorldQuaternion(new THREE.Quaternion()));
+  const shL = P.B.LeftArm.getWorldPosition(V()), shR = P.B.RightArm.getWorldPosition(V());
+  // right hand on the crate's rope handle, left hand clawing at the floor ahead (alternating reach)
+  ammoCrate.updateMatrixWorld(true); const hR = ammoCrate.localToWorld(V(-0.33, 0.19, 0)); P.ik("R", hR, V(0, 1, 0).addScaledVector(lft, -1));
+  const hL = shL.clone().addScaledVector(fwd, 0.38 + 0.12 * s).addScaledVector(lft, 0.12); hL.y = fl + 0.02; P.ik("L", hL, V(0, 1, 0).addScaledVector(lft, 1));
+  P.fingers("R", 0.85); P.fingers("L", 0.5 + 0.3 * s); }
 function poseCommander(t) { const P = cmd; const x = 6; P.holder.position.set(x, trY(x) - TR.d + 0.1, TR.z - 0.1); P.holder.rotation.y = -Math.PI / 2 - 0.4; P.holder.children[0].position.y = cmd.holder.children[0].position.y;
   // phone to the ear (left hand), the right on the hip; a confident half smile
   const ear = P.root.localToWorld(V(0, 0, 0)); P.root.updateMatrixWorld(true); const hd = P.B.Head.getWorldPosition(V());
