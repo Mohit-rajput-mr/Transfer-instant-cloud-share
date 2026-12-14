@@ -76,7 +76,7 @@ def schedule(t, phi):
 def picture_phase(phi):
     """the picture's crank: exact below the knee, capped at CAP°/frame above it (a 8,500 rpm crank turns 142×/s); the angle lost
     while capped is rounded to WHOLE 720° cycles in each fast stretch, so pistons, valves and cams are exactly in phase again after"""
-    CAP = 66.0 * FPS
+    CAP = 28.0 * FPS
     w = np.gradient(phi) * IS; kn = 0.5 * CAP; wp = np.where(w > kn, kn + (CAP - kn) * np.tanh((w - kn) / (CAP - kn)), w)
     G = np.cumsum(w - wp) / IS; G -= G[0]
     fast = w > kn; i = 0; n = len(w); shift = 0.0; out = G.copy()
