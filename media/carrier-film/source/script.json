@@ -1,0 +1,15 @@
+[
+ {"key": "hook", "text": "This runway floats. It's only three hundred and thirty metres long, and it moves. So how do sixty jets take off and land on it?", "emo": 1.05, "gap": 1.0},
+ {"key": "deck", "text": "The whole top of the ship is flat steel: a flight deck bigger than three football pitches, coated so tyres and boots don't slip.", "emo": 0.95, "gap": 0.9},
+ {"key": "short", "text": "On land, a loaded fighter rolls for hundreds of metres before it can fly. Here, it gets less than a hundred.", "emo": 1.0, "gap": 0.9},
+ {"key": "cat", "text": "So a catapult does the work. A shuttle in a slot in the deck grabs the nose wheel, and pistons under the deck throw the jet to about two hundred and sixty kilometres an hour in two seconds.", "emo": 1.05, "gap": 1.0},
+ {"key": "land", "text": "Landing is harder. The jet comes in at about two hundred and forty kilometres an hour, with a hook hanging under its tail.", "emo": 1.0, "gap": 0.9},
+ {"key": "wire", "text": "Four steel cables lie across the deck, each thicker than your thumb and twisted from hundreds of thin wires.", "emo": 0.95, "gap": 0.8},
+ {"key": "engine", "text": "The hook grabs one, and the cable runs down to a machine below deck that pushes oil through a valve, and stops the jet in about a hundred metres.", "emo": 1.0, "gap": 0.9},
+ {"key": "throttle", "text": "And the moment the wheels touch, the pilot goes to full power. If the hook misses, the jet simply flies off again.", "emo": 1.05, "gap": 0.8},
+ {"key": "angle", "text": "That's why the landing strip is angled off to the side: a missed landing flies out over the sea, not into the parked jets.", "emo": 0.95, "gap": 1.0},
+ {"key": "hangar", "text": "To park sixty jets, their wings fold, and a lift bigger than a tennis court carries them down to the hangar.", "emo": 0.95, "gap": 0.9},
+ {"key": "power", "text": "Deep below, two nuclear reactors make steam that spins four propellers. They run for over twenty years without new fuel.", "emo": 0.95, "gap": 0.9},
+ {"key": "people", "text": "And about five thousand people live on board, with kitchens, a hospital and even a post office.", "emo": 0.95, "gap": 0.9},
+ {"key": "end", "text": "Thrown off by a catapult, caught by a wire, all day long. That's how sixty jets live on a runway that floats.", "emo": 1.05, "gap": 0.6}
+]
