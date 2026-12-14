@@ -220,7 +220,7 @@ H.frame("", async (t) => {
   if (strMesh) strMesh.visible = false; SEC.visible = false; can.visible = false; P.root.visible = false;
   // x-ray: the M1 side panel and the mech's front gate fade while we look inside
   const inM1 = (t > at("n1") + 0.5 && t < at("n13") - 0.1) || (t > T.swing - 0.15 && t < T.cup - 0.15) || (t > at("n7") && t < at("n14") - 0.1) || (t > at("mo") - 0.15);
-  const xr = t < at("n2") ? smooth(clamp((t - at("n1") - 0.2) / 1.8)) : t > at("mo") ? 1 - smooth(clamp((t - at("mo") - 1.2) / 1.5)) : inM1 ? 1 : 0;
+  const xr = t < at("n2") ? smooth(clamp((t - at("n1") - 0.2) / 1.8)) : t > at("mo") ? 1 - smooth(clamp((t - at("mo") - 3.0) / 0.8)) : inM1 ? 1 : 0;
   W.M1.side.material.opacity = 1 - xr; W.M1.side.visible = xr < 0.97; W.M1.side.material.depthWrite = xr < 0.5; W.MP.cover.material.opacity = 0.22; W.MP.cover.visible = xr < 0.5;
   const inM2 = t > T.val - 0.05 && t < at("n18") - 0.1; W.M2.side.visible = !inM2; W.M2.cover.visible = !inM2; for (const m of NEARCOIL) { m.opacity = inM2 && t > T.val + 0.3 ? 0.22 : 1; m.depthWrite = m.opacity > 0.9; } const secOn = t > at("n16") - 0.05 && t < end("n16"); for (const c of W.M2.coils) c.visible = !secOn; W.M2.pcb.visible = !secOn;
   light(t, inM2 ? 2 : xr > 0.2 ? 1 : 0);
