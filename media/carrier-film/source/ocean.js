@@ -34,7 +34,7 @@ void main() {
 
 const frag = `${glslWaves}
 uniform vec3 uCam, uSun, uSunCol, uDeep, uScat, uHaze; uniform sampler2D uSky; uniform float uSkyRot, uSkyK, uFoamK;
-uniform mat4 uShip; uniform vec3 uShipDim;   // ship frame (world → ship), (half beam, stern z, bow z)
+uniform mat4 uShip; uniform vec3 uShipDim; uniform mat4 uEsc[4]; uniform vec3 uEscDim[4];   // ship frame (world → ship), (half beam, stern z, bow z)
 uniform mat4 uBoat; uniform vec3 uBoatDim; uniform float uBoatSink; uniform float uSee;   // uSee: the sea around the ship turns see-through (the x-ray of the hull below the waterline)
 varying vec3 vW; varying float vH, vFade;
 vec3 sky(vec3 d, float lod) { float a = atan(d.z, d.x) + uSkyRot; vec2 uv = vec2(a / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5); return textureLod(uSky, uv, lod).rgb * uSkyK; }
@@ -42,6 +42,22 @@ float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32);
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
 float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
+// one ship's wake (s = this point in the ship's frame; dim = half beam, stern z, bow z): turbulent centre line, Kelvin arms
+// at 19.5°, bow wave and hull wash
+float shipWake(vec3 s, vec3 dim) {
+  float hb = dim.x, zs = dim.y, zb = dim.z, behind = zs - s.z, side = abs(s.x), wake = 0.0, L = zb - zs;
+  vec2 sq = vec2(s.x, s.z + uTime * 2.0);
+  if (behind > -20.0) {
+    float b = max(behind, 0.0), fall = L / 333.0;
+    float wid = hb * 0.5 + 0.09 * b; float core = (1.0 - smoothstep(wid * 0.35, wid, side)) * exp(-b / (1100.0 * fall)) * smoothstep(-20.0, 10.0, behind);
+    core *= smoothstep(0.25, 0.75, fbm(sq * 0.05 + vec2(0.0, b * 0.002)) * 0.6 + fbm(sq * 0.22) * 0.6) * (1.0 - 0.5 * smoothstep(0.0, 600.0, b));
+    float arm = exp(-pow((side - 0.354 * b - hb * 0.6) / (4.0 + 0.05 * b), 2.0)) * exp(-b / (450.0 * fall)) * smoothstep(0.45, 0.8, fbm(sq * 0.12));
+    wake = max(core, arm * 0.35);
+  }
+  float zt = clamp((s.z - zs) / L, 0.0, 1.0); float hw = hb * sqrt(max(0.0, 1.0 - pow(abs(zt * 2.0 - 1.0), 3.5)));
+  float edge = side - hw; float along = smoothstep(zs - 10.0, zs + 10.0, s.z) * (1.0 - smoothstep(zb, zb + 25.0, s.z));
+  return max(wake, along * (1.0 - smoothstep(0.0, 1.5 + 5.0 * zt * zt, edge)) * step(-2.0, edge) * (0.2 + 0.6 * smoothstep(0.7, 0.95, zt)) * smoothstep(0.35, 0.65, fbm(sq * 0.4)));
+}
 // fine ripples: a gradient of moving noise, faded where it would alias
 vec2 ripple(vec2 p, float t, float px) {
   float e = 0.05; vec2 g = vec2(0.0); float amp = 1.0, sc = 0.35;
@@ -66,21 +82,10 @@ void main() {
   // foam: wave crests
   vec2 fq = vW.xz + uFlow * uTime;
   float crest = smoothstep(0.95, 1.6, vH / max(uSea, 0.2) + (fbm(fq * 0.21) - 0.5) * 1.1) * 0.45 * smoothstep(0.55, 0.75, fbm(fq * 0.9));
-  // the ship's wake, in the ship frame
-  vec3 s = (uShip * vec4(vW, 1.0)).xyz; float hb = uShipDim.x, zs = uShipDim.y, zb = uShipDim.z;
-  float behind = zs - s.z, side = abs(s.x), wake = 0.0;
-  vec2 sq = vec2(s.x, s.z + uTime * 2.0);
-  if (behind > -20.0) {
-    float b = max(behind, 0.0);
-    float wid = hb * 0.5 + 0.09 * b; float core = (1.0 - smoothstep(wid * 0.35, wid, side)) * exp(-b / 1100.0) * smoothstep(-20.0, 10.0, behind);
-    core *= smoothstep(0.25, 0.75, fbm(sq * 0.05 + vec2(0.0, b * 0.002)) * 0.6 + fbm(sq * 0.22) * 0.6) * (1.0 - 0.5 * smoothstep(0.0, 600.0, b));
-    float arm = exp(-pow((side - 0.354 * b - hb * 0.6) / (4.0 + 0.05 * b), 2.0)) * exp(-b / 450.0) * smoothstep(0.45, 0.8, fbm(sq * 0.12));
-    wake = max(core, arm * 0.35);
-  }
-  // bow wave / hull wash along the waterline
-  float zt = clamp((s.z - zs) / (zb - zs), 0.0, 1.0); float hw = hb * sqrt(max(0.0, 1.0 - pow(abs(zt * 2.0 - 1.0), 3.5)));
-  float edge = side - hw; float along = smoothstep(zs - 10.0, zs + 10.0, s.z) * (1.0 - smoothstep(zb, zb + 25.0, s.z));
-  wake = max(wake, along * (1.0 - smoothstep(0.0, 1.5 + 5.0 * zt * zt, edge)) * step(-2.0, edge) * (0.2 + 0.6 * smoothstep(0.7, 0.95, zt)) * smoothstep(0.35, 0.65, fbm(sq * 0.4)));
+  // the ships' wakes (the carrier, then the escorts: destroyers, submarines), each in its own frame
+  vec3 s = (uShip * vec4(vW, 1.0)).xyz; float hb = uShipDim.x, zs = uShipDim.y, zb = uShipDim.z, side = abs(s.x);
+  float wake = shipWake(s, uShipDim);
+  for (int i = 0; i < 4; i++) { if (uEscDim[i].x > 0.0) wake = max(wake, shipWake((uEsc[i] * vec4(vW, 1.0)).xyz, uEscDim[i])); }
   // the fishing boat: a ring of wash, more as it sinks
   vec3 bq = (uBoat * vec4(vW, 1.0)).xyz; float be = length(bq.xz / uBoatDim.xz) - 1.0; be *= 4.0;
   wake = max(wake, (1.0 - smoothstep(0.0, 0.6 + 3.0 * uBoatSink, be)) * step(-0.05, be) * (0.3 + 0.6 * uBoatSink) * smoothstep(0.3, 0.7, fbm(bq.xz * 2.5 + uTime * 0.3)));
@@ -109,7 +114,7 @@ export function buildOcean(skyTex) {
     uDeep: { value: new THREE.Color(0.004, 0.028, 0.045) }, uScat: { value: new THREE.Color(0.0, 0.035, 0.034) }, uHaze: { value: new THREE.Color(0.55, 0.62, 0.70) },
     uSky: { value: skyTex }, uSkyRot: { value: 0 }, uSkyK: { value: 1 }, uFoamK: { value: 1 },
     uShip: { value: new THREE.Matrix4() }, uShipDim: { value: new THREE.Vector3(19, -160, 165) },
-    uBoat: { value: new THREE.Matrix4() }, uBoatDim: { value: new THREE.Vector3(1.6, 1, 4.8) }, uBoatSink: { value: 0 }, uSee: { value: 0 },
+    uBoat: { value: new THREE.Matrix4() }, uBoatDim: { value: new THREE.Vector3(1.6, 1, 4.8) }, uBoatSink: { value: 0 }, uSee: { value: 0 }, uEsc: { value: [0, 1, 2, 3].map(() => new THREE.Matrix4()) }, uEscDim: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 0)) },
   };
   const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: true });
   m.userData.studio = true;

@@ -1,23 +1,22 @@
-// HOW AN AIRCRAFT CARRIER LAUNCHES AND CATCHES JETS — one unbroken camera over a real-size world (metres):
-// a fishing boat that sinks under a parked jet → up and over to a 333 m carrier at sea → the flight deck (three football
-// pitches) → the bow catapult (shuttle, x-ray of the launch cylinders and pistons, 0 → 260 km/h in 94 m) → a jet on approach,
-// hook down → down onto one arresting cable and into it (6 strands × 19 wires) → the trap: the cable pays out to the
-// hydraulic engine below deck (x-ray) and stops the jet in ≈ 100 m → full power at touchdown; a missed hook flies off →
-// the angled deck from above → the deck-edge lift down to the hangar → the reactors, shafts and propellers deep below →
-// 5,000 people → back up and out: the carrier and its escorts.
-// Models: CC BY 4.0 carrier, destroyer and fishing boat; CC BY-NC-SA 4.0 jet (this film is for personal, non-commercial use).
+// HOW A BOAT BECOMES AN AIRCRAFT CARRIER — v2, built shot for shot on the owner's reference: a chain of
+// "problem → fix → this is a ___", a CARRIER KIT checklist that fills up, a big keyword caption on each beat, one shot per line.
+// Real-size world in metres (carrier 333 m, bow +z, deck at D). Models: CC BY carrier, destroyer, fishing boat; CC BY-NC-SA jet
+// (this film is for personal, non-commercial use), Rocketbox crew (MIT), Poly Haven sky + textures (CC0).
 import { THREE, H } from "./kit/hd.js";
 import { RGBELoader } from "./kit/lib/jsm/loaders/RGBELoader.js";
+import { RoundedBoxGeometry } from "./kit/lib/jsm/geometries/RoundedBoxGeometry.js";
+import * as SkeletonUtils from "./kit/lib/jsm/utils/SkeletonUtils.js";
 import { buildOcean } from "./ocean.js";
 import { loadCarrier, loadJet, loadBoat, loadDestroyer, CV } from "./world.js";
-import { nonSkid, buildCatapult, buildArrest, buildInside, buildCableMacro, CAT, LAND0, LDIR, LSIDE, WIRES, ANG, CAB_R } from "./detail.js";
+import { nonSkid, buildCatapult, buildArrest, buildInside, CAT, LAND0, LDIR, LSIDE, WIRES, ANG, CAB_R } from "./detail.js";
 import { loadAvatar, HTEXP } from "./kit/humans.js";
-const { V, clamp, ease, smooth, win, prog, at, end, look, callout, callouts, hudEl, hudShow } = H;
+const { V, clamp, smooth, prog, at, end, look, hudEl, hudShow } = H;
 const scene = H.scene;
-window.FADEIN = 0.5; window.FADEOUT = 1.0; window.THREE = THREE; window.NOENDCARD = 1;
+window.FADEIN = 0.3; window.FADEOUT = 1.0; window.THREE = THREE; window.NOENDCARD = 1;
 H.$("endc").style.display = "none";
 const sm = (x) => smooth(clamp(x));
 const span = (t, a, b) => sm(prog(t, a, b));
+const lerp = (a, b, k) => a + (b - a) * k;
 
 // ---------------------------------------------------------------- word times (+ word-timed subtitles)
 let WORDS = {}; try { WORDS = await (await fetch("vo/words.json")).json(); } catch (e) {}
@@ -26,7 +25,7 @@ function W(key, word, nth = 0) {
   const w = WORDS[key]; if (w) { let n = 0; for (const [tx, a] of w) if (norm(tx) === norm(word) || norm(tx).startsWith(norm(word))) { if (n++ === nth) return at(key) + a; } }
   const L = H.L[key], ws = L.text.split(" "), tot = ws.reduce((s, x) => s + x.length + 2, 0); let acc = 0, n = 0;
   for (const x of ws) { if ((norm(x) === norm(word) || norm(x).startsWith(norm(word))) && n++ === nth) return L.at + (acc / tot) * L.dur; acc += x.length + 2; }
-  return L.at;
+  console.log("W miss", key, word, nth); return L.at;
 }
 window.SUBSTARTS = {};
 for (const ln of H.LINES.lines) { const tw = ln.text.split(" "), ww = WORDS[ln.key]; if (!ww || !ww.length) continue;
@@ -42,88 +41,96 @@ for (const ln of H.LINES.lines) { const tw = ln.text.split(" "), ww = WORDS[ln.k
 // ---------------------------------------------------------------- the real sky (Poly Haven, CC0) and the sun
 const HDR = await new RGBELoader().loadAsync("assets/sky.hdr");
 HDR.generateMipmaps = true; HDR.minFilter = THREE.LinearMipmapLinearFilter; HDR.magFilter = THREE.LinearFilter; HDR.needsUpdate = true;
-// reflections and ambient light come from the sky photo with its sun clipped (the key light is the sun): a rough deck reflecting
-// the raw sun through a coarse mip showed as a big square glow
-const ENV = HDR.clone(); { const src = HDR.image.data, half = src instanceof Uint16Array, d = half ? new Uint16Array(src.length) : new Float32Array(src.length), MX = 3.0;
-  for (let i = 0; i < src.length; i++) { const v = half ? THREE.DataUtils.fromHalfFloat(src[i]) : src[i]; const c = Math.min(v, MX); d[i] = half ? THREE.DataUtils.toHalfFloat(c) : c; }
+// reflections + ambient from the sky photo with its sun clipped (the key light is the sun; the raw sun through a coarse mip = a square glow)
+const ENV = HDR.clone(); { const src = HDR.image.data, half = src instanceof Uint16Array, d = half ? new Uint16Array(src.length) : new Float32Array(src.length);
+  for (let i = 0; i < src.length; i++) { const v = half ? THREE.DataUtils.fromHalfFloat(src[i]) : src[i]; const c = Math.min(v, 3.0); d[i] = half ? THREE.DataUtils.toHalfFloat(c) : c; }
   ENV.image = { data: d, width: HDR.image.width, height: HDR.image.height }; ENV.needsUpdate = true; }
 H.eqrTex = ENV; H.eqrU.uEqrRot.value = 0;
-const BG = HDR.clone(); BG.mapping = THREE.EquirectangularReflectionMapping; BG.needsUpdate = true;
-scene.background = BG;
+const BG = HDR.clone(); BG.mapping = THREE.EquirectangularReflectionMapping; BG.needsUpdate = true; scene.background = BG;
 H.backdrop.visible = false; H.floor.visible = false;
-H.bloom.enabled = false; H.bloom.strength = 0;   // owner rule: no bloom, no glow halos
-H.key.intensity = 2.6; H.key.color.set(0xfff0dc); H.hemi.intensity = 0.2; H.envK.value = 0.9;
-H.rimA.intensity = 0; H.rimB.intensity = 0;
+H.bloom.enabled = false; H.bloom.strength = 0;   // owner rule: no bloom
+H.key.intensity = 2.6; H.key.color.set(0xfff0dc); H.hemi.intensity = 0.2; H.envK.value = 0.9; H.rimA.intensity = 0; H.rimB.intensity = 0;
 H.key.shadow.mapSize.set(4096, 4096);
 const SUN = V(0.45, 0.62, -0.64).normalize();
 
 // ---------------------------------------------------------------- the world
 const ocean = buildOcean(HDR), OU = ocean.userData.U; scene.add(ocean); OU.uSun.value.copy(SUN);
 const carrier = await loadCarrier(); scene.add(carrier); const CU = carrier.userData, D = CU.deckY;
-const DECK = nonSkid(carrier);
-const CP = buildCatapult(D); scene.add(CP.group);
-const AR = buildArrest(D); scene.add(AR.group);
-const IN = buildInside(D, CU.box); scene.add(IN.group);
-const SHIPV = 15;   // 30 knots: the sea flows past the ship
-OU.uFlow.value.set(0, SHIPV); carrier.updateMatrixWorld(true);
-OU.uShip.value.copy(carrier.matrixWorld).invert(); OU.uShipDim.value.set(CV.beam / 2, CU.box.min.z + 6, CU.box.max.z - 6);
-// the cutaway: a box cut out of the carrier's own model (three.js intersection clipping: only what lies inside all six planes is cut)
+nonSkid(carrier);
+const CP = buildCatapult(D); scene.add(CP.group); CP.under.visible = false;
+const AR = buildArrest(D); scene.add(AR.group); AR.under.visible = false;
+const IN = buildInside(D, CU.box); scene.add(IN.group); IN.mach.visible = false;
+carrier.updateMatrixWorld(true);
+const SHIPINV = carrier.matrixWorld.clone().invert(), OFFSHIP = new THREE.Matrix4().makeTranslation(0, 0, -1e6);
+OU.uShip.value.copy(SHIPINV); OU.uShipDim.value.set(CV.beam / 2, CU.box.min.z + 6, CU.box.max.z - 6);
+// the cutaway box (hangar shot) and the x-ray (reactor shot) on the carrier's own model
 H.r.localClippingEnabled = true;
 const CUT = [V(-1, 0, 0), V(1, 0, 0), V(0, -1, 0), V(0, 1, 0), V(0, 0, -1), V(0, 0, 1)].map((n) => new THREE.Plane(n, 0));
 const CMATS = []; carrier.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) if (!CMATS.includes(m)) CMATS.push(m); });
-// the cut faces: the hull's inner side shows as plain grey steel (back faces), as in a cutaway drawing
-const backGrey = (src) => src.replace("#include <map_fragment>", "#include <map_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.30, 0.32, 0.35);");
-for (const m of CMATS) { m.clippingPlanes = CUT; m.clipIntersection = true; m.clipShadows = true; if (m === DECK) { m.needsUpdate = true; continue; }   // (the deck has a coplanar, downward-facing twin: it must stay one-sided)
-  m.side = THREE.DoubleSide;
-  const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); sh.fragmentShader = backGrey(sh.fragmentShader); };
-  m.customProgramCacheKey = () => "cut" + (m.name || ""); m.needsUpdate = true; }
-/** cut the box [a, b] out of the hull (k = 0..1 grows it from the top face down); none = nothing cut */
-function cutBox(a, b, k = 1) { if (!a || k <= 0) { CUT.forEach((p) => p.constant = -1e6); CUT[0].constant = 1e6; CUT[0].normal.set(1, 0, 0); return; }
-  CUT[0].normal.set(-1, 0, 0); const lo = V(a.x, b.y - (b.y - a.y) * k, a.z);
-  CUT[0].constant = lo.x; CUT[1].constant = -b.x; CUT[2].constant = lo.y; CUT[3].constant = -b.y; CUT[4].constant = lo.z; CUT[5].constant = -b.z; }
+for (const m of CMATS) { m.clippingPlanes = CUT; m.clipIntersection = true; m.clipShadows = true; m.needsUpdate = true; }
+function cutBox(a, b) { if (!a) { CUT.forEach((p) => { p.normal.set(0, 1, 0); p.constant = 1e6; }); return; }   // (intersection of "everything" = nothing clipped)
+  [[-1, 0, 0, a.x], [1, 0, 0, -b.x], [0, -1, 0, a.y], [0, 1, 0, -b.y], [0, 0, -1, a.z], [0, 0, 1, -b.z]].forEach(([x, y, z, c], i) => { CUT[i].normal.set(x, y, z); CUT[i].constant = c; }); }
+cutBox(null);
+let ghostK = -1; const ghost = (k) => { if (k === ghostK) return; ghostK = k; for (const m of CMATS) { const g = k > 0.002; if (m.transparent !== g) { m.transparent = g; m.needsUpdate = true; } m.opacity = 1 - k; m.depthWrite = k < 0.5; } };
 
-// the jets: the model (19.4 m) plus a tail hook and a nose-gear launch bar, cloned for every jet on board
-const J0 = await loadJet(); J0.userData = {};   // (Object3D.clone JSON-copies userData: its mesh refs would serialise the whole model per clone)
+// ---------------------------------------------------------------- jets: the model (nose +z) + tail hook, launch bar, afterburner flames
+const J0 = await loadJet(); J0.userData = {};   // (Object3D.clone JSON-copies userData)
 const gearBox = new THREE.Box3(); J0.updateMatrixWorld(true);
 J0.traverse((m) => { if (m.isMesh && /landingon/i.test((m.parent?.name || "") + m.name)) gearBox.expandByObject(m); });
-const NOSEZ = gearBox.isEmpty() ? 4.6 : gearBox.max.z - 0.35;   // nose gear, in the jet's frame (nose +z, wheels at y = 0)
+const JB0 = new THREE.Box3().setFromObject(J0);
+const NOSEZ = gearBox.isEmpty() ? 4.6 : gearBox.max.z - 0.35, TAILZ = JB0.min.z;
 J0.traverse((m) => { if (m.isMesh && /landingoff/i.test((m.parent?.name || "") + m.name)) m.visible = false; });
 const hookM = new THREE.MeshStandardMaterial({ color: 0x45484c, metalness: 0.8, roughness: 0.4 });
-function addHook(j) {
-  const piv = new THREE.Group(); piv.position.set(0, 1.15, -6.4); j.add(piv);
+const flameTex = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 256; const g = c.getContext("2d"); const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, "rgba(255,60,20,0)"); gr.addColorStop(0.45, "rgba(255,90,30,0.45)"); gr.addColorStop(0.85, "rgba(255,170,80,0.95)"); gr.addColorStop(1, "rgba(255,240,220,1)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function addParts(j) {
+  const piv = new THREE.Group(); piv.position.set(0, 1.1, TAILZ + 3.4); j.add(piv);
   const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.6, 12), hookM); arm.rotation.x = Math.PI / 2; arm.position.z = -1.3; piv.add(arm);
-  const tip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.3), new THREE.MeshStandardMaterial({ color: 0xd8d0c0, metalness: 0.6, roughness: 0.4 })); tip.position.set(0, -0.06, -2.65); piv.add(tip);
+  const tip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.32), new THREE.MeshStandardMaterial({ color: 0xd8d0c0, metalness: 0.6, roughness: 0.4 })); tip.position.set(0, -0.06, -2.65); piv.add(tip);
   const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 1.4), hookM); bar.position.set(0, 0.32, NOSEZ + 0.55); bar.rotation.x = 0.38; j.add(bar);
-  j.userData.hook = piv; j.userData.bar = bar; piv.rotation.x = -0.05; return j; }
-const mkJet = () => addHook(J0.clone(true));
-const jetCat = mkJet(), jetLand = mkJet(), jetBolt = mkJet(), jetBoat = mkJet(), jetLift = mkJet();
-for (const j of [jetCat, jetLand, jetBolt, jetBoat, jetLift]) scene.add(j);
-// parked jets: bow starboard row, aft starboard row, port forward, abreast the island
-const PARK = [];
-for (let z = 70; z < 160; z += 11.5) PARK.push([-27, z, -0.62]);
-for (let z = 85; z < 160; z += 11.5) PARK.push([24, z, 0.75]);
-for (let z = -160; z < -100; z += 12.5) PARK.push([-28, z, 0.7]);
-for (let z = -40; z < -2; z += 12) PARK.push([-25, z, -0.9]);
-// each parked jet must stand wholly on the flight deck (raycast at nose, tail and both wing tips) and clear of the landing strip and catapults
+  const fl = []; for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.45, 4.5, 20, 1, true), new THREE.MeshBasicMaterial({ map: flameTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.position.set(s * 0.62, 1.55, TAILZ - 2.0); m.visible = false; j.add(m); fl.push(m); }
+  j.userData.hook = piv; j.userData.bar = bar; piv.rotation.x = -0.05;
+  j.userData.ab = (k) => fl.forEach((m) => { m.visible = k > 0.02; m.scale.set(0.8 + 0.2 * k, 0.5 + 0.5 * k, 0.8 + 0.2 * k); m.material.opacity = k; });
+  return j; }
+const mkJet = () => addParts(J0.clone(true));
+const jFly = mkJet(), jCat = mkJet(), jLand = mkJet(), jMiss = mkJet(), jC = mkJet(), jBolt = mkJet(), jLift = mkJet(), jEnd = mkJet();
+[jFly, jCat, jLand, jMiss, jC, jBolt, jLift, jEnd].forEach((j) => scene.add(j));
+
+// jets parked on deck: each wholly on the deck (raycast at nose, tail, wing tips)
 const RC = new THREE.Raycaster(); carrier.updateMatrixWorld(true);
-const deckAt = (x, z) => { RC.set(V(x, D + 30, z), V(0, -1, 0)); const h = RC.intersectObject(carrier, true)[0]; return h && Math.abs(h.point.y - D) < 0.4; };
-const clearOf = (x, z) => { const q = V(x, 0, z).sub(LAND0); const sL = q.dot(LDIR), oL = q.dot(LSIDE); if (sL > -15 && sL < 200 && Math.abs(oL) < 15) return false;
-  for (const cx of [CAT.x, -CAT.x + 1.5]) if (z > CAT.z0 - 16 && Math.abs(x - cx) < 6) return false; if (x < -24 && z > -2 && z < 31) return false; return true; };
-const jetFits = (x, z, r) => { const f = V(Math.sin(r), 0, Math.cos(r)), sd = V(Math.cos(r), 0, -Math.sin(r));
-  return [[9.6, 0], [-9.6, 0], [0, 6.6], [0, -6.6], [-4, 6.4], [-4, -6.4]].every(([a, b]) => { const p = V(x, 0, z).addScaledVector(f, a).addScaledVector(sd, b); return deckAt(p.x, p.z) && clearOf(p.x, p.z); }); };
-const placed = []; const tP = performance.now();
-for (const [x0, z, r] of PARK) { let ok = null; for (let k = 0; k < 40 && !ok; k++) { const x = x0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.75; if (jetFits(x, z, r) && placed.every((p) => Math.hypot(p[0] - x, p[1] - z) > 11)) ok = [x, z, r]; } if (ok) placed.push(ok); }
-console.log(`parked ${placed.length}/${PARK.length} in ${Math.round(performance.now() - tP)} ms`);
-const parked = placed.map(([x, z, r]) => { const j = mkJet(); j.position.set(x, D, z); j.rotation.y = r; j.userData.bar.visible = false; scene.add(j); return j; });
-// the hangar: jets nose to tail
-const HJ = []; for (let i = 0; i < 12; i++) { const j = mkJet(); j.position.set(-6 + (i % 2 ? 8 : -8), IN.HF, -100 + Math.floor(i / 2) * 17 + (i % 2) * 6); j.rotation.y = (i % 2 ? -1 : 1) * 0.35; scene.add(j); HJ.push(j); }
+const deckAt = (x, z) => { RC.set(V(x, D + 40, z), V(0, -1, 0)); const h = RC.intersectObject(carrier, true)[0]; return h && Math.abs(h.point.y - D) < 0.4; };
+const onDeck = (x, z, r) => { const f = V(Math.sin(r), 0, Math.cos(r)), sd = V(Math.cos(r), 0, -Math.sin(r));
+  return [[9.6, 0], [-9.6, 0], [0, 6.6], [0, -6.6], [-4, 6.4], [-4, -6.4]].every(([a, b]) => { const p = V(x, 0, z).addScaledVector(f, a).addScaledVector(sd, b); return deckAt(p.x, p.z); }); };
+const placeSet = (cands, gap) => { const out = []; for (const [x, z, r] of cands) if (onDeck(x, z, r) && out.every((p) => Math.hypot(p[0] - x, p[1] - z) > gap)) out.push([x, z, r]); return out; };
+const mkSet = (list) => list.map(([x, z, r]) => { const j = mkJet(); j.position.set(x, D, z); j.rotation.y = r; j.userData.bar.visible = false; scene.add(j); return j; });
+const few = mkSet(placeSet([[-26, -32, -0.9], [-26, -20, -0.9], [-26, -8, -0.9], [-27, -150, 0.7], [-27, -137, 0.7]], 10));
+const packC = []; for (let z = -158; z <= 162; z += 9) for (let x = -32; x <= 34; x += 9.5) packC.push([x + (Math.round(z / 9) % 2) * 2, z, ((Math.round(z / 9) + Math.round(x / 9.5)) % 2 ? 1 : -1) * 0.6 + Math.PI]);
+const nearLift = ([x, z]) => Math.abs(x + 31.5) < 14 && Math.abs(z - 16) < 18;
+const packed = mkSet(placeSet(packC.filter((c) => !nearLift(c)), 8.6));
+const bowRows = mkSet(placeSet(packC.filter(([x, z]) => z > 75), 8.6));   // the rows the missed jet flies at
+console.log("parked", few.length, packed.length, bowRows.length);
+const HJ = []; for (let i = 0; i < 16; i++) { const j = mkJet(); j.position.set(-6 + (i % 2 ? 7.5 : -7.5), IN.HF, -105 + Math.floor(i / 2) * 24 + (i % 2) * 10); j.rotation.y = (i % 2 ? -1 : 1) * 0.4; j.userData.bar.visible = false; scene.add(j); HJ.push(j); }
 
-// the fishing boat (9 m) at sea ahead of the carrier, and the escorts
-const boat = await loadBoat(); scene.add(boat); const BOATP = V(-190, 0, 760);
-const esc = [await loadDestroyer(), await loadDestroyer()]; esc[0].position.set(-560, 0, -260); esc[1].position.set(380, 0, 200); esc.forEach((e) => scene.add(e));
+// the fishing boat far out at sea; the giant plain ship that is flattened into the carrier; escorts; submarines
+const boat = await loadBoat(); scene.add(boat); const BOATP = V(-1600, 0, 2600);
+const bigShip = await loadDestroyer(); scene.add(bigShip); const BIGS = 333 / 128.5;
+const esc = [await loadDestroyer(), await loadDestroyer(), await loadDestroyer()]; const ESCP = [V(-430, 0, 620), V(480, 0, 240), V(-300, 0, -820)]; esc.forEach((e, i) => { e.position.copy(ESCP[i]); scene.add(e); });
+function submarine() { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x17191c, metalness: 0.25, roughness: 0.5 });
+  const hull = new THREE.Mesh(new THREE.CapsuleGeometry(5.1, 100, 8, 32), m); hull.rotation.x = Math.PI / 2; g.add(hull);
+  const sail = new THREE.Mesh(new RoundedBoxGeometry(2.6, 8.5, 9, 3, 0.6), m); sail.position.set(0, 7.2, 22); g.add(sail);
+  for (const s of [-1, 1]) { const pl = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.35, 2.2), m); pl.position.set(s * 3.2, 8.5, 22.5); g.add(pl); }
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6, 4), m); fin.position.set(0, 3.5, -52); g.add(fin);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return g; }
+const subs = [submarine(), submarine()]; const SUBP = [V(240, 0, -560), V(-640, 0, -120)]; subs.forEach((s, i) => { s.position.copy(SUBP[i]); scene.add(s); });
 
-// deck crew: Rocketbox (MIT) worker; the float vest recoloured to the deck jersey colours
-const crew = [];
+// the landing strip overlay for the "angle it" shot (straight → angled to port)
+const strip = new THREE.Group(); strip.position.set(LAND0.x - 2.5, D + 0.12, LAND0.z); scene.add(strip);
+{ const fill = new THREE.Mesh(new THREE.PlaneGeometry(24, 230), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.28, depthWrite: false })); fill.rotation.x = -Math.PI / 2; fill.position.z = 115; strip.add(fill);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 230), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.95, depthWrite: false })); e.rotation.x = -Math.PI / 2; e.position.set(s * 12, 0.01, 115); strip.add(e); } }
+
+// ---------------------------------------------------------------- the deck crew (Rocketbox worker, float vest recoloured)
 async function crewman(col) {
   const P = await loadAvatar("rb-worker"); scene.add(P.root);
   const img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = "kit/models/rb-worker/m107_body_color.jpg"; });
@@ -132,25 +139,21 @@ async function crewman(col) {
   for (let i = 0; i < d.length; i += 4) { const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
     if (r > 0.45 && r > g * 1.35 && g > b * 1.2 && mx - mn > 0.25) { const l = (r + g + b) / 3 / 0.55; d[i] = Math.min(255, tc.r * 255 * l); d[i + 1] = Math.min(255, tc.g * 255 * l); d[i + 2] = Math.min(255, tc.b * 255 * l); } }
   c.putImageData(id, 0, 0); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const old = P.mats.body.map; if (old) t.flipY = old.flipY; P.mats.body.map = t; P.mats.body.needsUpdate = true;
-  crew.push(P); return P;
+  const old = P.mats.body.map; if (old) t.flipY = old.flipY; P.mats.body.map = t; P.mats.body.needsUpdate = true; return P;
 }
-const shooter = await crewman(0xffd21a);          // yellow: the catapult officer
-const crewG = await crewman(0x2fb34a), crewB = await crewman(0x2d6cd6), crewR = await crewman(0xd23b2b), crewW = await crewman(0xf2f2f2);
+const CREWC = [0xffd21a, 0x2fb34a, 0x2d6cd6, 0xd23b2b, 0xf2f2f2, 0x8a4fd0];
+const crew = []; for (const c of CREWC) crew.push(await crewman(c));
 await Promise.all(HTEXP);
-/** a crew pose at (x, z) facing yaw: arms down by IK; "kneel": the shooter kneels, touches the deck, points to the bow; "wave": right arm up */
 function pose(P, x, z, yaw, kind, k = 1) {
   for (const [n, b] of Object.entries(P.bones)) { b.quaternion.copy(P.restQ[n]); b.position.copy(P.restP[n]); }
   P.root.position.set(x, D, z); P.root.rotation.y = yaw; P.root.updateMatrixWorld(true);
-  const fw = V(Math.sin(yaw), 0, Math.cos(yaw)), lf = V(Math.cos(yaw), 0, -Math.sin(yaw));
-  const sh = (s) => P.wpos(`Bip01 ${s} UpperArm`);
+  const fw = V(Math.sin(yaw), 0, Math.cos(yaw)), lf = V(Math.cos(yaw), 0, -Math.sin(yaw)), sh = (s) => P.wpos(`Bip01 ${s} UpperArm`);
   if (kind === "kneel") {
     const pel = P.bones["Bip01 Pelvis"]; const wp = pel.getWorldPosition(V()); wp.y -= 0.42; wp.addScaledVector(fw, -0.12); pel.parent.updateMatrixWorld(true); pel.position.copy(pel.parent.worldToLocal(wp)); P.root.updateMatrixWorld(true);
     const base = V(x, D, z);
     P.ik("L", "leg", base.clone().addScaledVector(fw, 0.42).addScaledVector(lf, 0.16).setY(D + 0.09), fw.clone());
     P.ik("R", "leg", base.clone().addScaledVector(fw, -0.55).addScaledVector(lf, -0.16).setY(D + 0.12), fw.clone().add(V(0, -0.6, 0)));
     P.root.updateMatrixWorld(true);
-    // right arm points along the deck to the bow (k: 0 = raised up, 1 = thrown forward: the launch signal)
     P.ik("R", "arm", sh("R").add(V(0, 0.62 * (1 - k) + 0.12 * k, 0)).addScaledVector(fw, 0.55 * k + 0.1).addScaledVector(lf, -0.15), V(0, -1, 0).addScaledVector(lf, -0.4));
     P.ik("L", "arm", base.clone().addScaledVector(fw, 0.62).addScaledVector(lf, 0.35).setY(D + 0.06), V(0, -0.2, 0).addScaledVector(lf, 1));
   } else {
@@ -160,258 +163,331 @@ function pose(P, x, z, yaw, kind, k = 1) {
   }
   P.root.updateMatrixWorld(true);
 }
+// "five thousand sailors": rows of sailors on deck (clones of the six, standing)
+crew.forEach((P) => pose(P, 0, 0, 0, "stand"));
+const SAILORS = []; for (let r = 0; r < 6; r++) for (let c = 0; c < 10; c++) { const o = SkeletonUtils.clone(crew[(r * 10 + c + r) % crew.length].root);
+  o.position.set(-4 + c * 1.9 + (r % 2) * 0.6, D, 26 + r * 2.2); o.rotation.y = -Math.PI / 2 + 0.08 * Math.sin(r * 7 + c * 3); o.visible = false; scene.add(o); SAILORS.push(o); }
 
-// the cable close-up: a 30 cm piece of wire 3 with its cut end, laid exactly where the deck cable runs
-const CM = buildCableMacro(0.30); scene.add(CM.group);
-const W3 = AR.wires[2];
-const CLEN = W3.curve.getLength(), CU0 = 0.30, CU1 = CU0 + 0.30 / CLEN;
-{ const p = W3.curve.getPointAt(CU0), q = W3.curve.getPointAt(CU1); const dd = q.clone().sub(p).normalize(); CM.group.position.copy(p); CM.group.quaternion.setFromUnitVectors(V(0, 0, 1), dd); }
-// during the close-up the deck cable is drawn from the far end of the 30 cm piece on (the near side is cut away: we look at its cut end)
-class SubCurve extends THREE.Curve { constructor(c, a, b) { super(); this.c = c; this.a = a; this.b = b; } getPoint(u) { return this.c.getPointAt(this.a + (this.b - this.a) * u); } }
-const W3cut = new THREE.TubeGeometry(new SubCurve(W3.curve, CU1, 1), 160, CAB_R, 12), W3full = W3.tube.geometry;
-CM.group.visible = false;
-
-// football pitches (105 × 68 m) drawn on the deck for scale, and the "on land" take-off roll vs the catapult stroke
-function pitchTex() { const cv = document.createElement("canvas"); cv.width = 680; cv.height = 1050; const c = cv.getContext("2d"); c.strokeStyle = "#fff"; c.lineWidth = 6;
-  c.strokeRect(3, 3, 674, 1044); c.beginPath(); c.moveTo(0, 525); c.lineTo(680, 525); c.stroke(); c.beginPath(); c.arc(340, 525, 91.5, 0, Math.PI * 2); c.stroke();
-  for (const s of [0, 1]) { c.strokeRect(340 - 201.5, s ? 1050 - 165 : 0, 403, 165); c.strokeRect(340 - 91.5, s ? 1050 - 55 : 0, 183, 55); }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
-const pitchM = new THREE.MeshBasicMaterial({ map: pitchTex(), transparent: true, opacity: 0, depthWrite: false, color: 0xe8fff0 });
-const pitches = [-110, -2, 106].map((z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(68, 105), pitchM); m.rotation.x = -Math.PI / 2; m.position.set(0, D + 0.05, z); scene.add(m); return m; });
-const rollM = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0, depthWrite: false });
-const roll = new THREE.Mesh(new THREE.PlaneGeometry(6, 650), rollM); roll.rotation.x = -Math.PI / 2; roll.position.set(CAT.x, D + 0.08, CAT.z0 + 325); scene.add(roll);
-const strokeM = new THREE.MeshBasicMaterial({ color: 0x3dff8c, transparent: true, opacity: 0, depthWrite: false });
-const strokeP = new THREE.Mesh(new THREE.PlaneGeometry(4, CAT.stroke), strokeM); strokeP.rotation.x = -Math.PI / 2; strokeP.position.set(CAT.x, D + 0.1, CAT.z0 + CAT.stroke / 2); scene.add(strokeP);
-// the angled landing area and the parking area, highlighted from above
-const angM = new THREE.MeshBasicMaterial({ color: 0x5ab0ff, transparent: true, opacity: 0, depthWrite: false });
-const angP = new THREE.Mesh(new THREE.PlaneGeometry(25, 200), angM); angP.rotation.set(-Math.PI / 2, 0, ANG); angP.position.copy(LAND0.clone().addScaledVector(LDIR, 100)).setY(D + 0.12); scene.add(angP);
-const parkM = new THREE.MeshBasicMaterial({ color: 0xff5a5a, transparent: true, opacity: 0, depthWrite: false });
-const parkP = new THREE.Mesh(new THREE.PlaneGeometry(22, 95), parkM); parkP.rotation.x = -Math.PI / 2; parkP.position.set(-24, D + 0.12, 106); scene.add(parkP);
-
-// ---------------------------------------------------------------- HUD
-const C = { blue: "#5ab0ff", green: "#3dff8c", amber: "#ffb347", red: "#ff5a5a", dim: "#a9b4bf", white: "#ffffff" };
-callouts({ deck: ["Flight deck", C.white, "steel · non-skid coat"], shuttle: ["Shuttle", C.amber, "grabs the nose wheel"], pistons: ["Pistons", C.green, "under the deck"],
-  jbd: ["Blast deflector", C.dim, "shields the deck"], hook: ["Tail hook", C.amber, "hangs under the tail"], wire: ["Arresting cable", C.green, "35 mm steel"],
-  strand: ["One strand", C.blue, "19 wires"], onewire: ["One wire", C.white, "≈ 2 mm"], engine: ["Arresting engine", C.red, "oil + valve"], lift: ["Lift", C.amber, "≈ 25 × 16 m"],
-  hangar: ["Hangar", C.blue, "under the flight deck"], reactor: ["Nuclear reactors", C.green, "×2"], prop: ["Propellers", C.amber, "×4"], parkedL: ["Parked jets", C.red, "out of the way"] });
-const lab = (t) => `<div style="font:700 32px M, monospace;color:#9aa7b4;letter-spacing:3px">${t}</div>`;
-const SH = { textShadow: "0 3px 14px #000" }, CEN = { left: "0", right: "0", top: "190px", textAlign: "center", ...SH };
-hudEl("weigh", `<div style="display:flex;justify-content:space-between;gap:30px">` +
-  `<div>${lab("FIGHTER JET")}<div style="font:800 80px D, sans-serif;color:#fff">≈ 30 t</div><div style="font:700 34px M, monospace;color:${C.amber}">loaded</div></div>` +
-  `<div style="text-align:right">${lab("FISHING BOAT")}<div style="font:800 80px D, sans-serif;color:#fff">≈ 8 t</div><div style="font:700 34px M, monospace;color:${C.dim}">9 m long</div></div></div>`,
-  { left: "80px", right: "80px", top: "200px", ...SH });
-hudEl("len", lab("LENGTH") + `<div id="lenN" style="font:800 110px D, sans-serif;color:#fff">—</div><div style="font:700 36px M, monospace;color:${C.green}" id="lenS"></div>`, CEN);
-hudEl("spd", lab("SPEED") + `<div style="display:flex;align-items:baseline;justify-content:center;gap:12px"><div id="spN" style="font:800 130px D, sans-serif;color:#fff">0</div><span style="font:800 50px D, sans-serif;color:#9aa7b4">km/h</span></div>` +
-  `<div style="font:700 38px M, monospace;color:${C.amber}" id="spT"></div>`, { ...CEN, top: "180px" });
-hudEl("rollL", `<div style="font:800 50px D, sans-serif;color:${C.amber}">On land</div><div style="font:700 34px M, monospace;color:#fff">hundreds of metres</div>`, { left: "70px", top: "300px", ...SH });
-hudEl("rollC", `<div style="font:800 50px D, sans-serif;color:${C.green}">Catapult</div><div style="font:700 34px M, monospace;color:#fff">94 m</div>`, { right: "70px", top: "430px", textAlign: "right", ...SH });
-hudEl("full", `<div style="font:800 90px D, sans-serif;color:${C.amber}">FULL POWER</div><div style="font:700 36px M, monospace;color:#fff">at touchdown</div>`, { ...CEN, top: "210px" });
-hudEl("miss", `<div style="font:800 90px D, sans-serif;color:${C.red}">MISSED</div><div style="font:700 36px M, monospace;color:#fff">so it just flies off</div>`, { ...CEN, top: "210px" });
-hudEl("ang", `<div style="font:800 110px D, sans-serif;color:${C.blue}">9°</div><div style="font:700 34px M, monospace;color:#fff">landing strip, angled to the side</div>`, CEN);
-hudEl("years", lab("NEW FUEL AFTER") + `<div style="font:800 110px D, sans-serif;color:${C.green}">20+ years</div>`, CEN);
-hudEl("ppl", lab("ON BOARD") + `<div style="font:800 110px D, sans-serif;color:#fff">≈ 5,000</div><div style="font:700 36px M, monospace;color:${C.amber}">people</div>`, CEN);
-hudEl("jets", lab("JETS ON BOARD") + `<div style="font:800 110px D, sans-serif;color:#fff">≈ 60</div>`, CEN);
-const fmtLen = (m) => m >= 1 ? `${m >= 10 ? Math.round(m) : m.toFixed(1)} m` : m >= 0.01 ? `${Math.round(m * 100)} cm` : `${Math.round(m * 1000)} mm`;
-hudEl("scale", `<div id="scB" style="height:6px;background:#e8eef4;border-radius:3px;margin:0 auto 10px"></div><div id="scT" style="text-align:center"></div>`,
-  { left: "0", right: "0", bottom: "120px", font: "700 34px M, monospace", color: "#e8eef4", letterSpacing: "2px", textShadow: "0 2px 8px #000" });
-function scaleBar(d, k) { if (k <= 0) return; const viewW = 2 * d * Math.tan((H.cam.fov * Math.PI) / 360) * H.cam.aspect, per = H.W / viewW;
-  let L = 0.001; outer: for (let e = -3; e < 4; e++) for (const n of [1, 2, 5]) { const v = n * Math.pow(10, e); if (v * per > 160) { L = v; break outer; } }
-  H.$("scB").style.width = `${Math.round(L * per)}px`; H.$("scT").textContent = fmtLen(L); hudShow("scale", k); }
-
-// ---------------------------------------------------------------- the timeline (from the voice's word times)
-const T = {
-  sink: [W("hook", "boat") + 0.3, W("hook", "under") + 1.6],
-  pitch: [W("deck", "three") - 0.3, W("deck", "flat") + 0.4],
-  roll: [W("short", "land") - 0.2, end("short") + 0.8],
-  xcat: [W("cat", "pistons") - 0.6, W("cat", "throw") + 0.6],
-  launch: W("cat", "throw") + 0.1,
-  catJBD: [at("cat") - 1.5, at("cat") - 0.3],
-  macro: [W("wire", "each") - 0.6, end("wire") + 0.6],
-  trap: W("engine", "one") + 0.5,
-  xeng: [W("engine", "machine") - 0.5, end("engine") + 0.3],
-  bolt: W("throttle", "touch"),
-  ang: [at("angle") - 0.2, end("angle") + 0.5],
-  lift: [W("hangar", "lift") - 0.5, end("hangar") + 0.6],
-  xin: [W("hangar", "lift") - 0.6, end("power") + 0.6],
-};
-// the catapult launch: 0 → 72.2 m/s (260 km/h) over the 94 m power stroke at constant acceleration (≈ 2.6 s, ≈ 2.8 g)
-const VL = 260 / 3.6, AL = (VL * VL) / (2 * CAT.stroke), TL = VL / AL;
-const catS = (t) => { const u = t - T.launch; if (u <= 0) return 0; if (u < TL) return 0.5 * AL * u * u; return CAT.stroke + VL * (u - TL) + 4 * (u - TL) * (u - TL); };
-// the trap: 240 km/h (66.7 m/s) at the deck; the hook catches wire 3 and stops the jet in 100 m (≈ 3 s, ≈ 2.3 g)
-const VT = 240 / 3.6, STOP = 100, AT = (VT * VT) / (2 * STOP), TT = VT / AT, SCATCH = WIRES[2] + 1.0, GS = Math.tan((3.5 * Math.PI) / 180);
-function landS(t) { const u = t - T.trap; if (u <= 0) return SCATCH + VT * u; if (u < TT) return SCATCH + VT * u - 0.5 * AT * u * u; return SCATCH + STOP; }
-// the bolter: the same approach, the hook skips the cables, full power and off the end of the angled deck
-const boltS = (t) => { const u = t - T.bolt; return u <= 0 ? SCATCH - 6 + VT * u : SCATCH - 6 + VT * u + 3.0 * u * u; };
-const JB = () => jetBolt.position.clone().add(V(0, 1.2, 0));
-window.SFX_CUES = () => ({ T, launch: T.launch, TL, trap: T.trap, TT, bolt: T.bolt, duration: H.LINES.duration });
-
-// ---------------------------------------------------------------- one camera, log-distance, on a monotone (Fritsch–Carlson) path
-function fc(xs, ys) {
-  const n = xs.length, d = [], m = new Array(n).fill(0);
-  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
-  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
-  for (let i = 0; i < n - 1; i++) { if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b; if (s > 9) { const k = 3 / Math.sqrt(s); m[i] = k * a * d[i]; m[i + 1] = k * b * d[i]; } }
-  return (x) => { if (x <= xs[0]) return ys[0]; if (x >= xs[n - 1]) return ys[n - 1]; let i = 0; while (x > xs[i + 1]) i++;
-    const h = xs[i + 1] - xs[i], u = (x - xs[i]) / h, u2 = u * u, u3 = u2 * u;
-    return (2 * u3 - 3 * u2 + 1) * ys[i] + (u3 - 2 * u2 + u) * h * m[i] + (-2 * u3 + 3 * u2) * ys[i + 1] + (u3 - u2) * h * m[i + 1]; };
+// ---------------------------------------------------------------- on board: the barbershop and the soft-serve ice cream machine (a room far from the sea)
+const ROOM = V(4000, 40, 4000), room = new THREE.Group(); room.position.copy(ROOM); scene.add(room);
+{ const wallM = new THREE.MeshStandardMaterial({ color: 0xc4c9cd, roughness: 0.7, side: THREE.BackSide });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(12, 3.2, 14), wallM); box.position.y = 1.6; room.add(box);
+  const tile = document.createElement("canvas"); tile.width = tile.height = 256; const tg = tile.getContext("2d"); for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) { tg.fillStyle = (i + k) % 2 ? "#202226" : "#ebe8e1"; tg.fillRect(i * 32, k * 32, 32, 32); }
+  const tt = new THREE.CanvasTexture(tile); tt.colorSpace = THREE.SRGBColorSpace; tt.wrapS = tt.wrapT = THREE.RepeatWrapping; tt.repeat.set(6, 7); tt.anisotropy = 8;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 14), new THREE.MeshStandardMaterial({ map: tt, roughness: 0.3 })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.02; room.add(floor);
+  for (const z of [-4, 0, 4]) for (const x of [-3, 3]) { const lt = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 2.4), new THREE.MeshBasicMaterial({ color: 0xfff6e8 })); lt.position.set(x, 3.17, z); room.add(lt); }
+  // barber chair: chrome base and post, red leather seat, back, headrest, arms, foot rest; a mirror and a counter behind it
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xe8eaed, metalness: 1, roughness: 0.12 }), leather = new THREE.MeshPhysicalMaterial({ color: 0x8a1414, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.4 });
+  const ch = new THREE.Group(); ch.position.set(-2.5, 0, -3.6); ch.rotation.y = 0.35; room.add(ch);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.06, 40), chrome); base.position.y = 0.03; ch.add(base);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.42, 24), chrome); post.position.y = 0.27; ch.add(post);
+  const seat = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.16, 0.6, 4, 0.06), leather); seat.position.y = 0.55; ch.add(seat);
+  const back = new THREE.Mesh(new RoundedBoxGeometry(0.6, 0.72, 0.13, 4, 0.06), leather); back.position.set(0, 0.95, -0.3); back.rotation.x = -0.18; ch.add(back);
+  const head = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.15, 0.12, 4, 0.05), leather); head.position.set(0, 1.42, -0.4); ch.add(head);
+  for (const s of [-1, 1]) { const arm = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.06, 0.5, 3, 0.025), chrome); arm.position.set(s * 0.36, 0.78, -0.02); ch.add(arm);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.2, 12), chrome); st.position.set(s * 0.36, 0.66, 0.15); ch.add(st); }
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.22), chrome); foot.position.set(0, 0.22, 0.5); foot.rotation.x = 0.4; ch.add(foot);
+  const mirror = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshStandardMaterial({ color: 0xdfe6ea, metalness: 0.9, roughness: 0.08 })); mirror.position.set(-2.5, 1.7, -6.95); room.add(mirror);
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(3, 0.9, 0.55), new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.6 })); counter.position.set(-2.5, 0.45, -6.7); room.add(counter);
+  const pole = new THREE.Group(); pole.position.set(-0.6, 1.6, -6.9); room.add(pole);   // the barber's pole
+  { const c2 = document.createElement("canvas"); c2.width = 64; c2.height = 256; const g2 = c2.getContext("2d"); g2.fillStyle = "#fff"; g2.fillRect(0, 0, 64, 256);
+    for (let k = -4; k < 12; k++) { g2.fillStyle = k % 2 ? "#c8202a" : "#1f4fb0"; g2.beginPath(); g2.moveTo(0, k * 32); g2.lineTo(64, k * 32 + 40); g2.lineTo(64, k * 32 + 52); g2.lineTo(0, k * 32 + 12); g2.fill(); }
+    const pt = new THREE.CanvasTexture(c2); pt.colorSpace = THREE.SRGBColorSpace; pt.wrapT = THREE.RepeatWrapping;
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.7, 32), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.3 })); pole.add(cyl); room.userData.pole = pt;
+    for (const y of [-0.38, 0.38]) { const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 32), chrome); cp.position.y = y; pole.add(cp); } }
+  // the soft-serve machine: stainless cabinet, hopper lids, three taps with levers, drip tray, a cone with a swirl
+  const steelM = new THREE.MeshStandardMaterial({ color: 0xc9cdd2, metalness: 1, roughness: 0.28 });
+  const mc = new THREE.Group(); mc.position.set(3, 0, -5.6); room.add(mc);
+  const cab = new THREE.Mesh(new RoundedBoxGeometry(0.75, 1.25, 0.8, 4, 0.03), steelM); cab.position.y = 0.625; mc.add(cab);
+  const top = new THREE.Mesh(new RoundedBoxGeometry(0.75, 0.55, 0.8, 4, 0.03), steelM); top.position.y = 1.55; mc.add(top);
+  for (const s of [-1, 1]) { const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 24), steelM); lid.position.set(s * 0.18, 1.84, 0); mc.add(lid); }
+  const head2 = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.16, 0.14, 3, 0.03), steelM); head2.position.set(0, 1.38, 0.46); mc.add(head2);
+  for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.12, 16), steelM); sp.position.set(-0.2 + i * 0.2, 1.25, 0.48); mc.add(sp);
+    const lv = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.2, 0.03), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 })); lv.position.set(-0.2 + i * 0.2, 1.5, 0.55); lv.rotation.x = -0.4; mc.add(lv); }
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.12), new THREE.MeshBasicMaterial({ color: 0x2bd1ff })); panel.position.set(0, 1.68, 0.405); mc.add(panel);
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.03, 0.2), steelM); tray.position.set(0, 0.92, 0.45); mc.add(tray);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 20), new THREE.MeshStandardMaterial({ color: 0xc8924c, roughness: 0.8 })); cone.rotation.x = Math.PI; cone.position.set(0, 1.0, 0.48); mc.add(cone);
+  const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24; pts.push(new THREE.Vector2(0.05 * (1 - u) * (1 + 0.25 * Math.sin(u * 18)) + 0.002, 0.11 * u)); }
+  const swirl = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), new THREE.MeshPhysicalMaterial({ color: 0xfaf3e6, roughness: 0.5, sheen: 0.3 })); swirl.position.set(0, 1.06, 0.48); mc.add(swirl); room.userData.swirl = swirl;
+  room.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); box.castShadow = false;
 }
+const roomLights = [V(-2.5, 2.7, -2), V(3, 2.7, -3.5), V(0, 2.7, 2)].map((p) => { const l = new THREE.PointLight(0xfff1e0, 0, 16, 1.2); l.position.copy(p).add(ROOM); scene.add(l); return l; });
+// hangar walls and lights (the hull's own model is cut away inside the hangar volume for that shot)
+const HW = new THREE.Group(); IN.hang.add(HW);
+{ const wm = new THREE.MeshStandardMaterial({ color: 0x8a9096, roughness: 0.75 });
+  for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.3, 8, 212), wm); w.position.set(-6 + s * 16.6, IN.HF + 4, -10); HW.add(w); }
+  for (const z of [-115.5, 95.5]) { const w = new THREE.Mesh(new THREE.BoxGeometry(33.5, 8, 0.3), wm); w.position.set(-6, IN.HF + 4, z); HW.add(w); }
+  for (let z = -110; z < 95; z += 8) for (const x of [-14, -6, 2]) { const lt = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 4), new THREE.MeshBasicMaterial({ color: 0xf4f8ff })); lt.position.set(x, IN.HF + 7.6, z); HW.add(lt); } }
+const hangLights = [-95, -60, -25, 10, 45, 80].map((z) => { const l = new THREE.PointLight(0xeef4ff, 0, 50, 1.2); l.position.set(-6, IN.HF + 6.8, z); scene.add(l); return l; });
+// the reactors glow in the x-ray
+IN.reactors.forEach((r) => { r.material = r.material.clone(); r.material.emissive = new THREE.Color(0x40e0ff); r.material.emissiveIntensity = 0; r.material.depthTest = false; r.renderOrder = 10; });
+
+// ---------------------------------------------------------------- smoke, steam, sparks, splash: deterministic puffs (each frame from t alone)
+const puffTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+  gr.addColorStop(0, "rgba(255,255,255,0.9)"); gr.addColorStop(0.5, "rgba(255,255,255,0.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const PUFFN = 300, puffs = []; for (let i = 0; i < PUFFN; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: puffTex, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; m.renderOrder = 5; scene.add(m); puffs.push(m); }
+const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+let puffI = 0, EM = [];
+/** an emitter: n puffs spawned evenly over [t0, t1] at pos(ts); each drifts by vel·age (+ spread), grows, fades over life */
+const emit = (...a) => EM.push(a);
+function runEmit(t, t0, t1, n, pos, { vel = V(0, 1, 0), spread = 1, size = [1, 4], life = 2, col = 0xffffff, op = 0.6, add = false } = {}) {
+  for (let i = 0; i < n; i++) { const ts = t0 + ((t1 - t0) * i) / n, age = t - ts; if (age < 0 || age > life || puffI >= PUFFN) continue;
+    const m = puffs[puffI++], u = age / life; const p = pos(ts, i).add(vel.clone().multiplyScalar(age)).add(V(rnd(i, 1) - 0.5, rnd(i, 2) * 0.5, rnd(i, 3) - 0.5).multiplyScalar(spread * (0.3 + u)));
+    m.position.copy(p); m.quaternion.copy(H.cam.quaternion); m.scale.setScalar(lerp(size[0], size[1], Math.sqrt(u)) * (0.8 + 0.4 * rnd(i, 4)));
+    m.material.color.set(col); m.material.blending = add ? THREE.AdditiveBlending : THREE.NormalBlending; m.material.opacity = op * (1 - u) * Math.min(1, age * 8); m.visible = true; } }
+
+// ---------------------------------------------------------------- HUD: the CARRIER KIT checklist, big keyword captions, MPH counter, target rings
+hudEl("kit", `<div style="font:800 30px D, sans-serif;color:#ffd23f;letter-spacing:2px;margin-bottom:8px">CARRIER KIT</div><div id="kitL"></div>`,
+  { left: "30px", top: "110px", padding: "16px 20px 14px", background: "rgba(8,12,16,0.66)", border: "2px solid rgba(255,255,255,0.16)", borderRadius: "14px", minWidth: "300px" });
+const KIT = [];
+const CAPS = []; const cap = (t, text, col, dur = 1.6) => CAPS.push({ t, text, col, dur });
+hudEl("cap", `<div id="capT" style="display:inline-block;font:900 112px/1.05 D, sans-serif;letter-spacing:-1px;-webkit-text-stroke:5px #000;paint-order:stroke fill;text-shadow:0 8px 26px rgba(0,0,0,0.7);max-width:1000px"></div>`,
+  { left: "0", right: "0", top: "780px", textAlign: "center" });
+hudEl("mph", `<div style="display:inline-block;font:900 150px/1 D, sans-serif;color:#ffd23f;-webkit-text-stroke:6px #000;paint-order:stroke fill;text-shadow:0 8px 26px rgba(0,0,0,0.7)"><span id="mphN">0</span> MPH</div>`,
+  { left: "0", right: "0", top: "620px", textAlign: "center" });
+hudEl("tgt", `<svg width="1080" height="1920" viewBox="0 0 1080 1920"><g id="tgtG" fill="none" stroke="#ff3b3b" stroke-width="7">
+  <circle r="330" stroke-dasharray="44 22"/><circle r="225" stroke-width="5"/><circle r="120" stroke-dasharray="18 14"/>
+  <line x1="-420" y1="0" x2="-250" y2="0"/><line x1="250" y1="0" x2="420" y2="0"/><line x1="0" y1="-420" x2="0" y2="-250"/><line x1="0" y1="250" x2="0" y2="420"/></g></svg>`, { left: "0", top: "0" });
+const C = { red: "#ff4545", yel: "#ffd23f", grn: "#3dff6e", wht: "#ffffff" };
+
+// ---------------------------------------------------------------- the timeline (each beat keyed to the voice's words)
+const T = {};
+T.land = W("park", "boat") + 0.1;                         // the jet sets down on the boat
+T.sink = [W("sink", "and") - 0.1, end("sink") + 0.4];    // the boat floods and goes under
+T.flat = [W("build", "flatten") - 0.05, W("build", "flatten") + 1.1];   // the plain ship is flattened into the carrier
+T.launch = W("sling", "zero") - 0.1;                      // the catapult: 0 → 165 mph (73.8 m/s) in 2.0 s
+const VL = 165 * 0.44704, TL = 2.0, AL = VL / TL, STROKE = 0.5 * AL * TL * TL;
+T.trap = at("wire") + 0.35;                                // the first trap (wire 3)
+T.mtd = W("miss", "misses") - 0.3;                         // the missed hook touches down
+T.ctd = W("crazy", "touch") + 0.05;                        // "the moment the wheels touch"
+T.btd = W("holds", "misses") - 0.25;                       // the bolter touches down
+T.ang = [W("angle", "angle") - 0.1, end("angle") - 0.1];
+T.lift = [W("lift", "downstairs") - 0.7, end("lift") + 0.5];
+T.subs = W("escort", "submarines") - 0.7;
+const VT = 67, STOP = 95, AT = (VT * VT) / (2 * STOP), TT = VT / AT, SC3 = WIRES[2] + 1.0, GS = Math.tan((3.5 * Math.PI) / 180);
 const LP = (s, o = 0, y = 0) => LAND0.clone().addScaledVector(LDIR, s).addScaledVector(LSIDE, o).setY(D + y);
-const HOOKP = () => jetLand.userData.hook.localToWorld(V(0, -0.1, -2.6));
-const CMEND = () => CM.group.localToWorld(V(0, 0, 0));
-const BOATT = () => boat.position.clone().add(V(0, 1.5, 0));
-const JC = () => jetCat.position.clone().add(V(0, 1.2, 0)), JL = () => jetLand.position.clone().add(V(0, 1.2, 0));
-// keys: [time, target(), distance (m), azimuth (0 = camera on +z of the target), elevation, fov]
-const K = [
-  [0, BOATT, 32, 2.6, 0.16, 34],
-  [W("hook", "boat"), BOATT, 30, 2.4, 0.18, 34],
-  [T.sink[1] - 0.4, BOATT, 36, 2.2, 0.26, 34],
-  [W("hook", "carry") + 0.2, () => V(-60, 20, 300), 420, 2.6, 0.32, 34],
-  [end("hook"), () => V(0, 20, 40), 380, 2.4, 0.40, 34],
-  [W("deck", "flat"), () => V(0, 18, 0), 430, 2.0, 0.66, 34],
-  [W("deck", "coated") - 0.2, () => V(-2, D + 1, 28), 22, 2.5, 0.42, 34],
-  [end("deck") + 0.3, () => V(-1.5, D + 0.5, 30), 9, 2.7, 0.30, 34],
-  [W("short", "rolls"), () => V(CAT.x, D + 2, CAT.z0 + 40), 90, 2.75, 0.5, 34],
-  [end("short") + 0.4, () => V(CAT.x, D + 2, CAT.z0 + 90), 160, 2.9, 0.62, 34],
-  [W("cat", "shuttle") - 0.2, () => V(CAT.x, D + 0.4, CAT.z0 + 2), 9, 2.3, 0.32, 34],
-  [W("cat", "nose") + 0.2, () => V(CAT.x, D + 0.3, CAT.z0 + 1.5), 6.5, 1.9, 0.30, 34],
-  [W("cat", "pistons"), () => V(CAT.x, D - 1.3, CAT.z0 + 13), 12, 0.35, 0.55, 34],
-  [T.launch - 0.1, () => V(CAT.x, D + 0.5, CAT.z0 + 6), 26, 1.25, 0.32, 34],
-  [T.launch + TL * 0.6, JC, 36, 1.0, 0.25, 34],
-  [T.launch + TL + 0.8, JC, 60, 0.7, 0.18, 34],
-  [at("land") + 0.2, JL, 34, 2.65, 0.12, 34],
-  [W("land", "hook"), () => jetLand.position.clone().add(V(0, 1.0, -6)), 16, 2.9, 0.05, 34],
-  [end("land") + 0.2, () => LP(WIRES[2], -4), 18, -2.5, 0.35, 34],
-  [W("wire", "thicker"), CMEND, 0.30, -2.1, 0.32, 34],
-  [W("wire", "hundreds"), CMEND, 0.085, -1.75, 0.22, 34],
-  [end("wire") + 0.2, CMEND, 0.07, -1.6, 0.25, 34],
-  [W("engine", "one") + 0.1, () => LP(WIRES[2] - 6, 0, 1.5), 30, -2.2, 0.22, 34],
-  [W("engine", "one") + 1.6, JL, 26, -2.0, 0.30, 34],
-  [W("engine", "machine"), () => V(-3, D - 5, -90), 42, 0.9, 0.75, 34],
-  [end("engine") + 0.3, () => V(-4, D - 5, -92), 48, 0.6, 0.8, 34],
-  [T.bolt - 1.2, JB, 45, -2.75, 0.10, 34],
-  [W("throttle", "misses"), JB, 70, -2.35, 0.14, 34],
-  [end("throttle") - 0.4, JB, 95, -2.2, 0.2, 34],
-  [at("angle") + 0.6, () => V(5, D, 40), 260, -2.6, 0.9, 34],
-  [W("angle", "angled"), () => V(5, D, -20), 520, -3.0, 1.45, 34],
-  [end("angle") + 0.3, () => V(5, D, -10), 500, -3.1, 1.40, 34],
-  [W("hangar", "lift"), () => V(-28, D - 4, 16), 70, -1.35, 0.32, 34],
-  [end("hangar") + 0.3, () => V(-12, IN.HF + 3, -10), 95, -1.2, 0.22, 34],
-  [W("power", "reactors"), () => V(0, -6, -12), 75, -1.2, 0.22, 34],
-  [end("power") + 0.3, () => V(0, -6, -70), 110, -1.0, 0.2, 34],
-  [W("people", "five"), () => V(-14, D + 1.2, 41), 11, -0.5, 0.18, 34],
-  [end("people") + 0.3, () => V(-12, D + 1, 38), 40, -0.2, 0.3, 34],
-  [W("end", "wire"), () => V(0, 10, 0), 600, 0.9, 0.30, 34],
-  [end("end") + 1.5, () => V(0, 10, -40), 1150, 1.2, 0.34, 34],
-];
-const KT = K.map((k) => k[0]);
-for (let i = 1; i < KT.length; i++) if (KT[i] <= KT[i - 1]) { console.log("camera keys out of order at", i, KT[i - 1], KT[i]); KT[i] = KT[i - 1] + 0.05; K[i][0] = KT[i]; }
-const unwrap = (a) => { const o = [a[0]]; for (let i = 1; i < a.length; i++) { let v = a[i]; while (v - o[i - 1] > Math.PI) v -= 2 * Math.PI; while (v - o[i - 1] < -Math.PI) v += 2 * Math.PI; o.push(v); } return o; };
-const fLd = fc(KT, K.map((k) => Math.log(k[2]))), fAz = fc(KT, unwrap(K.map((k) => k[3]))), fEl = fc(KT, K.map((k) => k[4])), fFov = fc(KT, K.map((k) => k[5]));
-const dirs = (az, el) => V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-function camAt(t) {
-  let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
-  const A = K[i], B = K[i + 1], ld = fLd(t), la = Math.log(A[2]), lb = Math.log(B[2]);
-  const kg = Math.abs(la - lb) > 0.25 ? clamp((ld - la) / (lb - la)) : sm(prog(t, A[0], B[0]));
-  const g = A[1]().lerp(B[1](), kg), d = Math.exp(ld);
-  const p = g.clone().addScaledVector(dirs(fAz(t), fEl(t)), d);
-  p.add(V(Math.sin(t * 0.61) * 0.006, Math.sin(t * 0.47 + 1) * 0.005, Math.sin(t * 0.37 + 2) * 0.004).multiplyScalar(d));   // a hand-held breath
-  if (p.y < 1.5 && Math.abs(p.x) > 45) p.y = 1.5;   // never under the sea (inside the hull is fine: the x-ray)
-  look(p, g, fFov(t));
-  return { d, g };
-}
+/** a trap: at tTrap the hook takes wire 3 (s = SC3) and the jet stops in STOP m; before, it flies the 3.5° glide slope */
+const trapS = (t, tTrap) => { const u = t - tTrap; if (u <= 0) return SC3 + VT * u; if (u < TT) return SC3 + VT * u - 0.5 * AT * u * u; return SC3 + STOP; };
+const glide = (s, sTd) => Math.max(0, sTd - s) * GS;
+cap(W("sink", "room"), "NO ROOM", C.red, 1.3); cap(W("sink", "sinking") - 0.1, "SINKING", C.red, 1.5);
+cap(W("build", "giant") - 0.1, "GIANT SHIP", C.yel, 1.2); cap(W("build", "flatten") - 0.1, "FLATTEN", C.yel); cap(W("deck", "flight") - 0.15, "FLIGHT DECK", C.grn);
+cap(W("short", "longer") - 0.2, "TOO SHORT", C.red, 2.0); cap(W("sling", "slingshot") - 0.2, "SLINGSHOT", C.yel, 1.4);
+cap(W("cat", "catapult") - 0.2, "CATAPULT", C.grn); cap(W("land", "brakes") - 0.2, "NO BRAKES", C.red, 1.8);
+cap(W("hook", "hook") - 0.1, "HOOK", C.yel, 1.2); cap(W("hook", "steel") - 0.15, "STEEL CABLES", C.yel, 2.0);
+cap(W("wire", "arresting") - 0.2, "ARRESTING WIRE", C.grn); cap(W("miss", "misses") - 0.2, "HOOK MISSES", C.red, 1.6);
+cap(W("miss", "every") - 0.15, "EVERY PLANE", C.red, 1.8); cap(W("angle", "angle") - 0.15, "ANGLE IT", C.yel, 2.0);
+cap(W("crazy", "crazy") - 0.15, "THE CRAZY PART", C.yel, 1.2); cap(W("crazy", "full") - 0.15, "FULL POWER", C.yel, 1.3); cap(W("crazy", "purpose") - 0.15, "ON PURPOSE", C.yel, 1.3);
+cap(W("holds", "holds") - 0.2, "WIRE HOLDS", C.grn, 1.5); cap(W("holds", "flies") - 0.2, "FLIES AWAY", C.grn, 1.6);
+cap(W("angled", "angled") - 0.2, "ANGLED DECK", C.grn); cap(W("park60", "sixty") - 0.15, "60 PLANES", C.yel, 1.3); cap(W("park60", "nowhere") - 0.15, "NOWHERE TO PARK", C.red, 1.6);
+cap(W("lift", "pack") - 0.15, "PACK THEM IN", C.yel, 1.4); cap(W("lift", "giant") - 0.15, "GIANT ELEVATOR", C.yel, 1.6);
+cap(W("hangar", "hangar") - 0.2, "HANGAR", C.grn); cap(W("fuel", "fuel") - 0.25, "OUT OF FUEL", C.red, 1.6);
+cap(W("nuke", "nuclear") - 0.15, "NUCLEAR REACTORS", C.grn, 2.0); cap(W("nuke", "twenty") - 0.2, "20+ YEARS", C.yel, 2.2);
+cap(W("target", "biggest") - 0.15, "BIGGEST TARGET", C.red, 2.0); cap(W("escort", "destroyers") - 0.15, "DESTROYERS", C.yel, 1.3); cap(W("escort", "submarines") - 0.15, "SUBMARINES", C.yel, 1.4);
+cap(W("group", "strike") - 0.2, "STRIKE GROUP", C.grn); cap(W("crew", "five") - 0.15, "5,000 SAILORS", C.yel, 1.5);
+cap(W("crew", "barbershop") - 0.15, "BARBERSHOP", C.yel, 1.3); cap(W("crew", "ice") - 0.15, "ICE CREAM", C.yel, 1.6); cap(W("end", "congratulations") - 0.1, "CONGRATULATIONS", C.wht, 2.2);
+[["FIGHTER JET", W("park", "jet")], ["BOAT", W("park", "boat")], ["FLIGHT DECK", W("deck", "flight")], ["CATAPULT", W("cat", "catapult")], ["ARRESTING WIRE", W("wire", "arresting")],
+ ["ANGLED DECK", W("angled", "angled")], ["HANGAR", W("hangar", "hangar")], ["NUCLEAR REACTORS", W("nuke", "reactors")], ["STRIKE GROUP", W("group", "strike")],
+ ["5,000 SAILORS", W("crew", "sailors")], ["BARBERSHOP", W("crew", "barbershop")], ["ICE CREAM", W("crew", "ice")]].forEach(([name, t]) => KIT.push({ name, t }));
 
-// ---------------------------------------------------------------- per frame
+// ---------------------------------------------------------------- the shots (cuts, one or more per line, like the reference)
+const jp = (j, x = 0, y = 1.2, z = 0) => j.localToWorld(V(x, y, z));
+const SHOTS = [
+  // if you park a fighter jet on a boat: the jet comes in low over the sea and sets down on the little boat
+  { t: 0, cam: (t, u) => ({ p: BOATP.clone().add(V(-24 + u * 1.5, 3.6, -20 + u * 1.2)), g: jp(jFly).lerp(BOATP.clone().add(V(0, 2, 0)), 0.4), f: 34 }) },
+  { t: T.land + 0.25, cam: (t, u) => ({ p: BOATP.clone().add(V(-20 - u, 5.5, 14 + u * 0.8)), g: BOATP.clone().add(V(0, 2.4, 0)), f: 32 }) },
+  // no room to take off: from ahead of the boat, the jet's nose hanging over the bow
+  { t: at("sink"), cam: (t, u) => ({ p: BOATP.clone().add(V(3.5, 2.6, 21 - u * 1.2)), g: BOATP.clone().add(V(0, 2.6, 0)), f: 34 }) },
+  // the boat is sinking
+  { t: W("sink", "boat") - 0.25, cam: (t, u) => ({ p: BOATP.clone().add(V(-23, 2.2 + u * 0.3, 10)), g: BOATP.clone().add(V(0, 0.8 - u * 0.5, 0)), f: 34 }) },
+  // so you build a giant ship and flatten the whole top
+  { t: at("build"), cam: (t, u) => ({ p: V(-700 + u * 20, 40, 260 - u * 10), g: V(0, 22, 0), f: 30 }) },
+  // this is a flight deck: high off the quarter, the wake behind
+  { t: at("deck"), cam: (t, u) => ({ p: V(170 - u * 10, 200 - u * 6, -400 + u * 18), g: V(0, 10, 30), f: 34 }) },
+  // a loaded jet needs a runway: low behind the jet on the catapult, then the deck from above: TOO SHORT
+  { t: at("short"), cam: (t, u) => ({ p: V(CAT.x + 3, D + 2.6, CAT.z0 - NOSEZ - 24 + u * 1.2), g: V(CAT.x, D + 2.0, CAT.z0 + 40), f: 32 }) },
+  { t: W("short", "runway") - 0.1, cam: (t, u) => ({ p: V(150 - u * 8, 240, 230 - u * 10), g: V(0, D, 60), f: 34 }) },
+  // the slingshot: close beside the nose gear, the launch bar on the shuttle
+  { t: at("sling"), cam: (t, u) => ({ p: V(CAT.x + 4.2 - u * 0.3, D + 1.2, CAT.z0 + 5.5), g: V(CAT.x, D + 0.9, CAT.z0 + 0.4), f: 34 }) },
+  // 0 → 165 mph: low beside the track, the jet rips past
+  { t: T.launch - 0.5, cam: (t, u) => ({ p: V(CAT.x - 8, D + 1.6, CAT.z0 + 70), g: jp(jCat, 0, 1.4, 2).lerp(V(CAT.x, D + 2, CAT.z0 + 110), clamp((t - T.launch - 1.7) / 1.0)), f: 30 }) },
+  // ... and away: from the bow, the jet climbing out ahead
+  { t: T.launch + TL + 0.6, cam: (t, u) => ({ p: V(CAT.x - 10, D + 5, CAT.z1 + 4), g: jp(jCat), f: 30 }) },
+  // now it has to land: from ahead of the bow, the carrier coming at us, the jet small in the sky behind it
+  { t: at("land"), cam: (t, u) => ({ p: V(-60 + u * 3, 12 + u, 380 - u * 8), g: V(0, 26 + u * 2, -60), f: 30 }) },
+  // a hook on the jet: under and behind the jet on approach, the hook swinging down
+  { t: at("hook"), cam: (t, u) => ({ p: jLand.localToWorld(V(-6, -2.4, -14)), g: jLand.localToWorld(V(0, 0.6, -6)), f: 34 }) },
+  // steel cables across the deck, the island beyond
+  { t: W("hook", "stretch") - 0.15, cam: (t, u) => ({ p: LP(WIRES[0] - 8 + u * 2, 16, 1.0), g: LP(WIRES[2], -12, 2.5), f: 34 }) },
+  // this is an arresting wire: the trap
+  { t: at("wire") - 0.2, cam: (t, u) => ({ p: LP(SC3 + 40, 12, 1.6), g: jp(jLand, 0, 0.8, -4).lerp(LP(SC3 + 14, 0, 1.5), 0.25), f: 34 }) },
+  // sometimes the hook misses: low behind the jet, the hook skipping off the deck in sparks
+  { t: at("miss"), cam: (t, u) => ({ p: jMiss.localToWorld(V(5, 1.4, -24)), g: jMiss.localToWorld(V(0, 0.6, -3)), f: 34 }) },
+  // ... flying straight at every plane you own: among the parked jets at the bow, looking aft
+  { t: W("miss", "and") - 0.1, cam: (t, u) => ({ p: V(-6, D + 3.4, 152), g: jp(jMiss).lerp(V(0, D + 4, 60), 0.2), f: 34 }) },
+  // so you angle the runway off to the side: straight down from above
+  { t: at("angle"), cam: (t, u) => ({ p: V(4, 620 - u * 15, -4), g: V(4, D, -5), f: 34, up: V(0, 0, 1) }) },
+  // the crazy part: low on deck, the jet coming in
+  { t: at("crazy"), cam: (t, u) => ({ p: LP(SC3 + 34, -15, 1.8), g: jp(jC), f: 30 }) },
+  // the wheels touch: close on the main gear
+  { t: W("crazy", "moment") - 0.1, cam: (t, u) => ({ p: jC.localToWorld(V(-6, 0.9, 1.0)), g: jC.localToWorld(V(-1.4, 0.7, -1.8)), f: 34 }) },
+  // full power, on purpose: behind the jet, the flames
+  { t: W("crazy", "pilot") - 0.1, cam: (t, u) => ({ p: jC.localToWorld(V(-9, 3.2, -20)), g: jC.localToWorld(V(0, 1.4, -2)), f: 34 }) },
+  // the hook catches, the wire holds
+  { t: at("holds"), cam: (t, u) => ({ p: jC.localToWorld(V(7, 1.8, -20)), g: jC.localToWorld(V(0, 0.4, -9)), f: 34 }) },
+  // if it misses, the jet just flies away: off the end of the angled deck
+  { t: W("holds", "if", 1) - 0.1, cam: (t, u) => ({ p: LP(140, 48, -6), g: jp(jBolt), f: 32 }) },
+  // this is an angled deck
+  { t: at("angled"), cam: (t, u) => ({ p: V(320 - u * 10, 300, -320 + u * 20), g: V(5, D, 10), f: 34 }) },
+  // sixty planes and nowhere to park
+  { t: at("park60"), cam: (t, u) => ({ p: V(-130 + u * 12, 360, -220 + u * 18), g: V(0, D, 10), f: 34 }) },
+  // pack them in tight: low along the packed jets
+  { t: at("lift"), cam: (t, u) => ({ p: V(38, D + 3.2, 40 + u * 4), g: V(0, D + 1.2, 62 + u * 4), f: 34 }) },
+  // downstairs on a giant elevator
+  { t: W("lift", "take") - 0.1, cam: (t, u) => ({ p: V(-70, D + 20, 52), g: IN.plat.getWorldPosition(V()).add(V(0, 1, 0)), f: 34 }) },
+  // this is a hangar (inside)
+  { t: at("hangar"), cam: (t, u) => ({ p: V(-6, IN.HF + 3.4, -111 + u * 5), g: V(-6, IN.HF + 2.6, -40), f: 44 }) },
+  // a ship this big runs out of fuel: low beside the ship
+  { t: at("fuel"), cam: (t, u) => ({ p: V(-300, 7, 160 - u * 15), g: V(0, 18, 0), f: 34 }) },
+  // two nuclear reactors inside (x-ray)
+  { t: at("nuke"), cam: (t, u) => ({ p: V(-240, 20, -40 + u * 6), g: V(0, -3, -10), f: 34 }) },
+  // the biggest target in the ocean: from straight above, the target rings
+  { t: at("target"), cam: (t, u) => ({ p: V(0, 1300 - u * 60, 20), g: V(0, 0, 20), f: 34, up: V(0, 0, 1) }) },
+  // surround yourself with destroyers and your own submarines → this is a strike group
+  { t: at("escort"), cam: (t, u) => ({ p: V(-1000 + u * 30, 760 + u * 40, -1350 - u * 30), g: V(-60, 0, 0), f: 34 }) },
+  // five thousand sailors
+  { t: at("crew"), cam: (t, u) => ({ p: V(26 - u * 2, D + 2.2, 22 + u * 1.2), g: V(6, D + 1.3, 31), f: 38 }) },
+  { t: W("crew", "barbershop") - 0.2, cam: (t, u) => ({ p: ROOM.clone().add(V(-1.1 + u * 0.2, 1.55, -0.9)), g: ROOM.clone().add(V(-2.5, 0.9, -3.6)), f: 42 }) },
+  { t: W("crew", "ice") - 0.2, cam: (t, u) => ({ p: ROOM.clone().add(V(2.2 + u * 0.12, 1.5, -3.8)), g: ROOM.clone().add(V(3, 1.15, -5.6)), f: 40 }) },
+  // congratulations: the whole thing
+  { t: at("end"), cam: (t, u) => ({ p: V(-400 - u * 50, 160 + u * 35, -480 - u * 50), g: V(0, 15, 40), f: 34 }) },
+];
+for (let i = 1; i < SHOTS.length; i++) if (SHOTS[i].t <= SHOTS[i - 1].t + 0.4) { console.log("shot", i, "too short"); SHOTS[i].t = SHOTS[i - 1].t + 0.4; }
+window.SFX_CUES = () => ({ T, TL, TT, STROKE, duration: H.LINES.duration, cuts: SHOTS.map((s) => s.t), kit: KIT.map((k) => k.t), w: { flat: T.flat, lift: T.lift, subs: T.subs, room: W("crew", "barbershop") - 0.2, ice: W("crew", "ice") - 0.2, end: at("end") } });
+
+// ---------------------------------------------------------------- per frame (everything from t alone: frames render in shards)
+const UP = V(0, 1, 0), HEAD = Math.atan2(LDIR.x, LDIR.z);
 H.frame("", async (t) => {
+  puffI = 0; EM = []; puffs.forEach((m) => (m.visible = false));
   if (window.DBG) for (const c of window.DBG) eval(c);
   OU.uTime.value = t;
-  // --- the boat and the jet parked on it: it settles, the deck floods, both go under
-  const sk = span(t, ...T.sink), sea = ocean.userData.height(BOATP.x, BOATP.z);
-  boat.position.set(BOATP.x, -0.35 + sea * 0.8 - sk * sk * 6, BOATP.z); boat.rotation.set(0.04 * Math.sin(t * 0.9) + sk * 0.22, 0.6, 0.05 * Math.sin(t * 0.7 + 1) - sk * 0.12);
-  boat.updateMatrixWorld(true); OU.uBoat.value.copy(boat.matrixWorld).invert(); OU.uBoatSink.value = sk;
-  jetBoat.position.copy(boat.localToWorld(V(0, 1.45, 0.4))); jetBoat.quaternion.copy(boat.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 1.25, 0)));
-  jetBoat.userData.bar.visible = false; jetBoat.visible = boat.visible = t < T.sink[1] + 4;
-  // --- the catapult: shuttle + pistons ride with the nose gear; deflector up behind the jet
-  const s = catS(t); CP.setShuttle(Math.min(CAT.z1, CAT.z0 + 1.0 + s)); CP.jbd(span(t, ...T.catJBD) * (1 - span(t, T.launch + 4, T.launch + 6)));
-  const sOff = Math.max(0, s - CAT.stroke), climb = sOff > 12 ? (sOff - 12) * 0.12 + 0.004 * (sOff - 12) * (sOff - 12) : 0;
-  jetCat.position.set(CAT.x, D + climb, CAT.z0 + 1.0 - NOSEZ + s); jetCat.rotation.set(-Math.min(0.16, Math.max(0, sOff - 8) * 0.004), 0, 0);
-  jetCat.userData.bar.visible = s < CAT.stroke; jetCat.visible = t > at("short") - 1 && t < T.launch + 12;
-  // --- the landing jet: approach on a 3.5° glide slope, hook down, caught by wire 3
-  const ls = landS(t), lp = LP(ls, 0, Math.max(0, SCATCH - 4 - ls) * GS);
-  jetLand.position.copy(lp); jetLand.rotation.set(-0.06 * (ls < SCATCH - 4 ? 1 : clamp(1 - (ls - SCATCH + 4) / 6)), ANG, 0);
-  jetLand.userData.hook.rotation.x = -0.05 + 0.62 * span(t, at("land") + 0.5, W("land", "hook") + 0.5);
-  jetLand.userData.bar.visible = false; jetLand.visible = t > at("land") - 0.5 && t < T.ang[1];
-  // the caught cable is pulled into a V behind the hook, paying out to the engine
-  const pay = clamp((ls - SCATCH) / STOP);
-  { const caught = ls > SCATCH - 0.5 && t > T.trap - 0.1 && t < T.ang[1];
-    if (caught) { if (W3.tube.geometry !== W3full && W3.tube.geometry !== W3cut) W3.tube.geometry.dispose(); const hp = HOOKP(); const pts = [W3.a.clone().setY(D - 0.15), W3.a.clone().setY(D + 0.02), hp.clone().setY(Math.max(D + 0.05, hp.y)), W3.b.clone().setY(D + 0.02), W3.b.clone().setY(D - 0.15)];
-      W3.tube.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.1), 80, CAB_R, 10); W3.caught = true; }
-    else if (W3.caught) { W3.tube.geometry.dispose(); W3.tube.geometry = W3full; W3.caught = false; } }
-  AR.engines.forEach((e, i) => AR.setEngine(i, i === 2 ? pay : 0));
-  // --- the bolter: the hook skips, off the end of the angled deck and away
-  const bs = boltS(t); jetBolt.position.copy(LP(bs, 1.5, Math.max(0, SCATCH - 10 - bs) * GS + Math.max(0, bs - 175) * 0.12)); jetBolt.rotation.set(-0.05 - (bs > 150 ? 0.08 : 0), ANG, 0);
-  jetBolt.userData.hook.rotation.x = 0.55; jetBolt.userData.bar.visible = false; jetBolt.visible = t > T.bolt - 4 && t < T.bolt + 8;
-  // --- the lift: a jet goes down to the hangar
-  const lk = span(t, W("hangar", "carries") - 0.2, end("hangar") + 0.4); IN.elev.position.y = -lk * (D - IN.HF);
-  jetLift.position.set(-31.5, D - lk * (D - IN.HF), 16); jetLift.rotation.y = Math.PI; jetLift.visible = t > T.lift[0] - 2 && t < T.xin[1]; jetLift.userData.bar.visible = false;
-  // --- x-rays: the deck (catapult), the deck (arresting engine), the hull (hangar, reactors)
-  const kC = win(t, ...T.xcat, 0.6, 0.6), kE = win(t, ...T.xeng, 0.6, 0.6), kI = win(t, ...T.xin, 0.9, 0.9);
-  if (kC > 0) cutBox(V(CAT.x - 1.0, D - 2.6, CAT.z0 - 3), V(CAT.x + 1.0, D + 0.3, CAT.z1 + 8), sm(kC));
-  else if (kE > 0) cutBox(V(-17, D - 7.5, WIRES[0] * LDIR.z + LAND0.z - 10), V(9, D + 0.3, WIRES[3] * LDIR.z + LAND0.z + 6), sm(kE));
-  else if (kI > 0) cutBox(V(-60, -14, -175), V(-1, D - 0.7, 175), sm(kI));
-  else cutBox(null);
-  OU.uSee.value = sm(win(t, W("power", "Deep") - 0.8, end("power") + 0.4, 0.8, 0.8));
-  CP.under.visible = kC > 0; AR.under.visible = kE > 0;
-  IN.hang.visible = IN.mach.visible = kI > 0; HJ.forEach((j) => (j.visible = kI > 0));
+  let si = 0; while (si < SHOTS.length - 1 && t >= SHOTS[si + 1].t) si++;
+  const shot = SHOTS[si], u = t - shot.t;
+  const inRoom = t >= W("crew", "barbershop") - 0.2 && t < at("end"), inHang = t >= at("hangar") && t < at("fuel");
+
+  // --- the sea, the boat, the plain ship, the carrier, the escorts
+  const boatOn = t < at("build"), deckOn = t >= T.flat[1] - 0.05;
+  OU.uFlow.value.set(0, boatOn ? 0.6 : 15);          // the carrier makes 30 knots; the boat drifts
+  boat.visible = boatOn; jFly.visible = boatOn;
+  const fk = span(t, ...T.flat);
+  bigShip.visible = t >= at("build") && t < T.flat[1]; bigShip.scale.set(BIGS, BIGS * (1 - 0.75 * fk), BIGS);
+  carrier.visible = t >= T.flat[0]; carrier.scale.set(1, Math.max(0.02, fk), 1);
+  CP.group.visible = AR.group.visible = IN.group.visible = deckOn;
+  OU.uShip.value.copy(boatOn ? OFFSHIP : SHIPINV);
+  const escOn = t >= at("escort") - 0.01 && t < at("crew"); esc.forEach((e) => (e.visible = escOn || t >= at("end")));
+  const subK = span(t, T.subs, T.subs + 2.4); subs.forEach((s) => { s.visible = (escOn && t > T.subs - 0.1) || t >= at("end"); s.position.y = t >= at("end") ? 0 : -12 + 12 * subK; });
+  for (let i = 0; i < 4; i++) { const e = i < 3 ? esc[i] : subs[0]; const on = e.visible && (i < 3 || subK > 0.3 || t >= at("end"));
+    if (on) { e.updateMatrixWorld(true); OU.uEsc.value[i].copy(e.matrixWorld).invert(); OU.uEscDim.value[i].set(i < 3 ? 8 : 5.5, i < 3 ? -60 : -52, i < 3 ? 62 : 52); } else OU.uEscDim.value[i].set(0, 0, 0); }
+  // the boat: the jet comes in and sets down on it, the boat settles, then floods and goes under
+  const sk = span(t, ...T.sink), seaB = ocean.userData.height(BOATP.x, BOATP.z), load = span(t, T.land, T.land + 0.6);
+  boat.position.set(BOATP.x, seaB * 0.8 - 0.35 * load - sk * sk * 7, BOATP.z);
+  boat.rotation.set(0.03 * Math.sin(t * 0.9) + 0.06 * load * Math.sin(t * 2.2) * (1 - sk) + sk * 0.32, 0, 0.04 * Math.sin(t * 0.7 + 1) - sk * 0.18); boat.updateMatrixWorld(true);
+  OU.uBoat.value.copy(boat.matrixWorld).invert(); OU.uBoatSink.value = boatOn ? Math.max(sk, 0.3 * load) : 0;
+  if (t < T.land) { const u0 = clamp(t / T.land), e = 1 - (1 - u0) * (1 - u0); const a = BOATP.clone().add(V(-26, 26, -200)), b = boat.localToWorld(V(0, 2.05, -0.6));
+    jFly.position.copy(a.lerp(b, e)); jFly.rotation.set(-0.06 * (1 - e), 0.13 * (1 - e), 0.05 * (1 - e)); jFly.userData.hook.rotation.x = -0.05; }
+  else { jFly.position.copy(boat.localToWorld(V(0, 2.05, -0.6))); jFly.quaternion.copy(boat.quaternion); }
+  jFly.userData.bar.visible = false; jFly.userData.ab(0);
+  emit(t, T.sink[0], T.sink[1], 46, (ts, i) => boat.position.clone().add(V((rnd(i, 5) - 0.5) * 9, 0.3, (rnd(i, 6) - 0.5) * 5)).setY(0.2), { vel: V(0, 1.0, 0), spread: 3, size: [1.5, 5], life: 2.2, op: 0.6 });
+  emit(t, T.land - 0.05, T.land + 0.4, 18, () => boat.position.clone().setY(0.3), { vel: V(0, 2.0, 0), spread: 10, size: [2, 7], life: 1.4, op: 0.55 });
+  // the plain ship flattening: spray off the sides
+  emit(t, T.flat[0], T.flat[1], 30, (ts, i) => V((rnd(i, 7) - 0.5) * 50, 24 * (1 - span(ts, ...T.flat)) + 18, (rnd(i, 8) - 0.5) * 320), { vel: V(0, 2, 0), spread: 12, size: [8, 26], life: 1.4, op: 0.5 });
+
+  // the catapult jet: launch bar on the shuttle; 0 → 165 mph in 2 s; climbing away nose first
+  const cu = t - T.launch, cs = cu <= 0 ? 0 : cu < TL ? 0.5 * AL * cu * cu : STROKE + VL * (cu - TL) + 4 * (cu - TL) * (cu - TL);
+  const cOff = Math.max(0, cs - STROKE), climb = cOff > 10 ? 0.1 * (cOff - 10) + 0.0025 * (cOff - 10) * (cOff - 10) : 0;
+  jCat.position.set(CAT.x, D + climb, CAT.z0 + 1.0 - NOSEZ + cs); jCat.rotation.set(-Math.min(0.2, Math.max(0, cOff - 8) * 0.005), 0, 0);
+  jCat.userData.bar.visible = cs < STROKE + 1; jCat.userData.ab(t > T.launch - 1.3 && t < T.launch + 9 ? 1 : 0);
+  jCat.visible = t >= at("short") - 0.05 && t < at("land");
+  CP.setShuttle(Math.min(CAT.z1, CAT.z0 + 1.0 + Math.min(cs, STROKE))); CP.jbd(t > at("short") - 0.1 && t < T.launch + 6 ? 1 : 0);
+  emit(t, T.launch - 0.1, T.launch + TL + 0.8, 80, (ts) => V(CAT.x + (rnd(ts * 3, 9) - 0.5) * 0.6, D + 0.15, CAT.z0 + Math.min(STROKE, 0.5 * AL * Math.pow(clamp(ts - T.launch, 0, TL), 2)) - 3), { vel: V(0, 1.6, -3), spread: 2.4, size: [1.2, 5], life: 2.4, op: 0.7 });
+  emit(t, at("sling"), T.launch, 26, (ts, i) => V(CAT.x + (rnd(i, 10) - 0.5) * 0.4, D + 0.1, CAT.z0 - 2 + rnd(i, 11) * 60), { vel: V(0, 0.5, -0.5), spread: 0.8, size: [0.4, 1.6], life: 1.6, op: 0.4 });
+  // the first trap (wire beat): glide slope, hook down, caught by wire 3
+  const ls = trapS(t, T.trap); jLand.position.copy(LP(ls, 0, glide(ls, SC3 - 4))); jLand.rotation.set(ls < SC3 - 4 ? -0.07 : 0, HEAD, 0);
+  jLand.userData.hook.rotation.x = -0.05 + 0.62 * span(t, at("hook") + 0.2, at("hook") + 1.4); jLand.userData.bar.visible = false;
+  jLand.visible = t >= at("land") - 0.1 && t < at("miss"); jLand.userData.ab(t > T.trap - 0.1 && t < T.trap + TT ? 0.9 : 0);
+  // the missed hook (straight deck): touches down on the centre line, the hook skips (sparks), full power, over the bow rows
+  const mu = t - T.mtd, ms = 40 + VT * mu + (mu > 0 ? 3.5 * mu * mu : 0); const mAlt = mu < 0 ? -mu * VT * GS : Math.max(0, ms - 140) * 0.16;
+  jMiss.position.set(0, D + mAlt, -150 + ms); jMiss.rotation.set(mu < 0 ? -0.07 : ms > 140 ? -0.12 : 0, 0, 0); jMiss.userData.hook.rotation.x = 0.57; jMiss.userData.bar.visible = false;
+  jMiss.visible = t >= at("miss") - 0.1 && t < at("angle"); jMiss.userData.ab(mu > 0.1 ? 1 : 0);
+  emit(t, T.mtd, T.mtd + 0.8, 40, (ts, i) => V((rnd(i, 12) - 0.5) * 0.3, D + 0.08, -150 + 40 + VT * (ts - T.mtd) + TAILZ + 0.8), { vel: V(0, 1.2, -3), spread: 1.2, size: [0.15, 0.05], life: 0.4, col: 0xffa040, op: 1, add: true });
+  // the crazy-part jet (angled deck): touchdown, full power, caught by wire 3
+  const cs3 = trapS(t, T.ctd + 0.2); jC.position.copy(LP(cs3, 0, glide(cs3, SC3 - 13))); jC.rotation.set(cs3 < SC3 - 13 ? -0.07 : 0, HEAD, 0);
+  jC.userData.hook.rotation.x = 0.57; jC.userData.bar.visible = false; jC.visible = t >= at("crazy") - 0.1 && t < W("holds", "if", 1) - 0.1;
+  jC.userData.ab(t > W("crazy", "slams") - 0.1 ? 1 : 0);
+  emit(t, T.ctd - 0.05, T.ctd + 0.5, 20, (ts, i) => LP(trapS(ts, T.ctd + 0.2), (i % 2 ? 1 : -1) * 1.45, 0.3).addScaledVector(LDIR, -1.5), { vel: V(0, 0.8, 0), spread: 1.0, size: [0.5, 3.5], life: 1.8, col: 0xdadada, op: 0.55 });
+  // the bolter: touches down, misses, full power, off the end of the angled deck and away
+  const bu = t - T.btd, bs = SC3 - 8 + VT * bu + (bu > 0 ? 3.5 * bu * bu : 0); jBolt.position.copy(LP(bs, 1.5, bu < 0 ? -bu * VT * GS : Math.max(0, bs - 180) * 0.15));
+  jBolt.rotation.set(bu < 0 ? -0.07 : bs > 175 ? -0.12 : 0, HEAD, 0); jBolt.userData.hook.rotation.x = 0.57; jBolt.userData.bar.visible = false; jBolt.userData.ab(bu > 0 ? 1 : 0);
+  jBolt.visible = t >= W("holds", "if", 1) - 0.2 && t < at("angled");
+  emit(t, T.btd, T.btd + 0.6, 24, (ts, i) => LP(SC3 - 8 + VT * (ts - T.btd), 1.5 + (rnd(i, 13) - 0.5) * 0.3, 0.08).addScaledVector(LDIR, TAILZ + 0.8), { vel: V(0, 1.2, 0), spread: 1.2, size: [0.15, 0.05], life: 0.4, col: 0xffa040, op: 1, add: true });
+  // wire 3 pulled into a V behind the hook of whichever jet it holds
+  const W3 = AR.wires[2]; const holder = t > T.trap - 0.02 && t < at("miss") ? jLand : t > T.ctd + 0.15 && t < W("holds", "if", 1) ? jC : null;
+  const hs = holder === jLand ? ls : holder === jC ? cs3 : 0;
+  if (holder && hs > SC3 - 0.4) { holder.updateMatrixWorld(true); const hp = holder.userData.hook.localToWorld(V(0, -0.1, -2.6)); const pts = [W3.a.clone().setY(D - 0.15), W3.a.clone().setY(D + 0.02), hp.setY(Math.max(D + 0.05, hp.y)), W3.b.clone().setY(D + 0.02), W3.b.clone().setY(D - 0.15)];
+    if (W3.caught) W3.tube.geometry.dispose(); W3.tube.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.1), 80, CAB_R, 10); W3.caught = true;
+    AR.setEngine(2, clamp((hs - SC3) / STOP)); }
+  else if (W3.caught) { W3.tube.geometry.dispose(); W3.tube.geometry = new THREE.TubeGeometry(W3.curve, 160, CAB_R, 12); W3.caught = false; AR.setEngine(2, 0); }
+  // the landing strip overlay (angle shot): straight → angled
+  strip.visible = t >= at("angle") && t < at("crazy"); strip.rotation.y = HEAD * span(t, ...T.ang);
+  // parked jets: a few by the island for flight ops; the bow rows for the missed jet; the packed deck from "sixty planes"
+  const packOn = (t >= at("park60") && t < at("crew")) || t >= at("end"); packed.forEach((j) => (j.visible = packOn));
+  bowRows.forEach((j) => (j.visible = t >= at("miss") && t < at("angle")));
+  few.forEach((j) => (j.visible = deckOn && !packOn && !(t >= at("miss") && t < at("angle"))));
+  // the elevator takes a jet down to the hangar
+  const lk = span(t, ...T.lift); IN.elev.position.y = -lk * (D - IN.HF);
+  jLift.position.set(-31.5, D - lk * (D - IN.HF), 16); jLift.rotation.y = 0; jLift.userData.bar.visible = false; jLift.visible = t >= at("lift") && t < at("fuel");
+  // hangar (cut out of the hull, lit), reactors (x-ray, glowing)
+  IN.hang.visible = t >= at("lift") && t < at("fuel"); HJ.forEach((j) => (j.visible = inHang));
+  hangLights.forEach((l) => (l.intensity = inHang ? 900 : 0));
+  cutBox(inHang ? V(-23, IN.HF - 0.3, -116) : null, inHang ? V(11, IN.HF + 8.3, 96) : null);
+  const xr = t >= at("nuke") && t < at("target") ? span(t, at("nuke") - 0.05, W("nuke", "nuclear")) : 0;
+  ghost(0.86 * xr); OU.uSee.value = xr; IN.mach.visible = xr > 0;
+  IN.reactors.forEach((r) => (r.material.emissiveIntensity = 2.4 * xr * (0.85 + 0.15 * Math.sin(t * 5))));
   IN.shafts.forEach((q, i) => (q.prop.rotation.z = t * 3.2 * (i % 2 ? 1 : -1)));
-  // --- the deck crew
-  if (t < at("land")) { pose(shooter, CAT.x + 6.0, CAT.z0 + 2, 0, "kneel", span(t, W("cat", "throw") - 1.0, W("cat", "throw") - 0.1)); pose(crewG, CAT.x - 5, CAT.z0 - 3, 0.6, "stand"); pose(crewW, 12, -95, -1.2, "stand"); }
-  else { pose(shooter, -9.5, 45.5, -2.3, "stand"); pose(crewG, -17.5, 37.5, 0.9, "stand"); pose(crewW, -11, 36, -0.4, "stand"); }   // the people beat: a group by the island
-  pose(crewB, -16, 41, -0.3 + 0.15 * Math.sin(t * 0.5), "stand"); pose(crewR, -12.5, 42.5, 2.6, (Math.sin(t * 2.1) > -0.3 && t > at("people")) ? "wave" : "stand");
-  // --- overlays
-  pitchM.opacity = win(t, ...T.pitch, 0.4, 0.5) * 0.85; rollM.opacity = win(t, ...T.roll, 0.4, 0.5) * 0.45; strokeM.opacity = win(t, ...T.roll, 0.4, 0.5) * 0.6;
-  angM.opacity = win(t, ...T.ang, 0.4, 0.5) * 0.45; parkM.opacity = win(t, W("angle", "parked") - 0.4, T.ang[1], 0.4, 0.5) * 0.5;
-  CM.group.visible = t > T.macro[0] && t < T.macro[1]; if (!W3.caught) W3.tube.geometry = CM.group.visible ? W3cut : W3full;
-  // --- camera
-  let { d, g } = camAt(t);
-  if (window.CC) { const c = window.CC; d = c.d; g = V(...c.g); look(g.clone().addScaledVector(dirs(c.az, c.el), c.d), g, c.f || 34); }
-  H.cam.near = Math.max(0.003, d * 0.01); H.cam.far = 60000; H.cam.updateProjectionMatrix();
-  ocean.userData.follow(H.cam);
-  H.key.position.copy(g).addScaledVector(SUN, d * 3 + 60); H.key.target.position.copy(g); H.key.target.updateMatrixWorld();
-  const sc = H.key.shadow.camera, ss = Math.min(260, d * 0.9 + 0.2); Object.assign(sc, { left: -ss, right: ss, top: ss, bottom: -ss, near: 0.5, far: d * 6 + 500 }); sc.updateProjectionMatrix();
-  H.key.shadow.normalBias = Math.max(0.0005, d * 0.002); H.key.shadow.bias = -0.0004;
+  // crew: deck crew around the catapult and the island; the rows of sailors
+  pose(crew[0], CAT.x + 6.0, CAT.z0 + 2, 0, "kneel", span(t, T.launch - 1.0, T.launch - 0.1)); pose(crew[1], CAT.x - 5.5, CAT.z0 - 3, 0.6, "stand");
+  pose(crew[2], -18, 36, -0.3, "stand"); pose(crew[3], -14.5, 39, 2.6, "wave"); pose(crew[4], 12, -95, -1.2, "stand"); pose(crew[5], -16, -60, 0.8, "stand");
+  crew.forEach((P) => (P.root.visible = deckOn && t < at("park60")));
+  SAILORS.forEach((o) => (o.visible = t >= at("crew") - 0.05 && t < W("crew", "barbershop") - 0.2));
+  roomLights.forEach((l) => (l.intensity = inRoom ? 30 : 0)); room.visible = inRoom;
+  room.userData.pole.offset.y = -t * 0.5; room.userData.swirl.rotation.y = t * 0.6;
+  jEnd.visible = t >= at("end"); { const eu = t - at("end"); jEnd.position.set(-90 + eu * 2, 95 + eu * 3, -420 + eu * 110); jEnd.rotation.set(-0.06, 0, 0.15); jEnd.userData.ab(1); }
+
+  // --- camera (a cut at every shot, like the reference)
+  scene.updateMatrixWorld();
+  const c = window.CC ? { p: V(...window.CC.p), g: V(...window.CC.g), f: window.CC.f || 34, up: window.CC.up && V(...window.CC.up) } : shot.cam(t, u);
+  H.cam.up.copy(c.up || UP); look(c.p, c.g, c.f);
+  const d = c.p.distanceTo(c.g);
+  H.cam.near = inRoom ? 0.05 : Math.max(0.08, Math.min(1, d * 0.01)); H.cam.far = 60000; H.cam.updateProjectionMatrix();
+  ocean.userData.follow(H.cam); ocean.visible = !inRoom && !inHang;
+  H.key.position.copy(c.g).addScaledVector(SUN, d * 3 + 80); H.key.target.position.copy(c.g); H.key.target.updateMatrixWorld();
+  const sc = H.key.shadow.camera, ss = Math.min(450, d * 0.9 + 15); Object.assign(sc, { left: -ss, right: ss, top: ss, bottom: -ss, near: 0.5, far: d * 6 + 900 }); sc.updateProjectionMatrix();
+  H.key.shadow.normalBias = Math.max(0.0005, d * 0.0015); H.key.shadow.bias = -0.0004;
+  H.key.intensity = inRoom || inHang ? 0 : 2.6; H.envK.value = inRoom ? 0.35 : inHang ? 0.12 : 0.9; H.hemi.intensity = inRoom || inHang ? 0.05 : 0.2;
+  scene.background = inRoom || inHang ? null : BG;
+  for (const a of EM) runEmit(...a);
+
   // --- HUD
-  hudShow("weigh", win(t, W("hook", "loaded") - 0.2, W("hook", "under") + 0.6, 0.3, 0.4));
-  H.$("lenN").textContent = `${Math.round(333 * ease(clamp((t - W("deck", "build") + 0.2) / 1.2)))} m`; H.$("lenS").textContent = t > W("deck", "three") - 0.2 ? "≈ 3 football pitches" : "";
-  hudShow("len", win(t, W("deck", "build") - 0.2, W("deck", "flat") + 0.4, 0.3, 0.4));
-  callout("deck", t, W("deck", "steel") - 0.2, W("deck", "slip") + 0.4, V(-3, D, 33), 760, 1150);
-  hudShow("rollL", win(t, W("short", "land") - 0.2, end("short") + 0.6, 0.3, 0.4)); hudShow("rollC", win(t, W("short", "here") - 0.2, end("short") + 0.6, 0.3, 0.4));
-  callout("shuttle", t, W("cat", "shuttle") - 0.1, W("cat", "pistons") - 0.2, V(CAT.x, D + 0.15, CAT.z0 + 1.2), 300, 1180);
-  callout("pistons", t, W("cat", "pistons") - 0.1, T.launch - 0.1, V(CAT.x + 0.42, CP.yC, CAT.z0 - 0.5), 760, 1250);
-  callout("jbd", t, W("cat", "nose") - 0.3, W("cat", "pistons") - 0.3, V(CAT.x - 4, D + 3.5, CAT.z0 - 12.3), 300, 900);
-  let spK = 0;
-  if (t < at("land") - 1) { const vC = t < T.launch ? 0 : t < T.launch + TL ? AL * (t - T.launch) : VL + 8 * (t - T.launch - TL);
-    H.$("spN").textContent = String(Math.round(vC * 3.6)); H.$("spT").textContent = t < T.launch ? "" : `${Math.min(TL, t - T.launch).toFixed(1)} s · ${Math.round(Math.min(s, CAT.stroke))} m`;
-    spK = win(t, T.launch - 0.6, T.launch + TL + 1.4, 0.3, 0.5); }
-  else { const vT = t < T.trap ? VT : t < T.trap + TT ? VT - AT * (t - T.trap) : 0;
-    H.$("spN").textContent = String(Math.round(vT * 3.6)); H.$("spT").textContent = t < T.trap ? "approach" : `stopped in ${Math.round(Math.min(STOP, ls - SCATCH))} m`;
-    spK = Math.max(win(t, T.trap - 0.8, T.trap + TT + 1.2, 0.3, 0.5), win(t, at("land") + 0.3, end("land"), 0.3, 0.3)); }
-  hudShow("spd", spK);
-  callout("hook", t, W("land", "hook") - 0.2, end("land") + 0.3, HOOKP(), 760, 1220);
-  callout("wire", t, end("land") - 0.3, W("wire", "twisted"), LP(WIRES[2], -3, 0.05), 300, 1180);
-  callout("strand", t, W("wire", "twisted") - 0.1, end("wire") + 0.4, CM.group.localToWorld(V(0.0117, 0, 0.0005)), 760, 1180);
-  callout("onewire", t, W("wire", "wires") - 0.3, end("wire") + 0.4, CM.group.localToWorld(V(0.0159, 0, 0.0005)), 300, 1290);
-  callout("engine", t, W("engine", "machine") - 0.1, end("engine") + 0.3, AR.engines[2].eg.localToWorld(V(-2, 0.6, 0)), 760, 1250);
-  hudShow("full", win(t, W("throttle", "full") - 0.3, W("throttle", "misses") - 0.3, 0.3, 0.3));
-  hudShow("miss", win(t, W("throttle", "misses") - 0.2, end("throttle") + 0.3, 0.3, 0.4));
-  hudShow("ang", win(t, W("angle", "angled") - 0.3, end("angle") + 0.4, 0.3, 0.4));
-  callout("parkedL", t, W("angle", "parked") - 0.3, end("angle") + 0.4, V(-26, D, 110), 760, 1250);
-  hudShow("jets", win(t, at("hangar") - 0.2, W("hangar", "lift") - 0.2, 0.3, 0.4));
-  callout("lift", t, W("hangar", "lift") - 0.1, end("hangar") + 0.2, IN.plat.getWorldPosition(V()).add(V(-6, 0.3, 0)), 300, 1180);
-  callout("hangar", t, W("hangar", "hangar") - 0.2, at("power") + 0.4, V(-6, IN.HF + 4, -40), 760, 1250);
-  callout("reactor", t, W("power", "reactors") - 0.2, end("power") + 0.2, IN.reactors[0].getWorldPosition(V()).add(V(0, 2.5, 0)), 300, 1180);
-  callout("prop", t, W("power", "propellers") - 0.2, end("power") + 0.2, IN.shafts[1].prop.getWorldPosition(V()), 760, 1300);
-  hudShow("years", win(t, W("power", "run") - 0.3, end("power") + 0.4, 0.3, 0.4));
-  hudShow("ppl", win(t, W("people", "five") - 0.3, end("people") + 0.4, 0.3, 0.4));
-  scaleBar(d, win(t, W("wire", "thicker") - 0.3, end("wire") + 0.3, 0.4, 0.4));
+  H.$("kitL").innerHTML = KIT.map((k) => { const on = t >= k.t, fresh = on && t - k.t < 1.3;
+    return `<div style="font:700 25px M, monospace;line-height:1.35;color:${on ? (fresh ? "#fff" : "#d6dde3") : "rgba(255,255,255,0.38)"};padding:1px 6px;border-radius:6px;${fresh ? "background:rgba(61,255,110,0.28);" : ""}"><span style="display:inline-block;width:30px;color:${on ? "#3dff6e" : "rgba(255,255,255,0.35)"}">${on ? "✓" : "□"}</span>${k.name}</div>`; }).join("");
+  hudShow("kit", t > 0.3 ? 1 : 0);
+  const cc = CAPS.filter((k) => t >= k.t && t < k.t + k.dur).pop();
+  if (cc) { const a = t - cc.t, s = a < 0.1 ? 0.55 + 0.6 * (a / 0.1) : a < 0.2 ? 1.15 - 1.5 * (a - 0.1) : 1; H.$("capT").textContent = cc.text; H.$("capT").style.color = cc.col; H.$("capT").style.transform = `scale(${s.toFixed(3)})`; }
+  hudShow("cap", cc ? Math.min(1, (cc.t + cc.dur - t) / 0.15) : 0);
+  const v = cu <= 0 ? 0 : cu < TL ? AL * cu : VL; H.$("mphN").textContent = String(Math.round(v / 0.44704));
+  hudShow("mph", t > T.launch - 0.3 && t < T.launch + TL + 1.0 ? 1 : 0);
+  const tk = t >= at("target") && t < at("escort") ? 1 : 0;
+  if (tk) { const sp = V(0, 0, 20).project(H.cam); H.$("tgtG").setAttribute("transform", `translate(${((sp.x + 1) / 2 * 1080).toFixed(0)} ${((1 - sp.y) / 2 * 1920).toFixed(0)}) rotate(${(t * 25).toFixed(1)}) scale(${(1 + 0.05 * Math.sin(t * 6)).toFixed(3)})`); }
+  hudShow("tgt", tk);
 });
 await H.ready();

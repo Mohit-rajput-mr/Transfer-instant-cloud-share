@@ -31,7 +31,12 @@ export async function loadJet() {
   const s = await load("assets/jet.glb");
   const b0 = boxOf(s), sz = b0.getSize(V());
   // its long axis is x; the canopy marks the nose
-  const cb = boxOf(s, (m) => /glass/i.test(matName(m))); const noseX = Math.sign((cb.min.x + cb.max.x) / 2 - (b0.min.x + b0.max.x) / 2) || 1;
+  // the nose: of the two ends of the long axis, the narrow one (the radome); the tail end carries the wide stabilators.
+  // (the canopy-glass centre was tried first and picked the tail: the model has glass in its lights too)
+  s.updateMatrixWorld(true); const span = { lo: 0, hi: 0 }, vv = new THREE.Vector3(), cut = sz.x * 0.12;
+  s.traverse((m) => { if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { vv.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+    if (vv.x < b0.min.x + cut) span.lo = Math.max(span.lo, Math.abs(vv.z - (b0.min.z + b0.max.z) / 2)); if (vv.x > b0.max.x - cut) span.hi = Math.max(span.hi, Math.abs(vv.z - (b0.min.z + b0.max.z) / 2)); } });
+  const noseX = span.hi < span.lo ? 1 : -1;
   const sc = 19.43 / sz.x;
   const { g, inner } = wrap(s, sc, noseX > 0 ? -Math.PI / 2 : Math.PI / 2);   // nose → +z
   const B = boxOf(g); inner.position.set(-(B.min.x + B.max.x) / 2, -B.min.y, -(B.min.z + B.max.z) / 2); g.updateMatrixWorld(true);

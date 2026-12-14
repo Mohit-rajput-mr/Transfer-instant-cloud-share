@@ -1,80 +1,152 @@
 [
  {
-  "key": "hook",
-  "text": "A loaded fighter jet weighs as much as twenty cars. Park one on a fishing boat, and the boat goes under. So how does one ship carry sixty of them, and let them take off and land?",
-  "emo": 1.05,
-  "gap": 1.0
+  "key": "park",
+  "text": "If you park a fighter jet on a boat, you've got an aircraft carrier.",
+  "emo": 1.0,
+  "gap": 0.15
+ },
+ {
+  "key": "sink",
+  "text": "But the jet has no room to take off, and the boat is sinking.",
+  "emo": 1.0,
+  "gap": 0.15
+ },
+ {
+  "key": "build",
+  "text": "So you build a giant ship and flatten the whole top.",
+  "emo": 1.0,
+  "gap": 0.15
  },
  {
   "key": "deck",
-  "text": "You build a ship as long as three football pitches, and make the whole top flat: a steel flight deck, coated so tyres and boots don't slip.",
-  "emo": 0.95,
-  "gap": 0.9
+  "text": "This is a flight deck.",
+  "emo": 1.0,
+  "gap": 0.15
  },
  {
   "key": "short",
-  "text": "On land, a loaded fighter rolls for hundreds of metres before it can fly. Here, it gets less than a hundred.",
+  "text": "But a loaded jet needs a runway way longer than your deck.",
   "emo": 1.0,
-  "gap": 0.9
+  "gap": 0.15
+ },
+ {
+  "key": "sling",
+  "text": "So you hook it to a giant slingshot and throw it from zero to a hundred and sixty five miles an hour in two seconds.",
+  "emo": 1.0,
+  "gap": 0.15
  },
  {
   "key": "cat",
-  "text": "So a catapult does the work. A shuttle in a slot in the deck grabs the nose wheel, and pistons under the deck throw the jet to about two hundred and sixty kilometres an hour in two and a half seconds.",
-  "emo": 1.05,
-  "gap": 1.0
+  "text": "This is a catapult.",
+  "emo": 1.0,
+  "gap": 0.15
  },
  {
   "key": "land",
-  "text": "Landing is harder. The jet comes in at about two hundred and forty kilometres an hour, with a hook hanging under its tail.",
+  "text": "But now it has to land, and no brakes are that strong.",
   "emo": 1.0,
-  "gap": 0.9
+  "gap": 0.15
+ },
+ {
+  "key": "hook",
+  "text": "So you put a hook on the jet and stretch steel cables across the deck.",
+  "emo": 1.0,
+  "gap": 0.15
  },
  {
   "key": "wire",
-  "text": "Four steel cables lie across the deck, each thicker than your thumb and twisted from hundreds of thin wires.",
-  "emo": 0.95,
-  "gap": 0.8
- },
- {
-  "key": "engine",
-  "text": "The hook grabs one, and the cable runs down to a machine below deck that pushes oil through a valve, and stops the jet in about a hundred metres.",
+  "text": "This is an arresting wire.",
   "emo": 1.0,
-  "gap": 0.9
+  "gap": 0.15
  },
  {
-  "key": "throttle",
-  "text": "And the moment the wheels touch, the pilot goes to full power. If the hook misses, the jet simply flies off again.",
-  "emo": 1.05,
-  "gap": 0.8
+  "key": "miss",
+  "text": "But sometimes the hook misses, and the jet is flying straight at every plane you own.",
+  "emo": 1.0,
+  "gap": 0.15
  },
  {
   "key": "angle",
-  "text": "That's why the landing strip is angled off to the side: a missed landing flies out over the sea, not into the parked jets.",
-  "emo": 0.95,
-  "gap": 1.0
+  "text": "So you angle the runway off to the side.",
+  "emo": 1.0,
+  "gap": 0.15
+ },
+ {
+  "key": "crazy",
+  "text": "And here's the crazy part. The moment the wheels touch, the pilot slams full power. On purpose.",
+  "emo": 1.0,
+  "gap": 0.15
+ },
+ {
+  "key": "holds",
+  "text": "If the hook catches, the wire holds the jet. If it misses, the jet just flies away.",
+  "emo": 1.0,
+  "gap": 0.15
+ },
+ {
+  "key": "angled",
+  "text": "This is an angled deck.",
+  "emo": 1.0,
+  "gap": 0.15
+ },
+ {
+  "key": "park60",
+  "text": "But now you have sixty planes and nowhere to park.",
+  "emo": 1.0,
+  "gap": 0.15
+ },
+ {
+  "key": "lift",
+  "text": "So you pack them in tight and take them downstairs on a giant elevator.",
+  "emo": 1.0,
+  "gap": 0.15
  },
  {
   "key": "hangar",
-  "text": "To park sixty jets, they're packed nose to tail, and a lift bigger than a tennis court carries them down to the hangar.",
-  "emo": 0.95,
-  "gap": 0.9
+  "text": "This is a hangar.",
+  "emo": 1.0,
+  "gap": 0.15
  },
  {
-  "key": "power",
-  "text": "Deep below, two nuclear reactors make steam that spins four propellers. They run for over twenty years without new fuel.",
-  "emo": 0.95,
-  "gap": 0.9
+  "key": "fuel",
+  "text": "But a ship this big runs out of fuel.",
+  "emo": 1.0,
+  "gap": 0.15
  },
  {
-  "key": "people",
-  "text": "And about five thousand people live on board, with kitchens, a hospital and even a post office.",
-  "emo": 0.95,
-  "gap": 0.9
+  "key": "nuke",
+  "text": "So you put two nuclear reactors inside, and it sails for over twenty years without refuelling.",
+  "emo": 1.0,
+  "gap": 0.15
+ },
+ {
+  "key": "target",
+  "text": "But now you're the biggest target in the ocean.",
+  "emo": 1.0,
+  "gap": 0.15
+ },
+ {
+  "key": "escort",
+  "text": "So you surround yourself with destroyers and your own submarines.",
+  "emo": 1.0,
+  "gap": 0.15
+ },
+ {
+  "key": "group",
+  "text": "This is a strike group.",
+  "emo": 1.0,
+  "gap": 0.15
+ },
+ {
+  "key": "crew",
+  "text": "Add five thousand sailors, a barbershop, and an ice cream machine.",
+  "emo": 1.0,
+  "gap": 0.15
  },
  {
   "key": "end",
-  "text": "Thrown off by a catapult, caught by a wire, all day long. That's how sixty jets live on a runway that floats.",
-  "emo": 1.05,
-  "gap": 0.6
+  "text": "Congratulations. You have built an aircraft carrier.",
+  "emo": 1.0,
+  "gap": 0.15
  }
 ]
