@@ -21,6 +21,7 @@ rng = np.random.default_rng(12)
 ORDER = [1, 12, 4, 9, 2, 11, 6, 7, 3, 10, 5, 8]
 FIRE = {c: k * 60 for k, c in enumerate(ORDER)}          # θ (deg, 720° cycle) at which cylinder c fires; cylinder 1 at 0
 BANK = {c: (0 if c <= 6 else 1) for c in ORDER}
+SEQ = list(range(1, 13))                                   # the order the cylinders are ADDED in (by position, not firing order)
 TOP = 8500.0; IDLE = 1000.0
 
 # ------------------------------------------------------------------ timeline (s)
@@ -52,28 +53,56 @@ def clock(T, N):
     i1 = int(S1 * IS); v1 = float(P.derivative()(S1)); a = phi[i1]; wv = v1
     for i in range(i1 + 1, N):
         ti = t[i]
-        if ti < T["track"]: wv = v1 + (240 - v1) * sm(cl((ti - S1) / 1.2))              # first adds: one crank turn every 1.5 s
-        elif ti < T["all"]: wv = 240 + 300 * sm(cl((ti - T["track"]) / 4.0))             # then quicker: 540°/s
-        elif ti < T["power"][0]: wv = 540
-        elif ti < T["power"][1]: x = (ti - T["power"][0]) / (T["power"][1] - T["power"][0]); wv = 540 * (top / 540) ** (x ** 1.6)
-        elif ti < T["off"]: wv = top * (1 + 0.003 * np.sin(ti * 2.3))
+        if ti < T["track"]: wv = v1 + (360 - v1) * sm(cl((ti - S1) / 1.2))              # first adds: one crank turn a second
+        elif ti < T["all"]: wv = 360 + 540 * sm(cl((ti - T["track"]) / 6.0))             # then quicker and quicker: 900°/s (150 rpm)
+        elif ti < T["power"][0]: wv = 900
+        elif ti < T["off"]: wv = 6 * power_rpm(ti - T["power"][0], wv / 6, 1 / IS)
+
         else: wv = max(0.0, wv - (wv * 1.6 + 400) / IS)
         a += wv / IS; phi[i] = a
     rpm = np.gradient(phi) * IS / 6
     return t, phi, base, rpm
 
+# ------------------------------------------------------------------ the run (owner 2026-12-14): idle → launch → 1st → shift → 2nd →
+# shift → 3rd gear, one long full-power pull to 8,500 rpm, held. Aventador SVJ: 7-speed ISR (single-clutch, paddles); its upshift cuts
+# the ignition for a few hundredths of a second (no bangs, the exhaust pops) and the rpm falls by the ratio step. Ratios (approx.,
+# published Aventador ISR): 1st 3.91, 2nd 2.44, 3rd 1.81 → the rpm falls to ×0.62 (1→2) and ×0.74 (2→3).
+G = [3.91, 2.44, 1.81]; UP = 8250.0; CUT = 0.07
+PW = dict(idle=1.6, launch=2.2, slip=0.35, g1=2.0, g2=2.6, g3=4.0, hold=4.5, drop=0.14)
+def gear_times():
+    L = PW["launch"]; s1 = L + PW["slip"] + PW["g1"]; s2 = s1 + PW["drop"] + PW["g2"]; top = s2 + PW["drop"] + PW["g3"]
+    return dict(launch=L, s1=s1, s2=s2, top=top, off=top + PW["hold"])
+GT = gear_times()
+def power_rpm(x, r, dt):
+    """rpm at x s after the run starts (r = the rpm a step before, for the falls)"""
+    if x < PW["idle"]: return 150 + (IDLE - 150) * float(sm(cl(x / PW["idle"])))
+    if x < GT["launch"]: return IDLE * (1 + 0.02 * np.sin(x * 9))
+    if x < GT["launch"] + PW["slip"]: k = (x - GT["launch"]) / PW["slip"]; return IDLE + (4000 - IDLE) * float(sm(k))      # launch: the clutch bites
+    def climb(a, b, x0, d, pw): k = cl((x - x0) / d); return a + (b - a) * (1 - (1 - k) ** pw)
+    if x < GT["s1"]: return climb(4000, UP, GT["launch"] + PW["slip"], PW["g1"], 1.3)
+    if x < GT["s1"] + PW["drop"]: return r + (UP * G[1] / G[0] - r) * min(1, dt / 0.03)                                    # shift 1 → 2
+    if x < GT["s2"]: return climb(UP * G[1] / G[0], UP, GT["s1"] + PW["drop"], PW["g2"], 1.25)
+    if x < GT["s2"] + PW["drop"]: return r + (UP * G[2] / G[1] - r) * min(1, dt / 0.03)                                    # shift 2 → 3
+    if x < GT["top"]: return climb(UP * G[2] / G[1], TOP, GT["s2"] + PW["drop"], PW["g3"], 1.6)
+    return TOP * (1 + 0.003 * np.sin(x * 2.3))
+
 def schedule(t, phi):
-    """the 11 adds in firing order after cylinder 1; each appears 0.45 s before its own bang, so it fires on camera"""
+    """the 11 adds IN SEQUENCE along the engine (owner 2026-12-14: no random positions): 2–6 down the left bank, then 7–12 down
+    the right bank, front to back; each appears 0.45 s before its own bang (its own firing angle), so it comes in and fires on camera"""
     out = []; prev = S1 + 0.4
-    for i, c in enumerate(ORDER[1:]):
-        gap = 1.6 if i < 3 else 1.15 if i < 7 else 0.85
+    for i, c in enumerate(SEQ[1:]):
+        gap = 1.3 if i < 3 else 1.0 if i < 7 else 0.75
         early = prev + (0.0 if i == 0 else gap)
         fires = [x for x in crossings_of(phi, FIRE[c], t) if x >= early + 0.45]
         a = round(fires[0] - 0.45, 3); out.append([c, a]); prev = a
-    allT = round(prev + 1.4, 2); p0 = round(allT + 2.6, 2)
-    return dict(adds=out, track=out[3][1] if len(out) > 3 else allT, all=allT, power=[p0, p0 + 8.0], pay=p0 + 8.0, off=p0 + 8.0 + 15.0, end=p0 + 8.0 + 16.0, dur=round(p0 + 8.0 + 18.5, 1))
+    allT = round(prev + 1.4, 2); p0 = round(allT + 2.6, 2); off = round(p0 + GT["off"], 3)
+    return dict(adds=out, track=out[3][1] if len(out) > 3 else allT, all=allT, power=[p0, round(p0 + GT["top"], 3)], pay=round(p0 + GT["top"], 3), off=off, end=round(off + 1.0, 3), dur=round(off + 3.5, 1),
+                gears=[[round(p0 + GT["launch"], 3), 1], [round(p0 + GT["s1"], 3), 2], [round(p0 + GT["s2"], 3), 3]],
+                cuts=[[round(p0 + GT["s1"], 3), round(p0 + GT["s1"] + CUT, 3)], [round(p0 + GT["s2"], 3), round(p0 + GT["s2"] + CUT, 3)]])
 
-def picture_phase(phi):
+def picture_phase(phi):   # owner 2026-12-14: the pistons run at the SOUND's speed — the picture is the true crank (motion blur in story.js)
+    return phi.copy()
+def picture_phase_capped(phi):
     """the picture's crank: exact below the knee, capped at CAP°/frame above it (a 8,500 rpm crank turns 142×/s); the angle lost
     while capped is rounded to WHOLE 720° cycles in each fast stretch, so pistons, valves and cams are exactly in phase again after"""
     CAP = 28.0 * FPS
@@ -138,6 +167,7 @@ def engine_track(t, theta, rpm, vis, NS, skip):
         for tf in crossings_of(theta, FIRE[c], t):
             if not audible(iv, tf): continue
             if c == 1 and skip[0] <= tf <= skip[1]: continue
+            if any(a <= tf < b for a, b in T.get("cuts", [])): continue                              # gear change: ignition cut, no bang
             r = float(np.interp(tf, t, rpm))
             if r < 1: continue
             nv = sum(audible(v[1], tf) for v in vis); rate = max(0.2, nv * r / 120)
@@ -162,9 +192,24 @@ def engine_track(t, theta, rpm, vis, NS, skip):
     # one smooth loudness from "all 12" to full power: no dip where the single cracks hand over to the pipe voice
     ts = np.arange(NS) / SR; env = np.sqrt(signal.sosfiltfilt(signal.butter(1, 1.2, "lowpass", fs=SR, output="sos"), y ** 2) + 1e-10)
     a0, a1 = int(T["all"] * SR), int((T["off"] - 0.5) * SR); e0, e1 = env[a0], np.median(env[int(T["pay"] * SR):a1])
-    tgt = e0 * (e1 / e0) ** smoothstep_(np.clip((ts - T["all"]) / (T["pay"] - T["all"]), 0, 1))
+    # the level follows the rpm (log scale), so the gear changes are still heard as falls and climbs
+    fr = np.clip(np.log(np.maximum(r_s[:NS], 90) / 90) / np.log(TOP / 90), 0, 1); tgt = e0 * (e1 / e0) ** smoothstep_(fr)
     g = np.where((ts >= T["all"]) & (ts < T["off"] - 0.5), tgt / env, 1.0); g = np.clip(g, 0.5, 2.5)
-    g = signal.sosfiltfilt(signal.butter(1, 2, "lowpass", fs=SR, output="sos"), g); y = y * g
+    g = signal.sosfiltfilt(signal.butter(1, 3, "lowpass", fs=SR, output="sos"), g); y = y * g
+    # gear changes: the ISR's ignition cut → a soft thump of the dogs engaging + 3 exhaust pops (each through its bank's pipe)
+    pops = []
+    for a, b in T.get("cuts", []):
+        lv = float(np.sqrt(np.mean(y[int((a - 0.3) * SR):int(a * SR)] ** 2)))
+        n0 = int(a * SR); tq = np.arange(int(0.12 * SR)) / SR
+        th_ = np.sin(2 * np.pi * np.cumsum(90 + 60 * np.exp(-tq / 0.01)) / SR) * np.exp(-tq / 0.04) * np.minimum(1, tq / 0.001)
+        y[n0:n0 + len(tq)] += th_ * lv * 0.8
+        tp = b + 0.012
+        for j in range(3):
+            core = bang_core(40 + j + int(a * 10)); m = min(len(core), int(0.08 * SR)); pc = core[:m] * np.exp(-np.arange(m) / SR / 0.012)
+            pc = pc + signal.fftconvolve(pc, signal.sosfilt(HP, bank_ir(j % 2, 0.12)))[:m] * 0.5
+            i0 = int(tp * SR); mm = min(m, len(y) - i0); y[i0:i0 + mm] += pc[:mm] / (np.abs(pc).max() + 1e-9) * lv * (2.6 - 0.5 * j)
+            pops.append(round(tp, 3)); tp += 0.035 + 0.02 * rng.random()
+    T["pops"] = pops
     print(f"  firings placed: {n}")
     return y
 
