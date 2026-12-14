@@ -96,6 +96,15 @@ const RUN = new THREE.Group(); { const gm = new THREE.ShaderMaterial({ transpare
   const bell = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.5, R * 0.26, R * 0.4, 28, 1, true), gm); bell.position.copy(pts0[0]).add(V(0, R * 0.12, -VS * R * 0.16)); bell.rotation.x = VS * 1.0; bell.renderOrder = 5; RUN.add(bell);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 0.5, R * 0.04, 8, 32), new THREE.MeshPhysicalMaterial({ color: 0xc9ced4, metalness: 1, roughness: 0.25 })); ring.position.copy(bell.position).add(V(0, R * 0.2 * Math.cos(1.0), -VS * R * 0.2 * Math.sin(1.0))); ring.rotation.x = Math.PI / 2 + VS * 1.0; RUN.add(ring); }
 FEAT.bore.add(RUN);
+// slow motion labels (owner 2026-12-14): which pipe brings the fresh air + fuel in, which takes the burnt gas out
+H.callouts({ inl: ["AIR + FUEL IN", "#5bc0ff", "fresh mix, into the cylinder"], exh: ["BURNT GAS OUT", "#ff8a3a", "hot exhaust, out to the pipe"] });
+const scr = (v) => { const p = v.clone().project(H.cam); return [((p.x + 1) / 2) * H.W, ((1 - p.y) / 2) * H.HH]; };
+function labels(t) {
+  const a = S0 + 0.3, b = S1 - 0.1; if (t < a - 0.1 || t > b + 0.4) return;
+  const ai = local(FEAT, ...inPath.getPoint(0.12).toArray()), ae = local(FEAT, ...exPath.getPoint(0.5).toArray());
+  const [ix, iy] = scr(ai), [ex, ey] = scr(ae);
+  H.callout("inl", t, a, b, ai, clamp(ix - 60, 240, H.W - 240), clamp(iy - 230, 330, H.HH - 600));
+  H.callout("exh", t, a + 0.25, b, ae, clamp(ex + 40, 240, H.W - 240), clamp(ey + 260, 330, H.HH - 600)); }
 const PIPE0 = FEAT.pipe.material; FEAT.pipe.material = PIPE0.clone();   // its own copy: see-through in slow motion so the exhaust is seen flowing inside
 function pipeSee(k) { const m = FEAT.pipe.material; m.color.copy(PIPE0.color); m.emissive.copy(PIPE0.emissive); m.emissiveIntensity = PIPE0.emissiveIntensity; m.transparent = k > 0.01; m.opacity = 1 - 0.6 * k; m.depthWrite = k < 0.01; }
 const pistonS = (th, fire) => { const a = (th - fire) * D2R; return rr * Math.cos(a) + Math.sqrt(ll * ll - (rr * Math.sin(a)) ** 2); };
@@ -242,7 +251,7 @@ H.frame("", async (ts) => {
   glow.material.opacity = 0.6 + 0.8 * heat;
   H.bloom.strength = 0.18 + fx.fl * 0.3 + heat * 0.08; H.grade.uniforms.uCA.value = 0.0012 + fx.fl * 0.003; H.grade.uniforms.uVig.value = 0.38;
   // ---- HUD
-  stats(tF, thF, thpF, slowK);   // owner 2026-12-14: no captions, labels or gas panel — the picture tells it
+  stats(tF, thF, thpF, slowK); labels(t);   // owner 2026-12-14: no captions, labels or gas panel — the picture tells it
   hudShow("car", 1); hudShow("foot", 1);
 });
 await H.ready();

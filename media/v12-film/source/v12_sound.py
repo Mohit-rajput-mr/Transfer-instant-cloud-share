@@ -69,7 +69,9 @@ def clock(T, N):
 # sounded like a hole — the other engine films keep firing at low load through the shift): the bangs go on, softer, + exhaust pops. Ratios (approx.,
 # published Aventador ISR): 1st 3.91, 2nd 2.44, 3rd 1.81 → the rpm falls to ×0.62 (1→2) and ×0.74 (2→3).
 G = [3.91, 2.44, 1.81]; UP = 8250.0; SHIFT_LOAD = 0.55
-PW = dict(idle=1.6, launch=2.2, slip=0.35, g1=2.0, g2=2.6, g3=4.0, hold=4.5, drop=0.14)
+# owner 2026-12-14: "the acceleration should increase gradually, slowly" → a long, smooth run: 3 s up to idle, a slow clutch
+# take-up, and each gear a steady climb that gathers pace (no jump), 3rd gear easing into the limiter
+PW = dict(idle=3.0, launch=3.8, slip=0.9, g1=3.2, g2=3.8, g3=5.5, hold=4.0, drop=0.18)
 def gear_times():
     L = PW["launch"]; s1 = L + PW["slip"] + PW["g1"]; s2 = s1 + PW["drop"] + PW["g2"]; top = s2 + PW["drop"] + PW["g3"]
     return dict(launch=L, s1=s1, s2=s2, top=top, off=top + PW["hold"])
@@ -78,13 +80,14 @@ def power_rpm(x, r, dt):
     """rpm at x s after the run starts (r = the rpm a step before, for the falls)"""
     if x < PW["idle"]: return 150 + (IDLE - 150) * float(sm(cl(x / PW["idle"])))
     if x < GT["launch"]: return IDLE * (1 + 0.02 * np.sin(x * 9))
-    if x < GT["launch"] + PW["slip"]: k = (x - GT["launch"]) / PW["slip"]; return IDLE + (4000 - IDLE) * float(sm(k))      # launch: the clutch bites
-    def climb(a, b, x0, d, pw): k = cl((x - x0) / d); return a + (b - a) * (1 - (1 - k) ** pw)
-    if x < GT["s1"]: return climb(4000, UP, GT["launch"] + PW["slip"], PW["g1"], 1.3)
-    if x < GT["s1"] + PW["drop"]: return r + (UP * G[1] / G[0] - r) * min(1, dt / 0.03)                                    # shift 1 → 2
-    if x < GT["s2"]: return climb(UP * G[1] / G[0], UP, GT["s1"] + PW["drop"], PW["g2"], 1.25)
-    if x < GT["s2"] + PW["drop"]: return r + (UP * G[2] / G[1] - r) * min(1, dt / 0.03)                                    # shift 2 → 3
-    if x < GT["top"]: return climb(UP * G[2] / G[1], TOP, GT["s2"] + PW["drop"], PW["g3"], 1.6)
+    if x < GT["launch"] + PW["slip"]: k = (x - GT["launch"]) / PW["slip"]; return IDLE + (3500 - IDLE) * float(sm(k))      # launch: the clutch takes up slowly
+    def climb(a, b, x0, d, pw):   # pw 0: gathers pace (slope 0.6 → 1.4); pw 1: smooth start and a soft arrival at the top
+        k = float(cl((x - x0) / d)); return a + (b - a) * (k * (0.6 + 0.4 * k) if pw == 0 else float(sm(k)))
+    if x < GT["s1"]: return climb(3500, UP, GT["launch"] + PW["slip"], PW["g1"], 0)
+    if x < GT["s1"] + PW["drop"]: return r + (UP * G[1] / G[0] - r) * min(1, dt / 0.045)                                    # shift 1 → 2
+    if x < GT["s2"]: return climb(UP * G[1] / G[0], UP, GT["s1"] + PW["drop"], PW["g2"], 0)
+    if x < GT["s2"] + PW["drop"]: return r + (UP * G[2] / G[1] - r) * min(1, dt / 0.045)                                    # shift 2 → 3
+    if x < GT["top"]: return climb(UP * G[2] / G[1], TOP, GT["s2"] + PW["drop"], PW["g3"], 1)
     return TOP * (1 + 0.003 * np.sin(x * 2.3))
 
 def schedule(t, phi):
