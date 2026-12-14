@@ -19,7 +19,7 @@
  },
  {
   "key": "cat",
-  "text": "So a catapult does the work. A shuttle in a slot in the deck grabs the nose wheel, and pistons under the deck throw the jet to about two hundred and sixty kilometres an hour in two seconds.",
+  "text": "So a catapult does the work. A shuttle in a slot in the deck grabs the nose wheel, and pistons under the deck throw the jet to about two hundred and sixty kilometres an hour in two and a half seconds.",
   "emo": 1.05,
   "gap": 1.0
  },
@@ -55,7 +55,7 @@
  },
  {
   "key": "hangar",
-  "text": "To park sixty jets, their wings fold, and a lift bigger than a tennis court carries them down to the hangar.",
+  "text": "To park sixty jets, they're packed nose to tail, and a lift bigger than a tennis court carries them down to the hangar.",
   "emo": 0.95,
   "gap": 0.9
  },

@@ -5,11 +5,11 @@ const q = new URLSearchParams(location.search), f = q.get("f");
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(1080, 1080); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(r.domElement);
 const s = new THREE.Scene(); const hdr = await new RGBELoader().loadAsync("assets/sky.hdr"); hdr.mapping = THREE.EquirectangularReflectionMapping; s.environment = hdr; s.background = new THREE.Color(0x8899aa);
 s.add(new THREE.DirectionalLight(0xffffff, 2).translateX(5).translateY(8).translateZ(3));
-const g = await new GLTFLoader().loadAsync(f); s.add(g.scene);
+const g = await new GLTFLoader().loadAsync(f); s.add(g.scene); const ax=new THREE.AxesHelper(200); ax.material.depthTest=false; ax.renderOrder=9; s.add(ax);
 const b = new THREE.Box3().setFromObject(g.scene), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
 window.INFO = { size: z.toArray().map((v) => +v.toFixed(3)), center: c.toArray().map((v) => +v.toFixed(3)) };
 const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 1e5); const R = z.length();
-const views = [[1, 0.6, 1], [-1, 0.3, 0.2], [0, 1.4, 0.01], [0.2, 0.15, -1]];
+const views = [[1, 0.6, 1], [1, 0.05, 0.0], [0, 1.4, 0.01], [0.0, 0.15, -1]];
 window.shot = (i) => { const v = views[i]; cam.position.copy(c).add(new THREE.Vector3(...v).normalize().multiplyScalar(R * 1.25)); cam.lookAt(c); r.render(s, cam); };
 window.ready = true;
 </script></body></html>
