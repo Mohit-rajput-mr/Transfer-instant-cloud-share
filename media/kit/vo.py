@@ -51,7 +51,8 @@ for key, text, ex, gap in LINES:
     else:
         spoken = SAY.get(key, text).replace("Orbi", "Orbee")
         best = None
-        for take in range(3):
+        strict = os.environ.get("WER0") == "1"   # house rule for new films: a take must have WER 0 (up to 8 tries)
+        for take in range(8 if strict else 3):
             torch.manual_seed(take * 7 + len(key) + int(os.environ.get("SEED", "0")))
             vp = VOICE.get(key, "kit/ref_george.wav")
             if vp == "default": tts.conds = copy.deepcopy(CONDS0)
@@ -61,7 +62,7 @@ for key, text, ex, gap in LINES:
             print(f"{key} take {take}: wer {e:.2f} · {hyp.strip()}", flush=True)
             if best is None or e < best[0]:
                 best = (e, y)
-            if e <= 0.05:
+            if e <= (0.0 if strict else 0.05):
                 break
         y = best[1] / max(1e-6, np.abs(best[1]).max()) * 0.92
         sf.write(f"vo/{key}.wav", y, tts.sr, subtype="PCM_16")
