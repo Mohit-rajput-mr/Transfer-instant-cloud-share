@@ -1,0 +1,108 @@
+# Finishes a render run whose last shard(s) failed or timed out, without re-rendering the good ones.
+# Push the film's commit (same commit the run rendered) to render-tail/<film-folder> with .github/render-tail.env holding:
+#   SRC_RUN=<run id of the render run>   MISSING="31"   (space-separated shard numbers)   PIECES=8
+# Each missing shard is split into PIECES jobs; the join takes the good segments from SRC_RUN's artifacts (kept 2 days),
+# rebuilds the missing ones from the pieces, and publishes <film>-video.mp4 as pre-release render-<film>-<this run id>.
+name: render-tail
+on:
+  push:
+    branches: ["render-tail/**"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: render-tail-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FPS: "35"
+  RS: "0.8"
+  SHARDS: "32"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      film: ${{ steps.p.outputs.film }}
+      frames: ${{ steps.p.outputs.frames }}
+      items: ${{ steps.p.outputs.items }}
+      src: ${{ steps.p.outputs.src }}
+      missing: ${{ steps.p.outputs.missing }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          set -a; . .github/render-tail.env; set +a
+          film="${GITHUB_REF_NAME#render-tail/}"
+          dur=$(jq .duration "media/$film/source/vo/lines.json")
+          frames=$(python3 -c "print(round($dur*$FPS))")
+          echo "film=$film" >> "$GITHUB_OUTPUT"; echo "frames=$frames" >> "$GITHUB_OUTPUT"
+          echo "src=$SRC_RUN" >> "$GITHUB_OUTPUT"; echo "missing=$MISSING" >> "$GITHUB_OUTPUT"
+          echo "items=$(python3 -c "import json;print(json.dumps([f'{s}_{p}' for s in '$MISSING'.split() for p in range($PIECES)]))")" >> "$GITHUB_OUTPUT"
+          echo "PIECES=$PIECES" > pieces.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pieces
+          path: pieces.txt
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        item: ${{ fromJson(needs.plan.outputs.items) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: playwright + chromium
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          sudo apt-get install -y ffmpeg >/dev/null
+      - name: render piece
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          set -a; . "$GITHUB_WORKSPACE/.github/render-tail.env"; set +a
+          cd "media/${{ needs.plan.outputs.film }}/source"
+          N=${{ needs.plan.outputs.frames }}; S=$SHARDS; it=${{ matrix.item }}; i=${it%_*}; k=${it#*_}
+          A=$(( N * i / S )); B=$(( N * (i + 1) / S )); a=$(( A + (B - A) * k / PIECES )); b=$(( A + (B - A) * (k + 1) / PIECES )); m=$(( (a + b) / 2 ))
+          echo "shard $i piece $k: frames $a..$b"
+          node kit/render.cjs $a $m frames > r0.log 2>&1 &
+          node kit/render.cjs $m $b frames > r1.log 2>&1 &
+          wait; tail -n 3 r0.log r1.log
+          if grep -q pageerror r0.log r1.log; then echo "page errors"; exit 1; fi
+          n=$(ls frames | wc -l); [ "$n" -eq $(( b - a )) ] || { echo "expected $(( b - a )) frames, got $n"; exit 1; }
+          ffmpeg -loglevel error -framerate $FPS -start_number $a -i frames/%05d.png -frames:v $(( b - a )) \
+            -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p -g $FPS "$GITHUB_WORKSPACE/tseg_$(printf %02d $i)_$k.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tail-${{ matrix.item }}
+          path: tseg_*.mp4
+          retention-days: 2
+  join:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: seg-*
+          merge-multiple: true
+          run-id: ${{ needs.plan.outputs.src }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tail-*
+          merge-multiple: true
+      - name: join + publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -y ffmpeg >/dev/null
+          for i in ${{ needs.plan.outputs.missing }}; do s=$(printf %02d $i); rm -f "seg_$s.mp4"
+            ls tseg_${s}_*.mp4 | sort -t_ -k3 -n | sed "s/^/file '/; s/$/'/" > l$s.txt; cat l$s.txt
+            ffmpeg -loglevel error -f concat -safe 0 -i l$s.txt -c copy "seg_$s.mp4"; done
+          ls seg_*.mp4 | sort | sed "s/^/file '/; s/$/'/" > list.txt; wc -l list.txt
+          f=${{ needs.plan.outputs.film }}
+          ffmpeg -loglevel error -f concat -safe 0 -i list.txt -c copy -movflags +faststart "$f-video.mp4"
+          ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 "$f-video.mp4"
+          gh release create "render-$f-${{ github.run_id }}" "$f-video.mp4" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title "render $f ${{ github.run_id }}" --notes "Frames of $f rendered by render-tail (video only)."
