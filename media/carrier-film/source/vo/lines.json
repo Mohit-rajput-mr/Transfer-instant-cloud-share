@@ -1,0 +1,84 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "hook",
+   "text": "A loaded fighter jet weighs as much as twenty cars. Park one on a fishing boat, and the boat goes under. So how does one ship carry sixty of them, and let them take off and land?",
+   "dur": 10.829,
+   "at": 0.35
+  },
+  {
+   "key": "deck",
+   "text": "You build a ship as long as three football pitches, and make the whole top flat: a steel flight deck, coated so tyres and boots don't slip.",
+   "dur": 7.992,
+   "at": 12.18
+  },
+  {
+   "key": "short",
+   "text": "On land, a loaded fighter rolls for hundreds of metres before it can fly. Here, it gets less than a hundred.",
+   "dur": 7.288,
+   "at": 21.07
+  },
+  {
+   "key": "cat",
+   "text": "So a catapult does the work. A shuttle in a slot in the deck grabs the nose wheel, and pistons under the deck throw the jet to about two hundred and sixty kilometres an hour in two and a half seconds.",
+   "dur": 12.135,
+   "at": 29.26
+  },
+  {
+   "key": "land",
+   "text": "Landing is harder. The jet comes in at about two hundred and forty kilometres an hour, with a hook hanging under its tail.",
+   "dur": 7.245,
+   "at": 42.39
+  },
+  {
+   "key": "wire",
+   "text": "Four steel cables lie across the deck, each thicker than your thumb and twisted from hundreds of thin wires.",
+   "dur": 6.989,
+   "at": 50.54
+  },
+  {
+   "key": "engine",
+   "text": "The hook grabs one, and the cable runs down to a machine below deck that pushes oil through a valve, and stops the jet in about a hundred metres.",
+   "dur": 8.312,
+   "at": 58.33
+  },
+  {
+   "key": "throttle",
+   "text": "And the moment the wheels touch, the pilot goes to full power. If the hook misses, the jet simply flies off again.",
+   "dur": 7.565,
+   "at": 67.54
+  },
+  {
+   "key": "angle",
+   "text": "That's why the landing strip is angled off to the side: a missed landing flies out over the sea, not into the parked jets.",
+   "dur": 7.032,
+   "at": 75.9
+  },
+  {
+   "key": "hangar",
+   "text": "To park sixty jets, they're packed nose to tail, and a lift bigger than a tennis court carries them down to the hangar.",
+   "dur": 7.057,
+   "at": 83.94
+  },
+  {
+   "key": "power",
+   "text": "Deep below, two nuclear reactors make steam that spins four propellers. They run for over twenty years without new fuel.",
+   "dur": 8.103,
+   "at": 91.89
+  },
+  {
+   "key": "people",
+   "text": "And about five thousand people live on board, with kitchens, a hospital and even a post office.",
+   "dur": 5.304,
+   "at": 100.9
+  },
+  {
+   "key": "end",
+   "text": "Thrown off by a catapult, caught by a wire, all day long. That's how sixty jets live on a runway that floats.",
+   "dur": 7.527,
+   "at": 107.1
+  }
+ ],
+ "duration": 117.03
+}

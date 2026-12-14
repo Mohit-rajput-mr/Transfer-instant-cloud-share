@@ -49,17 +49,17 @@ export function deckMarks() {
 export function nonSkid(carrier) {
   // the deck: dark grey non-skid grit coat, 2.5 m texture tiles in world space, crisp painted markings on top, tyre marks
   const D = tex("assets/asphalt_02_diff_1k.jpg", true), R = tex("assets/asphalt_02_rough_1k.jpg");
-  const MK = deckMarks();
+  const MK = deckMarks(); const NM = tex("assets/asphalt_02_nor_gl_1k.jpg");
   const m = new THREE.MeshStandardMaterial({ map: D, roughnessMap: R, color: 0xffffff, roughness: 1 });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uMk = { value: MK.tex };
+    sh.uniforms.uMk = { value: MK.tex }; sh.uniforms.uNm = { value: NM };
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp;").replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec3 vWp; uniform sampler2D uMk;
+      varying vec3 vWp; uniform sampler2D uMk; uniform sampler2D uNm;
       float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }`)
       .replace("#include <map_fragment>", `vec2 dUv = vWp.xz / 2.5; vec4 dc = texture2D(map, dUv); float wear = vn(vWp.xz / 7.0) * 0.6 + vn(vWp.xz / 31.0) * 0.4;
-        float fz = smoothstep(25.0, 90.0, length(vViewPosition)); vec3 base = vec3(0.085, 0.088, 0.094) * mix(mix(vec3(1.0), dc.rgb * 1.9, 0.35), vec3(1.0), fz) * (0.85 + 0.3 * wear);
+        float fz = smoothstep(25.0, 90.0, length(vViewPosition)); vec3 base = vec3(0.085, 0.088, 0.094) * mix(mix(vec3(1.0), vec3(dot(dc.rgb, vec3(0.333))) * 1.9, 0.45), vec3(1.0), fz) * (0.85 + 0.3 * wear);
         // tyre marks: dark streaks along the landing direction in the touchdown zone
         vec2 lq = vec2(dot(vWp.xz - vec2(${LAND0.x.toFixed(3)}, ${LAND0.z.toFixed(3)}), vec2(${LSIDE.x.toFixed(4)}, ${LSIDE.z.toFixed(4)})), dot(vWp.xz - vec2(${LAND0.x.toFixed(3)}, ${LAND0.z.toFixed(3)}), vec2(${LDIR.x.toFixed(4)}, ${LDIR.z.toFixed(4)})));
         float tyre = smoothstep(0.55, 0.85, vn(vec2(lq.x * 1.8, lq.y * 0.04))) * smoothstep(9.0, 4.0, abs(lq.x)) * smoothstep(5.0, 25.0, lq.y) * smoothstep(120.0, 70.0, lq.y);
@@ -68,10 +68,9 @@ export function nonSkid(carrier) {
         vec4 mk = texture2D(uMk, mu); float a = max(mk.r, max(mk.g, mk.b));
         float scuff = smoothstep(0.25, 0.7, vn(vWp.xz * 1.7)) * 0.35 + tyre * 0.4;
         diffuseColor.rgb *= mix(base, mk.rgb * 0.62, a * (1.0 - scuff));`)
-      .replace("#include <roughnessmap_fragment>", `float roughnessFactor = mix(clamp(texture2D(roughnessMap, vWp.xz / 2.5).g * 1.1, 0.6, 1.0), 0.85, smoothstep(8.0, 30.0, length(vViewPosition)));`)
-      .replace("#include <normal_fragment_maps>", `{ float h0 = texture2D(map, vWp.xz / 2.5).g; vec2 dh = vec2(dFdx(h0), dFdy(h0)) * 0.9 * (1.0 - smoothstep(8.0, 30.0, length(vViewPosition)));
-        vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
-        normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2)); }`);
+      .replace("#include <roughnessmap_fragment>", `float roughnessFactor = mix(clamp(texture2D(roughnessMap, vWp.xz / 2.5).g * 1.1, 0.78, 1.0), 0.88, max(1.0 - smoothstep(0.5, 4.0, length(vViewPosition)), smoothstep(8.0, 30.0, length(vViewPosition))));`)
+      .replace("#include <normal_fragment_maps>", `{ vec3 tn = texture2D(uNm, vWp.xz / 2.5).xyz * 2.0 - 1.0; float bk = 0.7 * smoothstep(0.5, 4.0, length(vViewPosition)) * (1.0 - smoothstep(10.0, 40.0, length(vViewPosition)));
+        vec3 nw = normalize(vec3(tn.x * bk, 1.0, -tn.y * bk)); normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); }`);
   };
   carrier.traverse((o) => {
     if (o.isMesh && (o.material?.name === "paint_bump" || o.material?.name === "concrete_baked")) { o.material = m; }
@@ -83,14 +82,15 @@ export function nonSkid(carrier) {
 const steel = () => new THREE.MeshStandardMaterial({ color: 0x8a8e93, metalness: 1, roughness: 0.32 });
 const darkSteel = () => new THREE.MeshStandardMaterial({ color: 0x3b3e42, metalness: 0.9, roughness: 0.45 });
 const greyPaint = () => new THREE.MeshStandardMaterial({ color: 0x8d949b, metalness: 0.1, roughness: 0.6 });
-const oil = () => new THREE.MeshStandardMaterial({ color: 0x6a4a12, metalness: 0, roughness: 0.15, transparent: true, opacity: 0.75 });
+const oil = () => new THREE.MeshPhysicalMaterial({ color: 0xb8860b, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.6, depthWrite: false, clearcoat: 1, side: THREE.DoubleSide });
 
 /** the catapult: on deck (slot, shuttle, JBD) and below deck (cylinders, pistons, water brake). Returns {group, under, setShuttle(z), jbd(k)} */
 export function buildCatapult(D) {
   const g = new THREE.Group(), under = new THREE.Group(); g.add(under);
   const L = CAT.z1 - CAT.z0 + 4, zc = (CAT.z0 + CAT.z1) / 2;
   // the slot: two steel lips with a 4 cm dark gap between them
-  for (const s of [-1, 1]) { const lip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, L), steel()); lip.position.set(CAT.x + s * 0.1, D + 0.004, zc); lip.receiveShadow = true; g.add(lip); }
+  const lipM = new THREE.MeshStandardMaterial({ color: 0x4a4d52, metalness: 0.7, roughness: 0.6 });
+  for (const s of [-1, 1]) { const lip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.012, L), lipM); lip.position.set(CAT.x + s * 0.1, D + 0.004, zc); lip.receiveShadow = true; g.add(lip); }
   const gap = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, L), new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1 })); gap.position.set(CAT.x, D + 0.002, zc); g.add(gap);
   // the shuttle: a steel block riding in the slot, with the spreader that takes the jet's launch bar
   const sh = new THREE.Group();
@@ -103,17 +103,18 @@ export function buildCatapult(D) {
   // ribs on the panel's front (cooling water pipes)
   for (let i = 0; i < 12; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.0, 10), steel()); r.position.set(-7.5 + i * 1.36, 2.1, 0.02); jbdG.add(r); }
   // below deck: two launch cylinders (≈ 0.53 m bore) side by side, the pistons joined to the shuttle, the water brake at the end
-  const cylM = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 1, roughness: 0.28, transparent: true, opacity: 0.55, depthWrite: false });
+  // the slotted launch cylinders, drawn cut open along the top (cutaway) so the pistons show inside
+  const cylM = new THREE.MeshStandardMaterial({ color: 0x40464d, metalness: 0.85, roughness: 0.4, side: THREE.DoubleSide });
   const yC = D - 1.35;
   for (const s of [-1, 1]) {
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, L, 40, 1, true), cylM); c.rotation.x = Math.PI / 2; c.position.set(CAT.x + s * 0.42, yC, zc); under.add(c);
-    for (let k = 0; k <= 16; k++) { const f = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.035, 8, 40), steel()); f.position.set(CAT.x + s * 0.42, yC, CAT.z0 - 2 + (k / 16) * L); under.add(f); }
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, L, 40, 1, true, Math.PI / 2 + 0.5, Math.PI * 2 - 1.0), cylM); c.rotation.x = Math.PI / 2; c.rotation.y = 0; c.position.set(CAT.x + s * 0.42, yC, zc); under.add(c);
+    for (let k = 0; k <= 16; k++) { const f = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.035, 8, 40, Math.PI * 2 - 1.0), steel()); f.rotation.z = Math.PI / 2 + 0.5; f.position.set(CAT.x + s * 0.42, yC, CAT.z0 - 2 + (k / 16) * L); under.add(f); }
     const wb = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 6, 32), darkSteel()); wb.rotation.x = Math.PI / 2; wb.position.set(CAT.x + s * 0.42, yC, CAT.z1 + 4); under.add(wb);
   }
   const pistons = new THREE.Group(); under.add(pistons);
-  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 2.2, 32), steel()); p.rotation.x = Math.PI / 2; p.position.set(CAT.x + s * 0.42, yC, -1.1); pistons.add(p);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 2.2, 32), new THREE.MeshStandardMaterial({ color: 0xe6e9ec, metalness: 1, roughness: 0.12 })); p.rotation.x = Math.PI / 2; p.position.set(CAT.x + s * 0.42, yC, -1.1); pistons.add(p);
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.0, 20), steel()); rod.rotation.x = Math.PI / 2; rod.position.set(CAT.x + s * 0.42, yC, -3.6); pistons.add(rod); }
-  const conn = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.25, 0.5), darkSteel()); conn.position.set(CAT.x, yC + 0.6, 0); pistons.add(conn);
+  const conn = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.25, 0.5), new THREE.MeshStandardMaterial({ color: 0xd08a1a, metalness: 0.5, roughness: 0.45 })); conn.position.set(CAT.x, yC + 0.6, 0); pistons.add(conn);
   // the trough under the slot that the connector runs in
   const tr = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, L), new THREE.MeshStandardMaterial({ color: 0x4a4f55, metalness: 0.6, roughness: 0.5, transparent: true, opacity: 0.6, depthWrite: false })); tr.position.set(CAT.x, yC - 0.4, zc); under.add(tr);
   const setShuttle = (z) => { sh.position.set(CAT.x, D, z); pistons.position.z = z; };
@@ -150,9 +151,12 @@ export function buildArrest(D) {
   const engines = [];
   W.forEach((w, i) => {
     const y = D - 5.2 - i * 0.0, z0 = w.c.z - 4, x0 = -18 + i * 0.0, eg = new THREE.Group(); eg.position.set(0, y, z0 + i * 2.2); under.add(eg);
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 14, 40), new THREE.MeshStandardMaterial({ color: 0x74808a, metalness: 0.8, roughness: 0.35, transparent: true, opacity: 0.5, depthWrite: false })); cyl.rotation.z = Math.PI / 2; cyl.position.set(-2, 0, 0); eg.add(cyl);
-    const oilC = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 13.6, 32), oil()); oilC.rotation.z = Math.PI / 2; oilC.position.set(-2, 0, 0); eg.add(oilC);
-    const ram = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 12, 32), steel()); ram.rotation.z = Math.PI / 2; eg.add(ram);
+    // the cylinder, drawn cut open along its top half (cutaway): dark steel shell, the oil inside, the chromed ram
+    const shellM = new THREE.MeshStandardMaterial({ color: 0x3d434a, metalness: 0.85, roughness: 0.4, side: THREE.DoubleSide });
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 14, 48, 1, true, Math.PI / 2, Math.PI), shellM); cyl.rotation.z = Math.PI / 2; cyl.position.set(-2, 0, 0); eg.add(cyl);
+    for (const xe of [-9, 5]) { const endc = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.25, 48), shellM); endc.rotation.z = Math.PI / 2; endc.position.set(xe, 0, 0); eg.add(endc); }
+    const oilC = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 13.7, 40, 1, false, Math.PI / 2, Math.PI), oil()); oilC.rotation.z = Math.PI / 2; oilC.position.set(-2, 0, 0); eg.add(oilC);
+    const ram = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 12, 32), new THREE.MeshStandardMaterial({ color: 0xe6e9ec, metalness: 1, roughness: 0.12 })); ram.rotation.z = Math.PI / 2; eg.add(ram);
     const cross = new THREE.Group(); eg.add(cross);
     for (let k = 0; k < 3; k++) { const sv = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.2, 32), darkSteel()); sv.rotation.x = Math.PI / 2; sv.position.set(0, 0, -0.5 + k * 0.5); cross.add(sv); }
     for (let k = 0; k < 3; k++) { const sv = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.2, 32), darkSteel()); sv.rotation.x = Math.PI / 2; sv.position.set(-13, 0, -0.5 + k * 0.5); eg.add(sv); }
@@ -173,7 +177,7 @@ export function buildInside(D, box) {
   const g = new THREE.Group();
   const HF = D - 10.6;                                    // hangar deck: ≈ 10.6 m under the flight deck (7.9 m clear height)
   const elev = new THREE.Group(); g.add(elev);
-  const plat = new THREE.Mesh(new THREE.BoxGeometry(16, 0.5, 25), new THREE.MeshStandardMaterial({ color: 0x55595f, metalness: 0.3, roughness: 0.8 })); plat.position.set(-31.5, -0.25, 16); plat.castShadow = plat.receiveShadow = true; elev.add(plat);
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(16, 0.5, 25), new THREE.MeshStandardMaterial({ color: 0x55595f, metalness: 0.3, roughness: 0.8 })); plat.position.set(-31.5, D - 0.25, 16); plat.castShadow = plat.receiveShadow = true; elev.add(plat);
   // the hangar: a long bay, ≈ 210 m × 33 m, 7.9 m tall, with frames along its walls
   const hang = new THREE.Group(); g.add(hang);
   const fl = new THREE.Mesh(new THREE.BoxGeometry(33, 0.3, 210), new THREE.MeshStandardMaterial({ color: 0x4c5056, roughness: 0.85 })); fl.position.set(-6, HF - 0.15, -10); fl.receiveShadow = true; hang.add(fl);
@@ -201,6 +205,7 @@ export function buildCableMacro(len = 0.30) {
   const g = new THREE.Group();
   const wireM = new THREE.MeshStandardMaterial({ color: 0x9a9fa5, metalness: 1, roughness: 0.3 });
   const coreM = new THREE.MeshStandardMaterial({ color: 0x5a4a32, roughness: 0.9 });
+  const capM = new THREE.MeshStandardMaterial({ color: 0xc9ccd0, metalness: 1, roughness: 0.18 });   // freshly cut steel
   const R = CAB_R, rs = R / 3.0, layS = 0.22, layW = 0.075;   // strand radius ≈ R/3; strand lay 220 mm, wire lay 75 mm
   const core = new THREE.Mesh(new THREE.CylinderGeometry(rs * 0.95, rs * 0.95, len, 24), coreM); core.rotation.x = Math.PI / 2; core.position.z = len / 2; g.add(core);
   const wires = [];
@@ -209,7 +214,8 @@ export function buildCableMacro(len = 0.30) {
     const lay = [[0, 0, rs / 5], ...Array.from({ length: 6 }, (_, k) => [rs * 0.36, (k / 6) * Math.PI * 2, rs * 0.18]), ...Array.from({ length: 12 }, (_, k) => [rs * 0.72, (k / 12) * Math.PI * 2, rs * 0.16])];
     for (const [rw, pw, wr] of lay) {
       class H extends THREE.Curve { getPoint(u) { const z = u * len; const a = ph + (2 * Math.PI * z) / layS; const cx = Math.cos(a) * rS, cy = Math.sin(a) * rS; const b = pw - (2 * Math.PI * z) / layW; return V(cx + Math.cos(b + a) * rw, cy + Math.sin(b + a) * rw, z); } }
-      const tg = new THREE.TubeGeometry(new H(), Math.round(len * 900), wr, 8); const m = new THREE.Mesh(tg, wireM); m.castShadow = m.receiveShadow = true; g.add(m); wires.push(m);
+      const hc = new H(), tg = new THREE.TubeGeometry(hc, Math.round(len * 1400), wr, 10); const m = new THREE.Mesh(tg, wireM); m.castShadow = m.receiveShadow = true; g.add(m); wires.push(m);
+      const cap = new THREE.Mesh(new THREE.CircleGeometry(wr, 16), capM); cap.position.copy(hc.getPoint(0)); cap.lookAt(cap.position.clone().sub(hc.getTangent(0))); g.add(cap);
     }
   }
   return { group: g, wires, wireM };

@@ -35,7 +35,7 @@ void main() {
 const frag = `${glslWaves}
 uniform vec3 uCam, uSun, uSunCol, uDeep, uScat, uHaze; uniform sampler2D uSky; uniform float uSkyRot, uSkyK, uFoamK;
 uniform mat4 uShip; uniform vec3 uShipDim;   // ship frame (world → ship), (half beam, stern z, bow z)
-uniform mat4 uBoat; uniform vec3 uBoatDim; uniform float uBoatSink;
+uniform mat4 uBoat; uniform vec3 uBoatDim; uniform float uBoatSink; uniform float uSee;   // uSee: the sea around the ship turns see-through (the x-ray of the hull below the waterline)
 varying vec3 vW; varying float vH, vFade;
 vec3 sky(vec3 d, float lod) { float a = atan(d.z, d.x) + uSkyRot; vec2 uv = vec2(a / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5); return textureLod(uSky, uv, lod).rgb * uSkyK; }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -59,9 +59,10 @@ void main() {
   float NdV = max(dot(n, v), 0.0); float F = 0.02 + 0.98 * pow(1.0 - NdV, 5.0);
   vec3 r = reflect(-v, n); r.y = abs(r.y);
   vec3 refl = sky(r, 1.0 + 3.0 * smoothstep(200.0, 3000.0, dist));
-  float sp = pow(max(dot(r, uSun), 0.0), 900.0) * 18.0 + pow(max(dot(r, uSun), 0.0), 60.0) * 0.6;
+  float gk = smoothstep(0.03, 0.5, px); float ge = mix(900.0, 90.0, gk);   // far away, one pixel covers many glints: a wider, dimmer lobe (no flicker, no moiré)
+  float sp = pow(max(dot(r, uSun), 0.0), ge) * mix(18.0, 1.6, gk) + pow(max(dot(r, uSun), 0.0), 60.0) * 0.6;
   vec3 body = uDeep * (0.5 + 0.5 * max(uSun.y, 0.0)) + uScat * clamp(vH * 1.4 + 0.25, 0.0, 1.4) * max(dot(normalize(vec3(-uSun.x, 0.0, -uSun.z) + v * 0.3), v) * 0.5 + 0.5, 0.0);
-  vec3 col = mix(body, refl, F) + uSunCol * sp * (1.0 - smoothstep(0.0, 0.25, px));
+  vec3 col = mix(body, refl, F) + uSunCol * sp;
   // foam: wave crests
   vec2 fq = vW.xz + uFlow * uTime;
   float crest = smoothstep(0.95, 1.6, vH / max(uSea, 0.2) + (fbm(fq * 0.21) - 0.5) * 1.1) * 0.45 * smoothstep(0.55, 0.75, fbm(fq * 0.9));
@@ -79,7 +80,7 @@ void main() {
   // bow wave / hull wash along the waterline
   float zt = clamp((s.z - zs) / (zb - zs), 0.0, 1.0); float hw = hb * sqrt(max(0.0, 1.0 - pow(abs(zt * 2.0 - 1.0), 3.5)));
   float edge = side - hw; float along = smoothstep(zs - 10.0, zs + 10.0, s.z) * (1.0 - smoothstep(zb, zb + 25.0, s.z));
-  wake = max(wake, along * (1.0 - smoothstep(0.0, 7.0 + 10.0 * zt, edge)) * step(-2.0, edge) * (0.35 + 0.65 * zt) * (0.4 + fbm(sq * 0.4)));
+  wake = max(wake, along * (1.0 - smoothstep(0.0, 1.5 + 5.0 * zt * zt, edge)) * step(-2.0, edge) * (0.2 + 0.6 * smoothstep(0.7, 0.95, zt)) * smoothstep(0.35, 0.65, fbm(sq * 0.4)));
   // the fishing boat: a ring of wash, more as it sinks
   vec3 bq = (uBoat * vec4(vW, 1.0)).xyz; float be = length(bq.xz / uBoatDim.xz) - 1.0; be *= 4.0;
   wake = max(wake, (1.0 - smoothstep(0.0, 0.6 + 3.0 * uBoatSink, be)) * step(-0.05, be) * (0.3 + 0.6 * uBoatSink) * smoothstep(0.3, 0.7, fbm(bq.xz * 2.5 + uTime * 0.3)));
@@ -88,7 +89,8 @@ void main() {
   col = mix(col, foamCol, foam * (0.85 + 0.15 * fbm(fq * 2.0)));
   // haze toward the horizon
   col = mix(col, uHaze, 1.0 - exp(-dist / 9000.0));
-  gl_FragColor = vec4(col, 1.0);
+  float inShip = (1.0 - smoothstep(hb + 8.0, hb + 45.0, side)) * smoothstep(zs - 50.0, zs - 10.0, s.z) * (1.0 - smoothstep(zb + 10.0, zb + 50.0, s.z));
+  gl_FragColor = vec4(col, 1.0 - 0.8 * uSee * inShip);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -107,9 +109,9 @@ export function buildOcean(skyTex) {
     uDeep: { value: new THREE.Color(0.004, 0.028, 0.045) }, uScat: { value: new THREE.Color(0.0, 0.035, 0.034) }, uHaze: { value: new THREE.Color(0.55, 0.62, 0.70) },
     uSky: { value: skyTex }, uSkyRot: { value: 0 }, uSkyK: { value: 1 }, uFoamK: { value: 1 },
     uShip: { value: new THREE.Matrix4() }, uShipDim: { value: new THREE.Vector3(19, -160, 165) },
-    uBoat: { value: new THREE.Matrix4() }, uBoatDim: { value: new THREE.Vector3(1.6, 1, 4.8) }, uBoatSink: { value: 0 },
+    uBoat: { value: new THREE.Matrix4() }, uBoatDim: { value: new THREE.Vector3(1.6, 1, 4.8) }, uBoatSink: { value: 0 }, uSee: { value: 0 },
   };
-  const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: vert, fragmentShader: frag });
+  const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: true });
   m.userData.studio = true;
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -1;
   /** height of the sea at world (x, z), time t (same waves as the shader, full amplitude) */
