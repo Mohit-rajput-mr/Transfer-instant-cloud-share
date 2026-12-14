@@ -6,7 +6,7 @@ import { THREE } from "./kit/hd.js";
 
 const TL = new THREE.TextureLoader(); const tcache = {};
 function tex(name, kind, srgb) { const k = name + kind; if (tcache[k]) return tcache[k];
-  const t = TL.load(`kit/ph/${name}/${name}_${kind}_1k.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return (tcache[k] = t); }
+  const t = TL.load(`ph/${name}/${name}_${kind}_1k.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return (tcache[k] = t); }
 export const PH = (name) => ({ d: tex(name, "diff", true), n: tex(name, "nor_gl"), r: tex(name, "rough") });
 
 /** a weathered material: tint × photo texture (triplanar in object space, `scale` tiles per model unit), rust/grime overlay */

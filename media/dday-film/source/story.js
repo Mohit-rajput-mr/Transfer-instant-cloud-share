@@ -41,7 +41,7 @@ for (const ln of H.LINES.lines) { const tw = ln.text.split(" "), ww = WORDS[ln.k
   window.SUBSTARTS[ln.key] = st.map((x) => ln.at + x); }
 
 // ---------------------------------------------------------------- the sky: an overcast Normandy morning (Poly Haven farmland_overcast)
-const HDR = await new RGBELoader().loadAsync("kit/ph/farmland_overcast/farmland_overcast_2k.hdr");
+const HDR = await new RGBELoader().loadAsync("ph/farmland_overcast/farmland_overcast_2k.hdr");
 HDR.generateMipmaps = true; HDR.minFilter = THREE.LinearMipmapLinearFilter; HDR.magFilter = THREE.LinearFilter; HDR.needsUpdate = true;
 H.eqrTex = HDR; H.eqrU.uEqrRot.value = 0;
 const BG = HDR.clone(); BG.mapping = THREE.EquirectangularReflectionMapping; BG.needsUpdate = true; scene.background = BG;
@@ -54,7 +54,7 @@ scene.fog = new THREE.FogExp2(0x9aa3a8, 0.00011); scene.backgroundIntensity = 0.
 // ---------------------------------------------------------------- textures
 const TL = new THREE.TextureLoader(); const LOADS = [];
 const T = (p, srgb) => { const t = TL.load(p); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-const ph = (n, k, s) => T(`kit/ph/${n}/${n}_${k}_1k.jpg`, s);
+const ph = (n, k, s) => T(`ph/${n}/${n}_${k}_1k.jpg`, s);
 const tx = { concD: ph("concrete_wall_008", "diff", 1), concN: ph("concrete_wall_008", "nor_gl"), concR: ph("concrete_wall_008", "rough"),
   floorD: ph("concrete_floor_damaged_01", "diff", 1), floorN: ph("concrete_floor_damaged_01", "nor_gl"), floorR: ph("concrete_floor_damaged_01", "rough"),
   woodD: ph("rough_wood", "diff", 1), woodN: ph("rough_wood", "nor_gl") };
