@@ -127,7 +127,7 @@ function addParts(j) {
   const lip = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.045, 10, 20, Math.PI), hookPtM); lip.rotation.y = Math.PI / 2; lip.rotation.z = Math.PI; lip.position.set(0, -0.08, -0.06); pt.add(lip);
   const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 1.4), hookM.clone()); bar.position.set(0, 0.32, NOSEZ + 0.55); bar.rotation.x = 0.38; j.add(bar);
   const fl = []; for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.55, 4.0, 24, 1, true), new THREE.MeshBasicMaterial({ map: flameTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    m.rotation.x = -Math.PI / 2; m.position.set(s * 0.9, 1.8, -9.27 - 2.0);   // (measured nozzle centres) m.visible = false; j.add(m); fl.push(m); }
+    m.rotation.x = -Math.PI / 2; m.position.set(s * 0.9, 1.8, -9.27 - 2.0); m.visible = false; j.add(m); fl.push(m); }   // (measured nozzle centres)
   j.userData.hook = piv; j.userData.bar = bar; piv.rotation.x = HOOKUP;
   j.userData.ab = (k) => fl.forEach((m) => { m.visible = k > 0.02; m.scale.set(0.8 + 0.2 * k, 0.5 + 0.5 * k, 0.8 + 0.2 * k); m.material.opacity = 0.55 * k; });
   return j; }
