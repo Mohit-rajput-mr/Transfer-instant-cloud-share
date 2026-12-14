@@ -50,7 +50,7 @@ export const MAT = {
   copper: new THREE.MeshStandardMaterial({ color: 0xc8714a, metalness: 1, roughness: 0.3 }),
   pcb: new THREE.MeshStandardMaterial({ color: 0x1f5f3a, metalness: 0.1, roughness: 0.45 }),
   rubber: new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.95 }),
-  plateBlue: new THREE.MeshStandardMaterial({ color: 0x7fa6d8, metalness: 0.05, roughness: 0.8 }),   // the mech backplate: light blue (reads clearly behind dark rails)
+  plateBlue: new THREE.MeshStandardMaterial({ color: 0x6f95cc, metalness: 0.05, roughness: 0.8 }),   // the mech backplate: light blue (reads clearly behind dark rails)
   rail: new THREE.MeshStandardMaterial({ color: 0x30363f, metalness: 0.35, roughness: 0.45 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x1d2228, metalness: 0.3, roughness: 0.5 }),
   arm: new THREE.MeshStandardMaterial({ color: 0xf7c21b, metalness: 0.15, roughness: 0.45 }),          // the balance: yellow
@@ -235,16 +235,16 @@ export const MP = {};   // moving parts
     const pv = cyl(0.0022, 0.0022, 0.016, MAT.chrome, 16); pv.rotation.x = PI / 2; c.add(pv); }
   // the magnet: two ferrite blocks either side of rail 2, steel pole plates, a bracket hinged on the return lever
   MP.mag = new THREE.Group(); const mcx = (P.mag.x0 + P.mag.x1) / 2, mw = P.mag.x1 - P.mag.x0; MP.mag.position.set(mcx, P.mag.yc + 0.03, 0); G.add(MP.mag); MP.magHome = MP.mag.position.clone();
-  { const g = MP.mag; MP.magNear = []; for (const s of [1, -1]) { const fm = s > 0 ? MAT.magRed.clone() : MAT.magRed, sm = s > 0 ? MAT.rail.clone() : MAT.rail;
-      const f = rbox(mw, 0.026, 0.006, 0.0012, fm, 0, -0.03, s * 0.0072, g), p = box(mw + 0.002, 0.028, 0.0012, sm, 0, -0.03, s * 0.0108, g); if (s > 0) { fm.transparent = sm.transparent = true; MP.magNear.push(f, p); } }
-    // the yoke: a red arch over the rail joins the two legs into a horseshoe magnet; silver pole tips at the bottom of each leg
-    { const sh = new THREE.Shape(); sh.absarc(0, 0, 0.0102, 0, Math.PI, false); sh.lineTo(-0.0042, 0); sh.absarc(0, 0, 0.0042, Math.PI, 0, true); sh.lineTo(0.0102, 0);
-      const yk = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: mw, bevelEnabled: true, bevelSize: 0.0006, bevelThickness: 0.0006, bevelSegments: 2, curveSegments: 24 }), MAT.magRed);
-      yk.rotation.y = Math.PI / 2; yk.position.set(-mw / 2, -0.017, 0); yk.castShadow = yk.receiveShadow = true; g.add(yk); MP.yoke = yk; }
-    for (const s of [1, -1]) { const cm = s > 0 ? MAT.chrome.clone() : MAT.chrome; const tp = box(mw + 0.0004, 0.005, 0.0064, cm, 0, -0.0405, s * 0.0072, g); if (s > 0) { cm.transparent = true; MP.magNear.push(tp); } }
-    const hb = cyl(0.0024, 0.0024, 0.028, MAT.chrome, 16); hb.rotation.x = PI / 2; hb.position.set(-mw / 2 - 0.004, -0.012, 0); g.add(hb);
-    const lab = canvasTex(128, 64, (c) => { c.fillStyle = "#e9e4d6"; c.fillRect(0, 0, 128, 64); c.fillStyle = "#c0392b"; c.font = "900 30px Arial"; c.textAlign = "center"; c.fillText("N", 64, 46); });
-    const l = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.004), new THREE.MeshStandardMaterial({ map: lab })); l.position.set(0, -0.024, 0.0115); g.add(l); }
+  // drawn like the classic horseshoe: a red U standing just behind the coin path, its two silver pole tips down at the rail, so every coin
+  // rolls across the pole faces (a one-sided magnet still brakes a metal coin by eddy currents and grabs steel)
+  { const g = MP.mag; MP.magNear = []; const ang = Math.atan2(P.r2[1][1] - P.r2[0][1], P.r2[1][0] - P.r2[0][0]);
+    const u = new THREE.Group(); u.position.set(0, -0.03, 0); u.rotation.z = ang; g.add(u);
+    const R = 0.0175, r = 0.0075, yT = 0.012, yB = -0.0062, sh = new THREE.Shape();
+    sh.moveTo(-R, yB); sh.lineTo(-R, yT); sh.absarc(0, yT, R, Math.PI, 0, true); sh.lineTo(R, yB); sh.lineTo(r, yB); sh.lineTo(r, yT); sh.absarc(0, yT, r, 0, Math.PI, false); sh.lineTo(-r, yB); sh.lineTo(-R, yB);
+    const ex = { depth: 0.0038, bevelEnabled: true, bevelSize: 0.0005, bevelThickness: 0.0003, bevelSegments: 2, curveSegments: 32 };
+    const U = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, ex), MAT.magRed); U.position.z = -0.0062; U.castShadow = U.receiveShadow = true; u.add(U); MP.yoke = U;
+    for (const sx of [-1, 1]) { const tp = new THREE.Mesh(new THREE.BoxGeometry(R - r, 0.0052, 0.0044), MAT.chrome); tp.position.set(sx * (R + r) / 2, yB - 0.0026, -0.0042); tp.castShadow = true; u.add(tp); }
+    const hb = cyl(0.0024, 0.0024, 0.028, MAT.chrome, 16); hb.rotation.x = PI / 2; hb.position.set(-mw / 2 - 0.004, -0.012, 0); g.add(hb); }
   // knife edge, reject slide (to the coin return), accept chute (to the coin tube)
   MP.knife = seg(P.knife, [P.knife[0], -0.25], 0.0018, 0.009, MAT.rail);
   { const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0016, 0.004, 4), MAT.rail); tip.position.set(P.knife[0], P.knife[1] + 0.0005, 0); G.add(tip); }

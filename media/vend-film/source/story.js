@@ -187,11 +187,11 @@ shot(at("s8"), mv([0.16, -0.085, 0.24, 0.0, 0.02, 30], [0.19, -0.098, 0.19, 0.0,
 shot(at("s9"), mv([0.165, -0.13, 0.5, 0.0, 0.02, 36], [0.17, -0.13, 0.47, 0.0, 0.02, 36]));
 shot(at("s10"), (k) => { const [x, y] = coinXY(RUN.q, C.q(lerp(at("s10"), end("s10"), k))); const a = lerp(0.12, 0.45, k); const d = lerp(0.13, 0.11, k);
   const p = W.mechW(x + Math.sin(a) * d * 0.2, y + 0.012, Math.cos(a) * d), tg = W.mechW(x, y, 0); return { p, tg, fov: 30, dof: p.distanceTo(tg) }; });
-shot(at("s11"), mv([P_.knife[0] - 0.01, -0.17, 0.3, 0.0, 0.02, 32], [P_.knife[0] + 0.005, -0.19, 0.28, 0.0, 0.01, 30]));
-shot(at("s12"), mv([P_.knife[0] - 0.005, -0.17, 0.34, 0.0, 0.02, 34], [P_.knife[0] + 0.015, -0.2, 0.32, 0.0, 0.01, 34]));
+shot(at("s11"), mv([P_.knife[0] - 0.01, -0.19, 0.46, 0.0, 0.03, 34], [P_.knife[0] + 0.0, -0.205, 0.43, 0.0, 0.02, 34]));   // wide: magnet exit, knife edge, both chutes, the cash box
+shot(at("s12"), mv([P_.knife[0] - 0.005, -0.185, 0.46, 0.0, 0.03, 34], [P_.knife[0] + 0.01, -0.2, 0.44, 0.0, 0.02, 34]));
 // --- s13: the thin alloy on the balance; s14: the thick one sits on the thickness stops
 shot(at("s13"), mv([0.1, -0.06, 0.26, 0.0, 0.02, 30], [0.11, -0.07, 0.24, 0.0, 0.015, 30]));
-shot(at("s14"), (k) => { const c = W.mechW(P_.stops[0] + 0.004, P_.stops[1] - 0.01, 0); const p = W.mechW(P_.stops[0] + lerp(0.05, 0.04, k), P_.stops[1] + 0.03, lerp(0.13, 0.12, k)); return { p, tg: c, fov: 30, dof: p.distanceTo(c) }; });
+shot(at("s14"), (k) => { const c = W.mechW(P_.stops[0] + 0.004, P_.stops[1] - 0.01, 0); const p = W.mechW(P_.stops[0] + lerp(0.05, 0.04, k), P_.stops[1] + 0.03, lerp(0.17, 0.155, k)); return { p, tg: c, fov: 30, dof: p.distanceTo(c) }; });
 // --- s15/s16: the spring pin: a real coin slides past, a holed token is caught
 shot(at("s15"), (k) => { const c = W.mechW(PINP[0], PINP[1], 0.002); const p = W.mechW(PINP[0] + lerp(0.05, 0.035, k), PINP[1] + 0.025, lerp(0.075, 0.07, k)); return { p, tg: c, fov: 30, dof: p.distanceTo(c) }; });
 shot(at("s16"), (k) => { const c = W.mechW(PINP[0] - 0.008, PINP[1] - 0.004, 0.0); const p = W.mechW(PINP[0] + 0.02, PINP[1] + 0.02, 0.11); return { p, tg: c, fov: 30, dof: p.distanceTo(c) }; });
@@ -202,7 +202,7 @@ shot(at("s19"), mv([0.05, -0.03, 0.27, 0.0, 0.02, 32], [0.05, -0.035, 0.25, 0.0,
 shot(at("s20") - 0.1, fix(V(0.78, 1.24, 0.3), V(0.37, 1.15, 0.02), 30, V(0.72, 1.22, 0.26), V(0.38, 1.15, 0.02), 28, 0.5));
 shot(T.sweep - 0.15, mv([0.1, -0.08, 0.36, 0.0, 0.03, 34], [0.09, -0.12, 0.38, -0.01, 0.01, 36]));
 shot(T.cup - 0.15, fix(V(0.33, 1.04, 0.12), CUPP(), 34, V(0.325, 1.02, 0.1), CUPP(), 32, 0.16));
-shot(at("s21") - 0.05, mv([0.13, 0.0, 0.34, 0.0, 0.02, 34], [0.14, -0.005, 0.32, 0.0, 0.015, 34]));
+shot(at("s21") - 0.05, mv([0.2, 0.046, 0.13, -0.01, -0.004, 30], [0.205, 0.046, 0.115, -0.01, -0.005, 30]));   // close on the return lever and its broken spring
 // --- s22–s24: across the room to the newer machine, through its side, the validator
 shot(at("s22") - 0.1, fix(V(0.9, 1.5, 2.6), V(0.6, 1.35, -0.5), 46, V(2.75, 1.5, 1.25), V(2.32, 1.45, 0.0), 38));
 shot(T.val, vv([0.07, -0.045, 0.22, 0.0, 0.02, 30], [0.066, -0.045, 0.15, 0.0, 0.01, 28]));
@@ -230,7 +230,7 @@ const fill = new THREE.PointLight(0xf2f6ff, 0, 1.2, 1.5); W.scene.add(fill);
 function light(t, inside) { H.r.toneMappingExposure = inside === 1 ? 0.95 : inside ? 0.9 : 1.0; W.scene.environmentIntensity = inside === 1 ? 0.3 : inside ? 0.5 : 0.55; H.envK.value = 0.16; H.hemi.intensity = inside === 1 ? 0.75 : inside ? 0.5 : 0.45;
   H.key.color.set(0xfff4e8);
   if (inside === 1) {   // inside the old mech: one crisp sun-like key from the upper front-right, tight shadow map: every part casts a sharp shadow on the plate
-    H.key.intensity = 2.6; H.key.position.copy(W.mechW(0.42, 0.36, 0.75)); H.key.target.position.copy(W.mechW(0.15, -0.12, 0)); H.key.target.updateMatrixWorld();
+    H.key.intensity = 2.6; H.key.position.copy(W.mechW(0.62, 0.48, 0.45)); H.key.target.position.copy(W.mechW(0.15, -0.12, 0)); H.key.target.updateMatrixWorld();
     Object.assign(H.key.shadow.camera, { left: -0.34, right: 0.34, top: 0.34, bottom: -0.34, near: 0.35, far: 1.6 }); H.key.shadow.bias = -0.00008; H.key.shadow.normalBias = 0.0004; H.key.shadow.radius = 1.5;
   } else {
     H.key.intensity = 1.9; H.key.position.set(1.6, 2.9, 2.0); H.key.target.position.set(0.3, 1.0, -0.2); H.key.target.updateMatrixWorld();
