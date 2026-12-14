@@ -1,4 +1,4 @@
-// "Keep the change" — the world: a mansion porch at night and Nico's pizza shop, built at real size (metres).
+// "Keep the change" — the world: a mansion porch at night and a pizza shop, built at real size (metres).
 // Textures and props: Poly Haven (CC0). People: Microsoft Rocketbox (MIT) with their facial blendshapes (ARKit + visemes).
 // Everything else (pizza box, bag, bucket, coins, phones, magnet, receipt, dough, cap) is built here.
 import { THREE, H, RoundedBoxGeometry } from "./kit/hd.js";
@@ -109,7 +109,7 @@ export const shopParts = {};
     shopParts.clockHands = (hours) => { hh.rotation.z = -hours / 12 * Math.PI * 2; mh.rotation.z = -(hours % 1) * Math.PI * 2; }; }
   // counter: red front with the shop's name, granite top, register
   const counterFront = canvasTex(2048, 256, (g, w, h) => { g.fillStyle = "#a3191c"; g.fillRect(0, 0, w, h); g.fillStyle = "#f4e8d0"; g.fillRect(0, 20, w, 10); g.fillRect(0, h - 30, w, 10);
-    g.font = "italic 900 150px Georgia"; g.textAlign = "center"; g.fillText("Nico's", w / 2 - 160, 180); g.font = "700 64px Arial"; g.fillText("PIZZA · SINCE 1987", w / 2 + 420, 160); });
+    g.font = "italic 900 150px Georgia"; g.textAlign = "center"; g.fillText("Crust", w / 2 - 160, 180); g.font = "700 64px Arial"; g.fillText("PIZZA · SINCE 1987", w / 2 + 420, 160); });
   box(6, 1.0, 0.7, new THREE.MeshStandardMaterial({ map: counterFront, roughness: 0.6 }), 0, 0.5, 1.0, SHOP);
   shopParts.top = box(6.2, 0.05, 0.8, pbr("granite_tile", 3, 0.4, { color: 0x555555, roughness: 0.25 }), 0, 1.025, 1.0, SHOP);
   const reg = new THREE.Group(); reg.position.set(2.1, 1.05, 0.95); SHOP.add(reg);
@@ -141,7 +141,7 @@ export const shopParts = {};
   box(1.0, 2.2, 0.06, pbr("oak_wood_planks", 1, 2, { color: 0x7a5a3a }), 4.6, 1.1, -4.86, SHOP);
 }
 export function receiptTex(framed) {
-  return canvasTex(400, 560, (g, w, h) => { g.fillStyle = "#f6f2e8"; g.fillRect(0, 0, w, h); g.fillStyle = "#222"; g.textAlign = "center"; g.font = "italic 800 44px Georgia"; g.fillText("Nico's", w / 2, 60);
+  return canvasTex(400, 560, (g, w, h) => { g.fillStyle = "#f6f2e8"; g.fillRect(0, 0, w, h); g.fillStyle = "#222"; g.textAlign = "center"; g.font = "italic 800 44px Georgia"; g.fillText("Crust", w / 2, 60);
     g.font = "500 18px Courier New"; g.fillText("PIZZA · SINCE 1987", w / 2, 88); g.textAlign = "left"; g.font = "500 22px Courier New";
     [["1 LG PEPPERONI", "$40.00"], ["DELIVERY", "$0.00"], ["", ""], ["TOTAL", "$40.00"], ["PAID: 4,000 x 1c", ""], ["CHANGE", "$0.00"]].forEach(([a, b], i) => { g.fillText(a, 30, 150 + i * 34); g.textAlign = "right"; g.fillText(b, w - 30, 150 + i * 34); g.textAlign = "left"; });
     g.save(); g.translate(w / 2, 440); g.rotate(-0.18); g.strokeStyle = "#c0161b"; g.lineWidth = 6; g.strokeRect(-150, -46, 300, 92); g.fillStyle = "#c0161b"; g.font = "900 46px Arial"; g.textAlign = "center"; g.fillText("PAID IN FULL", 0, 16); g.restore(); });
@@ -149,7 +149,7 @@ export function receiptTex(framed) {
 
 // ================= props =================
 const logoTex = canvasTex(512, 512, (g, w, h) => { g.fillStyle = "#f3ede2"; g.fillRect(0, 0, w, h); g.strokeStyle = "#a3191c"; g.lineWidth = 14; g.beginPath(); g.arc(w / 2, h / 2, 190, 0, 7); g.stroke();
-  g.fillStyle = "#a3191c"; g.textAlign = "center"; g.font = "italic 900 120px Georgia"; g.fillText("Nico's", w / 2, h / 2 + 20); g.font = "700 34px Arial"; g.fillText("HOT · FRESH · FAST", w / 2, h / 2 + 90); });
+  g.fillStyle = "#a3191c"; g.textAlign = "center"; g.font = "italic 900 120px Georgia"; g.fillText("Crust", w / 2, h / 2 + 20); g.font = "700 34px Arial"; g.fillText("HOT · FRESH · FAST", w / 2, h / 2 + 90); });
 export function pizzaBox() { const g = new THREE.Group(); const card = new THREE.MeshStandardMaterial({ color: 0xe9dfcc, roughness: 0.9 });
   const b = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.05, 0.42, 2, 0.004), [card, card, new THREE.MeshStandardMaterial({ map: logoTex, roughness: 0.85 }), card, card, card]); b.position.y = 0.025; g.add(b); return shadowy(g); }
 export function deliveryBag() { const g = new THREE.Group(); const red = new THREE.MeshStandardMaterial({ color: 0xa3191c, roughness: 0.75 });
@@ -172,11 +172,11 @@ export function shirtPrint(lines, w = 0.17, h = 0.09, bg = null) { return new TH
   if (bg) { const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.55); g.addColorStop(0, bg); g.addColorStop(0.8, bg); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H); }
   lines.forEach(([txt, font, col, y]) => { c.font = font; c.fillStyle = col; c.fillText(txt, W / 2, y * H); }); }), transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); }
 export function cap() { const g = new THREE.Group(); const red = new THREE.MeshStandardMaterial({ color: 0xa3191c, roughness: 0.8 });
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), red); dome.scale.set(1, 0.72, 1.1); g.add(dome);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), red); dome.scale.set(1, 1.05, 1.18); g.add(dome);   // a full-depth crown: it covers the hair down to the band
   // the shop's logo on the front panel of the crown
-  const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.04), new THREE.MeshStandardMaterial({ map: canvasTex(256, 128, (c, w, h) => { c.fillStyle = "#f4e8d0"; c.font = "italic 900 72px Georgia"; c.textAlign = "center"; c.fillText("Nico's", w / 2, 82); c.font = "700 22px Arial"; c.fillText("PIZZA", w / 2, 116); }), transparent: true, roughness: 0.8 }));
-  badge.position.set(0, 0.038, 0.094); badge.rotation.x = -0.5; g.add(badge);
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.008, 24, 1, false, -Math.PI / 2, Math.PI), red); brim.scale.set(1, 1, 1.2); brim.position.set(0, 0.004, 0.08); g.add(brim); return shadowy(g); }
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.04), new THREE.MeshStandardMaterial({ map: canvasTex(256, 128, (c, w, h) => { c.fillStyle = "#f4e8d0"; c.font = "italic 900 72px Georgia"; c.textAlign = "center"; c.fillText("Crust", w / 2, 82); c.font = "700 22px Arial"; c.fillText("PIZZA", w / 2, 116); }), transparent: true, roughness: 0.8 }));
+  badge.position.set(0, 0.052, 0.104); badge.rotation.x = -0.45; g.add(badge);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.008, 24, 1, false, -Math.PI / 2, Math.PI), red); brim.scale.set(1, 1, 1.2); brim.position.set(0, 0.004, 0.088); g.add(brim); return shadowy(g); }
 
 // ================= coins: US cents at real size (19.05 mm × 1.52 mm), relief from a drawn height map =================
 function coinFace(date, shiny) {

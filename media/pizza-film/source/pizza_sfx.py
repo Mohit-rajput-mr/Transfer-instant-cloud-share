@@ -1,6 +1,6 @@
 # The film's own sounds, synthesized (no samples) → extra.wav (48 kHz stereo), mixed in by kit/synth.py.
 # Night crickets on the porch, knocks, 4,000 pennies raining on stone (one click per coin), counting clicks, the door slam,
-# three pings off the cap, the sweep, the shop (fridge hum, ovens), pennies on the counter, the dough, the door kicked open,
+# three pings off the cap, the sweep, the shop (fridge hum, ovens), pennies on the counter, the door kicked open,
 # a bucket dumped on tile, the shiny 1982, three pennies at his back.
 import json, wave
 import numpy as np
@@ -43,11 +43,11 @@ place(thud(1.4, 48, 0.8), C["slam"], 0.8); place(noise(int(0.3 * SR), 3) * np.ex
 t = seg(3.0); place(noise(len(t), 4) * (0.6 + 0.4 * np.sin(2 * np.pi * 1.6 * t)) * env(len(t), 0.2, 0.5), C["sweep"], 0.08); rain(C["sweep"], 3.0, 300, 0.035, 0.2, 0.8)
 # shop: fridge hum + oven roar bed
 t = seg(dur - shop); bed = np.sin(2 * np.pi * 60 * t) * 0.4 + np.sin(2 * np.pi * 120 * t) * 0.2 + noise(len(t), 25) * 0.6
+home = (t > C["later"] - 0.5 - shop) & (t < C["n16"] - shop); bed[home] = 0   # the rich kid's hallway: no shop hum
 place(bed * env(len(t), 0.6, 1.0), shop, 0.03)
 place(noise(int(0.5 * SR), 10) * env(int(0.5 * SR), 0.02, 0.3), shop - 0.6, 0.05)   # the shop door
 rain(C["pourC"], 1.5, 700, 0.06, -0.1, 1.0)
 t = seg(1.6); place(np.sin(2 * np.pi * 2637 * t) * np.exp(-t * 3) * 0.5 + np.sin(2 * np.pi * 3951 * t) * np.exp(-t * 4) * 0.3, C["glint"], 0.05)   # a faint ring on the glint
-place(thud(1.0, 80, 0.4), C["drop"] + 0.42, 0.4)   # the dough hits the floor
 place(clink(6200, 0.05), C["clipJ"] + 0.06, 0.25)   # the paper clip snaps onto the magnet
 place(clink(3400, 0.04), C["scl"] + 0.064, 0.12); t = seg(0.12); place(np.sin(2 * np.pi * 2900 * t) * env(len(t), 0.005, 0.02), C["scl"] + 0.6, 0.06)   # the coin on the scale, its beep
 place(thud(1.5, 40, 0.9), C["kick"], 0.8); place(noise(int(0.4 * SR), 2) * np.exp(-seg(0.4) * 12), C["kick"], 0.35)   # the kick on the steel plate

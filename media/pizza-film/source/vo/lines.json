@@ -23,7 +23,7 @@
    "key": "b1",
    "text": "Forty bucks, pizza boy. Count it.",
    "dur": 2.513,
-   "at": 15.82
+   "at": 15.81
   },
   {
    "key": "n3",
@@ -59,7 +59,7 @@
    "key": "b2",
    "text": "Three short? Guess the pizza's free, then.",
    "dur": 2.536,
-   "at": 33.27
+   "at": 33.26
   },
   {
    "key": "n6",
@@ -86,167 +86,155 @@
    "at": 44.29
   },
   {
-   "key": "n8",
-   "text": "Back at the shop, his boss Nico wasn't impressed.",
-   "dur": 3.22,
-   "at": 46.89
-  },
-  {
-   "key": "c1",
-   "text": "Three cents short? That's coming out of your check.",
-   "dur": 2.791,
-   "at": 50.24
-  },
-  {
    "key": "n9",
-   "text": "So Leo poured the bag on the counter. One coin caught the light.",
-   "dur": 4.531,
-   "at": 53.33
+   "text": "Back at the shop, Leo poured the bag on the counter. One coin caught the light.",
+   "dur": 6.029,
+   "at": 46.89
   },
   {
    "key": "n10",
    "text": "Bright copper. Dated 1943.",
    "dur": 2.906,
-   "at": 58.12
+   "at": 53.18
   },
   {
    "key": "n11",
    "text": "In 1943, pennies were made of steel. A few copper ones slipped out by mistake. One sold for over a million.",
    "dur": 8.852,
-   "at": 61.32
+   "at": 56.38
   },
   {
    "key": "n12",
    "text": "The test: steel sticks to a magnet. The paper clip jumped. The coin didn't move.",
    "dur": 5.549,
-   "at": 70.47
-  },
-  {
-   "key": "n13",
-   "text": "Nico dropped the dough.",
-   "dur": 1.645,
-   "at": 76.27
+   "at": 65.53
   },
   {
    "key": "n13b",
    "text": "3.11 grams. Bronze.",
    "dur": 3.109,
-   "at": 78.17
+   "at": 71.33
   },
   {
-   "key": "c2",
-   "text": "He paid with it. On camera. That's a payment, kid. Paid in full.",
-   "dur": 3.623,
-   "at": 81.54
+   "key": "n13c",
+   "text": "And it was his. The rich kid paid with it, live on camera.",
+   "dur": 4.067,
+   "at": 74.7
   },
   {
    "key": "n14",
    "text": "The stream hit six million views. The top comment wasn't about Leo.",
    "dur": 4.602,
-   "at": 85.41
+   "at": 79.02
   },
   {
    "key": "n15",
    "text": "Pause at 2:14. That's the million-dollar penny.",
    "dur": 3.515,
-   "at": 90.19
+   "at": 83.79
+  },
+  {
+   "key": "b0",
+   "text": "No. No, no, no!",
+   "dur": 2.428,
+   "at": 87.56
   },
   {
    "key": "n16",
    "text": "Next morning, the rich kid kicked the door in.",
    "dur": 2.677,
-   "at": 93.96
+   "at": 90.29
   },
   {
    "key": "b4",
    "text": "That's my penny! Give it back!",
    "dur": 2.023,
-   "at": 96.76
+   "at": 93.09
   },
   {
    "key": "n17",
-   "text": "Nico slid him the receipt. Paid in full.",
-   "dur": 3.1,
-   "at": 99.0
+   "text": "Leo slid him the receipt. Paid in full.",
+   "dur": 3.213,
+   "at": 95.33
   },
   {
    "key": "b5",
    "text": "I'm calling my lawyer!",
    "dur": 1.42,
-   "at": 102.27
+   "at": 98.71
   },
   {
    "key": "n18",
    "text": "So Leo dumped a bucket of pennies at his feet.",
    "dur": 3.046,
-   "at": 103.98
+   "at": 100.43
   },
   {
    "key": "l1",
    "text": "Here's forty bucks. Count it. And find your penny.",
    "dur": 2.829,
-   "at": 107.24
+   "at": 103.68
   },
   {
    "key": "n19",
    "text": "Now his own friends were filming him.",
    "dur": 2.436,
-   "at": 110.37
+   "at": 106.81
   },
   {
    "key": "j2",
    "text": "Chat! Rich boy's counting pennies!",
    "dur": 2.108,
-   "at": 112.93
+   "at": 109.37
   },
   {
    "key": "n20",
    "text": "Three hours later, he found a shiny one, and screamed at the camera.",
    "dur": 4.292,
-   "at": 115.3
+   "at": 111.74
   },
   {
    "key": "n21",
    "text": "1982.",
    "dur": 1.214,
-   "at": 119.84
+   "at": 116.28
   },
   {
    "key": "s1",
-   "text": "Nico had sold the real one that morning, at auction. Over a million dollars.",
-   "dur": 5.281,
-   "at": 121.31
+   "text": "Leo had sold the real one that morning, at auction. Over a million dollars.",
+   "dur": 5.304,
+   "at": 117.75
   },
   {
    "key": "s2",
-   "text": "And the shiny one? Nico dropped it in that bucket himself.",
-   "dur": 3.556,
-   "at": 126.89
+   "text": "And the shiny one? Leo dropped it in that bucket himself.",
+   "dur": 4.301,
+   "at": 123.35
   },
   {
    "key": "n22",
-   "text": "New ovens. Raises for everyone. And a framed receipt. Paid in full.",
-   "dur": 5.221,
-   "at": 130.7
+   "text": "Leo bought the shop. New ovens. And a framed receipt. Paid in full.",
+   "dur": 5.112,
+   "at": 127.91
   },
   {
    "key": "n23",
    "text": "On his way out, Leo flicked three pennies at him.",
    "dur": 3.368,
-   "at": 136.18
+   "at": 133.28
   },
   {
    "key": "l2",
    "text": "Keep the change.",
    "dur": 0.86,
-   "at": 139.76
+   "at": 136.86
   },
   {
    "key": "mo",
    "text": "Respect costs nothing. Disrespect can cost you a million dollars.",
    "dur": 5.102,
-   "at": 141.13
+   "at": 138.23
   }
  ],
- "duration": 148.37
+ "duration": 145.47
 }
