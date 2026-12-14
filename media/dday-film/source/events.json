@@ -1,0 +1,32 @@
+{
+ "events": [],
+ "vo": {
+  "open": 0.3,
+  "phone": 5.629,
+  "headed": 7.274,
+  "gun": 10.811,
+  "cover": 15.925,
+  "slit": 18.624,
+  "planes": 22.348,
+  "floor": 25.305,
+  "missed": 29.438,
+  "craft": 30.351,
+  "stakes": 32.834,
+  "sergeant": 37.948,
+  "knees": 40.025,
+  "red": 44.603,
+  "swap": 47.956,
+  "smoke": 51.127,
+  "anyway": 53.304,
+  "ranges": 55.023,
+  "ammo": 57.43,
+  "crawl": 59.156,
+  "destroyer": 63.714,
+  "dive": 69.121,
+  "cliff": 71.223,
+  "run": 76.972,
+  "morning": 79.852,
+  "night": 82.653
+ },
+ "duration": 88.03
+}

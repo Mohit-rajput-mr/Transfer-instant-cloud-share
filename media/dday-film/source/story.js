@@ -341,7 +341,7 @@ const SHOTS = [
   // ...the whole sea goes black with ships (binoculars)
   { t: TT.fleet, bino: 1, cam: (t, u) => ({ p: BINO(), g: BINO().add(V(0.15 + u * 0.01, -0.0075, 1).normalize().multiplyScalar(1000)), f: 14 - u * 0.4 }) },
   // phone: POV down at the field phone, the hand on the crank
-  { t: at("phone"), inside: 1, pov: "phone", cam: (t, u) => ({ p: IN(BK.hx - 1.05, 1.5, 0.2), g: IN(BK.hx - 0.55, 1.0, 0.6), f: 70 }) },
+  { t: at("phone"), inside: 1, pov: "phone", cam: (t, u) => ({ p: IN(BK.hx - 0.98, 1.42, 0.3), g: IN(BK.hx - 0.5, 0.98, 0.6), f: 68 }) },
   // headed: binoculars, the ships turning toward the beach
   { t: at("headed"), bino: 1, cam: (t, u) => ({ p: BINO(), g: BINO().add(V(-0.12, -0.0072, 1).normalize().multiplyScalar(1000)), f: 10 - u * 0.6 }) },
   // gun: POV behind the MG, the beach through the slit; the warships open fire
@@ -388,13 +388,13 @@ const SHOTS = [
   // …its hull scrapes the sand: low at the waterline by the bow
   { t: TT.scrape, cam: (t, u) => ({ p: ddPos(t).add(V(-70, 1.2, -40)), g: ddPos(t).add(V(0, 0, -35)), f: 55 }) },
   // …and it aims at your slit: down the barrels of the forward gun
-  { t: TT.aim, cam: (t, u) => ({ p: IN(BK.hx + 1.5, 1.25, 0.2), g: ddPos(t).add(V(0, 7.5, -38)), f: lerp(30, 9, span(t, TT.aim, TT.aim + 1.6)) }) },
+  { t: TT.aim, cam: (t, u) => ({ p: IN(BK.hx + 1.5, 1.25, 0.2), g: ddPos(t).add(V(0, 8.5, -30)), f: lerp(9, 3.2, span(t, TT.aim, TT.aim + 1.6)) }) },
   // dive: to the back wall, the blast comes in through the slit
   { t: at("dive"), inside: 1, cam: (t, u) => shake({ p: IN(-BK.hx + 0.6 + 0.4 * span(t, at("dive"), at("dive") + 0.4), lerp(1.5, 0.5, span(t, at("dive"), at("dive") + 0.45)), -0.6), g: IN(BK.hx, 1.2, 0), f: 78 }, t) },
   // cliff: on the bluff edge, the climbers on the slope between the bunkers
-  { t: at("cliff"), cam: (t, u) => ({ p: V(40, heightAt(40, -68) + 1.7, -68), g: V(95, heightAt(95, -38), -38), f: 50 }) },
+  { t: at("cliff"), cam: (t, u) => ({ p: V(28 + u * 2, heightAt(28, -36) + 2.2, -36), g: V(92, heightAt(92, -42) + 1.0, -42), f: 42 }) },
   // …behind you: in the trench, looking back; they come over the top
-  { t: TT.behind, cam: (t, u) => ({ p: V(4, trY(4) - 0.6, TR.z - 0.2), g: V(16, trY(16) + 0.9, TR.z + 2.2), f: 66 }) },
+  { t: TT.behind, cam: (t, u) => ({ p: V(2 + u * 0.3, trY(2) - 0.55, TR.z - 0.25), g: V(15, trY(15) + 1.0, TR.z + 1.0), f: 62 }) },
   // run: POV running down the trench
   { t: at("run"), run: 1, cam: (t, u) => { const x = -2 - u * 4.6; const b = Math.sin(u * 15); return { p: V(x, trY(x) - TR.d + 1.62 + Math.abs(b) * 0.06, TR.z + b * 0.04), g: V(x - 10, trY(x - 10) - TR.d + 1.45, TR.z), f: 80 }; } },
   // morning: in the trench, a commander on the phone, sure of himself
@@ -468,7 +468,7 @@ H.frame("", async (t) => {
   if (t >= at("cliff") && t < at("run")) {   // the climbing teams on the bluff face, then over the trench
     for (let i = 0; i < 24; i++) { const team = i % 3, x = 60 + team * 34 + (rnd(i, 1) - 0.5) * 6; const z = lerp(-18, -70, clamp((t - at("cliff")) * 0.07 + rnd(i, 2) * 0.35));
       crowd.add(V(x, heightAt(x, z), z), Math.PI, 3, rnd(i, 3) * 6, 0); }
-    if (t > TT.behind) for (let i = 0; i < 5; i++) { const x = 16 + i * 1.6, z = TR.z + 3 + rnd(i, 3) * 2; crowd.add(V(x, heightAt(x, z), z), Math.PI / 2 + 0.3, 0, rnd(i, 4) * 6, 0); } }
+    if (t > TT.behind) for (let i = 0; i < 6; i++) { const x = 11 + i * 1.7, z = TR.z + 1.0 + rnd(i, 3) * 1.2; crowd.add(V(x, heightAt(x, z) + 0.05, z), Math.PI + (rnd(i, 5) - 0.5) * 0.6, i % 3 === 1 ? 3 : 0, rnd(i, 4) * 6, 0); } }
   if (t >= at("night")) {   // 34,000 men: the whole beach
     for (let i = 0; i < 1800; i++) { let x, z; if (i < 1400) { x = -500 + rnd(i, 1) * 1400; z = -6 + rnd(i, 2) * (shoreZ(lvl) - 2); }
       else { const d = [-420, 520][i % 2]; x = d + (rnd(i, 1) - 0.5) * 60; z = -10 - rnd(i, 2) * 70; }   // up the draws
@@ -526,7 +526,7 @@ H.frame("", async (t) => {
   SHELLS.forEach((s, i) => burst(t, s.t0, s.p, { big: s.big * 1.6, seed: 100 + i }));
   BOMBS.forEach((b, i) => bombBurst(t, b.t0, b.p, b.big, 300 + i));
   // the smoke screen of the battle (smoke beat on): it drifts along the beach and swallows it
-  if (t > at("smoke") - 0.5 && t < at("destroyer")) runEmit(t, at("smoke") - 6, at("destroyer"), 90, (ts, i) => V(80 + rnd(i, 1) * 700, sandY(120 + rnd(i, 2) * 200) + 2, 60 + rnd(i, 2) * 220), { vel: V(-6, 1.5, -2), spread: 30, size: [40, 110], life: 14, col: 0x8a8a86, op: 0.9, seed: 600 });
+  if (t > at("smoke") - 0.5 && t < at("destroyer")) runEmit(t, at("smoke") - 8, at("destroyer"), 260, (ts, i) => { const x = 50 + rnd(i, 1) * 420, z = 5 + rnd(i, 2) * 220 * (x / 300); return V(x, Math.max(heightAt(x, z), TIDE) - 7, z); }, { vel: V(-3, 0.05, -2.5), spread: 20, size: [25, 80], life: 16, col: 0xa4a49e, op: 1, seed: 600 });
   // MG impacts: sand spurts along the beach where the tracers go
   if (fire && t > at("knees")) runEmit(t, t - 0.6, t, 8, (ts, i) => V(380 + rnd(i + Math.floor(ts * 20), 1) * 260, 0, 200 + rnd(i + Math.floor(ts * 20), 2) * 50).setY(lvl + 0.1), { vel: V(0, 3, 0), spread: 1.5, size: [0.6, 2.2], life: 0.6, col: 0xe8ece9, op: 0.7, seed: 700 });
   // the hot barrel smokes
@@ -647,7 +647,7 @@ function poseArms(shot, t, u) {
     pov.fingers("R", fire2(t) ? 1.0 : 0.9); pov.fingers("L", 0.7);
   } else if (shot.pov === "phone") {
     const crank = bw(BK.hx - 0.42, 1.12, 0.62); const a = t * 9; const cp = crank.clone().add(V(0, Math.sin(a) * 0.04, Math.cos(a) * 0.04));
-    pov.ik("R", cp, V(0, -1, 0).addScaledVector(side, -0.5)); pov.fingers("R", 0.85);
+    pov.ik("R", cp, V(0, -1, 0).addScaledVector(side, -0.5)); pov.fingers("R", 0.55);
     pov.ik("L", bw(BK.hx - 0.65, 1.02, 0.3), V(0, -1, 0).addScaledVector(side, 0.5)); pov.fingers("L", 0.3);
   } else if (shot.pov === "swap") {
     const sp = spare.getWorldPosition(V()); pov.ik("R", sp.clone().add(V(-0.04, 0.04, 0)), V(0, -1, 0).addScaledVector(side, -0.6)); pov.fingers("R", 0.8);
