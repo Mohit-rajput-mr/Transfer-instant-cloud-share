@@ -220,7 +220,7 @@ H.frame("", async (ts) => {
   if (slowK > 0) fx = slowFX(t, th, slowK); else { for (const p of [AIR, CHG, EXH, SPK]) { p.clear(); p.commit(); } core.material.opacity = 0; shock.material.opacity = 0; fill.intensity = 0; }
   // every bang kicks the engine on its mounts; the last cylinder to fire lights its corner of the lab (slow phases)
   { const kick = slowK > 0.5 ? fx.fl * 0.6 : Math.exp(-since / 0.035) * (rpm < 2000 ? 1 : 0.25); holder.position.y = 0.42 + kick * 0.004; holder.rotation.z = kick * 0.008;
-    const spin = 2 * Math.PI * smooth(prog(t, SPIN0, SPIN1)); holder.rotation.y = spin; floor.rotation.z = spin; holder.updateMatrixWorld(true); }
+    const spin = window.THUMB ? 0 : 2 * Math.PI * smooth(prog(t, SPIN0, SPIN1)); holder.rotation.y = spin; floor.rotation.z = spin; holder.updateMatrixWorld(true); }
   let bp = 1e9, bc = null; if (slowK <= 0) for (const cy of CY) { if (!heard(NO(cy), tF)) continue; const p = (((thF - cy.c.fire) % 720) + 720) % 720; if (p < bp && !cutFire(tF, p, rpmF)) { bp = p; bc = cy; } }
   if (bc) { bangL.position.copy(cylC(bc)); bangL.intensity = (rpmF < 2000 ? 2.6 : 1.8) * Math.exp(-bp / Math.max(30, 1.15 * Math.abs(thF - thpF))); } else bangL.intensity = 0;
   // ---- camera
