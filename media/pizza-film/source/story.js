@@ -315,7 +315,7 @@ const T = {}; window.TCUES = T; T.cold = fr("h0", 0.5); T.open = fr("n1", 0.32);
 T.down = at("n4") - 0.25; T.cnt0 = at("n4") + 1.0; T.cnt1 = at("n5") + 0.2; T.pick = at("n5") + 0.9; T.up = T.pick + 0.45; T.offer = T.up + leo.cl.crouchOut.dur - 0.1; T.take = Math.max(T.offer + 0.8, fr("b2", 0.72));
 T.flick = fr("n6", 0.5); T.slam = at("h1") + 2.6; T.sweep = T.slam + 1.25;
 T.shop = at("n9") - 1.7; T.pourC = fr("n9", 0.45); T.glint = fr("n9", 0.78); T.mag = at("n12") + 0.1; T.clipJ = fr("n12", 0.42); T.mdown = at("n13b") - 1.3; T.sc0 = at("n13b") - 0.6; T.scl = at("n13b") + 0.3; T.later = at("n14") - 0.1;
-T.kick = at("n16") + 1.55; T.rcpt = at("n17") - 0.1; T.lift2 = at("n18") + 0.45; T.dump = at("n18") + 2.55; T.kneel = at("n19") + 0.1; T.three = at("n20"); T.hold = fr("n20", 0.62); T.sold = at("s1"); T.ham = fr("s1", 0.8); T.swap = at("s2"); T.rel = fr("s2", 0.42); T.leave = at("n22") + 1.0; T.out = at("n23"); T.flick2 = fr("n23", 0.55);
+T.kick = at("n16") + 1.55; T.rcpt = at("n17") - 0.1; T.lift2 = at("n18") + 0.45; T.dump = at("n18") + 2.55; T.kneel = at("n19") + 0.1; T.three = at("n20"); T.hold = fr("n20", 0.62); T.sold = at("s1"); T.ham = fr("s1", 0.69); T.swap = at("s2"); T.rel = fr("s2", 0.43); T.leave = at("n22") + 1.0; T.out = at("n23"); T.flick2 = fr("n23", 0.55);
 const pourClock = (t, a, slow = 0.5) => (t - a) * slow;
 const BP = S(-2.2, 0, 2.38), brockAt = (tt) => route([BP, S(-0.45, 0, 4.1), S(-0.15, 0, 6.4)], T.out, 0.95)(tt).p;   // Brock's spot in the shop, and where he is on his way out   // the porch pour plays in slow motion
 
@@ -383,7 +383,9 @@ shot(T.sold - 0.07, fix(AUp(-0.55, 2.0, 2.9), AUp(-0.5, 1.6, -4.4), 50, AUp(-0.5
 shot(T.sold + 1.7, fix(AUp(-1.05, 1.62, -2.45), AUp(-0.25, 1.55, -0.5), 40, AUp(-1.0, 1.6, -2.3), AUp(-0.25, 1.58, -0.5), 36, 2.0));   // Leo among the bidders, watching the price climb
 shot(T.ham - 0.55, fix(AUp(1.4, 1.42, -1.75), AUp(0.74, 1.24, -2.45), 34, AUp(1.32, 1.4, -1.85), AUp(0.74, 1.23, -2.45), 31, 0.95));   // the hammer comes down
 shot(T.ham + 0.5, cu(leo, 0.3, 0.9, 0.72, 30, 26));                                                                          // Leo: sold
-shot(T.swap, fix(S(2.12, 1.52, -2.72), S(1.6, 1.24, -3.42), 36, S(2.02, 1.44, -2.82), S(1.6, 1.22, -3.42), 30, 0.75));   // ...and drops a shiny 1982 cent into the bucket
+shot(T.swap, cu(leo, 0.35, 0.75, 0.6, 30, 26));                                                                          // he knew the rich kid would come back: Leo, a small smirk
+shot(T.rel - 1.9, fix(S(2.12, 1.52, -2.72), S(1.6, 1.24, -3.42), 36, S(2.02, 1.44, -2.82), S(1.6, 1.22, -3.42), 30, 0.75));   // ...so he plants a shiny 1982 cent in the bucket
+shot(fr("s2", 0.8), cu(leo, -0.3, 0.7, 0.62, 28, 25));                                                                    // worth one cent: Leo's smirk
 shot(at("n22"), fix(S(-1.0, 1.65, -1.2), S(-2.2, 0.95, -4.4), 44, S(-1.3, 1.55, -1.9), S(-2.2, 0.95, -4.4), 40, 3.0));      // new ovens: polished steel, fires lit
 shot(fr("n22", 0.5), fix(S(3.45, 1.95, -2.7), S(3.6, 1.9, -4.88), 38, S(3.52, 1.93, -3.05), S(3.6, 1.9, -4.88), 36, 1.9));   // the framed receipt: paid in full
 shot(at("n23"), fix(S(2.2, 1.5, 4.2), S(-1.1, 1.05, 3.0), 50, S(2.0, 1.48, 4.0), S(-1.0, 1.05, 3.1), 48));   // side on: Brock walks out, Leo flicks three pennies at his back
@@ -668,7 +670,7 @@ H.frame("", async (t) => { NOW = t; if (window.DBG) console.log("FRAME", t.toFix
     // flashback, that morning: back from the auction, Leo drops a shiny 1982 cent into the bucket
     if (FB) { if (t >= T.swap) { bucketB.position.copy(S(1.6, 0.94, -3.42)); bucketB.rotation.set(0, 0.4, 0); bucketB.visible = true; fillB.visible = true; bucketB.updateMatrixWorld(true);
         const top = S(1.6, 0.94 + 0.2715, -3.42), f = fwd(leo), rt = V(-f.z, 0, f.x), cam = S(2.05, 1.5, -2.75);
-        const reach = smooth(clamp((t - T.swap - 0.2) / 0.8)), back = smooth(clamp((t - T.rel - 0.5) / 0.8)), op = clamp((t - T.rel) / 0.12);
+        const reach = smooth(clamp((t - T.rel + 1.7) / 0.8)), back = smooth(clamp((t - T.rel - 0.5) / 0.8)), op = clamp((t - T.rel) / 0.12);
         const over = top.clone().add(V(0, 0.15, 0)).addScaledVector(f, -0.04).addScaledVector(rt, 0.06);
         leo.ik("R", "arm", palm(leo, "R").lerp(over, reach * (1 - back)), rt.clone().add(V(0, -1, 0)));
         const show = cam.clone().sub(over).normalize(), fd = f.clone().add(V(0, -0.6, 0)).addScaledVector(rt, -0.2);
@@ -680,7 +682,7 @@ H.frame("", async (t) => { NOW = t; if (window.DBG) console.log("FRAME", t.toFix
           sparkle(shiny, t, u > tl ? 0.9 * Math.exp(-(u - tl) * 1.2) + 0.25 : 0.3); if (Math.abs(u - tl) < 0.017) ev("clink", t); } } }
     gaze(leo, t, [[T.shop, () => S(-2.5, 1.1, 1.1), 0.5], [at("n9"), coinT], [at("n12"), () => MAG0.clone()], [T.mag + 1.0, coinT], [T.scl + 0.5, () => special.position.clone(), 0.7], [at("n16"), HEAD(brock)], [at("n17"), () => receipt.position.clone()], [at("b5"), HEAD(brock)],
       [at("n18") + 0.3, null], [T.dump - 0.6, () => S(-1.95, 0, 1.95)], [at("l1"), HEAD(brock)], [at("n19"), HEAD(brock, -0.1)], [T.out, HEAD(brock)], [at("l2"), HEAD(brock), 0.8]]);
-    if (FB) gaze(leo, t, [[0, () => S(1.6, 1.21, -3.42), 0.9]]);
+    if (FB) gaze(leo, t, [[0, () => S(0.2, 1.75, -4.6), 0.6], [T.rel - 2.0, () => S(1.6, 1.21, -3.42), 0.9], [fr("s2", 0.78), () => S(1.3, 1.62, -4.6), 0.8]]);   // a knowing look off (he will be back), then down to the bucket
     gaze(brock, t, [[0, HEAD(leo)], [at("b4"), HEAD(leo)], [at("n17"), () => receipt.position.clone()], [at("b5"), HEAD(leo), 0.3], [at("n18") + 0.5, HEAD(leo)], [T.dump - 0.2, () => S(-1.95, 0, 1.95)], [at("l1"), HEAD(leo)],
       [T.kneel + 0.6, () => S(-2.1, 0, 2.0)], [T.hold - 0.3, HEAD(jay)], [at("n21") + 0.6, () => shiny.position.clone()], [T.out, null], [T.flick2 + 0.6, HEAD(leo)]]);
     gaze(jay, t, [[0, HEAD(brock)], [T.kick + 2.4, () => phJ.position.clone(), 0.7], [at("j2"), HEAD(brock, -0.2)], [at("n20"), () => phJ.position.clone(), 0.7]]);
@@ -750,6 +752,6 @@ H.frame("", async (t) => { NOW = t; if (window.DBG) console.log("FRAME", t.toFix
   if (window.DBG && window.LOGPOS) console.log("POS", t.toFixed(2), JSON.stringify(Object.fromEntries(Object.entries(PEOPLE).map(([k, P]) => [k, [P.root.visible, ...P.wpos("Bip01 Pelvis").toArray().map((v) => +v.toFixed(2)), ...P.root.position.toArray().map((v) => +v.toFixed(2))]]))));
   camera(t, sh);
   if (shiny.visible) { $("cdate").textContent = t > at("n21") - 0.2 ? "1982" : "19??"; $("fdate").textContent = "1982";
-    H.callout("coin", t, T.hold + 0.25, end("n21") + 0.6, shiny.position, 780, 640); H.callout("fake", t, T.rel + 0.35, end("s2") + 0.2, shiny.position, 540, 560); }
+    H.callout("coin", t, T.hold + 0.25, end("n21") + 0.6, shiny.position, 780, 640); H.callout("fake", t, T.rel + 0.35, fr("s2", 0.8) - 0.05, shiny.position, 540, 560); }
 });
 await H.ready();

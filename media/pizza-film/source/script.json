@@ -116,11 +116,11 @@
  },
  {
   "key": "n11",
-  "text": "In 1943, pennies were made of steel. A few copper ones slipped out by mistake. One sold for over a million.",
+  "text": "In 1943, pennies were made of steel. A few copper ones slipped out by mistake.",
   "emo": 0.5,
   "gap": 0.297,
   "voice": "voices/narr.wav",
-  "say": "In nineteen forty-three, pennies were made of steel. A few copper ones slipped out by mistake. One sold for over a million."
+  "say": "In nineteen forty-three, pennies were made of steel. A few copper ones slipped out by mistake."
  },
  {
   "key": "n12",
@@ -239,14 +239,14 @@
  },
  {
   "key": "s1",
-  "text": "Leo had sold the real one that morning, at auction. Over a million dollars.",
+  "text": "That morning, Leo took the real 1943 penny to auction. It sold for over a million.",
   "emo": 0.5,
   "gap": 0.297,
   "voice": "voices/narr.wav"
  },
  {
   "key": "s2",
-  "text": "And the shiny one? Leo dropped it in that bucket himself.",
+  "text": "He knew the rich kid would come back. So he planted a fake in the bucket: a shiny 1982 penny, worth one cent.",
   "emo": 0.5,
   "gap": 0.255,
   "voice": "voices/narr.wav"
