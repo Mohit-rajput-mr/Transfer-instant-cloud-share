@@ -1,0 +1,162 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "open",
+   "text": "Picture yourself in a concrete bunker on the morning of D-Day, and the whole sea goes black with ships.",
+   "dur": 6.307,
+   "at": 0.35
+  },
+  {
+   "key": "phone",
+   "text": "So you call your commander.",
+   "dur": 1.891,
+   "at": 6.78
+  },
+  {
+   "key": "headed",
+   "text": "But he wants to know where they're going, and they're coming straight at you.",
+   "dur": 4.152,
+   "at": 8.79
+  },
+  {
+   "key": "gun",
+   "text": "So you run to your machine gun, but the warships open fire, and your entire bunker shakes.",
+   "dur": 6.051,
+   "at": 13.06
+  },
+  {
+   "key": "cover",
+   "text": "So you stay down behind the concrete.",
+   "dur": 3.149,
+   "at": 19.23
+  },
+  {
+   "key": "slit",
+   "text": "Your gun slit doesn't face the sea. It faces down the beach.",
+   "dur": 4.387,
+   "at": 22.5
+  },
+  {
+   "key": "planes",
+   "text": "But hundreds of bombers appear right over your head.",
+   "dur": 3.469,
+   "at": 27.01
+  },
+  {
+   "key": "floor",
+   "text": "So you hit the floor, and their bombs fall behind you, in the fields.",
+   "dur": 4.877,
+   "at": 30.6
+  },
+  {
+   "key": "missed",
+   "text": "They missed.",
+   "dur": 1.016,
+   "at": 35.59
+  },
+  {
+   "key": "craft",
+   "text": "But the landing boats come in at low tide.",
+   "dur": 2.893,
+   "at": 36.73
+  },
+  {
+   "key": "stakes",
+   "text": "Your mined stakes are sticking out of the sand, and they can see every one.",
+   "dur": 4.643,
+   "at": 39.74
+  },
+  {
+   "key": "sergeant",
+   "text": "So your sergeant holds you back.",
+   "dur": 2.403,
+   "at": 44.5
+  },
+  {
+   "key": "knees",
+   "text": "You wait until the water reaches their knees, because then, they can't run.",
+   "dur": 5.411,
+   "at": 47.03
+  },
+  {
+   "key": "red",
+   "text": "But your gun fires so fast, the barrel glows red.",
+   "dur": 3.939,
+   "at": 52.56
+  },
+  {
+   "key": "swap",
+   "text": "So you swap it in seconds with an asbestos glove.",
+   "dur": 3.725,
+   "at": 56.62
+  },
+  {
+   "key": "smoke",
+   "text": "But smoke swallows the whole beach.",
+   "dur": 2.552,
+   "at": 60.46
+  },
+  {
+   "key": "anyway",
+   "text": "So you keep firing anyway.",
+   "dur": 1.976,
+   "at": 63.13
+  },
+  {
+   "key": "ranges",
+   "text": "Your distances are painted right above the slit.",
+   "dur": 2.808,
+   "at": 65.23
+  },
+  {
+   "key": "ammo",
+   "text": "But your ammo is running out.",
+   "dur": 1.997,
+   "at": 68.16
+  },
+  {
+   "key": "crawl",
+   "text": "So your sergeant crawls to the supply room, and drags back the last crate.",
+   "dur": 5.389,
+   "at": 70.28
+  },
+  {
+   "key": "destroyer",
+   "text": "But a destroyer comes in so close, its hull scrapes the sand, and it aims right at your slit.",
+   "dur": 6.413,
+   "at": 75.78
+  },
+  {
+   "key": "dive",
+   "text": "So you dive to the back wall.",
+   "dur": 2.445,
+   "at": 82.32
+  },
+  {
+   "key": "cliff",
+   "text": "But while you're watching the beach, small teams climb the cliff between the bunkers, and they come up right behind you.",
+   "dur": 6.812,
+   "at": 84.88
+  },
+  {
+   "key": "run",
+   "text": "So you drop the gun, and you run down the trench.",
+   "dur": 3.384,
+   "at": 91.82
+  },
+  {
+   "key": "morning",
+   "text": "That morning, your commanders say you're pushing them back.",
+   "dur": 3.277,
+   "at": 95.32
+  },
+  {
+   "key": "night",
+   "text": "By that night, thirty-four thousand of them are on your beach.",
+   "dur": 4.216,
+   "at": 98.72
+  }
+ ],
+ "duration": 104.85
+}

@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{ "imports": { "three": "./kit/lib/three.module.js" } }</script></head>
+<body style="margin:0;background:#222"><canvas id="c" width="512" height="512"></canvas><script type="module">
+import * as THREE from "three"; import { GLTFLoader } from "./kit/lib/jsm/loaders/GLTFLoader.js";
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: true, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x5a6470); sc.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 2.5); d.position.set(3, 5, 4); sc.add(d);
+const cam = new THREE.PerspectiveCamera(35, 1, 0.01, 5000);
+window.show = async (f, az = 0.7, el = 0.35, zoom = 1, fy = 0.5) => { while (sc.children.length > 3) sc.remove(sc.children[3]);
+  const g = await new GLTFLoader().loadAsync("assets/" + f); const o = g.scene; sc.add(o); o.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()); const R = s.length() * 0.62 * zoom; c.y = b.min.y + s.y * fy;
+  cam.position.set(c.x + Math.sin(az) * Math.cos(el) * R * 2.2, c.y + Math.sin(el) * R * 2.2, c.z + Math.cos(az) * Math.cos(el) * R * 2.2); cam.near = R / 100; cam.far = R * 20; cam.updateProjectionMatrix(); cam.lookAt(c);
+  r.render(sc, cam); return [s.x, s.y, s.z].map((v) => +v.toFixed(2)).join(" x ") + " center " + [c.x, c.y, c.z].map((v) => +v.toFixed(2)).join(","); };
+window.ready = true;
+</script></body></html>

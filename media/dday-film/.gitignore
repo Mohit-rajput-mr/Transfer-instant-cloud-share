@@ -1,0 +1,5 @@
+source/vo.log
+source/frames/
+*.mp4
+!preview/*.mp4
+source/dummy_lines.json

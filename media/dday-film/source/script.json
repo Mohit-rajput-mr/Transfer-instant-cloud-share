@@ -1,0 +1,184 @@
+[
+ {
+  "key": "open",
+  "text": "Picture yourself in a concrete bunker on the morning of D-Day, and the whole sea goes black with ships.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "phone",
+  "text": "So you call your commander.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "headed",
+  "text": "But he wants to know where they're going, and they're coming straight at you.",
+  "emo": 0.55,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "gun",
+  "text": "So you run to your machine gun, but the warships open fire, and your entire bunker shakes.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "cover",
+  "text": "So you stay down behind the concrete.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "slit",
+  "text": "Your gun slit doesn't face the sea. It faces down the beach.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "planes",
+  "text": "But hundreds of bombers appear right over your head.",
+  "emo": 0.55,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "floor",
+  "text": "So you hit the floor, and their bombs fall behind you, in the fields.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "missed",
+  "text": "They missed.",
+  "emo": 0.55,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "craft",
+  "text": "But the landing boats come in at low tide.",
+  "emo": 0.55,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "stakes",
+  "text": "Your stakes, with mines on top, are sticking out of the sand, and they can see every one.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "sergeant",
+  "text": "So your sergeant holds you back.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "knees",
+  "text": "You wait until the water reaches their knees, because then, they can't run.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "red",
+  "text": "But your gun fires so fast, the barrel glows red.",
+  "emo": 0.55,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "swap",
+  "text": "So you swap it in seconds with an asbestos glove.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "smoke",
+  "text": "But smoke swallows the whole beach.",
+  "emo": 0.55,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "anyway",
+  "text": "So you keep firing anyway.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "ranges",
+  "text": "Your distances are painted right above the slit.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "ammo",
+  "text": "But your ammo is running out.",
+  "emo": 0.55,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "crawl",
+  "text": "So your sergeant crawls to the supply room, and drags back the last crate.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "destroyer",
+  "text": "But a destroyer comes in so close, its hull scrapes the sand, and it aims right at your slit.",
+  "emo": 0.55,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "dive",
+  "text": "So you dive to the back wall.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "cliff",
+  "text": "But while you're watching the beach, small teams climb the cliff between the bunkers, and they come up right behind you.",
+  "emo": 0.55,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "run",
+  "text": "So you drop the gun, and you run down the trench.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "morning",
+  "text": "That morning, your commanders say you're pushing them back.",
+  "emo": 0.5,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "night",
+  "text": "By that night, thirty-four thousand of them are on your beach.",
+  "emo": 0.55,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ }
+]
