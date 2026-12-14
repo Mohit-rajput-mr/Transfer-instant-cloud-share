@@ -82,14 +82,14 @@ GUN.position.copy(PIV);
 const mg = await prop("low-poly_mg42.glb", 1.22); skinMG42(mg); mg.traverse((o) => { if (o.isMesh && o.material && o.material.name === "olive") o.visible = false; }); mg.rotation.y = 0; GUN.add(mg);
 { const b = new THREE.Box3().setFromObject(mg); mg.position.x -= 0.0; mg.position.y = -0.09; }
 // the gun's own frame: +x is the muzzle. Grips (measured on the model): pistol grip, top cover, barrel jacket, butt.
-const GP = { grip: V(-0.34, -0.12, 0.0), top: V(-0.15, 0.02, 0.0), jacket: V(0.25, 0.0, 0.0), muzzle: V(0.62, 0.0, 0.0), butt: V(-0.58, -0.05, 0) };
+const GP = { grip: V(-0.34, -0.12, 0.0), top: V(-0.15, 0.02, 0.0), jacket: V(0.25, 0.09, 0.032), muzzle: V(0.66, 0.09, 0.032), butt: V(-0.58, -0.05, 0) };
 // mount: a steel post on the table
 { const st = weathered({ base: "metal_plate", tint: 0x2c2e30, metal: 0.7, rough: 0.8, scale: 3, rust: 0.15, grime: 0.5 });
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.16, 16), st); post.position.set(PIV.x, 1.05, 0); bunker.add(post);
   const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.1), st); yoke.position.set(0, -0.04, 0); GUN.add(yoke); }
 // the barrel glow (red hot), the muzzle flash, the hot-barrel shimmer
 const glowM = new THREE.MeshBasicMaterial({ color: 0xff3a10, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.5, 16), glowM); glow.rotation.z = Math.PI / 2; glow.position.set(0.3, 0.005, 0); GUN.add(glow);
+const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.42, 16), glowM); glow.rotation.z = Math.PI / 2; glow.position.set(0.41, 0.09, 0.032); GUN.add(glow);
 const flashTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
   const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, "rgba(255,250,220,1)"); gr.addColorStop(0.25, "rgba(255,200,90,0.9)"); gr.addColorStop(0.6, "rgba(255,120,30,0.35)"); gr.addColorStop(1, "rgba(255,80,0,0)");
   g.fillStyle = gr; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = "lighter";
@@ -370,7 +370,7 @@ const SHOTS = [
   { t: at("knees"), inside: 1, cam: (t, u) => ({ p: GUN.localToWorld(V(-0.62, 0.2, 0)), g: aimAt(t).add(V(0, 1.0, 0)), f: lerp(14, 7, span(t, at("knees"), at("knees") + 2.0)) }) },
   { t: W("knees", "because") - 0.1, inside: 1, pov: "gun", cam: (t, u) => shake(gunCam(62), t) },
   // red: the barrel, glowing
-  { t: at("red"), inside: 1, cam: (t, u) => ({ p: GUN.localToWorld(V(-0.05, 0.16, -0.42)), g: GUN.localToWorld(V(0.32, 0.0, 0.0)), f: 50 }) },
+  { t: at("red"), inside: 1, cam: (t, u) => ({ p: GUN.localToWorld(V(-0.05, 0.16, -0.42)), g: GUN.localToWorld(V(0.34, 0.09, 0.032)), f: 50 }) },
   // swap: the gloved hand pulls the barrel out sideways, a fresh one goes in
   { t: at("swap"), inside: 1, pov: "swap", cam: (t, u) => ({ p: GUN.localToWorld(V(-0.62, 0.42, -0.42)), g: GUN.localToWorld(V(0.15, -0.05, -0.05)), f: 62 }) },
   // smoke: out of the slit, the beach goes grey
@@ -492,7 +492,7 @@ H.frame("", async (t) => {
   // the swap: the barrel slides out to the right on its hinge, the glove pulls it, the fresh one goes in
   const sw = span(t, TT.swap - 0.1, TT.swap + 0.9), sw2 = span(t, TT.swap + 1.1, TT.swap + 2.0);
   spare.visible = t >= at("swap") - 0.1 && t < end("swap") + 0.2;
-  { const out = GUN.localToWorld(V(0.3, 0.005, 0)); const p = bunker.worldToLocal(out.clone()); spare.position.set(p.x - sw * 0.25 + sw2 * 0.0, p.y + sw * 0.18 - sw2 * 0.4, p.z - sw * 0.35);
+  { const out = GUN.localToWorld(V(0.36, 0.09, 0.032)); const p = bunker.worldToLocal(out.clone()); spare.position.set(p.x - sw * 0.25 + sw2 * 0.0, p.y + sw * 0.18 - sw2 * 0.4, p.z - sw * 0.35);
     spare.rotation.set(0, sw * 0.9, Math.PI / 2 + sw * 0.25); spare.material.emissive = new THREE.Color(0xff3a10).multiplyScalar(sw2 < 1 ? 0.9 * (1 - sw2 * 0.5) : 0); }
   glow.visible = !(t >= TT.swap && t < TT.swap + 1.1);
   // belt: the rounds left run toward the feed; at the "ammo" beat the end of the belt runs in
@@ -530,7 +530,7 @@ H.frame("", async (t) => {
   // MG impacts: sand spurts along the beach where the tracers go
   if (fire && t > at("knees")) runEmit(t, t - 0.6, t, 8, (ts, i) => V(380 + rnd(i + Math.floor(ts * 20), 1) * 260, 0, 200 + rnd(i + Math.floor(ts * 20), 2) * 50).setY(lvl + 0.1), { vel: V(0, 3, 0), spread: 1.5, size: [0.6, 2.2], life: 0.6, col: 0xe8ece9, op: 0.7, seed: 700 });
   // the hot barrel smokes
-  if (t > at("red") - 0.3 && t < TT.swap + 0.5) runEmit(t, at("red") - 2, TT.swap + 0.5, 50, (ts) => GUN.localToWorld(V(0.3 + rnd(Math.floor(ts * 10), 1) * 0.3, 0.03, 0)), { vel: V(0.02, 0.25, 0), spread: 0.05, size: [0.03, 0.25], life: 2.0, col: 0xcfcfcf, op: 0.35, seed: 800 });
+  if (t > at("red") - 0.3 && t < TT.swap + 0.5) runEmit(t, at("red") - 2, TT.swap + 0.5, 50, (ts) => GUN.localToWorld(V(0.3 + rnd(Math.floor(ts * 10), 1) * 0.3, 0.12, 0.032)), { vel: V(0.02, 0.25, 0), spread: 0.05, size: [0.03, 0.25], life: 2.0, col: 0xcfcfcf, op: 0.35, seed: 800 });
   // the hull in the shallows: churned sand and foam at the bow and along the waterline
   if (t > TT.scrape - 0.3 && t < at("dive")) { const bp = ddPos(t); runEmit(t, TT.scrape - 0.5, at("dive"), 40, (ts, i) => bp.clone().add(V((rnd(i, 1) - 0.5) * 8, lvl + 0.2, -50 + rnd(i, 2) * 70)), { vel: V(0, 1.2, -1), spread: 4, size: [3, 12], life: 3, col: 0x8a7a5e, op: 0.55, seed: 1200 });
     runEmit(t, TT.scrape - 0.5, at("dive"), 30, (ts, i) => bp.clone().add(V((rnd(i, 3) - 0.5) * 10, lvl + 0.3, -55 + rnd(i, 4) * 10)), { vel: V(0, 2, -2), spread: 3, size: [2, 7], life: 1.6, col: 0xf0f2f0, op: 0.7, seed: 1300 }); }
