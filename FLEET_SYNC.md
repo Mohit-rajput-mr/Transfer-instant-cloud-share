@@ -691,3 +691,5 @@ G. Earth button: owner rejected zoom-out→Earth; button kept. If owner says rem
 - It carries: anonymous sessions 5-30 min (migration 021, applied), dot-ring countdown on the sealed edge, admin
   "Anonymous" table + globe popups, incognito buttons / no overlap, last-GPS-seen pins pink with a green ring.
 - Still open in Supabase: `orbit_session_forget` and `orbit_reap_anon` from migration 020 (the SQL tool timed out on them).
+
+- 2026-12-14 · Defect: in a workspace (Work look) the room's green "closes in" pill sat under the ALL/MINE scope tabs (top centre overlap). Root cause: workspaces now have an end time, so the Classic `.space-clock` rendered in Work look too, duplicating the Work bar's "Closes in" clock. Fix: `html[data-ui="work"] .space-clock { display:none }` (globals.css). Tested: local dev + Playwright workspace, top bar clean, clock still in Work bar.

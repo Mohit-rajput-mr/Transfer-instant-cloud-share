@@ -3658,7 +3658,8 @@ html:has(.arch-bubble) .room:not(.arch-room) .room-top { padding-right: 64px; bo
 .space-clock b { color: #3ddc84; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
 .space-clock.late b { color: #ff6b5e; }
 @media (max-width: 720px) { .space-clock { top: calc(74px + var(--safe-t) + var(--scope-h, 0px)); } }
-html[data-ui="work"] .space-clock { top: calc(58px + var(--safe-t)); background: var(--w-surface); border-color: var(--w-border-2); color: var(--w-text-3); text-transform: none; letter-spacing: 0; font: 500 12px/1 var(--w-font); }
+/* Work look: the Work bar already shows "Closes in …" — the room clock would sit on the scope tabs. */
+html[data-ui="work"] .space-clock { display: none; }
 
 /* archive drop zone (both looks): small, orange, just above the Upload button while dragging; never on the Note button */
 html .trash-zone { left: 50% !important; right: auto !important; top: auto !important; bottom: calc(92px + var(--safe-b)) !important; translate: -50% 0 !important; scale: 0.6; transform-origin: 50% 100%; transition: scale 0.22s var(--ease-out, ease), opacity 0.2s !important; }
