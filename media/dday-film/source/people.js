@@ -84,7 +84,10 @@ export async function loadPOV() {
     for (const r of ["", "1", "2"]) { const n = (S === "L" ? "LeftForeArmRoll" : "RightForeArmRoll") + r; if (B[n]) B[n].quaternion.copy(rest[n]); } };
   P.handQ = (side, wq) => { const b = B[`Bip01_${side}_Hand`]; setWorldQ(b, wq); };
   P.fingers = (side, curl, thumb = curl * 0.5) => { for (const k of Object.keys(B)) { const m = k.match(new RegExp(`^Bip01_${side}_Finger(\\d)(\\d)?$`)); if (!m) continue;
-      const f = +m[1], j = m[2] ? +m[2] : 0; B[k].quaternion.copy(rest[k]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -(f === 0 ? thumb * 0.5 : curl * (j === 0 ? 1.0 : 1.2)), "XYZ"))); } };
+      const f = +m[1], j = m[2] ? +m[2] : 0;
+      // measured on this rig (palm-side test): fingers flex about +Z (−Z bent them backwards); the thumb opposes about ∓Y with a little +Z
+      const e = f === 0 ? new THREE.Euler(0, (side === "R" ? -0.7 : 0.7) * thumb * (j === 0 ? 1 : 0.6), 0.4 * thumb, "XYZ") : new THREE.Euler(0, 0, curl * (j === 0 ? 1.0 : 1.15), "XYZ");
+      B[k].quaternion.copy(rest[k]).multiply(new THREE.Quaternion().setFromEuler(e)); } };
   P.head = () => B.Bip01_Head1.getWorldPosition(V());
   return P;
 }
@@ -109,25 +112,35 @@ attribute float aPh; attribute float aPose; uniform float uT;
 vec3 rotX(vec3 p, vec3 o, float a){ p -= o; float c = cos(a), s = sin(a); return o + vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); }
 vec3 rotZ(vec3 p, vec3 o, float a){ p -= o; float c = cos(a), s = sin(a); return o + vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }`)
         .replace("#include <begin_vertex>", `#include <begin_vertex>
-  { vec3 p = transformed; float ph = aPh + uT * (aPose < 0.5 ? 9.0 : aPose < 1.5 ? 4.5 : 3.0);
+  { vec3 p = transformed; float ph = aPh + uT * (aPose < 0.5 ? 10.5 : aPose < 1.5 ? 4.5 : 3.0);
     float sd = p.x > 0.0 ? 1.0 : -1.0; float sw = sin(ph + (sd > 0.0 ? 0.0 : 3.1416));
     float hipY = ${(0.92).toFixed(2)}, kneeY = 0.5, shY = 1.32;
     // legs: below the hips, swing about the hip; the shin folds back at the knee on the back swing
     float leg = 1.0 - smoothstep(hipY - 0.06, hipY + 0.04, p.y);
     float amp = aPose < 0.5 ? 0.62 : aPose < 1.5 ? 0.32 : 0.15;
     float knee = (1.0 - smoothstep(kneeY - 0.04, kneeY + 0.04, p.y)) * leg;
-    p = mix(p, rotX(p, vec3(0.0, kneeY, 0.0), max(0.0, -sw) * amp * 1.4 + 0.05), knee);
-    p = mix(p, rotX(p, vec3(0.0, hipY, 0.0), sw * amp), leg);
+    // climb (pose 3): the lead leg steps high (hip forward, knee folded), the other pushes straight; slow alternating steps
+    float up = 0.5 + 0.5 * sw;
+    float kA = aPose > 2.5 ? 0.25 + 1.25 * up : max(0.0, -sw) * amp * 1.4 + 0.05;
+    float hA = aPose > 2.5 ? -0.15 - 0.95 * up : sw * amp;
+    p = mix(p, rotX(p, vec3(0.0, kneeY, 0.0), kA), knee);
+    p = mix(p, rotX(p, vec3(0.0, hipY, 0.0), hA), leg);
     // arms: hanging (rotate the A-pose arms down to the body), then the rifle carry: both forearms forward and up
     float arm = smoothstep(0.17, 0.26, abs(p.x)) * smoothstep(0.75, 0.95, p.y);
     vec3 sh = vec3(sd * 0.2, shY, 0.0);
     p = mix(p, rotZ(p, sh, -sd * 0.62), arm);
-    float carry = aPose < 1.5 ? 1.0 : 0.4;
-    p = mix(p, rotX(p, sh, -0.9 * carry - sw * 0.25 * (1.0 - carry * 0.6)), arm);
+    float carry = aPose < 0.5 ? 0.0 : aPose < 1.5 ? 1.0 : 0.4;
+    // running: the elbows bend (forearms forward) and the arms pump against the legs
+    float run = aPose < 0.5 ? 1.0 : 0.0;
+    float elb = arm * (1.0 - smoothstep(0.98, 1.06, p.y)) * run;
+    p = mix(p, rotX(p, vec3(0.0, 1.03, 0.0), -1.35), elb);
+    // climbers reach ahead for hand-holds, alternating with the legs
+    float armA = aPose > 2.5 ? -1.55 + 0.45 * sw : run > 0.5 ? -sw * 0.75 - 0.1 : -0.9 * carry - sw * 0.25 * (1.0 - carry * 0.6);
+    p = mix(p, rotX(p, sh, armA), arm);
     // torso lean forward when running / wading
-    float lean = aPose < 0.5 ? 0.28 : aPose < 1.5 ? 0.12 : 0.0;
+    float lean = aPose < 0.5 ? 0.28 : aPose < 1.5 ? 0.12 : aPose > 2.5 ? 0.62 : 0.0;
     p = mix(p, rotX(p, vec3(0.0, hipY, 0.0), lean), smoothstep(hipY - 0.05, hipY + 0.1, p.y));
-    p.y += (aPose < 0.5 ? abs(sin(ph)) * 0.06 : 0.0);
+    p.y += (aPose < 0.5 ? abs(sin(ph)) * 0.06 : aPose > 2.5 ? up * 0.08 - 0.12 : 0.0);
     transformed = p; }`);
     };
     mat.customProgramCacheKey = () => "crowd" + m.material.name;

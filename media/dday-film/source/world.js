@@ -19,9 +19,9 @@ export function heightAt(x, z) {
   // shingle bank then the bluff (steep right behind the bunker), lower where a draw cuts through
   const sh = Math.min(-z, 12) * 0.12;
   let draw = 0; for (const d of DRAWS) draw = Math.max(draw, Math.exp(-Math.pow((x - d) / 70, 2)));
-  const top = 42 * (1 - 0.75 * draw) + (fbm(x * 0.012, z * 0.012) - 0.5) * 8;
+  const top = 27 * (1 - 0.7 * draw) + (fbm(x * 0.012, z * 0.012) - 0.5) * 8;
   const steep = 1 - 0.55 * draw;
-  const bl = sstep(-12, -12 - 55 / steep, z);
+  const bl = sstep(-12, -12 - 82 / steep, z);   // owner: the bluff was too steep; ~27 m over ~82 m (max ~26°)
   const rough = (fbm(x * 0.08, z * 0.08, 5) - 0.5) * 5 * Math.sin(Math.PI * bl);
   return BEACH.y0 + sh + bl * top + rough;
 }
