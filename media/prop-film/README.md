@@ -47,4 +47,5 @@ National markings are period roundels and crosses. No real people's likenesses a
 
 ## Delivery (2026-12-15)
 - Preview artifact: https://claude.ai/artifact/1ShfVv1RdxzDtQvTpWLR5W (video, 3 thumbnails, downloads).
-- Frames: release render-prop-film-49557165047 (all 34 jobs succeeded). Muxed locally with source/score.wav; the full file and preview/prop.mp4 are not committed.
+- v2 (owner feedback: legs, visual gap-by-gap explainer): release render-prop-film-49601903311 (34/34 jobs), preview 27.8 MB. v1: render-prop-film-49557165047.
+- Frames: release render-prop-film-49601903311 (all 34 jobs succeeded). Muxed locally with source/score.wav; the full file and preview/prop.mp4 are not committed.
