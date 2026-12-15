@@ -129,6 +129,11 @@ const metalTri = (tint, rough = 0.42) => { const m = new THREE.MeshStandardMater
 const SPA = new THREE.Group(); { const g = (await gl("spandau.glb")).scene; const mat = metalTri(0x34363a, 0.5); g.traverse((m) => { if (m.isMesh) { m.material = mat; m.castShadow = true; } });
   g.scale.setScalar(0.001); g.rotation.y = Math.PI; g.position.set(0.0, -0.077, 0.0); SPA.add(g); }   // mm → m; the model's muzzle is at −z (measured): turned to +z, the bore on the group's axis, the breech at z ≈ 0
 FK.pivot.add(SPA); SPA.position.set(-0.05, 0.62, 2.12);   // where the Fokker model's own gun sat (cut out): on the decking, breech before the pilot, muzzle at z ≈ 3.26 just behind the propeller (z 3.52)
+// the gun's line of fire drawn in 3D (red while a blade covers it, green in the gap), with a ring where it crosses the propeller's plane (SPA local: muzzle z 1.15, propeller 1.40)
+const lineM = new THREE.MeshBasicMaterial({ color: 0xff3b2f, transparent: true, opacity: 0.85, depthWrite: false, fog: false });
+const FIRE_LINE = new THREE.Group(); SPA.add(FIRE_LINE); FIRE_LINE.visible = false;
+{ const ln = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 2.4, 8).rotateX(Math.PI / 2), lineM); ln.position.z = 1.15 + 1.2; FIRE_LINE.add(ln);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 8, 40), lineM.clone()); FIRE_LINE.ringM = ring.material; ring.position.z = 1.40; FIRE_LINE.add(ring); FIRE_LINE.material = lineM; }
 const LEW = new THREE.Group(); { const g = (await gl("lewis.glb")).scene; g.traverse((m) => { if (m.isMesh) { m.castShadow = true; } }); g.scale.setScalar(0.0048); g.rotation.y = -Math.PI / 2; LEW.add(g); }   // cm → m, muzzle +x → +z
 AV.pivot.add(LEW); LEW.position.set(-0.065, 1.42, 1.85);   // on two posts on the top wing's centre section (measured at x≈0: chord z 2.0–2.9, top skin y ≈ 0.95); the model is 6.5 cm off its own centreline; its drum is at local (0.065, 0.08, −0.2)
 { for (const z of [0.22, 0.5]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.44, 10), MAT.steel); post.position.set(0.065, -0.26, z); post.castShadow = true; LEW.add(post); } }
@@ -155,7 +160,9 @@ const seatAt = (k) => { const [, s] = SEAT[k]; PIL[k].root.position.add(s); };
 const ROT = buildRotary(); FK.pivot.add(ROT); ROT.position.set(0, 0, 3.12); ROT.scale.setScalar(0.85); ROT.visible = false;   // drawn in the cutaway in place of the model's engine (Oberursel U.0, ~0.95 m across)
 // Fokker's synchroniser (Stangensteuerung), plane frame: a cam disc on the back of the engine turns with it (two bumps, one per blade); a roller follower rides
 // on top of it; each bump lifts the follower, which shoves a pushrod up and back to the gun's trigger. Bumps phased to arrive just AFTER a blade has passed the barrel.
-const SY = { z: 2.84, r: 0.085, bump: 0.032, delta: 0.28 };
+const BLOCK = 0.4;     // a blade covers the barrel while the blade line is within ±0.4 rad (23°) of it (blade width + the gun 5 cm off the centreline)
+const FIRE_PH = 0.6;   // the gun fires when the blade line is 0.6 rad (34°) past the barrel: the gap is wide open
+const SY = { z: 2.84, r: 0.085, bump: 0.032, delta: FIRE_PH };
 const FSY = new THREE.Group(); FK.pivot.add(FSY); FSY.visible = false;
 const brassM = new THREE.MeshStandardMaterial({ color: 0xc89a48, metalness: 0.9, roughness: 0.3, emissive: 0x000000 });
 const CAM = (() => { const lam = FK.a0 - SY.delta;   // a bump's angle on the disc (see camLift)
@@ -225,6 +232,12 @@ const flashTex = (() => { const c = document.createElement("canvas"); c.width = 
   const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, "rgba(255,250,220,1)"); gr.addColorStop(0.25, "rgba(255,200,90,0.9)"); gr.addColorStop(0.6, "rgba(255,120,30,0.35)"); gr.addColorStop(1, "rgba(255,80,0,0)");
   g.fillStyle = gr; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const FLN = 6, flashes = []; for (let i = 0; i < FLN; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); s.visible = false; scene.add(s); flashes.push(s); }
+// a close-up tracer round (the gap explainer): a hot core + an additive glow, drawn where the round is
+const TRACER = new THREE.Group(); scene.add(TRACER); TRACER.visible = false;
+{ const core = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 10).rotateX(Math.PI / 2).translate(0, 0, -0.15), new THREE.MeshBasicMaterial({ color: 0xffe9a0, fog: false }));
+  const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.006, 0.8, 12, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.4), new THREE.MeshBasicMaterial({ color: 0xff4a10, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  const tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, color: 0xffc060, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.9 })); tip.scale.setScalar(0.12); tip.material.color.set(0xff7a20); TRACER.add(core, glow, tip); }
+function drawTracer(p, dir) { TRACER.position.copy(p); TRACER.quaternion.setFromUnitVectors(V(0, 0, 1), dir); TRACER.visible = true; }
 let flI = 0; const flash = (p, size, op = 1) => { if (flI >= FLN) return; const s = flashes[flI++]; s.position.copy(p); s.scale.setScalar(size); s.material.opacity = op; s.material.rotation = rnd(flI, p.x) * 6; s.visible = true; };
 // bullets: a copper-jacketed 8 mm round (sharp in slow motion), with a streak the length of its path during the shutter
 const BN = 40; const bulletG = new THREE.CylinderGeometry(0.0041, 0.0041, 0.03, 10).rotateX(Math.PI / 2); { const P = bulletG.attributes.position; for (let i = 0; i < P.count; i++) { const z = P.getZ(i); if (z > 0.004) { const k = 1 - Math.pow((z - 0.004) / 0.011, 1.6) * 0.9; P.setX(i, P.getX(i) * k); P.setY(i, P.getY(i) * k); } } bulletG.computeVertexNormals(); }
@@ -247,7 +260,28 @@ hudEl("cap", `<div id="capT" style="display:inline-block;font:900 104px/1.05 D, 
 hudEl("big", `<div style="display:inline-block;text-align:center"><div id="bigN" style="font:900 170px/1 D, sans-serif;color:#ffd23f;-webkit-text-stroke:7px #000;paint-order:stroke fill;text-shadow:0 10px 30px rgba(0,0,0,0.75)"></div><div id="bigS" style="font:900 62px/1.1 D, sans-serif;color:#fff;-webkit-text-stroke:4px #000;paint-order:stroke fill;letter-spacing:4px"></div></div>`,
   { left: "0", right: "0", top: "300px", textAlign: "center" });
 hudEl("slow", `<div style="font:800 40px D, sans-serif;color:#fff;letter-spacing:3px;background:rgba(0,0,0,0.45);padding:8px 20px;border-radius:10px"><span style="color:#ff4545">●</span> <span id="slowT">SLOW MOTION</span></div>`, { left: "60px", top: "250px" });
-hudEl("meter", `<div style="font:800 46px/1.35 D, sans-serif;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:0 4px 14px rgba(0,0,0,.8)"><div>PROPELLER <span id="mRev" style="color:#ffd23f">0</span> TURNS</div><div>GAPS <span id="mGap" style="color:#7dff8a">0</span></div></div>`, { left: "70px", top: "1330px" });
+hudEl("meter", `<div style="font:800 46px/1.35 D, sans-serif;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:0 4px 14px rgba(0,0,0,.8)"><div>PROPELLER <span id="mRev" style="color:#ffd23f">0</span> TURNS</div><div>GAPS <span id="mGap" style="color:#7dff8a">0</span></div></div>`, { left: "70px", top: "330px" });
+// the timing dial (for non-technical viewers): the propeller seen head-on, its two blades turning exactly with the real one; the gun at 12 o'clock behind it;
+// a red zone where a blade covers the gun. Blade in the red zone → WAIT. Blade just past → the gap is open → FIRE! (a round flies out toward you)
+{ const R = 150, c = 170, z = BLOCK, pt = (a, r) => `${(c + r * Math.cos(a)).toFixed(1)},${(c - r * Math.sin(a)).toFixed(1)}`;
+  hudEl("dial", `<div style="display:flex;align-items:center;gap:28px"><svg width="340" height="340" viewBox="0 0 340 340" style="filter:drop-shadow(0 6px 18px rgba(0,0,0,.65))">
+    <circle cx="170" cy="170" r="${R}" fill="rgba(12,16,22,.6)" stroke="#fff" stroke-width="5"/>
+    <path id="dZone" stroke="#ff8a7a" stroke-width="3" d="M170,170 L${pt(Math.PI / 2 - z, R)} A${R},${R} 0 0 0 ${pt(Math.PI / 2 + z, R)} Z" fill="rgba(255,59,47,.45)"/>
+    <rect x="156" y="${c - 0.5 * R - 22}" width="28" height="44" rx="5" fill="#2b2e33" stroke="#fff" stroke-width="3"/>
+    <circle id="dBul" cx="170" cy="${c - 0.5 * R}" r="12" fill="#ffd23f" opacity="0"/>
+    <g id="dBl"><line x1="${c - R + 10}" y1="170" x2="${c + R - 10}" y2="170" stroke="#b97a40" stroke-width="24" stroke-linecap="round"/><circle cx="170" cy="170" r="20" fill="#3a3d42" stroke="#fff" stroke-width="4"/></g>
+    <text x="170" y="${c - 0.5 * R - 30}" text-anchor="middle" font-family="D, sans-serif" font-weight="800" font-size="26" fill="#fff" stroke="#000" stroke-width="5" paint-order="stroke">GUN</text>
+  </svg><div id="dTxt" style="font:900 100px D, sans-serif;-webkit-text-stroke:5px #000;paint-order:stroke fill;text-shadow:0 6px 18px rgba(0,0,0,.8);color:#ff4a3a">WAIT</div></div>`, { left: "44px", top: "1400px" }); }
+function dialSet(phi, fireAge) {   // phi: blade-line angle in the plane frame (0 = pilot's left, π/2 = up, where the gun is); fireAge: film seconds since the last round, or -1
+  const d = Math.atan2(Math.sin(2 * (phi - Math.PI / 2)), Math.cos(2 * (phi - Math.PI / 2))) / 2, blocked = Math.abs(d) < BLOCK;
+  H.$("dBl").setAttribute("transform", `rotate(${(-phi * 180 / Math.PI).toFixed(2)} 170 170)`);
+  H.$("dZone").setAttribute("fill", blocked ? "rgba(255,40,30,.95)" : "rgba(255,59,47,.5)");
+  const firing = fireAge >= 0 && fireAge < 0.3, T = H.$("dTxt");
+  T.textContent = blocked ? "WAIT" : firing ? "FIRE!" : "CLEAR"; T.style.color = blocked ? "#ff4a3a" : firing ? "#ffd23f" : "#7dff8a";
+  const b = H.$("dBul"); b.setAttribute("opacity", firing ? (1 - fireAge / 0.3).toFixed(2) : "0"); b.setAttribute("r", firing ? (12 + 100 * fireAge).toFixed(1) : "12");
+  const col = blocked ? 0xff3b2f : firing ? 0xffd23f : 0x46e05a; FIRE_LINE.material.color.set(col); FIRE_LINE.ringM.color.set(col);
+  FIRE_LINE.material.opacity = fireAge >= 0 && fireAge < 1.0 ? 0.35 : 0.85; return blocked; }   // the guide line dims while a round flies along it, so the tracer reads
+let GATE = null;   // {phi, fireAge} set by the Fokker sections each frame
 const TAGS = {}; const tag = (id, text, col = "#ffd23f") => { TAGS[id] = hudEl("tag_" + id, `<div style="font:800 46px D, sans-serif;color:${col};-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:0 4px 14px rgba(0,0,0,.8);white-space:nowrap;transform:translate(-50%,-100%)">${text}<div style="width:4px;height:50px;background:${col};margin:6px auto 0;border:2px solid #000"></div></div>`, { left: "0", top: "0" }); };
 tag("gun", "MACHINE GUN"); tag("prop", "PROPELLER", "#ff6a3d"); tag("lewis", "LEWIS GUN"); tag("wedge", "STEEL WEDGE", "#9fd4ff"); tag("cam", "CAM", "#ffd23f"); tag("rod", "ROD", "#ffd23f"); tag("trig", "TRIGGER", "#ff6a3d"); tag("drum", "AMMO DRUM");
 function placeTag(id, wp, on) { const s = wp.clone().project(H.cam); const el = TAGS[id]; el.style.left = `${((s.x + 1) / 2 * 1080).toFixed(0)}px`; el.style.top = `${((1 - s.y) / 2 * 1920 - 10).toFixed(0)}px`; hudShow("tag_" + id, on && s.z < 1 && Math.abs(s.x) < 0.95 && Math.abs(s.y) < 0.95 ? 1 : 0); }
@@ -312,7 +346,7 @@ const SHOTS = [
   // fokker → cam → rod: one unbroken move in the works: along the Fokker on its trestles, in through the cowl (x-ray) to the cam, back along the rod to the trigger
   { t: at("fokker"), xray: 1, cam: (t, u) => zoomCam(t) },
   // gap: in flight, ahead of the nose and above it: the propeller, the Spandau above the cowl, the pilot; rounds leave between the blades; the gaps counted
-  { t: at("gap"), slow: 1 / 30, cam: (t, u) => ({ p: LP(FK, 1.3 - u * 0.15, 1.4 - u * 0.1, 4.6 + u * 0.3), g: LP(FK, 0, 0.42, 2.8), f: 46 }) },
+  { t: at("gap"), slow: 1 / 50, cam: (t, u) => ({ p: LP(FK, 0.5 + u * 0.15, 1.0, 6.5 - u * 0.3), g: LP(FK, 0, 0.55, 3.3), f: 40 }) },   // nearly head-on: the blade visibly sweeps across the barrel's ring
   // fodder: the Fokker diving onto an Avro, firing through its propeller
   { t: at("fodder"), cam: (t, u) => ({ p: LP(FK, 2.6, 3.4, -7.5), g: LP(FK, 0, -4.5, 30), f: 46 }) },
   // end: close beside the Fokker's nose, the gun firing through the disc, pulling back
@@ -412,6 +446,7 @@ H.frame("", async (t) => {
     const tS = at("cam") - 0.4; const ang = t < tS ? 0.5 * (t - at("fokker")) : 0.5 * (tS - at("fokker")) + (Math.PI / 1.4) * (t - tS);
     propSet(FK, ang, 0, 1); ROT.rotation.z = ang; CAM.rotation.z = ang; const L = syncPose(ang);
     // firing on the trigger (from "rod"): flash + a round through the gap
+    if (t > at("rod") - 0.3) GATE = { phi: FK.a0 + ang, fireAge: L > 0.55 ? 0.1 : -1 };
     if (t > W("rod", "pulls") - 0.3) { const m0 = SPA.localToWorld(V(0, 0, 1.15)), f = fwdOf(FK); if (L > 0.6) { flash(m0, 0.22, 1); drawBullet(m0.clone().addScaledVector(f, 0.15 + (1 - L) * 2), f, 0.5, 1.4, 0.8); } } }
   if (si >= 17) { const s = fkState(tau); place(FK, s.p, s.yaw, s.pitch, s.bank); FK.root.visible = true; propSet(FK, TAU * RPS * tau, RPS, kk); fkGun(t, tau, kk, si); }
   { const P = PIL.fk; poseSeated(P, t, { left: P.X.hips.clone().add(V(0.15, 0.35, 0.5)) }); seatAt("fk"); P.root.visible = FK.root.visible && si !== 16; }
@@ -464,8 +499,9 @@ H.frame("", async (t) => {
     H.$("aimP").setAttribute("d", pts.length > 1 ? "M" + pts.map((s) => `${((s.x + 1) / 2 * 1080).toFixed(0)} ${((1 - s.y) / 2 * 1920).toFixed(0)}`).join(" L") : ""); }
   hudShow("aimline", si === 2 && t > W("aim", "point") - 0.1 ? 1 : 0);
   // the gap counter: turns of the propeller and gaps past the barrel (sim clock)
-  if (si === 17) { const turns = (tau - at("gap")) * RPS; H.$("mRev").textContent = turns.toFixed(2); H.$("mGap").textContent = Math.floor(turns * 2); }
-  hudShow("meter", si === 17 ? 1 : 0);
+  if (si === 17) { const turns = (tau - at("gap")) * RPS, w = TAU * RPS, g0 = Math.PI / 2 + BLOCK - FK.a0; H.$("mRev").textContent = turns.toFixed(2); H.$("mGap").textContent = Math.floor((w * tau - g0) / Math.PI) - Math.floor((w * at("gap") - g0) / Math.PI); }   // gaps = blades that have cleared the barrel
+  hudShow("meter", si === 17 && t < TT.gap40 - 0.15 ? 1 : 0);
+  FIRE_LINE.visible = !!GATE; if (si !== 17) TRACER.visible = false; if (GATE) dialSet(GATE.phi, GATE.fireAge); hudShow("dial", GATE ? 1 : 0); GATE = null;
   
 });
 
@@ -495,11 +531,13 @@ function msGun(t, tau, kk, si) {
 }
 
 // ---------------------------------------------------------------- the Fokker's gun (gap / fodder / end): fires only when the cam opens the way
-function fkGun(t, tau, kk, si) { const m0 = SPA.localToWorld(V(0, 0, 0.05)), f = fwdOf(FK);
-  if (si === 17) { // slow ×30: every time a blade has passed, a round goes through the gap
-    for (let n = 0; n < 6; n++) { const tf = Math.floor(tau * 40) / 40 - n / 40 + 0.006; const age = tau - tf; if (age < 0) continue; if ((Math.floor(tf * 40) % 5) !== 0) continue;   // the gun's own rate: ~1 gap in 5
-      const dist = age * 900; if (dist > 60) continue; drawBullet(m0.clone().addScaledVector(f, dist), f, 900 * kk / 35, 3, 0.8); if (age < 0.002) flash(m0.clone().addScaledVector(f, 0.03), 0.2, 1); }
-    return; }
+function fkGun(t, tau, kk, si) { const m0 = SPA.localToWorld(V(0, 0, 1.15)), f = fwdOf(FK);   // the muzzle (SPA local z 1.15)
+  if (si === 17) { // slow ×50, the explainer: every time a blade has just cleared the barrel (blade line FIRE_PH past it), the gear lets one round go through the gap
+    // (simplified for clarity: the real LMG 08 fired ~8 times a second, so it used about one gap in five; the gear allowed a round in any gap)
+    const w = TAU * RPS, base = Math.PI / 2 + FIRE_PH - FK.a0, n0 = Math.floor((w * tau - base) / Math.PI); let last = -1; TRACER.visible = false;
+    for (let n = n0 - 2; n <= n0; n++) { const age = (tau - (base + n * Math.PI) / w) / kk; if (age < 0) continue; if (last < 0 || age < last) last = age;
+      const dist = 0.05 + age * 3.2; if (dist < 6) drawTracer(m0.clone().addScaledVector(f, dist), f); if (age < 0.16) flash(m0.clone().addScaledVector(f, 0.06), 0.5 * (1 - age / 0.16), 1); }   // the round drawn at 3.2 m/s of film so the eye can follow it through the gap (stylised)
+    GATE = { phi: FK.a0 + w * tau, fireAge: last }; return; }
   const on = (si === 18 && t > W("fodder", "pilots") && t < W("fodder", "themselves") + 0.3) || (si === 19 && t > at("end") + 0.6);
   if (on) { const n = Math.floor(t * 8.3); flash(m0.clone().addScaledVector(f, 0.06), 0.22 + 0.1 * rnd(n, 1), (t * 8.3) % 1 < 0.4 ? 1 : 0);
     for (let k = 0; k < 4; k++) { const tf = (n - k) / 8.3, age = t - tf; if (age < 0) continue; drawBullet(m0.clone().addScaledVector(f, 1 + age * 900 * 0.12), f, 8, 4, 0.9); } } }
@@ -566,7 +604,8 @@ window.SFX_CUES = () => { const D = H.LINES.duration, cuts = SHOTS.map((s) => s.
       const dd = Math.abs((((phi - Math.PI / 2) % Math.PI) + Math.PI * 1.5) % Math.PI - Math.PI / 2); SLO.push([tb, tc, dd < 0.2 ? (si === 10 ? 2 : 1) : 0]); } }
   const STD = []; for (let t = Math.max(SHOTS[14].t, W("copy", "bullets")); t < SHOTS[15].t; t += 1 / 8) STD.push(t);
   const FKF = []; for (let t = 0; t < D; t += 1 / 8.3) if ((t > W("fodder", "pilots") && t < W("fodder", "themselves") + 0.3) || (t > at("end") + 0.6)) FKF.push(t);
-  const GAP = []; { const S = SHOTS[17]; for (let t = S.t; t < sEnd(17); t += 1 / 60) { const tau = simT(t), n = Math.floor(tau * 40); if (n % 5 === 0 && (!GAP.length || n !== GAP[GAP.length - 1][1])) GAP.push([S.t + (n / 40 + 0.006 - simT(S.t)) / S.slow, n]); } }
+  const GAP = []; { const S = SHOTS[17], w = TAU * RPS, base = Math.PI / 2 + FIRE_PH - FK.a0; const tau0 = simT(S.t), tau1 = simT(sEnd(17) - 1e-3);
+    for (let n = Math.ceil((w * tau0 - base) / Math.PI); (base + n * Math.PI) / w < tau1; n++) GAP.push([S.t + ((base + n * Math.PI) / w - tau0) / S.slow, n]); }
   const RODP = []; { for (let t = W("rod", "pulls") - 0.3; t < sEnd(16); t += 1 / 60) { const tS = at("cam") - 0.4, ang = 0.5 * (tS - at("fokker")) + (Math.PI / 1.4) * (t - tS); if (camLiftA(ang) > 0.6 && (!RODP.length || t - RODP[RODP.length - 1] > 0.5)) RODP.push(t); } }
   return { duration: D, cuts, TE, TFLIP, TBACK, smash: TT.smash, slow: SLOW, MSF, SLO, STD, FKF, GAP: GAP.map((g) => g[0]), RODP, killHit: W("kills", "shot"), avHit: W("fodder", "themselves"),
     L: Object.fromEntries(H.LINES.lines.map((l) => [l.key, [l.at, l.dur]])) }; };

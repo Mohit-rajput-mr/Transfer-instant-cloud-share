@@ -23,6 +23,10 @@ machine gun points straight at its own propeller. The film covers:
 - **Simplifications.**
   - The slow-motion bullet cadence is stylised, so the badge reads only "SLOW MOTION".
   - The cutaway uses a simplified cam, follower and rod.
+  - The gap explainer (slow ×50) fires one round in every gap so the pattern is easy to follow.
+    The real LMG 08 fired about 8 rounds a second, so it used roughly one gap in five; the gear only ever allowed a shot when a gap was open.
+  - In that shot the round is drawn at a slow, readable speed (a glowing tracer), not its real 900 m/s.
+  - The timing dial is a diagram of the real propeller: its blade line turns with the 3D blade; red = blade over the barrel (WAIT), the gun fires 34° after a blade clears.
 
 ## Credits (3D models and textures)
 - "Albatros B.II", "Fokker Eindecker E.III" by helijah, CC BY 4.0 (propeller and engine split out to spin; the Fokker's own gun replaced)
