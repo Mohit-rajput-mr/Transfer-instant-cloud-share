@@ -1,0 +1,11 @@
+{
+ "hellcat": {
+  "file": "cars/hellcat.jpg",
+  "label": "FOUND IN",
+  "car": "Dodge Challenger SRT Hellcat",
+  "author": "Calreyn88",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2024_Dodge_Challenger_Hellcat.jpg",
+  "changes": "number plate and a dealer sign blurred; cropped and scaled"
+ }
+}
