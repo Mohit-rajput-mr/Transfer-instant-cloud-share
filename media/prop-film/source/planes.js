@@ -85,7 +85,7 @@ export function buildProp(D = 2.6, wedges = false) {
       const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1 }).rotateX(-Math.PI / 2).translate(0, 0.3, -0.03),
         new THREE.MeshStandardMaterial({ color: 0x8d9296, metalness: 0.92, roughness: 0.28 }));
       m.scale.set(1, s, 1); m.rotation.y = (40 - 28 * 0.31) * Math.PI / 180 * s; m.castShadow = true; w.add(m);
-      for (let k = 0; k < 2; k++) { const st = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.008, 6, 20, Math.PI), MAT.steel); st.position.set(0, s * (0.33 + k * 0.14), 0); st.rotation.x = Math.PI / 2; w.add(st); } }
+      for (let k = 0; k < 2; k++) { const st = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.006, 6, 18), MAT.steel); st.scale.set(1, 0.35, 1); st.position.set(0, s * (0.33 + k * 0.14), -0.01); st.rotation.x = Math.PI / 2; w.add(st); } }
     g.add(w); }
   return g;
 }

@@ -1,0 +1,114 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "open",
+   "text": "It's 1915, and the machine gun on your plane points straight at your own propeller.",
+   "dur": 5.06,
+   "at": 0.3
+  },
+  {
+   "key": "aim",
+   "text": "There's no turret. To aim, you point the whole plane at the enemy.",
+   "dur": 4.241,
+   "at": 5.48
+  },
+  {
+   "key": "through",
+   "text": "So every bullet has to fly through the spinning blades in front of you.",
+   "dur": 3.69,
+   "at": 9.842
+  },
+  {
+   "key": "wing",
+   "text": "Some pilots moved the gun up onto the top wing, above the propeller.",
+   "dur": 4.025,
+   "at": 13.652
+  },
+  {
+   "key": "strange",
+   "text": "In May, British pilot Louis Strange stood up to change its drum, and his plane flipped upside down.",
+   "dur": 5.999,
+   "at": 17.797
+  },
+  {
+   "key": "hang",
+   "text": "He hung from the gun by his hands, then kicked his way back into the seat.",
+   "dur": 4.052,
+   "at": 23.916
+  },
+  {
+   "key": "garros",
+   "text": "French pilot Roland Garros tried something simpler: steel wedges bolted onto the back of each blade.",
+   "dur": 5.848,
+   "at": 28.088
+  },
+  {
+   "key": "bounce",
+   "text": "Most bullets passed between the blades, and the few that hit just bounced off.",
+   "dur": 4.566,
+   "at": 34.055
+  },
+  {
+   "key": "kills",
+   "text": "In eighteen days, he shot down three German planes.",
+   "dur": 3.642,
+   "at": 38.741
+  },
+  {
+   "key": "engine",
+   "text": "Then his engine failed, and he glided down behind German lines.",
+   "dur": 3.893,
+   "at": 42.503
+  },
+  {
+   "key": "caught",
+   "text": "Now the Germans had his plane, and his secret.",
+   "dur": 2.803,
+   "at": 46.516
+  },
+  {
+   "key": "copy",
+   "text": "But German bullets had hard steel jackets, and they smashed straight through the wedges.",
+   "dur": 4.628,
+   "at": 49.44
+  },
+  {
+   "key": "fokker",
+   "text": "So engineers at Fokker stopped protecting the propeller from the gun.",
+   "dur": 3.468,
+   "at": 54.188
+  },
+  {
+   "key": "cam",
+   "text": "They put a bump on a disc that spins with the engine.",
+   "dur": 2.728,
+   "at": 57.776
+  },
+  {
+   "key": "rod",
+   "text": "Each time a blade clears the barrel, the bump pushes a rod, and the rod pulls the trigger.",
+   "dur": 5.413,
+   "at": 60.624
+  },
+  {
+   "key": "gap",
+   "text": "The propeller spins twenty times a second, so a gap opens forty times a second.",
+   "dur": 5.086,
+   "at": 66.157
+  },
+  {
+   "key": "fodder",
+   "text": "Allied pilots started calling themselves Fokker fodder.",
+   "dur": 3.077,
+   "at": 71.363
+  },
+  {
+   "key": "end",
+   "text": "The propeller wasn't in the way anymore. It was firing the gun.",
+   "dur": 3.942,
+   "at": 74.56
+  }
+ ],
+ "duration": 80.42
+}
