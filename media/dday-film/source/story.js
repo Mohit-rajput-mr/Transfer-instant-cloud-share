@@ -93,7 +93,8 @@ GUN.position.copy(PIV);
 const mg = await prop("low-poly_mg42.glb", 1.22); skinMG42(mg); mg.traverse((o) => { if (o.isMesh && o.material && o.material.name === "olive") o.visible = false; }); mg.rotation.y = 0; GUN.add(mg);
 { const b = new THREE.Box3().setFromObject(mg); mg.position.x -= 0.0; mg.position.y = -0.09; }
 // the gun's own frame: +x is the muzzle. Grips (measured on the model): pistol grip, top cover, barrel jacket, butt.
-const GP = { grip: V(-0.34, -0.12, 0.0), top: V(-0.15, 0.02, 0.0), jacket: V(0.25, 0.09, 0.032), muzzle: V(0.66, 0.09, 0.032), butt: V(-0.58, -0.05, 0) };
+const GP = { grip: V(-0.26, -0.02, 0.032), stockTop: V(-0.46, 0.11, 0.032),   // grip/stock measured on the mesh (vertex slices below the receiver), 2026-12-15
+  grip0: V(-0.34, -0.12, 0.0), top: V(-0.15, 0.02, 0.0), jacket: V(0.25, 0.09, 0.032), muzzle: V(0.66, 0.09, 0.032), butt: V(-0.58, -0.05, 0) };
 // mount: a steel post on the table
 { const st = weathered({ base: "metal_plate", tint: 0x2c2e30, metal: 0.7, rough: 0.8, scale: 3, rust: 0.15, grime: 0.5 });
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.16, 16), st); post.position.set(PIV.x, 1.05, 0); bunker.add(post);
@@ -367,7 +368,7 @@ function aimGun(t, fire) { GUN.updateMatrixWorld(true); const pw = bunker.localT
   const yaw = clamp(-Math.atan2(d.z, d.x), -0.7, 0.3), pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
   GUN.rotation.set(0, yaw + (fire ? Math.sin(t * 117) * 0.003 : 0), pitch + (fire ? Math.sin(t * 125) * 0.005 : 0), "YZX"); GUN.updateMatrixWorld(true); }
 /** first person behind the gun: the eye rides with it (cheek near the top cover) */
-function gunCam(f) { GUN.updateMatrixWorld(true); return { p: GUN.localToWorld(V(-0.76, 0.27, -0.06)), g: GUN.localToWorld(V(8, -4.4, 0.25)), f: f + 8 }; }   // the gunner's eye: cheek on the stock, looking a little down over the sights
+function gunCam(f) { GUN.updateMatrixWorld(true); return { p: GUN.localToWorld(V(-0.56, 0.2, -0.02)), g: GUN.localToWorld(V(8, -2.9, 0.1)), f: f + 8 }; }   // the gunner's eye: cheek on the stock, looking a little down over the sights
 const shakeAt = (t) => { let s = 0; for (const e of SHELLS) { const d = t - e.t0; if (d > 0 && d < 1.2) s += Math.exp(-d * 4) * e.big * 0.5; }
   for (const e of BOMBS) { const d = t - e.t0; if (d > 0 && d < 1.5) s += Math.exp(-d * 3) * 0.03; }
   const dd = t - TT.ddFire; if (dd > 0 && dd < 2) s += Math.exp(-dd * 2.5) * 2.2; if (firing(t)) s += 0.08; return s; };
@@ -385,11 +386,11 @@ const SHOTS = [
   // headed: binoculars, the ships turning toward the beach
   { t: at("headed"), bino: 1, cam: (t, u) => ({ p: BINO(), g: BINO().add(V(-0.12, -0.0072, 1).normalize().multiplyScalar(1000)), f: 10 - u * 0.6 }) },
   // gun: POV behind the MG, the beach through the slit; the warships open fire
-  { t: at("gun"), inside: 1, pov: "gun", cam: (t, u) => shake(gunCam(74), t) },
+  { t: at("gun"), inside: 1, gunner: 1, cam: (t, u) => shake(shoulderCam(48, 3), t) },
   // cover: down behind the wall, the sergeant opposite, dust raining down
   { t: at("cover"), inside: 1, cam: (t, u) => shake({ p: IN(BK.hx - 0.75, 0.62, -1.25), g: IN(-0.4, 0.9, 0.9), f: 75 }, t) },
   // slit: from the gun, the wall on the right where the sea is…
-  { t: at("slit"), inside: 1, pov: "gun", cam: (t, u) => ({ p: GUNEYE(), g: IN(BK.hx + 10, -0.5, 2.8), f: 74 }) },
+  { t: at("slit"), inside: 1, gunner: 1, cam: (t, u) => shoulderCam(66, 1) },
   // …it faces down the beach: from above, the field of fire painted on the sand
   { t: TT.fan, cam: (t, u) => ({ p: IN(-60 + u * 3, 95 - u, 150), g: IN(90, 0, 10), f: 50 }) },
   // planes: outside, looking up past the bluff: the bombers overhead
@@ -410,19 +411,19 @@ const SHOTS = [
   { t: at("sergeant"), inside: 1, cam: (t, u) => ({ p: faceCam(sgt, 1.25, -0.35, -0.1), g: sgtHead().add(V(0, -0.22, 0)), f: 55 }) },
   // knees: POV on the gun, the men wading in; at "then" you fire
   { t: at("knees"), inside: 1, cam: (t, u) => ({ p: GUN.localToWorld(V(-0.62, 0.2, 0)), g: aimAt(t).add(V(0, 1.0, 0)), f: lerp(14, 7, span(t, at("knees"), at("knees") + 2.0)) }) },
-  { t: W("knees", "because") - 0.1, inside: 1, pov: "gun", cam: (t, u) => shake(gunCam(62), t) },
+  { t: W("knees", "because") - 0.1, inside: 1, gunner: 1, cam: (t, u) => shake(shoulderCam(50, 0), t) },
   // red: the barrel, glowing
   { t: at("red"), inside: 1, cam: (t, u) => ({ p: GUN.localToWorld(V(-0.05, 0.16, -0.42)), g: GUN.localToWorld(V(0.34, 0.09, 0.032)), f: 50 }) },
   // swap: the gloved hand pulls the barrel out sideways, a fresh one goes in
   { t: at("swap"), inside: 1, pov: "swap", cam: (t, u) => ({ p: GUN.localToWorld(V(-0.2, 0.4, -0.35)), g: GUN.localToWorld(V(0.3, 0.12, -0.1)), f: 74 }) },
   // smoke: out of the slit, the beach goes grey
-  { t: at("smoke"), inside: 1, pov: "gun", cam: (t, u) => gunCam(70) },
+  { t: at("smoke"), inside: 1, gunner: 1, cam: (t, u) => shoulderCam(58, 0) },
   // anyway: you fire into the smoke
-  { t: at("anyway"), inside: 1, pov: "gun", cam: (t, u) => shake(gunCam(72), t) },
+  { t: at("anyway"), inside: 1, gunner: 1, cam: (t, u) => shake(shoulderCam(56, 2), t) },
   // ranges: look up at the painted ranges over the slit
   { t: at("ranges"), inside: 1, cam: (t, u) => ({ p: IN(BK.hx - 1.25, 1.5, 0.15), g: IN(BK.hx, lerp(1.4, 1.85, span(t, at("ranges"), at("ranges") + 0.8)), 0.1), f: 70 }) },
   // ammo: the belt's last rounds run into the gun
-  { t: at("ammo"), inside: 1, pov: "gun", cam: (t, u) => ({ p: GUN.localToWorld(V(-0.42, 0.3, -0.5)), g: GUN.localToWorld(V(-0.2, -0.03, -0.12)), f: 55 }) },
+  { t: at("ammo"), inside: 1, gunner: 1, cam: (t, u) => ({ p: GUN.localToWorld(V(-0.42, 0.3, -0.5)), g: GUN.localToWorld(V(-0.2, -0.03, -0.12)), f: 55 }) },
   // crawl: low in the corridor, the sergeant crawls in dragging the crate
   { t: at("crawl"), inside: 1, cam: (t, u) => ({ p: IN(BU.door.x0 + 0.4, 0.35, -BK.hz + 0.8), g: IN(BU.door.x0 + 0.5, 0.3, BU.corr.z1), f: 75 }) },
   // destroyer: out of the slit, the destroyer running in close
@@ -549,6 +550,7 @@ H.frame("", async (t) => {
   // --- the gun: recoil, flash, belt, glow, cases, swap
   const fire = firing(t), shotN = Math.floor(t * 20);
   aimGun(t, fire);
+  if (shot.gunner) { me.reset(); me.holder.visible = true; poseMeGun(t, fire); }
   mg.position.x = fire ? -0.012 * ((t * 20) % 1 < 0.5 ? 1 : 0) : 0;
   flash.material.opacity = fire && (shotN % 2 === 0) ? 0.85 : 0; flash.scale.setScalar(0.22 + 0.14 * rnd(shotN, 1)); flash.material.rotation = rnd(shotN, 2) * 6;
   flashL.intensity = flash.material.opacity * 6;
@@ -712,13 +714,41 @@ function poseMe(t) { const P = me; P.holder.position.copy(bw(BK.hx - 0.98, 0, 0.
   const crank = bw(BK.hx - 0.42, 1.12, 0.62), a = Math.min(t - at("phone"), 0.55) * 30, cp = crank.clone().add(V(0, Math.sin(a) * 0.04, Math.cos(a) * 0.04));
   const rest = bw(BK.hx - 0.55, 1.14, 0.5); const hp = rest.clone().lerp(earR, k).add(V(0, Math.sin(k * Math.PI) * 0.1, 0));
   // the right hand: on the crank, then on the handset; the left steadies the box
-  const rh = k > 0 ? hp.clone().addScaledVector(lf, -0.035).add(V(0, -0.02, 0)) : cp;
-  P.ik("R", rh, V(0, -1, 0).addScaledVector(lf, -0.6)); P.fingers("R", k > 0 ? 0.8 : 0.7);
+  const barK = V(0, 0, 1).lerp(fw.clone().multiplyScalar(0.5).add(V(0, 1, 0)).normalize(), k).normalize(), fxK = fw.clone().addScaledVector(barK, -fw.dot(barK)).normalize();
+  const rh = k > 0 ? hp.clone().addScaledVector(fxK, -0.07).addScaledVector(lf, -0.03) : cp;   // the wrist behind and outside the bar, so the palm closes on it
+  P.ik("R", rh, V(0, -1, 0).addScaledVector(lf, -0.6));
+  if (k > 0) { const bar = V(0, 0, 1).lerp(fw.clone().multiplyScalar(0.5).add(V(0, 1, 0)).normalize(), k).normalize(); const fx = fw.clone().addScaledVector(bar, -fw.dot(bar)).normalize(); P.aimHand("R", fx, lf); P.fingers("R", 0.95, 0.8); }   // fingers round the handset bar, palm toward it
+  else { P.aimHand("R", V(0, -1, 0).addScaledVector(fw, 0.4), lf); P.fingers("R", 0.9, 0.7); }   // fist round the crank knob
   P.ik("L", bw(BK.hx - 0.66, 1.03, 0.36), V(0, -1, 0).addScaledVector(lf, 0.6)); P.fingers("L", 0.35);
   P.rot("Head", -8 + 10 * k, -12 * k, 6 * k);
   povHS.visible = true; povHS.position.copy(hp);
   povHS.quaternion.setFromUnitVectors(UP, V(0, 0, 1).lerp(fw.clone().multiplyScalar(0.5).add(V(0, 1, 0)).normalize(), k).normalize());
   P.face({ brow: 0.7, squint: 0.35, lips: 0.2, jaw: k > 0.85 ? 0.1 + 0.15 * Math.max(0, Math.sin(t * 11)) : 0.05, sneer: 0, blink: ((t - at("phone")) % 1.3) < 0.07 ? 1 : 0 }); }
+
+// you on the gun (third person): crouched behind it, the butt in the right shoulder, cheek on the stock; right hand round the pistol grip
+// (palm on its right side, fingers round the front, index on the trigger), left hand flat on top of the butt pulling it in; elbows down and out
+function poseMeGun(t, fire) { const P = me; GUN.updateMatrixWorld(true);
+  const q = GUN.getWorldQuaternion(new THREE.Quaternion()), gf = V(1, 0, 0).applyQuaternion(q), gu = V(0, 1, 0).applyQuaternion(q), gl = gu.clone().cross(gf).normalize();
+  const hf = gf.clone(); hf.y = 0; hf.normalize(); P.holder.rotation.y = Math.atan2(hf.x, hf.z);
+  const sp = GUN.localToWorld(V(-0.66, 0.09, 0.13)); let k = 0.4;   // the shoulder joint: lateral of and above the butt pocket
+  for (let it = 0; it < 3; it++) { P.reset(); P.holder.position.set(0, 0, 0); P.holder.updateMatrixWorld(true); crouch(P, k); P.rot("Spine", 16, 0, 0); P.rot("Spine1", 8, 0, 0); P.root.updateMatrixWorld(true);
+    const s0 = P.B.RightArm.getWorldPosition(V()); k = clamp(k + (s0.y - (sp.y - bw(0, 0, 0).y)) / 0.62 * 0.9, 0, 1); }
+  P.reset(); P.holder.position.set(0, 0, 0); P.holder.updateMatrixWorld(true); crouch(P, k); P.rot("Spine", 16, 0, 0); P.rot("Spine1", 8, 0, 0); P.root.updateMatrixWorld(true);
+  const rc = fire ? 0.006 * Math.sin(t * 120) : 0;   // recoil judder through the shoulder
+  P.holder.position.copy(sp.clone().sub(P.B.RightArm.getWorldPosition(V())).addScaledVector(gf, -Math.abs(rc))); P.holder.position.y = Math.max(P.holder.position.y, bw(0, 0, 0).y - 0.02); P.root.updateMatrixWorld(true);
+  P.holder.position.y += 0; P.rot("Neck", 4, 0, -6); P.rot("Head", 2, -4, -9); P.root.updateMatrixWorld(true);   // head down and over, cheek to the stock
+  const grip = GUN.localToWorld(GP.grip.clone()), stock = GUN.localToWorld(GP.stockTop.clone());
+  const rx = gf.clone().addScaledVector(gu, -0.3).normalize(), lx = gf.clone().addScaledVector(gl, -0.6).normalize(), dn = gu.clone().negate();
+  const rgt = gl.clone().negate();
+  P.ik("R", grip.clone().addScaledVector(rx, -0.075).addScaledVector(rgt, 0.04), dn.clone().addScaledVector(rgt, 0.8).addScaledVector(gf, -0.3)); P.aimHand("R", rx, gl);
+  P.ik("L", stock.clone().addScaledVector(lx, -0.075).addScaledVector(gu, 0.03), dn.clone().addScaledVector(gl, 0.9).addScaledVector(gf, -0.3)); P.aimHand("L", lx, dn);
+  P.fingers("R", 0.85, 0.7); P.rot("RightHandIndex1", 0, 0, (fire ? 0.6 : 0.35) * 57.3); P.rot("RightHandIndex2", 0, 0, 0.5 * 57.3);   // the index finger on the trigger, less curled P.fingers("L", 0.3, 0.3);
+  P.face({ brow: 0.8, squint: 0.85, lips: 0.4, jaw: fire ? 0.15 : 0.05, sneer: 0.2, blink: 0 }); }
+// over the right shoulder, down the gun and out of the slit (v: 0 tight, 1 wider and higher, 2 lower and closer)
+function shoulderCam(f, v) { const P = me; P.root.updateMatrixWorld(true); const q = P.holder.getWorldQuaternion(new THREE.Quaternion()), fw = V(0, 0, 1).applyQuaternion(q), lf = V(1, 0, 0).applyQuaternion(q);
+  const hd = P.B.Head.getWorldPosition(V()); if (v === 3) return { p: GUN.localToWorld(V(0.05, 0.32, 0.85)), g: GUN.localToWorld(V(-0.48, 0.12, 0.02)), f };   // 3/4 front, from the right: his face, both hands on the gun
+  const o = [[0.22, 0.6, 0.42], [0.28, 0.85, 0.55], [0.2, 0.5, 0.36]][v];
+  return { p: hd.clone().addScaledVector(lf, -o[0]).addScaledVector(fw, -o[1]).add(V(0, o[2], 0)), g: GUN.localToWorld(V(5, -0.55, 0.03)), f }; }
 
 // the dive: you let go of the gun, run to the back wall, drop and curl up, hands over the helmet
 function poseMeDive(t) { const P = me; const d = t - at("dive"); const k = sm(span(t, at("dive") + 0.05, at("dive") + 0.9)), c = sm(span(t, at("dive") + 0.75, at("dive") + 1.25));
@@ -743,15 +773,22 @@ function poseArms(shot, t, u) {
   pov.holder.scale.setScalar(1.39); pov.holder.rotation.y = Math.atan2(fwd.x, fwd.z); pov.holder.position.copy(c.p); pov.root.updateMatrixWorld(true);
   { const e = pov.B.Bip01_Head1.getWorldPosition(V()).addScaledVector(fwd, 0.1).add(V(0, 0.08, 0)); pov.holder.position.add(c.p.clone().sub(e)); }
   pov.root.updateMatrixWorld(true);
+  if (shot.pov === "gun") {   // seat the gunner on the gun: the butt in the right shoulder pocket (measured: the head-at-eye placement left the shoulder 0.3 m behind the butt)
+    GUN.updateMatrixWorld(true); const sp = GUN.localToWorld(V(-0.63, 0.03, 0.075)); pov.holder.position.add(sp.sub(pov.B.Bip01_R_UpperArm.getWorldPosition(V()))); pov.root.updateMatrixWorld(true); }
   const side = V(fwd.z, 0, -fwd.x);   // to the left
   if (shot.pov === "gun") {
     GUN.updateMatrixWorld(true);
-    const grip = GUN.localToWorld(GP.grip.clone()), top = GUN.localToWorld(GP.butt.clone().lerp(GP.grip, 0.42)).add(V(0, 0.06, -0.02));
-    pov.ik("R", grip.clone().add(V(0, -0.03, 0)), V(0, -1, 0).addScaledVector(side, -0.6)); pov.ik("L", top, V(0, -1, 0).addScaledVector(side, 0.6));
-    pov.fingers("R", fire2(t) ? 1.05 : 0.95, 0.9); pov.fingers("L", 0.85, 0.7);
+    // the MG42 hold: right hand round the pistol grip (palm on its right side, fingers wrapped round the front, index on the trigger, thumb over the top),
+    // left hand flat on top of the butt, fingers over its far side, pulling it into the shoulder; elbows out
+    const q = GUN.getWorldQuaternion(new THREE.Quaternion()), gf = V(1, 0, 0).applyQuaternion(q), gu = V(0, 1, 0).applyQuaternion(q), gl = gu.clone().cross(gf).normalize();
+    const grip = GUN.localToWorld(GP.grip.clone()), stock = GUN.localToWorld(GP.stockTop.clone());
+    const rx = gf.clone().addScaledVector(gu, -0.25).normalize(), lx = gf.clone().addScaledVector(gl, -0.55).normalize(), ln = gu.clone().negate();
+    pov.ik("R", grip.clone().addScaledVector(rx, -0.07).addScaledVector(gl, -0.035), V(0, -1, 0).addScaledVector(side, -0.9)); pov.aimHand("R", rx, gl);
+    pov.ik("L", stock.clone().addScaledVector(lx, -0.07).addScaledVector(ln, -0.03), V(0, -0.6, 0).addScaledVector(side, 1.0)); pov.aimHand("L", lx, ln);
+    pov.fingers("R", 1.05, 0.5, fire2(t) ? 0.75 : 0.55); pov.fingers("L", 0.55, 0.25);
   } else if (shot.pov === "swap") {
     const sp = spare.getWorldPosition(V()); pov.ik("R", sp.clone().add(V(0, 0.035, 0)), V(0, -1, 0).addScaledVector(side, -0.6)); pov.fingers("R", 1.0, 0.9);
-    pov.ik("L", GUN.localToWorld(GP.butt.clone().lerp(GP.grip, 0.25)).add(V(0, 0.07, -0.02)), V(0, -1, 0).addScaledVector(side, 0.6)); pov.fingers("L", 0.75);
+    pov.ik("L", GUN.localToWorld(GP.stockTop.clone()).add(V(0, 0.03, 0)), V(0, -1, 0).addScaledVector(side, 0.6)); pov.fingers("L", 0.75);
   }
 }
 const fire2 = (t) => firing(t);

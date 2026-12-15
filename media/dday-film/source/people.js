@@ -68,6 +68,9 @@ uniform float uJaw, uBrow, uSquint, uLips, uSneer, uBlink;`).replace("#include <
       b.quaternion.copy(rest[n]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, sg * curl * (j === 1 ? 1.15 : 1.25) * (f === "Pinky" ? 1.1 : 1), "XYZ"))); }
     for (let j = 1; j <= 3; j++) { const n = `${S}HandThumb${j}`, b = B[n]; if (!b) continue; b.quaternion.copy(rest[n]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, sg * thumb * 0.6, sg * thumb * 0.25))); } };
   P.head = () => B.Head.getWorldPosition(V());
+  // measured on this rig: fingers along the hand bone's +Y, the palm faces +X (left hand) / −X (right hand), the index side is +Z. Aim a hand: fingers along fy, palm toward pn
+  P.aimHand = (side, fy, pn) => { const y = fy.clone().normalize(), x = (side === "L" ? pn.clone() : pn.clone().negate()); x.addScaledVector(y, -x.dot(y)).normalize(); const z = x.clone().cross(y);
+    setWorldQ(B[side === "L" ? "LeftHand" : "RightHand"], new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z))); root.updateMatrixWorld(true); };
   P.face = (o) => { for (const k in o) if (FU["u" + k[0].toUpperCase() + k.slice(1)]) FU["u" + k[0].toUpperCase() + k.slice(1)].value = o[k]; };
   return P;
 }
@@ -83,10 +86,13 @@ export async function loadPOV() {
     // the forearm roll bones follow the hand (else the sleeve twists flat)
     for (const r of ["", "1", "2"]) { const n = (S === "L" ? "LeftForeArmRoll" : "RightForeArmRoll") + r; if (B[n]) B[n].quaternion.copy(rest[n]); } };
   P.handQ = (side, wq) => { const b = B[`Bip01_${side}_Hand`]; setWorldQ(b, wq); };
-  P.fingers = (side, curl, thumb = curl * 0.5) => { for (const k of Object.keys(B)) { const m = k.match(new RegExp(`^Bip01_${side}_Finger(\\d)(\\d)?$`)); if (!m) continue;
-      const f = +m[1], j = m[2] ? +m[2] : 0;
+  // measured on this rig: the fingers run along the hand bone's +X, the palm faces +Y (both hands). Aim the hand: fingers along fx, palm toward pn
+  P.aimHand = (side, fx, pn) => { const x = fx.clone().normalize(), z = x.clone().cross(pn).normalize(), y = z.clone().cross(x);
+    P.handQ(side, new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z))); root.updateMatrixWorld(true); };
+  P.fingers = (side, curl, thumb = curl * 0.5, index = curl) => { for (const k of Object.keys(B)) { const m = k.match(new RegExp(`^Bip01_${side}_Finger(\\d)(\\d)?$`)); if (!m) continue;
+      const f = +m[1], j = m[2] ? +m[2] : 0; const cu = f === 1 ? index : curl;
       // measured on this rig (palm-side test): fingers flex about +Z (−Z bent them backwards); the thumb opposes about ∓Y with a little +Z
-      const e = f === 0 ? new THREE.Euler(0, (side === "R" ? -0.7 : 0.7) * thumb * (j === 0 ? 1 : 0.6), 0.4 * thumb, "XYZ") : new THREE.Euler(0, 0, curl * (j === 0 ? 1.0 : 1.15), "XYZ");
+      const e = f === 0 ? new THREE.Euler(0, (side === "R" ? -0.7 : 0.7) * thumb * (j === 0 ? 1 : 0.6), 0.4 * thumb, "XYZ") : new THREE.Euler(0, 0, cu * (j === 0 ? 1.0 : 1.15), "XYZ");
       B[k].quaternion.copy(rest[k]).multiply(new THREE.Quaternion().setFromEuler(e)); } };
   P.head = () => B.Bip01_Head1.getWorldPosition(V());
   return P;
