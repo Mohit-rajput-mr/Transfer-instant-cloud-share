@@ -130,9 +130,9 @@ const SPA = new THREE.Group(); { const g = (await gl("spandau.glb")).scene; cons
   g.scale.setScalar(0.001); g.rotation.y = Math.PI; g.position.set(0.0, -0.077, 0.0); SPA.add(g); }   // mm → m; the model's muzzle is at −z (measured): turned to +z, the bore on the group's axis, the breech at z ≈ 0
 FK.pivot.add(SPA); SPA.position.set(-0.05, 0.62, 2.12);   // where the Fokker model's own gun sat (cut out): on the decking, breech before the pilot, muzzle at z ≈ 3.26 just behind the propeller (z 3.52)
 const LEW = new THREE.Group(); { const g = (await gl("lewis.glb")).scene; g.traverse((m) => { if (m.isMesh) { m.castShadow = true; } }); g.scale.setScalar(0.0048); g.rotation.y = -Math.PI / 2; LEW.add(g); }   // cm → m, muzzle +x → +z
-AV.pivot.add(LEW); LEW.position.set(0, 1.42, 1.55);   // on a post above the top wing's centre section (the wing at y ≈ 1.1), the bore 0.12 m above the propeller arc (r 1.3)
-{ for (const z of [-0.25, 0.3]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.3, 10), MAT.steel); post.position.set(0, -0.2, z); post.castShadow = true; LEW.add(post); } }
-const LEW2 = LEW.clone(); AV2.pivot.add(LEW2);
+AV.pivot.add(LEW); LEW.position.set(-0.065, 1.42, 1.85);   // on two posts on the top wing's centre section (measured at x≈0: chord z 2.0–2.9, top skin y ≈ 0.95); the model is 6.5 cm off its own centreline; its drum is at local (0.065, 0.08, −0.2)
+{ for (const z of [0.22, 0.5]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.44, 10), MAT.steel); post.position.set(0.065, -0.26, z); post.castShadow = true; LEW.add(post); } }
+const LEW2 = LEW.clone(); AV2.pivot.add(LEW2); window.PL4.LEW = LEW;
 
 // ---------------------------------------------------------------- pilots (the owner's pilot, our skeleton): Morane, Avro (Strange), Fokker, Albatros (2), Avro 2
 const pilotG = await gl("pilot.glb");
@@ -524,18 +524,21 @@ function poseStrange(t) { const P = PIL.av; poseSeated(P, t); seatAt("av"); P.ro
   const st = span(t, W("strange", "stood") - 0.1, W("strange", "change") + 0.2);
   if (t < TFLIP - 0.1 && st > 0) { // standing in the cockpit: legs straight, reaching up to the drum on the gun above the top wing
     P.reset(); P.root.position.set(0, 0, 0); const H0 = P.X.hips.clone();
-    const up = lerp(-0.35, 0.18, st);   // the hips rise out of the seat
-    P.ik("LUp", H0.clone().add(V(0.12, -0.84 - up * 0.9 + 0.1, 0.12 * (1 - st))), V(0, 0.2, 1)); P.ik("RUp", H0.clone().add(V(-0.12, -0.84 - up * 0.9 + 0.1, 0.1 * (1 - st))), V(0, 0.2, 1));
+    // he stands up ON the seat (the drum sits 0.6 m above and ahead of the cockpit): hips rise ~0.7 m, the feet step from the floor onto the cushion, he leans forward
+    const up = lerp(-0.35, 0.7, st), fw = span(st, 0.3, 0.8), lean = 0.25 * st;
+    const feetW = lerp(-0.62, -0.04, fw), fy = feetW - (up + 0.12);
+    P.ik("LUp", H0.clone().add(V(0.12, fy, 0.12 * (1 - st) - lean * 0.6)), V(0, 0.2, 1)); P.ik("RUp", H0.clone().add(V(-0.12, fy, 0.1 * (1 - st) - lean * 0.6)), V(0, 0.2, 1));
+    P.rot("spine", 10 * st, 0, 0); P.rot("chest", 8 * st, 0, 0);
     const drum = P.toBody(LEW.localToWorld(V(0, 0.12, -0.05)).clone()); const hp = P.root.position.clone();
     P.root.position.set(0, 0, 0); P.root.updateMatrixWorld(true);
-    P.root.position.copy(H0.clone().negate()).add(V(0, up + 0.12, 0)); seatAt("av"); P.root.updateMatrixWorld(true);
-    const dW = LEW.localToWorld(V(0.0, 0.1, -0.08)); const dB = P.toBody(dW);
+    P.root.position.copy(H0.clone().negate()).add(V(0, up + 0.12, lean)); seatAt("av"); P.root.updateMatrixWorld(true);
+    const dW = LEW.localToWorld(V(0.065, 0.06, -0.2)); const dB = P.toBody(dW);   // the drum (measured)
     P.ik("LArm", dB.clone().add(V(0.09, -0.06, -0.04)), V(0.5, -0.5, -1)); P.hand("L", V(-0.3, 1, 0.2).normalize(), V(-0.6, 0, 0.8).normalize()); P.grip("L", 0.7);
     P.ik("RArm", dB.clone().add(V(-0.09, -0.06, -0.04)), V(-0.5, -0.5, -1)); P.hand("R", V(0.3, 1, 0.2).normalize(), V(0.6, 0, 0.8).normalize()); P.grip("R", 0.7);
     P.rot("neck", -18, 0, 0); P.rot("head", -14, 0, 0); return; }
   if (t >= TFLIP - 0.1 && t < W("hang", "back") - 0.15) { // hanging from the gun: the body hangs along world down from both hands; legs kick
     P.reset(); P.root.position.set(0, 0, 0);
-    const gW = LEW.localToWorld(V(0, 0.02, 0.1)); const down = V(0, -1, 0); const kick = Math.sin(t * 9) * span(t, TFLIP + 1.2, TBACK);
+    const gW = LEW.localToWorld(V(0.065, -0.02, 0.05)); const down = V(0, -1, 0); const kick = Math.sin(t * 9) * span(t, TFLIP + 1.2, TBACK);
     const swing = span(t, TBACK - 0.1, W("hang", "back")) * 1.4;   // legs swing up toward the cockpit
     // body frame: put the shoulders 0.55 m below the grip (arms straight up), the body hanging down in the world
     const q = AV.pivot.getWorldQuaternion(new THREE.Quaternion()); const qi = q.clone().invert(); const dl = down.clone().applyQuaternion(qi);   // world down in the plane frame
