@@ -1,0 +1,42 @@
+# The gun that fires through its own propeller
+
+The owner's reference video gave the topic only. The script, the story order and every shot are our own. It is 1915, and a fighter's
+machine gun points straight at its own propeller. The film covers:
+- why the gun had to fire through the propeller (there was no turret);
+- the Lewis gun on the top wing, and Louis Strange hanging under his upside-down Avro;
+- Roland Garros's steel wedges, his 3 kills in 18 days, and his engine failure behind German lines;
+- the German test that showed steel-jacketed bullets smash the wedges;
+- Fokker's cam-and-pushrod synchroniser, shown in one unbroken zoom from the plane to the cam;
+- 40 gaps a second, and the "Fokker fodder" months.
+
+## Claims (from public histories of the interrupter gear)
+- **Fixed guns.** Single-seat fighters of 1915 had fixed guns; the pilot aimed the whole aeroplane.
+- **Louis Strange, 10 May 1915.** While changing the Lewis gun's drum, his Martinsyde flipped and he hung from the gun until he got back in. The film uses the Avro 504 model as a stand-in.
+- **Roland Garros, April 1915.** He fitted steel deflector wedges to a Morane-Saulnier propeller and shot down 3 German aircraft in about 18 days. His engine failed on 18 April and he landed behind German lines.
+- **The German test.** German steel-jacketed bullets shattered the wedges, so copying Garros's fix did not work.
+- **Fokker's synchroniser.** A cam on the engine drives a pushrod linkage that lets the gun fire only when no blade is in front of the barrel.
+- **Fokker E-type.** It entered service in mid-1915; the period that followed was called the "Fokker Scourge", and Allied crews called themselves "Fokker fodder".
+- **Numbers used.**
+  - A rotary engine at about 1,200 rpm = 20 rev/s, so a 2-blade propeller gives 40 gaps a second.
+  - Hotchkiss: about 450 rounds a minute.
+  - LMG 08: about 500 rounds a minute.
+- **Simplifications.**
+  - The slow-motion bullet cadence is stylised, so the badge reads only "SLOW MOTION".
+  - The cutaway uses a simplified cam, follower and rod.
+
+## Credits (3D models and textures)
+- "Albatros B.II", "Fokker Eindecker E.III" by helijah, CC BY 4.0 (propeller and engine split out to spin; the Fokker's own gun replaced)
+- "Ms G" by manilov.ap, CC BY 4.0 (the built-in pilot figures removed; the cowling re-skinned in engine-turned aluminium)
+- "Avro 504K" by mgg8, CC0 (its top-wing gun replaced by the Lewis below)
+- "Russian pilot" by Chernov-Egor, CC BY 4.0 (rigged in code: skeleton, skin weights, IK and finger grips in `source/pilot.js`)
+- "spandau Part1 esboço" by lm9241221, CC BY 4.0 (the LMG 08)
+- "Type 92 (Lewis) aircraft machine gun" by everlasting17th, CC BY 4.0
+- Textures and sky HDRI ("Kloofendal 48d partly cloudy"): Poly Haven, CC0
+- Voice: Chatterbox TTS. The music and sound effects are synthesised in the repo (`source/sfx.py`).
+
+Built in code (`source/story.js`, `world.js`, `models.js`):
+- the Hotchkiss, the Garros wedges and the test stand;
+- the cutaway engine, the cam, follower, pushrod and trigger;
+- the hangars, the terrain with the trenches, the trees, and all effects.
+
+National markings are period roundels and crosses. No real people's likenesses are shown.
