@@ -40,6 +40,28 @@ for c in ORDER:
 TOP = 6200.0; OPEN = 6000.0; IDLE = 750.0; LAUNCH = 1825.0
 BLOWER = 2.36; LOBES = 5                                     # whine = crank rev/s × 2.36 × 5
 G = [4.71, 3.14, 2.10, 1.67]                                 # 8HP90 1st–4th
+FD = 2.62; TIRE_C = np.pi * (20 * 0.0254 + 2 * 0.40 * 0.275)       # automatic's final drive; 275/40 R20 → 0.728 m across, 2.29 m round
+A_LAUNCH = 0.8 * 9.81                                        # ≈ 0–100 km/h in 3.5 s: traction-limited launch (converter slips until the car catches up)
+
+def road_speed(t, rpm):
+    """km/h at every 50 Hz frame from the SAME rpm clock: 0 until the brake is released; then the car accelerates at ~0.8 g while the
+    torque converter slips, until it catches the speed the revs give in that gear (rpm / (gear × final drive) × tyre circumference);
+    then it follows the revs exactly (the shifts drop the revs by the ratio step, so the speed runs on smoothly). After lift-off it
+    coasts down (rolling + air drag)."""
+    tt = np.arange(int(T["dur"] * FPS)) / FPS; r = np.interp(tt, t, rpm); v = np.zeros(len(tt)); vv = 0.0
+    def gear(x):
+        g = 0
+        for a, n in T["gears"]:
+            if x >= a: g = n
+        return g
+    for i, x in enumerate(tt):
+        if x < T["go"]: vv = 0.0
+        elif x < T["lift"]:
+            g = max(1, gear(x)); lock = r[i] / (G[g - 1] * FD) * TIRE_C / 60
+            vv = min(lock, vv + A_LAUNCH / FPS) if vv < lock - 1e-6 else lock
+        else: vv = max(0.0, vv - (0.25 + 0.00045 * vv * vv) / FPS)
+        v[i] = vv * 3.6
+    return v
 
 T = dict(iso=4.4, one=[5.4, 9.2], slow=[9.2, 25.2])
 S0, S1 = T["slow"]
@@ -111,7 +133,7 @@ def clock(T, N):
         elif ti < T["all"]: wv = 360 + 540 * sm(cl((ti - T["track"]) / 6.0))
         elif ti < p0: wv = 900
         elif ti < lift: wv = 6 * run_rpm(ti - p0, wv / 6, 1 / IS)
-        else:   # lift-off in 4th: the revs fall with the car, the box downshifts and the converter lets go → back to idle
+        else:   # lift-off, shifted to neutral: the revs fall back to idle while the car coasts on (the HUD shows GEAR N)
             x = ti - lift; tgt = IDLE + (TOP - IDLE) * (0.55 * np.exp(-x / 0.55) + 0.45 * np.exp(-x / 1.6)); tgt *= 1 + 0.012 * np.sin(x * 5.1) * cl((x - 3) / 1)
             wv = 6 * tgt
         a += wv / IS; phi[i] = a
@@ -338,7 +360,8 @@ def main():
     d = lambda a, n=1: [round(float(v), n) for v in a]
     st = np.array([state_at(x) for x in np.arange(int(DUR * FPS)) / FPS])
     T2 = dict(T); T2["slowKeys"] = KEYS; T2["seq"] = SEQ; T2["blower"] = BLOWER; T2["lobes"] = LOBES; json.dump(T2, open(os.path.join(HERE, "timeline.json"), "w"), indent=1)
-    json.dump({"FS": FS, "phi": d(phi[:: IS // FS], 2), "rpm": d(rpm[:: IS // 50]), "load": d(st[:, 0], 2), "boost": d(st[:, 1], 2), "vis": vis,
+    kmh = road_speed(t, rpm); print(f"  speed: top of gears {[round(float(np.interp(b - 0.01, np.arange(len(kmh)) / FPS, kmh))) for b, _ in T['shifts']]} km/h, at lift {kmh[int(T['lift'] * FPS) - 1]:.0f}, end {kmh[-1]:.0f}")
+    json.dump({"FS": FS, "phi": d(phi[:: IS // FS], 2), "rpm": d(rpm[:: IS // 50]), "kmh": d(kmh, 1), "load": d(st[:, 0], 2), "boost": d(st[:, 1], 2), "vis": vis,
                "ev": {k: round(v, 3) for k, v in ev.items()}, "base": round(float(base), 2), "spectra": tab}, open(os.path.join(HERE, "sync.json"), "w"), separators=(",", ":"))
     os.makedirs(os.path.join(HERE, "vo"), exist_ok=True)
     json.dump({"sr": 24000, "lines": [{"key": "end", "text": "", "dur": DUR - T["end"], "at": T["end"]}], "duration": DUR}, open(os.path.join(HERE, "vo/lines.json"), "w"), indent=1)
