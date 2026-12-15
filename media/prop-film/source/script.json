@@ -1,0 +1,128 @@
+[
+ {
+  "key": "open",
+  "text": "It's 1915, and the machine gun on your plane points straight at your own propeller.",
+  "emo": 0.7,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "aim",
+  "text": "There's no turret. To aim, you point the whole plane at the enemy.",
+  "emo": 0.6,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "through",
+  "text": "So every bullet has to fly through the spinning blades in front of you.",
+  "emo": 0.65,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "wing",
+  "text": "Some pilots moved the gun up onto the top wing, above the propeller.",
+  "emo": 0.6,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "strange",
+  "text": "In May, British pilot Louis Strange stood up to change its drum, and his plane flipped upside down.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "hang",
+  "text": "He hung from the gun by his hands, then kicked his way back into the seat.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "garros",
+  "text": "French pilot Roland Garros tried something simpler: steel wedges bolted onto the back of each blade.",
+  "emo": 0.7,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "bounce",
+  "text": "Most bullets passed between the blades, and the few that hit just bounced off.",
+  "emo": 0.65,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "kills",
+  "text": "In eighteen days, he shot down three German planes.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "engine",
+  "text": "Then his engine failed, and he glided down behind German lines.",
+  "emo": 0.7,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "caught",
+  "text": "Now the Germans had his plane, and his secret.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "copy",
+  "text": "But German bullets had hard steel jackets, and they smashed straight through the wedges.",
+  "emo": 0.7,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "fokker",
+  "text": "So engineers at Fokker stopped protecting the propeller from the gun.",
+  "emo": 0.65,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "cam",
+  "text": "They put a bump on a disc that spins with the engine.",
+  "emo": 0.6,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "rod",
+  "text": "Each time a blade clears the barrel, the bump pushes a rod, and the rod pulls the trigger.",
+  "emo": 0.65,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "gap",
+  "text": "The propeller spins twenty times a second, so a gap opens forty times a second.",
+  "emo": 0.7,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "fodder",
+  "text": "Allied pilots started calling themselves Fokker fodder.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "end",
+  "text": "The propeller wasn't in the way anymore. It was firing the gun.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ }
+]

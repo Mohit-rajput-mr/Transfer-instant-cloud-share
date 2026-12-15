@@ -63,6 +63,20 @@ views (not just the film camera) at the flip, the clicks, the glide and the end.
 | Pinch grip on a tiny object read as a fist; game-mesh fingers showed facets at macro range (microSD film, owner 2026-12-13) | For a fingertip-sized object, rest it **on the index pad** (palm up, fingers relaxed), solve the contact from the skin vertices, and Loop-subdivide the hand. Hide/IK the avatar's other hand: it hangs into close shots. |
 | Micro stages drawn as flat panels / shader-only diagrams (owner: "why everything is 2D") | Every level must be real geometry pulled out of the level before it (block → chunk → cell), with bevels, real thickness and PBR; a cutaway shows the inside. SAO breaks at nm depth scales: turn it off there; real shadows carry the shape. |
 
+### D-Day review (owner, 2026-12-15) — check every new film against ALL of these before rendering
+| Owner saw | Root cause | Rule |
+|---|---|---|
+| "Fingers fucked up", hands not holding the gun / phone | Finger flex axis guessed (bent backward); IK set no wrist orientation; grip point guessed 13 cm off; body seated 0.3 m behind the stock | Measure per rig: finger axis, palm normal, index side (`aimHand`). Measure grips/handles from the mesh's vertices. Seat the body so the joint that carries the object sits where it really does (butt in the shoulder pocket). Check a **side view** of every hold. If first person hides the hands, use a 3/4 or over-the-shoulder third-person shot. |
+| People "running" with still legs and zombie arms | Crowd shader had no gait for that pose; instances didn't move | Every moving person: alternating legs with knee bend, arms pumping opposite the legs, forward lean, and the body actually translates at a real speed. Check two frames 0.1 s apart. |
+| Ships broadside / sliding fast | Model forward axis assumed; speed made up | Measure each model's bow/nose axis before placing it. Real speeds (a destroyer ~6 m/s near shore, a plane 30–40 m/s). Things approach the camera when the line says so. |
+| Black band behind the ships | HDR horizon had a tree line | Inspect the sky behind every far shot; use a sky dome that skips bad bands. |
+| Bombers in a grid | Copy-pasted offsets | Loose groups: random per-group position/height/speed, per-unit jitter, wobble and bank. |
+| "Everything too dark" | Exposure/ambient tuned for mood | Characters, guns and objects must read on a phone: exposure ~1.15 outside, ~1.45 inside, ambient fill inside. |
+| Binocular view had a black seam | Two separately feathered circles | One soft union mask. Research how the real optic looks before drawing an overlay. |
+| Hill too steep, trench walls too tall | Numbers not checked against real ones | Real slopes (≤ ~26° walkable bluff), real depths; show the surroundings. |
+| Camera inside walls / flat ground views / no context | Cameras not framed for the beat | Slightly elevated, looking a little down; the subject big; enough surroundings to tell where we are. Add the angle the line asks for (e.g. from the enemy's gun, third person when "you" act). |
+| Bombs/explosions cartoon, nothing falling | Only smoke puffs | Show the projectile falling, a short real flash that lights the ground, dust ring, debris, smoke that drifts, and craters that stay. |
+
 ---------------------------------------------------------------------------------------------------------
 ## 3. How detailed / realistic (the bar)
 
