@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The gun that fires through its own propeller — preview</title>
+<meta name="claude:search" content="A preview player for a vertical 80-second film about the 1915 problem of a machine gun pointed at its own propeller: the Lewis on the top wing, Louis Strange hanging upside down, Garros's steel wedges, and Fokker's cam-and-rod synchroniser shown in a cutaway. The whole video downloads first, with a progress bar, then plays with no buffering. Dark page with a tall phone-shaped video frame.">
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--ink:#f2f4f7;--dim:#9aa4ae;--acc:#ff4a3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;display:grid;place-items:center;padding:16px}
+main{width:min(100%,420px);display:grid;gap:12px}
+h1{font-size:20px;line-height:1.2;margin:0;font-weight:700}
+p{margin:0;color:var(--dim);font-size:14px}
+.frame{position:relative;aspect-ratio:9/16;width:100%;max-height:82vh;margin:auto;border-radius:18px;overflow:hidden;background:#000 center/cover no-repeat url(poster.jpg)}
+video{width:100%;height:100%;display:block;background:#000}
+.load{position:absolute;inset:auto 0 0 0;padding:18px;background:linear-gradient(transparent,#000c)}
+.bar{height:8px;border-radius:4px;background:#ffffff26;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.load span{display:block;margin-top:8px;font-size:14px}
+button{font:600 16px system-ui;padding:12px 18px;border-radius:12px;border:0;background:var(--acc);color:#1a0d02;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h2{font-size:16px;margin:8px 0 0}.th{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.th figure{margin:0;display:grid;gap:6px}.th img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;display:block}
+.dl{font:600 14px system-ui;padding:10px 4px;background:#ffffff1f;color:var(--ink);width:100%}#vd{width:100%}#msg{min-height:1.5em}
+</style></head><body>
+<main>
+<h1>The gun that fires through its own propeller</h1>
+<p>1:20 · 1080×1920 · 35 fps · models credited in the README. The whole file loads first, so it plays without buffering.</p>
+<div class="frame" id="fr"><div class="load" id="ld"><div class="bar"><i id="bi"></i></div><span id="lt">Loading video…</span></div></div>
+<h2>Thumbnails</h2>
+<div class="th">
+<figure><img src="thumb-v1.jpg" alt="Thumbnail 1: It fires through its own propeller, a round leaving the Fokker's gun between the blades"><button class="dl" data-f="thumb-v1.jpg" hidden>Download 1</button></figure>
+<figure><img src="thumb-v2.jpg" alt="Thumbnail 2: Steel on the blades, a bullet bouncing off Garros's wedge"><button class="dl" data-f="thumb-v2.jpg" hidden>Download 2</button></figure>
+<figure><img src="thumb-v3.jpg" alt="Thumbnail 3: Upside down, a pilot hanging from his gun under the wing"><button class="dl" data-f="thumb-v3.jpg" hidden>Download 3</button></figure>
+</div>
+<button id="vd" class="dl" hidden>Download video (MP4)</button>
+<p id="msg" role="status"></p>
+</main>
+<script>
+{
+const fr = document.getElementById("fr"), bi = document.getElementById("bi"), lt = document.getElementById("lt"), ld = document.getElementById("ld");
+const mb = (n) => (n / 1048576).toFixed(1) + " MB";
+async function load() {
+  try {
+    const r = await fetch("prop.mp4"); if (!r.ok) throw new Error(r.status);
+    const total = +r.headers.get("content-length") || 30000000, rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; bi.style.width = Math.min(100, (got / total) * 100) + "%"; lt.textContent = `Loading ${mb(got)} of ${mb(total)}`; }
+    const url = URL.createObjectURL(new Blob(parts, { type: "video/mp4" }));
+    const v = document.createElement("video"); v.src = url; v.controls = true; v.playsInline = true; v.preload = "auto"; v.poster = "poster.jpg";
+    ld.remove(); fr.style.backgroundImage = "none"; fr.appendChild(v); window.__vid = new Blob(parts, { type: "video/mp4" }); window.__vidReady && window.__vidReady();
+  } catch (e) {
+    lt.textContent = "Couldn't load the video. "; const b = document.createElement("button"); b.textContent = "Try again"; b.onclick = () => { b.remove(); lt.textContent = "Loading video…"; load(); }; lt.appendChild(b);
+  }
+}
+load();
+}
+{
+const msg = document.getElementById("msg"), blobs = {};
+const why = (e) => ({ declined: "Download cancelled.", rate_limited: "One moment, then try again.", host_unavailable: "Open this page in a browser to save files." })[e && e.code] || "Couldn't save the file here.";
+(async () => {
+  const dl = await window.claude?.use?.("downloads"); if (!dl) return;
+  for (const b of document.querySelectorAll(".th .dl")) {
+    fetch(b.dataset.f).then((r) => r.blob()).then((x) => (blobs[b.dataset.f] = x)).catch(() => {});
+    b.hidden = false;
+    b.onclick = async () => {
+      msg.textContent = "";
+      try { const x = blobs[b.dataset.f] || (await (await fetch(b.dataset.f)).blob()); await dl.save({ filename: "prop-" + b.dataset.f, data: x }); msg.textContent = "Saved."; }
+      catch (e) { msg.textContent = why(e); }
+    };
+  }
+  const vd = document.getElementById("vd");
+  const show = () => { vd.hidden = false; vd.onclick = async () => { msg.textContent = ""; try { await dl.save({ filename: "prop-gun.mp4", data: window.__vid }); msg.textContent = "Saved."; } catch (e) { msg.textContent = why(e); } }; };
+  if (window.__vid) show(); else window.__vidReady = show;
+})();
+}
+</script>
+</body></html>
