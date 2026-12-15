@@ -550,7 +550,9 @@ function poseStrange(t) { const P = PIL.av; poseSeated(P, t); seatAt("av"); P.ro
     const gB = P.toBody(gW);
     P.ik("LArm", gB.clone().add(V(0.12, -0.09, -0.03)), V(0.3, 0, -1)); P.hand("L", V(0, 1, 0.35).normalize(), V(0, -0.2, 1).normalize()); P.grip("L", 0.85);
     P.ik("RArm", gB.clone().add(V(-0.12, -0.09, -0.03)), V(-0.3, 0, -1)); P.hand("R", V(0, 1, 0.35).normalize(), V(0, -0.2, 1).normalize()); P.grip("R", 0.85);
-    const H0 = P.X.hips.clone(); P.ik("LUp", H0.clone().add(V(0.12, -0.8 + 0.25 * Math.max(0, kick), 0.2 * kick + 0.5 * swing)), V(0, 0.3, 1)); P.ik("RUp", H0.clone().add(V(-0.12, -0.8 + 0.25 * Math.max(0, -kick), -0.2 * kick + 0.5 * swing)), V(0, 0.3, 1));
+    const H0 = P.X.hips.clone(); // legs dangle nearly straight; each kick swings a knee up IN FRONT (hip flexion) — the feet never go behind the hips (that read as legs on backwards)
+    const kL = Math.max(0, kick), kR = Math.max(0, -kick);
+    P.ik("LUp", H0.clone().add(V(0.11, -0.82 + 0.3 * kL, 0.05 + 0.32 * kL + 0.5 * swing)), V(0, 0.2, 1)); P.ik("RUp", H0.clone().add(V(-0.11, -0.82 + 0.3 * kR, 0.05 + 0.32 * kR + 0.5 * swing)), V(0, 0.2, 1));
     P.rot("neck", -10, 0, 0); P.rot("head", -20, 0, 0); return; }
   // back in the seat
 }
