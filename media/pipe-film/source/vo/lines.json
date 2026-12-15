@@ -1,0 +1,132 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "open",
+   "text": "Every afternoon, this kilometre of steel pipe grows sixty centimetres longer.",
+   "dur": 4.697,
+   "at": 0.3
+  },
+  {
+   "key": "q",
+   "text": "So why would anyone bend a straight pipeline into giant loops?",
+   "dur": 4.291,
+   "at": 5.117
+  },
+  {
+   "key": "dawn",
+   "text": "At dawn the desert is ten degrees, and the crew welds the last joint.",
+   "dur": 4.551,
+   "at": 9.528
+  },
+  {
+   "key": "sun",
+   "text": "By three in the afternoon, the sun has heated the steel to sixty.",
+   "dur": 3.71,
+   "at": 14.2
+  },
+  {
+   "key": "touch",
+   "text": "Touch it, and you pull your hand straight back.",
+   "dur": 2.31,
+   "at": 18.03
+  },
+  {
+   "key": "atoms",
+   "text": "Inside the steel, heat makes every iron atom shake harder, and shaking atoms push each other apart.",
+   "dur": 5.809,
+   "at": 20.46
+  },
+  {
+   "key": "grow",
+   "text": "So every metre of pipe grows by just over half a millimetre.",
+   "dur": 3.866,
+   "at": 26.389
+  },
+  {
+   "key": "joint",
+   "text": "One twelve-metre pipe grows seven millimetres. A kilometre grows sixty centimetres.",
+   "dur": 5.195,
+   "at": 30.375
+  },
+  {
+   "key": "anchor",
+   "text": "Now pin that kilometre between two concrete anchors that can't move.",
+   "dur": 3.931,
+   "at": 35.69
+  },
+  {
+   "key": "push",
+   "text": "The steel still tries to grow, and it shoves each anchor with about three hundred tonnes.",
+   "dur": 5.119,
+   "at": 39.741
+  },
+  {
+   "key": "buckle",
+   "text": "With nowhere to go, it bows sideways off its supports, like a snake.",
+   "dur": 4.442,
+   "at": 44.98
+  },
+  {
+   "key": "fatigue",
+   "text": "Every night it shrinks back, every day it bends again, like a paperclip bent back and forth.",
+   "dur": 5.78,
+   "at": 49.542
+  },
+  {
+   "key": "crack",
+   "text": "Sooner or later, a weld cracks, and oil sprays across the sand.",
+   "dur": 3.896,
+   "at": 55.442
+  },
+  {
+   "key": "loop",
+   "text": "So engineers give the steel somewhere to go: a loop.",
+   "dur": 2.939,
+   "at": 59.458
+  },
+  {
+   "key": "slide",
+   "text": "Between the anchors, the pipe rests on sliding shoes, so it's free to move.",
+   "dur": 4.703,
+   "at": 62.516
+  },
+  {
+   "key": "legs",
+   "text": "As it grows, both sides push into the loop, and its long arms just bend a little, like a spring.",
+   "dur": 5.978,
+   "at": 67.339
+  },
+  {
+   "key": "force",
+   "text": "The push on the anchors drops from three hundred tonnes to about nine.",
+   "dur": 4.118,
+   "at": 73.438
+  },
+  {
+   "key": "breathe",
+   "text": "Every afternoon the loop closes by a quarter of a metre, and every night it opens again.",
+   "dur": 5.232,
+   "at": 77.676
+  },
+  {
+   "key": "alaska",
+   "text": "Alaska's oil pipeline zigzags on sliding shoes for the same reason.",
+   "dur": 4.624,
+   "at": 83.027
+  },
+  {
+   "key": "quake",
+   "text": "In 2002, an earthquake shoved the ground under it four metres sideways. The pipe slid, and didn't break.",
+   "dur": 6.941,
+   "at": 87.771
+  },
+  {
+   "key": "end",
+   "text": "A straight line is the shortest way across a desert. A loop is the way that lasts.",
+   "dur": 5.787,
+   "at": 94.832
+  }
+ ],
+ "duration": 102.54
+}

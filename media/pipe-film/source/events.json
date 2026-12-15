@@ -1,0 +1,27 @@
+{
+ "events": [],
+ "vo": {
+  "open": 0.3,
+  "q": 5.117,
+  "dawn": 9.528,
+  "sun": 14.2,
+  "touch": 18.03,
+  "atoms": 20.46,
+  "grow": 26.389,
+  "joint": 30.375,
+  "anchor": 35.69,
+  "push": 39.741,
+  "buckle": 44.98,
+  "fatigue": 49.542,
+  "crack": 55.442,
+  "loop": 59.458,
+  "slide": 62.516,
+  "legs": 67.339,
+  "force": 73.438,
+  "breathe": 77.676,
+  "alaska": 83.027,
+  "quake": 87.771,
+  "end": 94.832
+ },
+ "duration": 102.54
+}

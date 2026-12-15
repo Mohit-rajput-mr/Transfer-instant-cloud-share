@@ -1,0 +1,150 @@
+[
+ {
+  "key": "open",
+  "text": "Every afternoon, this kilometre of steel pipe grows sixty centimetres longer.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "q",
+  "text": "So why would anyone bend a straight pipeline into giant loops?",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "dawn",
+  "text": "At dawn the desert is ten degrees, and the crew welds the last joint.",
+  "emo": 0.6,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "sun",
+  "text": "By three in the afternoon, the sun has heated the steel to sixty.",
+  "emo": 0.65,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "touch",
+  "text": "Touch it, and you pull your hand straight back.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "atoms",
+  "text": "Inside the steel, heat makes every iron atom shake harder, and shaking atoms push each other apart.",
+  "emo": 0.65,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "grow",
+  "text": "So every metre of pipe grows by just over half a millimetre.",
+  "emo": 0.6,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "joint",
+  "text": "One twelve-metre pipe grows seven millimetres. A kilometre grows sixty centimetres.",
+  "emo": 0.65,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "anchor",
+  "text": "Now pin that kilometre between two concrete anchors that can't move.",
+  "emo": 0.65,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "push",
+  "text": "The steel still tries to grow, and it shoves each anchor with about three hundred tonnes.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "buckle",
+  "text": "With nowhere to go, it bows sideways off its supports, like a snake.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "fatigue",
+  "text": "Every night it shrinks back, every day it bends again, like a paperclip bent back and forth.",
+  "emo": 0.7,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "crack",
+  "text": "Sooner or later, a weld cracks, and oil sprays across the sand.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "loop",
+  "text": "So engineers give the steel somewhere to go: a loop.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "slide",
+  "text": "Between the anchors, the pipe rests on sliding shoes, so it's free to move.",
+  "emo": 0.6,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "legs",
+  "text": "As it grows, both sides push into the loop, and its long arms just bend a little, like a spring.",
+  "emo": 0.65,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "force",
+  "text": "The push on the anchors drops from three hundred tonnes to about nine.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "breathe",
+  "text": "Every afternoon the loop closes by a quarter of a metre, and every night it opens again.",
+  "emo": 0.65,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "alaska",
+  "text": "Alaska's oil pipeline zigzags on sliding shoes for the same reason.",
+  "emo": 0.65,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "quake",
+  "text": "In 2002, an earthquake shoved the ground under it four metres sideways. The pipe slid, and didn't break.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "say": "In two thousand and two, an earthquake shoved the ground under it four metres sideways. The pipe slid, and didn't break."
+ },
+ {
+  "key": "end",
+  "text": "A straight line is the shortest way across a desert. A loop is the way that lasts.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ }
+]
