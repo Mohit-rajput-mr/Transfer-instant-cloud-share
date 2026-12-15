@@ -63,6 +63,15 @@ views (not just the film camera) at the flip, the clicks, the glide and the end.
 | Pinch grip on a tiny object read as a fist; game-mesh fingers showed facets at macro range (microSD film, owner 2026-12-13) | For a fingertip-sized object, rest it **on the index pad** (palm up, fingers relaxed), solve the contact from the skin vertices, and Loop-subdivide the hand. Hide/IK the avatar's other hand: it hangs into close shots. |
 | Micro stages drawn as flat panels / shader-only diagrams (owner: "why everything is 2D") | Every level must be real geometry pulled out of the level before it (block → chunk → cell), with bevels, real thickness and PBR; a cutaway shows the inside. SAO breaks at nm depth scales: turn it off there; real shadows carry the shape. |
 
+### Pipeline film (2026-12-15)
+| Mistake | Rule / fix |
+|---|---|
+| A whole procedural tube rendered dark (we saw its inside) | After building any custom mesh, check its winding: render it with `side: FrontSide` from outside; if it goes dark or vanishes, flip the index order. |
+| Spine "bends" were twists | Measure each bone's local axes once (rotate 0.5 rad, print the head offset) and write the result in the code. Never assume x = bend. |
+| A paint mark / decal hidden inside the part it sits on | Read the part's real top/bottom from its geometry and place decals 1–3 mm above it; check one close still per decal. |
+| A camera move that leaves the subject before the camera moves (look target eased faster than the position) | Ease the look target no faster than the position at the start (smoothstep), and keep the story state (broken, leaking) on screen until the next subject is in frame. |
+| Scanned textures much darker than the real material | Check the mean of every albedo map (a concrete scan was 79/255); make a levelled derived copy and credit it. |
+
 ### D-Day review (owner, 2026-12-15) — check every new film against ALL of these before rendering
 | Owner saw | Root cause | Rule |
 |---|---|---|
