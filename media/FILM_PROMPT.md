@@ -177,5 +177,9 @@ Every film ships with **3 portrait thumbnails** (1080×1920 JPG). Each one is a 
       - the question is answered in the picture;
       - no logo;
       - committed, sent, and downloadable in the preview artifact.
+- [ ] Car / engine films (owner 2026-12-15): the HUD shows **KM/H next to RPM**, same style and size. Compute it from
+      the same clock: rpm ÷ (gear ratio × final drive) × tyre circumference (real specs of that car). 0 km/h before
+      the launch; limited by grip at the launch until it meets the gear's speed; after lift-off the car coasts down
+      (GEAR N, revs to idle). Example: `media/hellcat-film/source/hellcat_sound.py` `road_speed()` → sync.json `kmh`.
 - [ ] `npm run check` passes; commit + push on the dev branch; FLEET_SYNC defect log updated.
 - [ ] Answer the owner short: one line per point.
