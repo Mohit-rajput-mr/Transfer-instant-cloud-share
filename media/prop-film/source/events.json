@@ -1,0 +1,24 @@
+{
+ "events": [],
+ "vo": {
+  "open": 0.3,
+  "aim": 5.48,
+  "through": 9.842,
+  "wing": 13.652,
+  "strange": 17.797,
+  "hang": 23.916,
+  "garros": 28.088,
+  "bounce": 34.055,
+  "kills": 38.741,
+  "engine": 42.503,
+  "caught": 46.516,
+  "copy": 49.44,
+  "fokker": 54.188,
+  "cam": 57.776,
+  "rod": 60.624,
+  "gap": 66.157,
+  "fodder": 71.363,
+  "end": 74.56
+ },
+ "duration": 80.42
+}

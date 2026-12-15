@@ -79,9 +79,12 @@ const clouds = []; for (let i = 0; i < 70; i++) { const s = new THREE.Sprite(new
 
 // ---------------------------------------------------------------- the planes (owner's models), propellers split out to spin
 const GL = new GLTFLoader(); const gl = (f) => GL.loadAsync("assets/" + f);
-const discTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); const gr = g.createRadialGradient(128, 128, 8, 128, 128, 128);
-  gr.addColorStop(0, "rgba(70,45,28,0.0)"); gr.addColorStop(0.12, "rgba(70,45,28,0.6)"); gr.addColorStop(0.5, "rgba(80,52,32,0.45)"); gr.addColorStop(0.88, "rgba(90,60,38,0.4)"); gr.addColorStop(0.93, "rgba(170,150,110,0.3)"); gr.addColorStop(1, "rgba(90,60,38,0)");
-  g.fillStyle = gr; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const discTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d"); const gr = g.createRadialGradient(256, 256, 16, 256, 256, 256);
+  // a spinning wooden propeller filmed at 1/70 s: a brown haze, denser toward the hub, the brass-sheathed tips as a bright ring, and two faint blade smears
+  gr.addColorStop(0, "rgba(60,40,24,0.0)"); gr.addColorStop(0.12, "rgba(60,40,24,0.8)"); gr.addColorStop(0.5, "rgba(72,48,30,0.62)"); gr.addColorStop(0.84, "rgba(70,46,28,0.62)"); gr.addColorStop(0.88, "rgba(200,160,84,0.75)"); gr.addColorStop(0.93, "rgba(170,128,66,0.55)"); gr.addColorStop(0.97, "rgba(90,60,38,0.2)"); gr.addColorStop(1, "rgba(90,60,38,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  g.translate(256, 256); for (const a0 of [0.3, 0.3 + Math.PI]) { for (let k = 0; k < 24; k++) { const a = a0 + k * 0.02; g.fillStyle = `rgba(55,36,22,${0.05 * (1 - k / 24)})`; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 240, a, a + 0.12); g.fill(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 async function makePlane(key) {
   const s = PLANES[key]; const g = await gl(s.file); g.scene.rotation.y = s.yaw; const o = splitPlane(g.scene, s);
   const root = new THREE.Group(); root.name = key; const pivot = new THREE.Group(); root.add(pivot); pivot.add(o.body);
@@ -106,7 +109,7 @@ function propSet(P, ang, rps, slowK = 1) {
   P.spin.rotation.z = ang; P.eng.rotation.z = ang;   // a rotary: the whole engine turns with the propeller
   const apparent = Math.abs(rps) * slowK;   // turns per real second
   const blur = clamp((apparent - 1.5) / 4);   // fast → a disc with faint blades
-  P.disc.material.opacity = blur * 0.9; P.propMats.forEach((m) => { m.opacity = 1 - blur * 0.78; m.depthWrite = blur < 0.5; });
+  P.disc.material.opacity = blur * 0.9; P.disc.rotation.z = ang - P.a0; P.propMats.forEach((m) => { m.opacity = 1 - blur * 0.78; m.depthWrite = blur < 0.5; });
 }
 /** place a plane: position, heading (rad, 0 = +z), pitch (+ nose up), bank (+ right wing down) */
 function place(P, p, yaw, pitch = 0, bank = 0) { P.root.position.copy(p); P.root.rotation.set(-pitch, yaw, -bank, "YXZ"); P.root.updateMatrixWorld(true); }
@@ -277,7 +280,7 @@ const TT = { pts: W("open", "points") - 0.08, steel: W("garros", "steel") - 0.1,
 const MS_GUN = V(0, 0.65, 1.12), MS_PZ = MS.zp;
 const SHOTS = [
   // open: over Garros's shoulder in the Morane, the gun on the cowl in front pointing into the propeller; the front line far below
-  { t: 0, cam: (t, u) => ({ p: LP(MS, 0.36, 1.02 - u * 0.02, -1.08 + u * 0.03), g: LP(MS, 0.0, 0.45, 2.6), f: 60 }) },
+  { t: 0, cam: (t, u) => ({ p: LP(MS, 0.0, 0.86 - u * 0.02, -0.55 + u * 0.1), g: LP(MS, 0, 0.6, 3.0), f: 50 }) },
   // …points straight at your own propeller: low beside the cowl, the muzzle and the blades sweeping in front of it
   { t: TT.pts, cam: (t, u) => ({ p: LP(MS, 1.5, 0.95, MS_PZ + 0.75 - u * 0.08), g: LP(MS, 0, 0.62, MS_PZ - 0.35), f: 50 }) },
   // aim: behind and above the Morane, the Albatros ahead; the whole plane swings onto it
@@ -300,7 +303,7 @@ const SHOTS = [
   // kills: behind the Morane, the Albatros ahead gets hit and goes down smoking
   { t: at("kills"), cam: (t, u) => ({ p: LP(MS, -0.9, 3.0, -7.5), g: LP(MS, 0, -4 - 6 * span(t, W("kills", "shot"), end("kills")), 42), f: 44 }) },
   // engine: wide, from the side: the propeller stops; he glides down over the trenches
-  { t: at("engine"), cam: (t, u) => { const p = msPos(t); return { p: p.clone().add(V(-22 + u * 2, 5, -10)), g: p.clone().add(V(0, -1.5, -2)), f: 46 }; } },
+  { t: at("engine"), cam: (t, u) => { const p = msPos(t); return { p: p.clone().add(V(-22 + u * 2, 5, -10)), g: p.clone().add(V(0, 4.5, -2)), f: 46 }; } },
   // caught: in a German meadow, the Morane on its wheels; soldiers' view from the hedge, pushing in on the propeller
   { t: at("caught"), cam: (t, u) => ({ p: LP(MS, -7 + u * 1.2, 1.2, 9 - u * 1.4), g: LP(MS, 0, 0.2, 0.8), f: 44 }) },
   // copy: the German test stand: steel-jacketed bullets against the wedges (slow motion from "smashed")
@@ -549,6 +552,17 @@ function poseStrange(t) { const P = PIL.av; poseSeated(P, t); seatAt("av"); P.ro
   // back in the seat
 }
 
-window.SFX_CUES = () => ({ duration: H.LINES.duration, cuts: SHOTS.map((s) => s.t), TE, TFLIP, TBACK, smash: TT.smash, slow: SLOW,
-  L: Object.fromEntries(H.LINES.lines.map((l) => [l.key, [l.at, l.dur]])) });
+window.SFX_CUES = () => { const D = H.LINES.duration, cuts = SHOTS.map((s) => s.t), sEnd = (i) => (i + 1 < SHOTS.length ? SHOTS[i + 1].t : D);
+  // the Morane's real-time shots (open, kills), the slow-motion rounds (through: wood splinters; bounce: ricochets), the test stand, the Fokker
+  const MSF = []; for (let t = 0; t < D; t += 1 / 7.5) if (firingMS(t)) MSF.push(t);
+  { const tf = W("kills", "shot"); for (let k = 0; k < 4; k++) MSF.push(tf - 0.9 + k * 0.13); }
+  const SLO = []; for (const si of [3, 10]) { const S = SHOTS[si], vf = BULLET_V * S.slow, dp = MS_PZ - MS_GUN.z;
+    for (let j = 0; j < 12; j++) { const tb = S.t + 0.12 + j * 0.42; if (tb >= sEnd(si)) break; const tc = tb + dp / vf; const phi = MS.a0 + msSlowAng(si, tc);
+      const dd = Math.abs((((phi - Math.PI / 2) % Math.PI) + Math.PI * 1.5) % Math.PI - Math.PI / 2); SLO.push([tb, tc, dd < 0.2 ? (si === 10 ? 2 : 1) : 0]); } }
+  const STD = []; for (let t = Math.max(SHOTS[14].t, W("copy", "bullets")); t < SHOTS[15].t; t += 1 / 8) STD.push(t);
+  const FKF = []; for (let t = 0; t < D; t += 1 / 8.3) if ((t > W("fodder", "pilots") && t < W("fodder", "themselves") + 0.3) || (t > at("end") + 0.6)) FKF.push(t);
+  const GAP = []; { const S = SHOTS[17]; for (let t = S.t; t < sEnd(17); t += 1 / 60) { const tau = simT(t), n = Math.floor(tau * 40); if (n % 5 === 0 && (!GAP.length || n !== GAP[GAP.length - 1][1])) GAP.push([t, n]); } }
+  const RODP = []; { for (let t = W("rod", "pulls") - 0.3; t < sEnd(16); t += 1 / 60) { const tS = at("cam") - 0.4, ang = 0.5 * (tS - at("fokker")) + (Math.PI / 1.4) * (t - tS); if (camLiftA(ang) > 0.6 && (!RODP.length || t - RODP[RODP.length - 1] > 0.5)) RODP.push(t); } }
+  return { duration: D, cuts, TE, TFLIP, TBACK, smash: TT.smash, slow: SLOW, MSF, SLO, STD, FKF, GAP: GAP.map((g) => g[0]), RODP, killHit: W("kills", "shot"), avHit: W("fodder", "themselves"),
+    L: Object.fromEntries(H.LINES.lines.map((l) => [l.key, [l.at, l.dur]])) }; };
 await H.ready();
