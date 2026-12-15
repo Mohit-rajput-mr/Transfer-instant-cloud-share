@@ -109,7 +109,7 @@ function labels(t) { if (window.THUMB) return;
   H.callout("exh", t, a + 0.25, b, ae, clamp(ex + 40, 240, H.W - 240), clamp(ey + 260, 330, H.HH - 600)); }
 const ROT = U.blowerRotors ?? E.userData.blowerRotors;
 function scLabel(t) { if (window.THUMB) return; const a = T.launch[0] - 0.6, b = T.go - 0.2; if (t < a - 0.1 || t > b + 0.4 || !ROT) return; const p = wpos(ROT[0]); const [x, y] = scr(p);
-  H.callout("sc", t, a, b, p, clamp(x + 120, 240, H.W - 240), clamp(y - 260, 330, H.HH - 600)); }
+  H.callout("sc", t, a, b, p, clamp(x + 120, 240, H.W - 240), clamp(y - 260, 470, H.HH - 600)); }
 const PIPE0 = FEAT.pipe.material; FEAT.pipe.material = PIPE0.clone();   // its own copy: see-through in slow motion so the exhaust is seen flowing inside
 function pipeSee(k) { const m = FEAT.pipe.material; m.color.copy(PIPE0.color); m.emissive.copy(PIPE0.emissive); m.emissiveIntensity = PIPE0.emissiveIntensity; m.transparent = k > 0.01; m.opacity = 1 - 0.6 * k; m.depthWrite = k < 0.01; }
 const pistonS = (th, fire) => { const a = (th - fire) * D2R; return rr * Math.cos(a) + Math.sqrt(ll * ll - (rr * Math.sin(a)) ** 2); };
@@ -171,7 +171,7 @@ function setExtras(s) { for (const o of U.extras) { o.visible = s > 0.002; if (o
 // ---------------------------------------------------------------- HUD (Engine Lab style)
 const C = { ink: "#f2f2f4", dim: "#9a9aa6", amber: "#ffb347", red: "#ff4a3a", blue: "#5b9bff" };
 const crd = CRED.hellcat;
-hudEl("rev", `<div style="width:${H.W - 220}px"><div style="display:flex;justify-content:space-between;font:700 22px M;letter-spacing:.16em;color:${C.dim}"><span id="note" style="white-space:nowrap">EVERY FLASH = THE BANG YOU HEAR</span><span style="white-space:nowrap"><span id="gear" style="color:${C.amber};font:800 32px M;margin-right:24px"></span><span id="rpm" style="color:${C.ink};font:800 32px M"></span><span id="kmh" style="color:${C.ink};font:800 32px M;margin-left:28px"></span></span></div>
+hudEl("rev", `<div style="width:${H.W - 220}px"><div style="display:flex;justify-content:space-between;font:700 22px M;letter-spacing:.16em;color:${C.dim}"><span id="note" style="white-space:nowrap">EVERY FLASH = THE BANG YOU HEAR</span><span style="white-space:nowrap"><span id="gear" style="color:${C.amber};font:800 32px M;margin-right:24px"></span><span id="rpm" style="color:${C.ink};font:800 32px M"></span><span id="kmh" style="display:none;color:${C.blue};font:800 32px M;margin-left:26px;padding-left:26px;border-left:3px solid rgba(255,255,255,.35)"></span></span></div>
   <div id="bar" style="display:flex;gap:6px;margin-top:10px">${Array.from({ length: 36 }, () => '<i style="flex:1;height:14px;border-radius:3px;background:#2a2a33"></i>').join("")}</div>
   <span id="bps" style="display:none"></span></div>`, { left: "110px", top: "345px" });
 hudEl("fire", `<div style="text-align:right"><div style="display:grid;grid-template-columns:repeat(4,18px);gap:9px;justify-content:end;margin-top:10px">${[1, 3, 5, 7, 2, 4, 6, 8].map((n) => `<i id="d${n}" style="width:18px;height:18px;border-radius:50%;background:#2a2a33;display:inline-block"></i>`).join("")}</div></div>`, { left: `${H.W - 260}px`, top: "1380px" });
@@ -187,7 +187,7 @@ function stats(t, th, thp, slowK) {
   const rpm = rpmAt(t); let nv = 0; { let g = 0; for (const [a, n] of T.gears) if (t >= a) g = n; H.$("gear").textContent = g && t < T.lift ? `GEAR ${g}` : t >= T.lift + 0.25 && t < T.dur ? "GEAR N" : ""; } for (let n = 1; n <= 8; n++) nv += heard(n, t) ? 1 : 0; const sm_ = slowK > 0.5;
   hudShow("rev", sm_vis(slowK)); H.$("rpm").textContent = sm_ ? "" : `${(Math.round(rpm / 10) * 10).toLocaleString("en-US")} RPM`;
   // road speed (owner 2026-12-15): from the same clock — rpm ÷ (gear × final drive) × tyre, 0 until the brake is released
-  H.$("kmh").textContent = !sm_ && t >= T.lope[0] - 0.6 ? `${Math.round(atR(SY.kmh, t, 50))} KM/H` : "";
+  { const kv = !sm_ && t >= T.lope[0] - 0.6, ke = H.$("kmh"); ke.style.display = kv ? "inline-block" : "none"; ke.textContent = kv ? `${Math.round(atR(SY.kmh, t, 50))} KM/H` : ""; }
   const bps = rpm * nv / 120; H.$("bps").textContent = "" &&  `${bps < 10 ? bps.toFixed(1) : Math.round(bps)} BANGS / SECOND`;
   const f = clamp(rpm / TOPR), n = Math.round(f * 36); [...H.$("bar").children].forEach((el, j) => { const c = j > 31 ? C.red : j > 24 ? C.amber : C.blue; el.style.background = j < n ? c : "#2a2a33"; el.style.boxShadow = j < n ? `0 0 12px ${c}` : "none"; });
   const wReal = rpm * 6, wPic = Math.abs(th - thp) * H.fps, slowBy = wReal / Math.max(1e-3, wPic);
