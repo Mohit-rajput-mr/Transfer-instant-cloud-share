@@ -40,3 +40,7 @@ Built in code (`source/story.js`, `world.js`, `models.js`):
 - the hangars, the terrain with the trenches, the trees, and all effects.
 
 National markings are period roundels and crosses. No real people's likenesses are shown.
+
+## Delivery (2026-12-15)
+- Preview artifact: https://claude.ai/artifact/1ShfVv1RdxzDtQvTpWLR5W (video, 3 thumbnails, downloads).
+- Frames: release render-prop-film-49557165047 (all 34 jobs succeeded). Muxed locally with source/score.wav; the full file and preview/prop.mp4 are not committed.
