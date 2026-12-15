@@ -101,14 +101,14 @@ FEAT.bore.add(RUN);
 // slow motion labels (owner 2026-12-14): which pipe brings the fresh air + fuel in, which takes the burnt gas out
 H.callouts({ inl: ["AIR + FUEL IN", "#5bc0ff", "pushed in by the supercharger"], exh: ["BURNT GAS OUT", "#ff8a3a", "hot exhaust, out to the pipe"], sc: ["SUPERCHARGER", "#e8e8ee", "the whine you hear"] });
 const scr = (v) => { const p = v.clone().project(H.cam); return [((p.x + 1) / 2) * H.W, ((1 - p.y) / 2) * H.HH]; };
-function labels(t) {
+function labels(t) { if (window.THUMB) return;
   const a = S0 + 0.3, b = S1 - 0.1; if (t < a - 0.1 || t > b + 0.4) return;
   const ai = local(FEAT, ...inPath.getPoint(0.12).toArray()), ae = local(FEAT, ...exPath.getPoint(0.5).toArray());
   const [ix, iy] = scr(ai), [ex, ey] = scr(ae);
   H.callout("inl", t, a, b, ai, clamp(ix - 60, 240, H.W - 240), clamp(iy - 230, 330, H.HH - 600));
   H.callout("exh", t, a + 0.25, b, ae, clamp(ex + 40, 240, H.W - 240), clamp(ey + 260, 330, H.HH - 600)); }
 const ROT = U.blowerRotors ?? E.userData.blowerRotors;
-function scLabel(t) { const a = T.launch[0] - 0.6, b = T.go - 0.2; if (t < a - 0.1 || t > b + 0.4 || !ROT) return; const p = wpos(ROT[0]); const [x, y] = scr(p);
+function scLabel(t) { if (window.THUMB) return; const a = T.launch[0] - 0.6, b = T.go - 0.2; if (t < a - 0.1 || t > b + 0.4 || !ROT) return; const p = wpos(ROT[0]); const [x, y] = scr(p);
   H.callout("sc", t, a, b, p, clamp(x + 120, 240, H.W - 240), clamp(y - 260, 330, H.HH - 600)); }
 const PIPE0 = FEAT.pipe.material; FEAT.pipe.material = PIPE0.clone();   // its own copy: see-through in slow motion so the exhaust is seen flowing inside
 function pipeSee(k) { const m = FEAT.pipe.material; m.color.copy(PIPE0.color); m.emissive.copy(PIPE0.emissive); m.emissiveIntensity = PIPE0.emissiveIntensity; m.transparent = k > 0.01; m.opacity = 1 - 0.6 * k; m.depthWrite = k < 0.01; }
@@ -255,7 +255,7 @@ H.frame("", async (ts) => {
     const zk = win(t, T.lope[0] - 0.6, T.go + 0.3, 1.2, 1.0); if (zk > 0 && ROT) { const bp = wpos(ROT[0]).lerp(ENGC, 0.35); P = toP(mixP(mixP(addCam(T.all), { az: SG * 0.62, el: 0.46, d: 1.18, tg: ENGC }, k), { az: SG * 0.95, el: 0.55, d: 1.0, tg: bp }, ease(zk))); }
     const sh = clamp((rpm - 4500) / 1700) * 0.0035; P.p.add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)); }
   if (t < T.iso) { const sh = 0.003; P.p.add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)); }
-  if (window.THUMB && window.DBG) { const c = JSON.parse(window.DBG[0]); P = orbit(c[0], c[1], c[2], c[3] ? fc.clone().add(V(0, c[3], 0)) : ENGC); fov = c[4] || fov; }   // thumbnails: a closer hero camera
+  if (window.THUMB && window.DBG) { const c = JSON.parse(window.DBG[0]); P = orbit(c[0], c[1], c[2], c[5] === "sc" && ROT ? wpos(ROT[0]).add(V(0, c[3] || 0, 0)) : c[3] ? fc.clone().add(V(0, c[3], 0)) : ENGC); fov = c[4] || fov; }   // thumbnails: a closer hero camera
   H.cam.up.set(0, 1, 0); H.cam.near = 0.01; H.cam.far = 60; look(P.p, P.t, fov); H.cam.setViewOffset(H.W, H.HH, 0, H.HH * 0.1, H.W, H.HH);
   glow.material.opacity = 0.6 + 0.8 * heat;
   H.bloom.strength = 0.18 + fx.fl * 0.3 + heat * 0.08; H.grade.uniforms.uCA.value = 0.0012 + fx.fl * 0.003; H.grade.uniforms.uVig.value = 0.38;

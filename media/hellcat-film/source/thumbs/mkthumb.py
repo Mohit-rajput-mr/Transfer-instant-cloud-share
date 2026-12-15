@@ -1,4 +1,4 @@
-# V12 thumbnails with text (owner 2026-12-15): the hero frame + 3-6 big words (one accent word) + one small pill
+# Hellcat thumbnails with text (owner 2026-12-15): the hero frame + 3-6 big words (one accent word) + one small pill
 import sys
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance
 F = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"; FB = "/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf"
@@ -20,6 +20,6 @@ def make(src, out, lines, pill, top=False, shift=0):
     d.rounded_rectangle([x - 30, y - 14, x + w + 30, y + 60], 37, fill=(255, 179, 71)); d.text((x, y - 2), pill, font=f, fill=(12, 12, 14))
     im.convert("RGB").save(out, quality=90); print(out)
 W, A = (255, 255, 255), (255, 179, 71)
-make(f"{sys.argv[1]}/v5th/t1.png", f"{sys.argv[2]}/thumb-1.jpg", [("850", 300, A), ("BANGS A SECOND", 112, W)], "LAMBORGHINI V12 · 8,500 RPM")
-make(f"{sys.argv[1]}/v12th/t2.png", f"{sys.argv[2]}/thumb-2.jpg", [("ONE BANG", 170, A), ("IN SLOW MOTION", 112, W)], "1 OF 12 CYLINDERS")
-make(f"{sys.argv[1]}/v5th/t3.png", f"{sys.argv[2]}/thumb-3.jpg", [("12 PISTONS", 160, A), ("ONE BY ONE", 140, W)], "LAMBORGHINI V12")
+make(f"{sys.argv[1]}/hcth3/t1.png", f"{sys.argv[2]}/thumb-1.jpg", [("707 HP", 260, A), ("SUPERCHARGED", 120, W)], "DODGE CHALLENGER HELLCAT")
+make(f"{sys.argv[1]}/hcth2/t2.png", f"{sys.argv[2]}/thumb-2.jpg", [("TWO SPARKS", 170, A), ("EVERY BANG", 140, W)], "SLOW MOTION · 1 OF 8")
+make(f"{sys.argv[1]}/hcth2/t3.png", f"{sys.argv[2]}/thumb-3.jpg", [("8 PISTONS", 180, A), ("ONE BY ONE", 140, W)], "HELLCAT HEMI V8")
