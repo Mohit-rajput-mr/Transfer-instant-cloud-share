@@ -292,7 +292,7 @@ const SHOTS = [
   // strange: chase from behind-left: he stands up to the drum… the plane rolls over
   { t: at("strange"), cam: (t, u) => { const s = avState(t); const c = s.p.clone().add(V(-9, 2.2, -4.5)); return { p: c, g: s.p.clone().add(V(0, 0.6, 0)), f: 46 }; } },
   // hang: close, beside the inverted Avro: hanging from the gun, kicking back in
-  { t: at("hang"), cam: (t, u) => { const s = avState(t); return { p: s.p.clone().add(V(-1.5, -1.6, -5.8)), g: s.p.clone().add(V(0, -1.0, 0)), f: 52 }; } },
+  { t: at("hang"), cam: (t, u) => { const g = LEW.getWorldPosition(V()).add(V(0, -0.8 + u * 0.4, 0)); return { p: g.clone().add(V(-4.4 + u * 0.4, 0.7 - u * 0.2, -2.0 - u * 0.5)), g, f: 40 }; } },   // framed on the gun he hangs from
   { t: W("hang", "back") - 0.15, cam: (t, u) => ({ p: LP(AV, 1.6, 1.3, -1.8), g: LP(AV, 0, 0.5, 0.2), f: 50 }) },
   // garros: the Morane on the airfield, then close on a blade: the steel wedge bolted on its back
   { t: at("garros"), cam: (t, u) => ({ p: LP(MS, 4.5 - u * 0.3, 1.0, 6.5 - u * 0.5), g: LP(MS, 0, 0.1, 0.3), f: 48 }) },
@@ -561,7 +561,7 @@ window.SFX_CUES = () => { const D = H.LINES.duration, cuts = SHOTS.map((s) => s.
       const dd = Math.abs((((phi - Math.PI / 2) % Math.PI) + Math.PI * 1.5) % Math.PI - Math.PI / 2); SLO.push([tb, tc, dd < 0.2 ? (si === 10 ? 2 : 1) : 0]); } }
   const STD = []; for (let t = Math.max(SHOTS[14].t, W("copy", "bullets")); t < SHOTS[15].t; t += 1 / 8) STD.push(t);
   const FKF = []; for (let t = 0; t < D; t += 1 / 8.3) if ((t > W("fodder", "pilots") && t < W("fodder", "themselves") + 0.3) || (t > at("end") + 0.6)) FKF.push(t);
-  const GAP = []; { const S = SHOTS[17]; for (let t = S.t; t < sEnd(17); t += 1 / 60) { const tau = simT(t), n = Math.floor(tau * 40); if (n % 5 === 0 && (!GAP.length || n !== GAP[GAP.length - 1][1])) GAP.push([t, n]); } }
+  const GAP = []; { const S = SHOTS[17]; for (let t = S.t; t < sEnd(17); t += 1 / 60) { const tau = simT(t), n = Math.floor(tau * 40); if (n % 5 === 0 && (!GAP.length || n !== GAP[GAP.length - 1][1])) GAP.push([S.t + (n / 40 + 0.006 - simT(S.t)) / S.slow, n]); } }
   const RODP = []; { for (let t = W("rod", "pulls") - 0.3; t < sEnd(16); t += 1 / 60) { const tS = at("cam") - 0.4, ang = 0.5 * (tS - at("fokker")) + (Math.PI / 1.4) * (t - tS); if (camLiftA(ang) > 0.6 && (!RODP.length || t - RODP[RODP.length - 1] > 0.5)) RODP.push(t); } }
   return { duration: D, cuts, TE, TFLIP, TBACK, smash: TT.smash, slow: SLOW, MSF, SLO, STD, FKF, GAP: GAP.map((g) => g[0]), RODP, killHit: W("kills", "shot"), avHit: W("fodder", "themselves"),
     L: Object.fromEntries(H.LINES.lines.map((l) => [l.key, [l.at, l.dur]])) }; };
