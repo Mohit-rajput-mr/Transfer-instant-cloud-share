@@ -38,3 +38,8 @@ The brand appears inside the scenes (pipeline marker posts, truck doors). No rea
 - Voice: `kit/vo.py` → `tempo.py 1.15` → `words.py` (vo/words.json).
 - Sound: `bash build_audio.sh` (cues from the picture → `sfx.py` → events → `kit/synth.py` → `score.wav`, not committed).
 - Frames: push to `render/pipe-film` (`.github/workflows/render.yml`), then mux with `score.wav`.
+
+## Delivery (2026-12-15)
+- Preview artifact: https://claude.ai/artifact/SZ4vb92oFYvFg5hf7geSzV (video, 3 thumbnails, downloads).
+- Frames: release render-pipe-film-49618312749 (34/34 jobs). Muxed locally with source/score.wav; preview 30.5 MB (2-pass 2250k). The full file and preview/pipe.mp4 are not committed.
+- Hand QC: minimum palm/finger clearance 2.3 mm (touch) and 1.3 mm (loop arm), never below 0.
