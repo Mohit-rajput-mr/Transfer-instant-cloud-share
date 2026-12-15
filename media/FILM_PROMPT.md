@@ -57,8 +57,34 @@ views (not just the film camera) at the flip, the clicks, the glide and the end.
 | `retime.py` copied from another film pointed at a missing wav | When copying scripts between films, grep for the other film's names. |
 | Full render started while a known bug was open | Fix → stills → sweep → then render. A full render costs ~1 hour; never waste one. |
 | Hidden test flags (`window.X`) set before the first frame | DBG code runs after a frame: render a time twice when testing flags. |
+| First D-Day stills looked like a telephoto; "no smoke" chased for an hour (D-Day film, 2026-12-14) | `look(p, g, fov)` third value is the **vertical FOV in degrees**, not a lens mm. To read state *after* a frame, set `DBGOUT` as a getter (`Object.defineProperty`) — DBG code runs at frame start, before per-frame resets. For "invisible" effects, raycast camera→particle first: it was hidden by the slit lip, not missing. Measure attach points (barrel axis, grips) from the model's vertices, never guess. |
 | Driver's arms locked straight, elbows raised out sideways, hands "glitching" while driving (interchange film, owner 2026-12-13) | `P.ik(side, limb, target, pole)`: **pole is a DIRECTION**, never a world point. A world point made the elbows swing with the car's position. Give it in the body/car frame (elbows down, a little back and out). Seat so the elbow bends ~100°. Solve the finger grip **once** and carry it with the wheel. Steering = atan(wheelbase · curvature) × ratio, averaged over the road ahead. Head leads into the curve. Measure the elbow angle; don't eyeball it. |
 | Flyover ramps looked like waves (owner 2026-12-13) | A smoothstep per height knot gives flat-steep-flat steps. Real roads use **straight grades (≤ 6–9 %) joined by parabolic vertical curves** (`roads.js prof`). Ramps must be long enough for the climb. |
+| Pinch grip on a tiny object read as a fist; game-mesh fingers showed facets at macro range (microSD film, owner 2026-12-13) | For a fingertip-sized object, rest it **on the index pad** (palm up, fingers relaxed), solve the contact from the skin vertices, and Loop-subdivide the hand. Hide/IK the avatar's other hand: it hangs into close shots. |
+| Micro stages drawn as flat panels / shader-only diagrams (owner: "why everything is 2D") | Every level must be real geometry pulled out of the level before it (block → chunk → cell), with bevels, real thickness and PBR; a cutaway shows the inside. SAO breaks at nm depth scales: turn it off there; real shadows carry the shape. |
+
+### Pipeline film (2026-12-15)
+| Mistake | Rule / fix |
+|---|---|
+| A whole procedural tube rendered dark (we saw its inside) | After building any custom mesh, check its winding: render it with `side: FrontSide` from outside; if it goes dark or vanishes, flip the index order. |
+| Spine "bends" were twists | Measure each bone's local axes once (rotate 0.5 rad, print the head offset) and write the result in the code. Never assume x = bend. |
+| A paint mark / decal hidden inside the part it sits on | Read the part's real top/bottom from its geometry and place decals 1–3 mm above it; check one close still per decal. |
+| A camera move that leaves the subject before the camera moves (look target eased faster than the position) | Ease the look target no faster than the position at the start (smoothstep), and keep the story state (broken, leaking) on screen until the next subject is in frame. |
+| Scanned textures much darker than the real material | Check the mean of every albedo map (a concrete scan was 79/255); make a levelled derived copy and credit it. |
+
+### D-Day review (owner, 2026-12-15) — check every new film against ALL of these before rendering
+| Owner saw | Root cause | Rule |
+|---|---|---|
+| "Fingers fucked up", hands not holding the gun / phone | Finger flex axis guessed (bent backward); IK set no wrist orientation; grip point guessed 13 cm off; body seated 0.3 m behind the stock | Measure per rig: finger axis, palm normal, index side (`aimHand`). Measure grips/handles from the mesh's vertices. Seat the body so the joint that carries the object sits where it really does (butt in the shoulder pocket). Check a **side view** of every hold. If first person hides the hands, use a 3/4 or over-the-shoulder third-person shot. |
+| People "running" with still legs and zombie arms | Crowd shader had no gait for that pose; instances didn't move | Every moving person: alternating legs with knee bend, arms pumping opposite the legs, forward lean, and the body actually translates at a real speed. Check two frames 0.1 s apart. |
+| Ships broadside / sliding fast | Model forward axis assumed; speed made up | Measure each model's bow/nose axis before placing it. Real speeds (a destroyer ~6 m/s near shore, a plane 30–40 m/s). Things approach the camera when the line says so. |
+| Black band behind the ships | HDR horizon had a tree line | Inspect the sky behind every far shot; use a sky dome that skips bad bands. |
+| Bombers in a grid | Copy-pasted offsets | Loose groups: random per-group position/height/speed, per-unit jitter, wobble and bank. |
+| "Everything too dark" | Exposure/ambient tuned for mood | Characters, guns and objects must read on a phone: exposure ~1.15 outside, ~1.45 inside, ambient fill inside. |
+| Binocular view had a black seam | Two separately feathered circles | One soft union mask. Research how the real optic looks before drawing an overlay. |
+| Hill too steep, trench walls too tall | Numbers not checked against real ones | Real slopes (≤ ~26° walkable bluff), real depths; show the surroundings. |
+| Camera inside walls / flat ground views / no context | Cameras not framed for the beat | Slightly elevated, looking a little down; the subject big; enough surroundings to tell where we are. Add the angle the line asks for (e.g. from the enemy's gun, third person when "you" act). |
+| Bombs/explosions cartoon, nothing falling | Only smoke puffs | Show the projectile falling, a short real flash that lights the ground, dust ring, debris, smoke that drifts, and craters that stay. |
 
 ---------------------------------------------------------------------------------------------------------
 ## 3. How detailed / realistic (the bar)
