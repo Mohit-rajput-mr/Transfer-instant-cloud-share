@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mustang GT V8, one bang at a time</title>
+<meta name="claude:search" content="A video player page for a short vertical explainer film: a see-through Ford Mustang GT 5.0 Coyote V8 at full revs, then one cylinder in slow motion (air drawn in, fuel sprayed in, the spark and the bang, exhaust), then the other 7 cylinders added one by one, the start, the burbling idle, two revs in neutral, a manual launch, 1st to 4th gear with a lift and a pop at every shift, and braking with rev-matched downshifts, with RPM and km/h on screen. The page loads the whole 1080×1920 MP4, plays it, and offers downloads of the film and four thumbnails.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0c0f;--ink:#f2f1ee;--dim:#a3a6ad;--acc:#ffc93a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 40px;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:40px;align-items:center}
+.screen{position:relative;height:min(86vh,880px);aspect-ratio:9/16;max-width:calc(100vw - 32px);background:#000 center/cover no-repeat;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px #222,0 30px 80px -20px rgba(40,120,214,.35)}
+video{width:100%;height:100%;display:block;object-fit:contain;background:transparent}
+.load{position:absolute;inset:auto 0 0 0;padding:22px 22px 26px;background:linear-gradient(transparent,rgba(0,0,0,.85));font-size:14px;color:var(--ink)}
+.load .bar{display:block;margin-top:10px}
+h1{font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 14px}
+p{color:var(--dim);margin:0 0 22px;max-width:46ch}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;padding:0;list-style:none}
+.facts li{border:1px solid #2a2c32;border-radius:99px;padding:6px 14px;font-size:14px;color:var(--ink)}
+button{font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:0 26px;border:0;border-radius:12px;background:var(--acc);color:#140c00;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.6;cursor:progress}
+.thumbs{grid-column:1/-1;margin-top:8px}.thumbs h2{font-weight:800;font-size:24px;margin:0 0 14px}.trow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}@media(max-width:760px){.trow{grid-template-columns:repeat(2,minmax(0,1fr))}}.trow figure{margin:0}.trow img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;display:block;border:1px solid #2a2c32}.trow button{width:100%;margin-top:10px;min-height:44px;font-size:15px}
+.bar{height:6px;background:#22242a;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+#msg{font-size:14px;color:var(--dim);margin-top:10px;min-height:1.4em}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);justify-items:center;gap:24px}.screen{height:auto;width:100%}.info{width:100%}}
+</style>
+</head>
+<body>
+<main>
+  <div class="screen" style="background-image:url(poster.jpg)">
+    <video id="v" controls playsinline preload="none"></video>
+    <div class="load" id="load"><span id="lt">Loading the film…</span><div class="bar"><i id="fill"></i></div></div>
+  </div>
+  <div class="info">
+    <h1>Mustang GT V8, one bang at a time</h1>
+    <p>Full revs first. Then one cylinder in slow motion: the falling piston draws air in, fuel is sprayed straight in, one spark, the bang, burnt gas out. Then the other 7 join in Ford's order, 2·3·4 down one side, 5·6·7·8 down the other. It starts, burbles at idle, revs twice in neutral, launches, and pulls 1st to 4th of the 6-speed manual: every shift is a real lift with a pop. Then the brakes: rev-matched downshifts 4-3-2 and crackle, until it stops. RPM and km/h on screen come from the same clock; the pistons move at the speed you hear, every flash is a bang. Not affiliated with any maker.</p>
+    <ul class="facts"><li>1:14</li><li>1080×1920 · 50 fps</li><li>With sound</li><li>MP4 16.2 MB</li></ul>
+    <button id="dl" type="button" disabled>Download MP4</button>
+    <div id="msg"></div>
+  </div>
+  <section class="thumbs">
+    <h2>Thumbnails</h2>
+    <div class="trow">
+      <figure><img src="thumb-1.jpg" alt="Mustang GT V8 at full revs"><button type="button" data-f="thumb-1.jpg">Download 1 · Full power</button></figure>
+      <figure><img src="thumb-2.jpg" alt="One cylinder, the bang"><button type="button" data-f="thumb-2.jpg">Download 2 · The bang</button></figure>
+      <figure><img src="thumb-3.jpg" alt="Cylinders added one by one"><button type="button" data-f="thumb-3.jpg">Download 3 · One by one</button></figure>
+      <figure><img src="thumb-4.jpg" alt="The Ford Mustang GT and its 5.0 V8"><button type="button" data-f="thumb-4.jpg">Download 4 · The car</button></figure>
+    </div>
+  </section>
+</main>
+<script>
+{
+  const v = document.getElementById('v'), btn = document.getElementById('dl'), msg = document.getElementById('msg');
+  const load = document.getElementById('load'), lt = document.getElementById('lt'), fill = document.getElementById('fill');
+  const total = 16227873;
+  let blob = null;
+  // the whole file first (no buffering mid-film), then play
+  (async () => {
+    try {
+      const r = await fetch('play.mp4');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const rd = r.body.getReader(), chunks = []; let got = 0;
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        chunks.push(value); got += value.length;
+        fill.style.width = Math.min(100, got / total * 100).toFixed(1) + '%';
+        lt.textContent = 'Loading the film… ' + (got / 1e6).toFixed(1) + ' / ' + (total / 1e6).toFixed(1) + ' MB';
+      }
+      blob = new Blob(chunks, { type: 'video/mp4' });
+      v.src = URL.createObjectURL(blob); load.remove(); btn.disabled = false;
+      v.play().catch(() => {});
+    } catch (e) {
+      lt.textContent = 'Could not load the film: ' + ((e && e.message) || e) + '. Reload the page to try again.';
+    }
+  })();
+  document.querySelectorAll('.trow button').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      const dl = await window.claude?.use?.('downloads');
+      if (!dl) { msg.textContent = 'Download is not available in this view. Open the page on claude.ai.'; return; }
+      const data = await (await fetch(b.dataset.f)).blob();
+      await dl.save({ filename: 'mustang-gt-' + b.dataset.f, data });
+      msg.textContent = 'Saved ' + b.dataset.f + '.';
+    } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'Download failed: ' + ((e && (e.code || e.message)) || e); }
+    finally { b.disabled = false; }
+  }));
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      const dl = await window.claude?.use?.('downloads');
+      if (!dl) { msg.textContent = 'Download is not available in this view. Open the page on claude.ai.'; return; }
+      msg.textContent = 'Confirm the save…';
+      await dl.save({ filename: 'OrbiTransfer-mustang-gt-v8.mp4', data: blob });
+      msg.textContent = 'Saved.';
+    } catch (e) {
+      msg.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'Download failed: ' + ((e && (e.code || e.message)) || e);
+    } finally { btn.disabled = false; }
+  });
+}
+</script>
+</body>
+</html>

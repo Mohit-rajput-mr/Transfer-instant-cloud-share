@@ -83,7 +83,7 @@ button:disabled{opacity:.6;cursor:progress}
       const dl = await window.claude?.use?.('downloads');
       if (!dl) { msg.textContent = 'Download is not available in this view. Open the page on claude.ai.'; return; }
       const data = await (await fetch(b.dataset.f)).blob();
-      await dl.save({ filename: 'v12-' + b.dataset.f, data });
+      await dl.save({ filename: 'hellcat-' + b.dataset.f, data });
       msg.textContent = 'Saved ' + b.dataset.f + '.';
     } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'Download failed: ' + ((e && (e.code || e.message)) || e); }
     finally { b.disabled = false; }
@@ -94,7 +94,7 @@ button:disabled{opacity:.6;cursor:progress}
       const dl = await window.claude?.use?.('downloads');
       if (!dl) { msg.textContent = 'Download is not available in this view. Open the page on claude.ai.'; return; }
       msg.textContent = 'Confirm the save…';
-      await dl.save({ filename: 'OrbiTransfer-lamborghini-v12.mp4', data: blob });
+      await dl.save({ filename: 'OrbiTransfer-hellcat-v8.mp4', data: blob });
       msg.textContent = 'Saved.';
     } catch (e) {
       msg.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'Download failed: ' + ((e && (e.code || e.message)) || e);
