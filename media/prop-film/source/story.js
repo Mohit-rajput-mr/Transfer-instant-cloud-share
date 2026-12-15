@@ -81,7 +81,7 @@ const clouds = []; for (let i = 0; i < 70; i++) { const s = new THREE.Sprite(new
 const GL = new GLTFLoader(); const gl = (f) => GL.loadAsync("assets/" + f);
 const discTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d"); const gr = g.createRadialGradient(256, 256, 16, 256, 256, 256);
   // a spinning wooden propeller filmed at 1/70 s: a brown haze, denser toward the hub, the brass-sheathed tips as a bright ring, and two faint blade smears
-  gr.addColorStop(0, "rgba(60,40,24,0.0)"); gr.addColorStop(0.12, "rgba(60,40,24,0.8)"); gr.addColorStop(0.5, "rgba(72,48,30,0.62)"); gr.addColorStop(0.84, "rgba(70,46,28,0.62)"); gr.addColorStop(0.88, "rgba(200,160,84,0.75)"); gr.addColorStop(0.93, "rgba(170,128,66,0.55)"); gr.addColorStop(0.97, "rgba(90,60,38,0.2)"); gr.addColorStop(1, "rgba(90,60,38,0)");
+  gr.addColorStop(0, "rgba(60,40,24,0.0)"); gr.addColorStop(0.12, "rgba(60,40,24,0.8)"); gr.addColorStop(0.5, "rgba(72,48,30,0.62)"); gr.addColorStop(0.84, "rgba(70,46,28,0.62)"); gr.addColorStop(0.88, "rgba(196,158,86,0.48)"); gr.addColorStop(0.93, "rgba(150,112,62,0.34)"); gr.addColorStop(0.97, "rgba(90,60,38,0.2)"); gr.addColorStop(1, "rgba(90,60,38,0)");
   g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
   g.translate(256, 256); for (const a0 of [0.3, 0.3 + Math.PI]) { for (let k = 0; k < 24; k++) { const a = a0 + k * 0.02; g.fillStyle = `rgba(55,36,22,${0.05 * (1 - k / 24)})`; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 240, a, a + 0.12); g.fill(); } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
