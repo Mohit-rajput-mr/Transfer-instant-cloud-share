@@ -4,8 +4,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageEnhance
 S, OUT = sys.argv[1], sys.argv[2]
 F = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"; FB = "/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf"
 can = Image.new("RGB", (1080, 1920), (6, 6, 9))
-car = Image.open(f"{S}/car.jpg").convert("RGB"); h = 800; w = int(car.width * h / car.height); car = car.resize((w, h), Image.LANCZOS)
-x0 = 40; car = ImageEnhance.Contrast(car.crop((x0, 0, x0 + 1080, h))).enhance(1.08); can.paste(car, (0, 40))
+car = Image.open(f"{S}/car.jpg").convert("RGB"); h = max(800, -(-1080 * car.height // car.width)); w = int(car.width * h / car.height); car = car.resize((w, h), Image.LANCZOS)
+x0 = (w - 1080) // 2; car = ImageEnhance.Contrast(car.crop((x0, 0, x0 + 1080, h))).enhance(1.08); can.paste(car.crop((0, 0, 1080, min(h, 820))), (0, 20))
 eng = Image.open(f"{S}/hcth3/t1.png").convert("RGB").crop((0, 380, 1080, 1300)); eng = ImageEnhance.Contrast(eng).enhance(1.08); can.paste(eng, (0, 1000))
 can = can.convert("RGBA"); ov = Image.new("RGBA", can.size, (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
 for i in range(260): a = int(255 * (i / 260) ** 1.3); d.line([(0, 580 + i), (1080, 580 + i)], fill=(6, 6, 9, a))      # photo fades down
@@ -24,5 +24,4 @@ ctext("DODGE CHALLENGER SRT  ·  V8", 975, 70, (255, 255, 255))
 ctext("HEAR THE WHINE", 1690, 120, (255, 255, 255))
 f = ImageFont.truetype(FB, 40); t = "707 HP · SUPERCHARGED"; w = d.textlength(t, font=f); x = (1080 - w) / 2; y = 1820
 d.rounded_rectangle([x - 30, y - 14, x + w + 30, y + 60], 37, fill=(255, 179, 71)); d.text((x, y - 2), t, font=f, fill=(12, 12, 14))
-f = ImageFont.truetype(FB, 22); d.text((24, 8), "Photo: Calreyn88 · CC BY-SA 4.0 · Wikimedia Commons", font=f, fill=(200, 200, 205))
 can.convert("RGB").save(OUT, quality=90); print(OUT)

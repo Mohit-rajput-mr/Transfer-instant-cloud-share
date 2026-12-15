@@ -177,7 +177,7 @@ hudEl("rev", `<div style="width:${H.W - 220}px"><div style="display:flex;justify
 hudEl("fire", `<div style="text-align:right"><div style="display:grid;grid-template-columns:repeat(4,18px);gap:9px;justify-content:end;margin-top:10px">${[1, 3, 5, 7, 2, 4, 6, 8].map((n) => `<i id="d${n}" style="width:18px;height:18px;border-radius:50%;background:#2a2a33;display:inline-block"></i>`).join("")}</div></div>`, { left: `${H.W - 260}px`, top: "1380px" });
 hudEl("car", `<div style="display:flex;gap:24px;align-items:flex-end"><div style="width:380px;height:236px;border-radius:18px;overflow:hidden;border:2px solid rgba(220,220,235,.35);box-shadow:0 10px 40px rgba(0,0,0,.6);background:#000"><img id="carimg" src="${crd.file}" style="width:100%;height:100%;object-fit:cover"/></div>
   <div style="padding-bottom:4px"><div style="font:800 34px M;color:${C.ink};margin-top:8px;max-width:540px">${crd.car}</div>
-  <div style="font:500 15px M;color:${C.dim};margin-top:10px;max-width:540px;opacity:.8">Photo: ${crd.author} · ${crd.license} · Wikimedia Commons</div></div></div>`, { left: "60px", top: "1530px" });
+  ${crd.credit === false ? "" : `<div style="font:500 15px M;color:${C.dim};margin-top:10px;max-width:540px;opacity:.8">Photo: ${crd.author} · ${crd.license} · Wikimedia Commons</div>`}</div></div>`, { left: "60px", top: "1530px" });
 hudEl("foot", `<div style="width:${H.W - 120}px;display:flex;justify-content:space-between;font:700 24px M;letter-spacing:.1em"><span style="color:${C.ink}">@orbitransfer</span><span style="color:${C.dim}">NOT AFFILIATED WITH ANY MAKER</span></div>`, { left: "60px", top: "1820px" });
 await new Promise((r) => { const im = H.$("carimg"); if (im.complete) r(); else im.onload = im.onerror = r; });
 
