@@ -6,7 +6,7 @@
 // marbles, born at the dot in the middle of the ring (above the @orbi.films name) and falling from there, so the count is always
 // 1 + crushed and doubles once a whole "generation" is crushed. Each doubling (2, 4, 8 …) adds two teeth to the gear. Once the
 // ring is full, new marbles squeeze in at the dot anyway, overlapping their neighbours; the gear labours, slower and slower,
-// and at 4,096 marbles it cracks.
+// and at 6,900 marbles (3× what the ring holds) it cracks.
 // Everything is fixed-step and seeded: the same numbers come out in Node (sound events) and in the browser (picture).
 export const P = {
   W: 1080, H: 1920, CX: 540, CY: 960,
@@ -19,10 +19,11 @@ export const P = {
   SPEEDUP: 1.2,                   // … a little faster as the gear grows
   DOTY: -34,                      // the dot the new marbles are born at: the ring's centre, just above the @orbi.films name
   VT: 110, VUP: 60,               // … nudged apart sideways (and a little up) so the two can be seen as two
-  NCRACK: 4096,                   // the gear survives the ring filling up: marbles keep coming and squeeze into each other …
-  CAP: 2300,                      // (about this many fit without squeezing: v2 without squeezing jammed at 2,347) … until 4,096: then it cracks
+  NCRACK: 6900,                   // the gear survives the ring filling up: marbles keep coming and squeeze into each other …
+  CAP: 2300,                      // (about this many fit without squeezing: v2 without squeezing jammed at 2,347) … until 3× that (6,900): then it cracks
+  SQRATE: 420,                    // once the ring is full the labouring gear crushes at most this many a second (falling to 40 % of it)
   SPR: 150,                       // new marbles look for room only this close to the dot; else they squeeze in at the dot
-  MAXB: 6000, VMAX: 2600,
+  MAXB: 9000, VMAX: 2600,
 };
 export const M = 2 * P.RP / P.Z;  // module (px per tooth / π)
 
@@ -47,7 +48,7 @@ export function createSim(opt = {}) {
   const x = new Float64Array(N), y = new Float64Array(N), px = new Float64Array(N), py = new Float64Array(N);
   const pres = new Float64Array(N), rad = new Float64Array(N), col = new Uint8Array(N), born = new Float64Array(N), id = new Int32Array(N);
   const R = rng(20261216);
-  const S = { p, n: 0, t: 0, step: 0, phi: Math.PI / 2, crushed: 0, z: p.z0, rc: M * p.z0 / 2, psi: 0, cx: 0, cy: 0, crack: -1, full: -1, nextId: 0, dbl: 0,
+  const S = { p, n: 0, t: 0, step: 0, phi: Math.PI / 2, crushed: 0, z: p.z0, rc: M * p.z0 / 2, psi: 0, cx: 0, cy: 0, crack: -1, full: -1, budget: 0, nextId: 0, dbl: 0,
     x, y, rad, col, born, id, pres, press: 0, ev: [], ticks: 0, lastTick: 0 };
   const KRC = 0.0577869003210697;                   // 1 − exp(−DT/0.07) as a literal (DT 1/240 s): the same bits in every engine
   const RIN = p.RP - M, RWALL = p.RP + 1.25 * M;                     // ring tooth tips / roots
@@ -100,7 +101,7 @@ export function createSim(opt = {}) {
     // a new power of two: the marbles have doubled again → two more teeth on the gear
     while (S.n >= 2 ** (S.dbl + 1)) { S.dbl++; S.ev.push({ k: "double", t: S.t, d: S.dbl, n: 2 ** S.dbl, x: cx0, y: cy0 }); S.z = p.z0 + p.ZPER * S.dbl; S.ev.push({ k: "tooth", t: S.t, z: S.z }); }
     if (S.full < 0 && S.n >= p.CAP) { S.full = S.n; S.ev.push({ k: "full", t: S.t, n: S.n }); }   // the ring is full from here on
-    // 4,096 squeezed into a ring that holds ~2,250: the gear cannot take any more
+    // three times what the ring holds: the gear cannot take any more
     if (S.n >= p.NCRACK) { S.crack = S.t; S.ev.push({ k: "crack", t: S.t, x: cx0, y: cy0, n: S.n }); } }
   function stepOnce() {
     const dt = p.DT; S.t += dt; S.step++;
@@ -126,7 +127,9 @@ export function createSim(opt = {}) {
       if (S.crack < 0) for (let i = 0; i < S.n; i++) gear(i);   // cracked: the gear is gone, the marbles slump into its space
     }
     // crushed: after the gear has pushed it, the marble is still deep in the ring's wall or teeth: there was no room
-    if (S.crack < 0) for (let i = S.n - 1; i >= 0 && S.crack < 0; i--) { if (i >= S.n) continue; const dc = hyp(x[i] - S.cx, y[i] - S.cy); if (dc > S.rc + M + rad[i] + 2) continue; if (ring(i, true) > 0.32 * rad[i]) crush(i); }
+    // once the ring is full the gear can only crush so fast: a steady budget, so the squeeze builds evenly and holds out
+    if (S.full >= 0) S.budget = Math.min(S.budget + p.SQRATE * (1 - 0.6 * S.press) * dt, 4);
+    if (S.crack < 0) for (let i = S.n - 1; i >= 0 && S.crack < 0; i--) { if (i >= S.n) continue; if (S.full >= 0 && S.budget < 1) break; const dc = hyp(x[i] - S.cx, y[i] - S.cy); if (dc > S.rc + M + rad[i] + 2) continue; if (ring(i, true) > 0.32 * rad[i]) { if (S.full >= 0) S.budget -= 1; crush(i); } }
   }
   S.add = add; S.stepOnce = stepOnce; S.pose = pose;
   // ONE marble, falling from the dot

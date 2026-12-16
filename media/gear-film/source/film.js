@@ -127,8 +127,8 @@ window.render = (t) => {
     g.drawImage(sprite[S.col[i]], S.x[i] - rr, S.y[i] - rr, 2 * rr, 2 * rr); }
   // under tension: each marble pressed into its neighbours glows hot in proportion to how far they overlap
   if (S.n > 1200) { g.globalCompositeOperation = "lighter";
-    for (let i = 0; i < S.n; i++) { const q = clamp((S.pres[i] - 2.5) / 9); if (q <= 0.02) continue; const hr = S.rad[i] * (1.3 + 0.7 * q);
-      g.globalAlpha = 0.55 * q; g.drawImage(hotSpr, S.x[i] - hr, S.y[i] - hr, 2 * hr, 2 * hr); }
+    for (let i = 0; i < S.n; i++) { const q = clamp((S.pres[i] - 2.5) / 18); if (q <= 0.02) continue; const hr = S.rad[i] * (1.3 + 0.7 * q);
+      g.globalAlpha = 0.38 * q; g.drawImage(hotSpr, S.x[i] - hr, S.y[i] - hr, 2 * hr, 2 * hr); }
     g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
   // while there are only a few, each marble gets a soft halo in its own colour so it reads on a phone
   if (S.n < 64) { const ha = 0.55 * clamp((64 - S.n) / 48); g.globalCompositeOperation = "lighter"; g.globalAlpha = ha;
@@ -203,7 +203,7 @@ window.render = (t) => {
   if (qf > 0) text(g, "The ring is full. They keep squeezing in…", CX, 355, 40, "#ff8a5a", "center", "Archivo", 700, (1 - q1) * qf);
   if (q1 > 0) { const k = back(q1); g.save(); g.translate(CX, 270); g.scale(k, k); g.shadowColor = "rgba(255,80,30,0.8)"; g.shadowBlur = 30; text(g, "IT CRACKED", 0, 0, 118, "#ff6a3d", "center", "Archivo", 900, q1); g.restore();
     text(g, `1 marble → ${fmt(FINAL_N)} marbles`, CX, 350, 44, "#ffffff", "center", "Archivo", 700, clamp((fc - 1.3) / 0.5));
-    text(g, `${DBL.length} doublings · in a ring that holds ~${fmt(P.CAP)}`, CX, 405, 32, "#aeb8c8", "center", "JB", 600, clamp((fc - 1.8) / 0.5)); }
+    text(g, `${DBL.length} doublings · ${(FINAL_N / P.CAP).toFixed(0)}× what the ring holds (~${fmt(P.CAP)})`, CX, 405, 32, "#aeb8c8", "center", "JB", 600, clamp((fc - 1.8) / 0.5)); }
   // ---------------- HUD (bottom)
   const y0 = 1556;
   text(g, "MARBLES", 90, y0, 28, "#8d98aa", "left", "JB", 600);
