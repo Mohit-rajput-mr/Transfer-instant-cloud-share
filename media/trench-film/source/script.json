@@ -1,0 +1,114 @@
+[
+ {
+  "key": "open",
+  "text": "Seen from a plane in 1916, the Western Front looked like a scribble across France.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "bends",
+  "text": "Seven hundred kilometres of zigzag ditches, and every single bend was dug on purpose.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "dig",
+  "text": "It starts as a plain ditch, deeper than a man is tall, so his head stays below the ground.",
+  "emo": 0.7,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "rain",
+  "text": "Then the rain comes. The clay holds the water, and the ditch turns into a canal.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "foot",
+  "text": "Men stood in icy water for days, until their feet went numb and began to rot. Doctors called it trench foot.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "duck",
+  "text": "So the floor is lifted: duckboards on wooden frames, with the water running underneath to a sump, where it is pumped out.",
+  "emo": 0.7,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "walls",
+  "text": "Wet earth walls slump and cave in. So they are held back with sandbags, timber posts and corrugated iron.",
+  "emo": 0.7,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "step",
+  "text": "Now the trench is too deep to see out of. A fire step gives each soldier a ledge to stand on.",
+  "emo": 0.7,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "parapet",
+  "text": "In front, a wall of sandbags called the parapet stops bullets. Behind, the parados catches blasts and hides his outline.",
+  "emo": 0.7,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "sniper",
+  "text": "Raise your head, and a sniper may be watching. So you look over with a periscope: two mirrors, head safely down.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "dugout",
+  "text": "Shellfire was the biggest killer. So dugouts were dug beneath the trench, some under seven metres of earth.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "comm",
+  "text": "Food, water and ammunition cannot cross open ground. So communication trenches lead back to the support and reserve lines.",
+  "emo": 0.7,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "wire",
+  "text": "Out in front, thick belts of barbed wire hold up any attack in the open.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "zig",
+  "text": "And the zigzag? In a straight trench, one shell or one machine gun can sweep the whole line.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "traverse",
+  "text": "So every few metres, a solid block of earth called a traverse stops the blast at the next bay.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
+  "key": "end",
+  "text": "A ditch, rebuilt by every hard lesson of the war. That is a trench.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ }
+]

@@ -25,7 +25,27 @@ def norm(s):
     s = re.sub(r"\$(\d[\d,]*)", r"\1 dollars", s)   # whisper writes "$400,000" for "four hundred thousand dollars"
     s = re.sub(r"(\d),(\d)", r"\1\2", s).replace("%", " percent")
     for w, d in NUMS: s = re.sub(rf"\b{w}\b", d, s)
-    return re.sub(r"[^a-z0-9 ]", " ", s).split()
+    return merge_nums(re.sub(r"[^a-z0-9 ]", " ", s).split())
+SCALE = {"hundred": 100, "thousand": 1000, "million": 1000000}
+def merge_nums(w):
+    """'7 hundred' -> '700', '2 thousand 5 hundred and 3' -> '2503': any spelled number left after NUMS compares as digits."""
+    out, i = [], 0
+    while i < len(w):
+        if w[i].isdigit() and i + 1 < len(w) and w[i + 1] in SCALE:
+            tot, cur = 0, int(w[i]); i += 1
+            while i < len(w):
+                if w[i] in SCALE:
+                    cur *= SCALE[w[i]]
+                    if SCALE[w[i]] >= 1000: tot += cur; cur = 0
+                    i += 1
+                elif w[i] == "and" and i + 1 < len(w) and w[i + 1].isdigit(): i += 1
+                elif w[i].isdigit() and (tot + cur) % 100 == 0 and (tot + cur) > 0: cur += int(w[i]); i += 1
+                else: break
+            v = tot + cur
+            if out and out[-1].isdigit() and int(out[-1]) >= 1000 and int(out[-1]) % 1000 == 0 and v < 1000: out[-1] = str(int(out[-1]) + v)
+            else: out.append(str(v))
+        else: out.append(w[i]); i += 1
+    return out
 
 
 def trim(y, sr):
@@ -37,7 +57,15 @@ def trim(y, sr):
 def wer(ref, y, sr):
     segs, _ = asr.transcribe(librosa.resample(y, orig_sr=sr, target_sr=16000), language="en")
     hyp = " ".join(s.text for s in segs)
-    return jiwer.wer(" ".join(norm(ref)), " ".join(norm(hyp)) or "x"), hyp
+    r, h = norm(ref), norm(hyp)
+    return jiwer.wer(" ".join(r), " ".join(join_compounds(h, set(r))) or "x"), hyp
+def join_compounds(h, vocab):
+    """Whisper writes 'duck boards' for 'duckboards': join neighbours whose concatenation is a word of the script."""
+    out, i = [], 0
+    while i < len(h):
+        if i + 1 < len(h) and h[i] + h[i + 1] in vocab and h[i] not in vocab: out.append(h[i] + h[i + 1]); i += 2
+        else: out.append(h[i]); i += 1
+    return out
 
 
 only = set(sys.argv[1:])
