@@ -22,4 +22,4 @@ def make(src, out, lines, pill, top=False, shift=0):
 W, A = (255, 255, 255), (255, 179, 71)
 make(f"{sys.argv[1]}/mgth/t1.png", f"{sys.argv[2]}/thumb-1.jpg", [("36 PISTONS", 220, A), ("ONE ENGINE", 150, W)], "NAPIER DELTIC · 1,650 HP")
 make(f"{sys.argv[1]}/mgth/t2.png", f"{sys.argv[2]}/thumb-2.jpg", [("THE BANG", 200, A), ("SLOWED DOWN", 130, W)], "SLOW MOTION · 1 OF 18")
-make(f"{sys.argv[1]}/mgth/t3.png", f"{sys.argv[2]}/thumb-3.jpg", [("3 CRANKSHAFTS", 150, A), ("IN A TRIANGLE", 130, W)], "NAPIER DELTIC · TWO-STROKE", shift=150)
+make(f"{sys.argv[1]}/mgth/t3.png", f"{sys.argv[2]}/thumb-3.jpg", [("3 CRANKSHAFTS", 150, A), ("IN A TRIANGLE", 130, W)], "NAPIER DELTIC · TWO-STROKE")
