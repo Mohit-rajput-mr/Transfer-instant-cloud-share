@@ -159,6 +159,7 @@ def all_corridors():
     out = []
     for b in sorted(BAYS): out += corridors(b) if b[1] < 40 else [corridors(b)[0]]
     out += [(-3.55, XR, -18.0 - 3.0, -18.0 - 2.0)]   # the jog into the far bay at y −31..−21 is closed by its own +y jog
+    out += [(-14.0, -3.55, 19.0, 20.0)]            # the communication trench leaving the jog behind the +y traverse
     return out
 CORR = all_corridors()
 def in_corr(x, y, pad=0.0):
@@ -167,17 +168,113 @@ def field_h(x, y):     # the gentle roll of a French field, flat (z = 0) along t
     k = sm((abs(x + 1.2) - 5.0) / 14.0)
     return k * (0.5 * noise.noise(V((x * 0.02, y * 0.02, 1.7))) + 0.08 * noise.noise(V((x * 0.15, y * 0.15, 3.1))))
 
-NEAR = (-12.0, 12.0, -40.0, 40.0)
+NEAR = (-14.0, 36.0, -40.0, 40.0)   # real geometry here; beyond it the war is carved into a 1 m terrain
+FAR = (-380.0, 260.0, -420.0, 420.0)
+ENEMY_X = 185.0
+# ---------------------------------------------------------------- the network (seen from the air): lines of crenellated trenches, communication trenches, craters
+def crenel(x0, ya, yb, ph=0.0):
+    """Centre line of a fire trench: 10 m bays at x0, each 3 m traverse passed by a jog 3 m behind (same as the real bays)."""
+    pts = []; y = ya - ((ya - ph) % 13.0)
+    while y < yb:
+        pts += [(x0, y - 5.0), (x0, y + 4.5), (x0 - 3.25, y + 4.5), (x0 - 3.25, y + 7.5), (x0, y + 7.5)]; y += 13.0
+    return pts
+def wiggle(p0, p1, amp, wl, seed):
+    """A communication trench: winding, with a kink every ~wl metres."""
+    p0, p1 = V((*p0, 0)), V((*p1, 0)); d = p1 - p0; L_ = d.length; n = V((-d.y, d.x, 0)).normalized(); k = max(2, int(L_ / wl)); pts = []
+    for i in range(k + 1):
+        u = i / k; q = p0 + d * u + n * (amp * (1 if i % 2 else -1) * (0 < i < k) * (0.6 + 0.4 * noise.noise(V((i * 0.7, seed, 0)))))
+        pts.append((q.x, q.y))
+    return pts
+def network():
+    L_ = []   # (points, width m, depth m)
+    L_.append((crenel(0.2, FAR[2], FAR[3]), 1.6, 2.0))                 # our front line (the hero bay is one of its bays)
+    L_.append((crenel(-70.0, FAR[2], FAR[3], 4.0), 1.5, 2.0))          # support line
+    L_.append((wiggle((-300.0, FAR[2]), (-300.0, FAR[3]), 6.0, 25.0, 3), 1.6, 2.0))   # reserve line
+    L_.append(([(ENEMY_X - p[0] + 0.2, p[1]) for p in crenel(0.2, FAR[2], FAR[3], 7.0)][::1], 1.6, 2.0))   # their front line, facing us
+    L_.append((crenel(ENEMY_X + 60.0, FAR[2], FAR[3], 2.0), 1.5, 2.0))
+    for k in range(-5, 6):   # communication trenches, ~80 m apart; one leaves the jog behind the hero bay's +y traverse
+        y = 19.5 + 78.0 * k
+        L_.append(([(-3.0, y)] + wiggle((-14.0, y), (-70.0, y + 8.0), 3.0, 9.0, k)[0:], 1.0, 1.9))
+        L_.append((wiggle((-70.0, y + 8.0), (-300.0, y - 30.0 + 20 * (k % 2)), 5.0, 12.0, k + 20), 1.0, 1.9))
+        yE = y + 30.0
+        L_.append((wiggle((ENEMY_X + 3.0, yE), (ENEMY_X + 60.0, yE + 6.0), 3.0, 9.0, k + 40), 1.0, 1.9))
+    return L_
+NET = network()
+def craters():
+    r = random.Random(11); out = []
+    for i in range(900):
+        x = r.uniform(6.0, ENEMY_X - 6.0) if i < 650 else r.uniform(FAR[0], FAR[1]); y = r.uniform(FAR[2], FAR[3])
+        if NEAR[0] - 2 < x < NEAR[1] and NEAR[2] - 2 < y < NEAR[3] + 2 and x < 5.0: continue
+        out.append((x, y, r.uniform(1.2, 5.5) * (1.0 if i < 650 else 0.8)))
+    return out
+CRAT = craters()
+def war_raster(res=0.5):
+    """Trench depth (m) and crater depth over the whole map, drawn as images (PIL), sampled per vertex."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+    W, H = int((FAR[1] - FAR[0]) / res), int((FAR[3] - FAR[2]) / res)
+    im = Image.new("F", (W, H), 0.0); dr = ImageDraw.Draw(im)
+    P = lambda q: ((q[0] - FAR[0]) / res, (q[1] - FAR[2]) / res)
+    bk = Image.new("F", (W, H), 0.0); db = ImageDraw.Draw(bk)
+    for pts, w, dep in NET:
+        db.line([P(q) for q in pts], fill=1.0, width=int(round((w + 5.0) / res)), joint="curve")
+        dr.line([P(q) for q in pts], fill=dep, width=max(1, int(round(w / res))), joint="curve")
+    tr = np.asarray(im, dtype=np.float32); bank = np.asarray(bk, dtype=np.float32)
+    for _ in range(6): bank = 0.5 * bank + 0.25 * (np.roll(bank, 1, 0) + np.roll(bank, -1, 0)); bank = 0.5 * bank + 0.25 * (np.roll(bank, 1, 1) + np.roll(bank, -1, 1))
+    W_["bank"] = bank
+    for _ in range(2):   # soften the walls a little (1-2-1 blur)
+        tr = 0.5 * tr + 0.25 * (np.roll(tr, 1, 0) + np.roll(tr, -1, 0)); tr = 0.5 * tr + 0.25 * (np.roll(tr, 1, 1) + np.roll(tr, -1, 1))
+    return tr, res
+def sample(img, res, xs, ys):
+    import numpy as np
+    H, W = img.shape; u = np.clip((xs - FAR[0]) / res, 0, W - 1.001); v = np.clip((ys - FAR[2]) / res, 0, H - 1.001)
+    i, j = u.astype(int), v.astype(int); fu, fv = u - i, v - j
+    return (img[j, i] * (1 - fu) * (1 - fv) + img[j, i + 1] * fu * (1 - fv) + img[j + 1, i] * (1 - fu) * fv + img[j + 1, i + 1] * fu * fv)
+def crater_h(xs, ys):
+    """Shell holes: a bowl ~0.45 r deep with a thrown-up rim; returns (dz, churned 0..1)."""
+    import numpy as np
+    dz = np.zeros_like(xs); ch = np.zeros_like(xs)
+    for (cx, cy, r) in CRAT:
+        m = (np.abs(xs - cx) < 1.8 * r) & (np.abs(ys - cy) < 1.8 * r)
+        if not m.any(): continue
+        d = np.hypot(xs[m] - cx, ys[m] - cy) / r
+        bowl = -0.45 * r * np.clip(1 - d * d, 0, None) ** 1.2; rim = 0.12 * r * np.exp(-((d - 1.05) / 0.28) ** 2)
+        dz[m] = np.minimum(dz[m], bowl) + rim * (d > 0.85); ch[m] = np.maximum(ch[m], np.clip(1.6 - d, 0, 1))
+    return dz, ch
+def add_war_key(o, carve):
+    """Shape key 'war' (trenches carved if `carve`, shell holes, churned ground) + attribute 'warmud'."""
+    import numpy as np
+    me = o.data; n = len(me.vertices); co = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    o.shape_key_add(name="basis"); k = o.shape_key_add(name="war")
+    dz, ch = crater_h(co[:, 0].astype(np.float64), co[:, 1].astype(np.float64)); wm = ch
+    if carve:
+        tr, res = W_["warr"]; t = sample(tr, res, co[:, 0], co[:, 1]); b = sample(W_["bank"], res, co[:, 0], co[:, 1])
+        dz = np.minimum(dz + 0.5 * b * (t < 0.05), -t); wm = np.maximum(wm, np.clip(t * 2, 0, 1))
+        sp = me.attributes.new("spoil", "FLOAT", "POINT"); sp.data.foreach_set("value", np.clip(b * 1.4 - t, 0, 1).astype(np.float32))
+    rough = np.array([noise.noise(V((x * 0.35, y * 0.35, 8.0))) for x, y in co[:, :2]], np.float32) * 0.15
+    nc = co.copy(); nc[:, 2] += dz + rough; k.data.foreach_set("co", nc.ravel())
+    at = me.attributes.new("warmud", "FLOAT", "POINT"); at.data.foreach_set("value", np.clip(wm, 0, 1).astype(np.float32))
+    return k
 def ground_mat():
     """Field: grass, turning to trampled mud near the trench (attribute 'mud') and everywhere as the war goes on (value 'war')."""
     m = bpy.data.materials.new("ground"); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; L = nt.links
     N.remove(N["Principled BSDF"]); out = N["Material Output"]
     tc = N.new("ShaderNodeTexCoord")
+    # macro variation (a field is never one colour from the air): two noise scales, spoil banks lighter, trench floors dark and wet
+    n1 = N.new("ShaderNodeTexNoise"); n1.inputs["Scale"].default_value = 0.012; n1.inputs["Detail"].default_value = 6; L.new(tc.outputs["Object"], n1.inputs["Vector"])
+    n2 = N.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value = 0.09; n2.inputs["Detail"].default_value = 4; L.new(tc.outputs["Object"], n2.inputs["Vector"])
+    nm_ = N.new("ShaderNodeMix"); nm_.data_type = "FLOAT"; nm_.inputs["Factor"].default_value = 0.4; L.new(n1.outputs["Fac"], nm_.inputs["A"]); L.new(n2.outputs["Fac"], nm_.inputs["B"])
+    mr_ = N.new("ShaderNodeValToRGB"); L.new(nm_.outputs["Result"], mr_.inputs["Fac"]); e = mr_.color_ramp.elements
+    e[0].position = 0.3; e[0].color = (0.42, 0.42, 0.42, 1); e[1].position = 0.72; e[1].color = (0.95, 0.88, 0.8, 1)
+    spa = N.new("ShaderNodeAttribute"); spa.attribute_name = "spoil"; spa.attribute_type = "GEOMETRY"
+    spm = N.new("ShaderNodeMix"); spm.data_type = "RGBA"; L.new(spa.outputs["Fac"], spm.inputs["Factor"]); L.new(mr_.outputs["Color"], spm.inputs["A"]); spm.inputs["B"].default_value = (1.35, 1.3, 1.2, 1)
+    MACRO = spm.outputs["Result"]
     def layer(tex, scale, rough_mul):
         d = A("tex", tex); mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / scale,) * 3; L.new(tc.outputs["Object"], mp.inputs["Vector"])
         def tx(f, nc):
             t = N.new("ShaderNodeTexImage"); t.image = _img(os.path.join(d, f), nc); t.projection = "BOX"; t.projection_blend = 0.25; L.new(mp.outputs["Vector"], t.inputs["Vector"]); return t
-        b = N.new("ShaderNodeBsdfPrincipled"); L.new(tx("diff.jpg", False).outputs["Color"], b.inputs["Base Color"])
+        b = N.new("ShaderNodeBsdfPrincipled"); mu = N.new("ShaderNodeMix"); mu.data_type = "RGBA"; mu.blend_type = "MULTIPLY"; mu.inputs["Factor"].default_value = 1.0
+        L.new(tx("diff.jpg", False).outputs["Color"], mu.inputs["A"]); L.new(MACRO, mu.inputs["B"]); L.new(mu.outputs["Result"], b.inputs["Base Color"])
         r = tx("rough.jpg", True); mr = N.new("ShaderNodeMath"); mr.operation = "MULTIPLY"; mr.inputs[1].default_value = rough_mul; L.new(r.outputs["Color"], mr.inputs[0]); L.new(mr.outputs[0], b.inputs["Roughness"])
         n = tx("nor.jpg", True); nm = N.new("ShaderNodeNormalMap"); L.new(n.outputs["Color"], nm.inputs["Color"]); L.new(nm.outputs["Normal"], b.inputs["Normal"])
         return b
@@ -187,10 +284,20 @@ def ground_mat():
     nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 0.35; L.new(tc.outputs["Object"], nz.inputs["Vector"])
     wm = N.new("ShaderNodeMath"); wm.operation = "MULTIPLY"; L.new(war.outputs[0], wm.inputs[0]); L.new(nz.outputs["Fac"], wm.inputs[1])
     w2 = N.new("ShaderNodeMath"); w2.operation = "MULTIPLY_ADD"; L.new(wm.outputs[0], w2.inputs[0]); w2.inputs[1].default_value = 1.6; L.new(war.outputs[0], w2.inputs[2])
-    mx = N.new("ShaderNodeMath"); mx.operation = "MAXIMUM"; L.new(attr.outputs["Fac"], mx.inputs[0]); L.new(w2.outputs[0], mx.inputs[1])
+    tramp = N.new("ShaderNodeValue"); tramp.outputs[0].default_value = 1.0; m["tramp"] = tramp.name
+    t1 = N.new("ShaderNodeMath"); t1.operation = "MULTIPLY"; L.new(attr.outputs["Fac"], t1.inputs[0]); L.new(tramp.outputs[0], t1.inputs[1])
+    wa = N.new("ShaderNodeAttribute"); wa.attribute_name = "warmud"; wa.attribute_type = "GEOMETRY"
+    t2 = N.new("ShaderNodeMath"); t2.operation = "MULTIPLY"; L.new(wa.outputs["Fac"], t2.inputs[0]); L.new(war.outputs[0], t2.inputs[1])
+    m1 = N.new("ShaderNodeMath"); m1.operation = "MAXIMUM"; L.new(t1.outputs[0], m1.inputs[0]); L.new(t2.outputs[0], m1.inputs[1])
+    mx = N.new("ShaderNodeMath"); mx.operation = "MAXIMUM"; L.new(m1.outputs[0], mx.inputs[0]); L.new(w2.outputs[0], mx.inputs[1])
     cl = N.new("ShaderNodeMapRange"); cl.inputs["From Min"].default_value = 0.35; cl.inputs["From Max"].default_value = 0.6; L.new(mx.outputs[0], cl.inputs["Value"])
     ms = N.new("ShaderNodeMixShader"); L.new(cl.outputs["Result"], ms.inputs["Fac"]); L.new(bg_.outputs["BSDF"], ms.inputs[1]); L.new(bd_.outputs["BSDF"], ms.inputs[2])
-    L.new(ms.outputs["Shader"], out.inputs["Surface"])
+    # haze: distant ground fades toward the overcast sky colour
+    lp = N.new("ShaderNodeLightPath"); hz = N.new("ShaderNodeMath"); hz.operation = "MULTIPLY"; hz.inputs[1].default_value = -1 / 5000.0; L.new(lp.outputs["Ray Length"], hz.inputs[0])
+    ex = N.new("ShaderNodeMath"); ex.operation = "EXPONENT"; L.new(hz.outputs[0], ex.inputs[0]); inv = N.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1.0; L.new(ex.outputs[0], inv.inputs[1])
+    em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.30, 0.31, 0.33, 1); em.inputs["Strength"].default_value = 1.0
+    mh = N.new("ShaderNodeMixShader"); L.new(inv.outputs[0], mh.inputs["Fac"]); L.new(ms.outputs["Shader"], mh.inputs[1]); L.new(em.outputs["Emission"], mh.inputs[2])
+    L.new(mh.outputs["Shader"], out.inputs["Surface"])
     return m
 def mud_near(x, y):   # trampled mud within ~3 m of a trench edge
     best = 9.0
@@ -203,11 +310,18 @@ def build_ground():
     o = grid("near_ground", x0, x1, y0, y1, 0.1, field_h, M, keep=lambda x, y: not in_corr(x, y))
     ca = o.data.color_attributes.new("mud", "FLOAT_COLOR", "POINT")
     for i, v in enumerate(o.data.vertices): m = mud_near(v.co.x, v.co.y); ca.data[i].color = (m, m, m, 1)
-    far = grid("far_ground", -250.0, 250.0, -400.0, 400.0, 2.0, field_h, M, keep=lambda x, y: not (x0 + 1 < x < x1 - 1 and y0 + 1 < y < y1 - 1))
+    far = grid("far_ground", FAR[0], FAR[1], FAR[2], FAR[3], 1.0, field_h, M, keep=lambda x, y: not (x0 + 0.5 < x < x1 - 0.5 and y0 + 0.5 < y < y1 - 0.5))
     far.data.color_attributes.new("mud", "FLOAT_COLOR", "POINT")
+    W_["warr"] = war_raster(); W_["warK"] = [add_war_key(far, True), add_war_key(o, False)]
+    wm_ = bpy.data.materials.new("puddle"); wm_.use_nodes = True; b = wm_.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.035, 0.03, 0.022, 1); b.inputs["Roughness"].default_value = 0.12; b.inputs["Specular IOR Level"].default_value = 0.35
+    W_["puddles"] = grid("puddles", FAR[0], FAR[1], FAR[2], FAR[3], 20.0, lambda x, y: 0.0, wm_, keep=lambda x, y: not (x0 - 10 < x < x1 + 10 and y0 - 10 < y < y1 + 10))
+    oc = 3000.0
+    W_["outer"] = grid("outer", -oc, oc, -oc, oc, 60.0, lambda x, y: field_h(x, y) - 0.3, M, keep=lambda x, y: not (FAR[0] + 30 < x < FAR[1] - 30 and FAR[2] + 30 < y < FAR[3] - 30))
+    W_["outer"].data.color_attributes.new("mud", "FLOAT_COLOR", "POINT")
     W_["near"], W_["far"] = o, far
     # grass: a vertex group = how green each point still is (the trampled band round the trench has none)
-    gm = grass_mat(); o.data.materials.append(gm)
+    gm = grass_mat(); o.data.materials.append(gm); W_["grassM"] = gm
     vg = o.vertex_groups.new(name="green")
     for i, v in enumerate(o.data.vertices):
         w = clamp(1.0 - mud_near(v.co.x, v.co.y) * 1.4) if (abs(v.co.x) < 11.5 and abs(v.co.y) < 22) else 0.0
@@ -259,16 +373,19 @@ def floor_of(rect, z, mat, tag):
 def build_trench():
     soil = pbr("soil", "excavated_soil_wall", 1.6, tint=(0.8, 0.72, 0.62), rough_mul=0.9, wet=0.0, disp=0.06); mud = pbr("mud", "muddy_tracks", 1.4, rough_mul=0.7, wet=0.3, disp=0.03)
     W_["soilM"], W_["mudM"] = soil, mud
+    W_["walls"] = {}; W_["dug"] = {}
     for k, r in enumerate(CORR):
-        x0, x1, y0, y1 = r; bay = (x0, x1) == (XR, XS)
-        floor_of((x0, x1 if not bay else XF, y0, y1), FLOOR, mud, f"c{k}")
+        x0, x1, y0, y1 = r; bay = (x0, x1) == (XR, XS); objs = []
+        objs.append(floor_of((x0, x1 if not bay else XF, y0, y1), FLOOR, mud, f"c{k}"))
         if bay:   # rear wall + step riser below the step, the wall above the step, the step top
             low = lambda x, y, y0=y0, y1=y1: in_corr(x, y) and not (XF < x <= XS and y0 <= y <= y1)   # below the step the bay ends at the riser
-            walls_of((XR, XF, y0, y1), FLOOR, STEP, soil, f"b{k}lo", low)
-            walls_of((XR, XS, y0, y1), STEP, 0.0, soil, f"b{k}hi")
-            grid(f"step_{k}", XF, XS, y0, y1, 0.05, lambda x, y: STEP + 0.02 * noise.noise(V((x * 5, y * 5, 2.0))), mud)
+            wl = walls_of((XR, XF, y0, y1), FLOOR, STEP, soil, f"b{k}lo", low); wh = walls_of((XR, XS, y0, y1), STEP, 0.0, soil, f"b{k}hi")
+            objs += wl + wh; W_["walls"][k] = wl + wh
+            objs.append(grid(f"step_{k}", XF, XS, y0, y1, 0.05, lambda x, y: STEP + 0.02 * noise.noise(V((x * 5, y * 5, 2.0))), mud))
         else:
-            walls_of(r, FLOOR, 0.0, soil, f"c{k}")
+            objs += walls_of(r, FLOOR, 0.0, soil, f"c{k}")
+        W_["dug"][k] = objs
+    W_["hero"] = CORR.index((XR, XS, -5.0, 5.0))
 
 # ---------------------------------------------------------------- props: sandbags, timber, corrugated iron, duckboards
 COLL = {}
@@ -573,6 +690,95 @@ def build_works():
         duckboards((XR, XS, y0, y1), coll(f"duck{k}"))
         revet_bay(y0, y1, k); parapet_bay(y0, y1, k)
 
+# ---------------------------------------------------------------- the build-up: lids over undug ground, the dig, water, rain, slumps, pieces dropping in
+STAGE = {}
+def stage(name, objs):
+    """A group of pieces that drop into place one after another (bags fall a little, posts slide down)."""
+    STAGE[name] = [(o, o.location.copy()) for o in objs]
+def stage_coll(name, colls):
+    stage(name, sorted([o for c in colls for o in c.objects], key=lambda o: (round(o.location.z, 1), o.location.y)))
+def appear(name, t, t0, t1, drop=0.5, dur=0.45):
+    L_ = STAGE[name]; n = max(1, len(L_))
+    for i, (o, base) in enumerate(L_):
+        ti = t0 + (t1 - t0) * i / n; k = sm((t - ti) / dur)
+        o.hide_render = k <= 0.0
+        o.location = base + V((0, 0, drop * (1 - k) ** 2))
+def lid_mat():
+    return W_["groundM"]
+def build_stages():
+    hero = W_["hero"]; M = W_["groundM"]
+    # lids: unbroken field over every trench not dug yet (with its grass)
+    lid_hero = grid("lid_hero", XR - 0.02, XS + 0.02, -5.02, 5.02, 0.1, lambda x, y: 0.0, M); lid_hero.data.color_attributes.new("mud", "FLOAT_COLOR", "POINT")
+    vs, fs = [], []
+    lids = []
+    for k, (x0, x1, y0, y1) in enumerate(CORR):
+        if k == hero: continue
+        lids.append(grid(f"lid{k}", x0 - 0.02, x1 + 0.02, y0 - 0.02, y1 + 0.02, 0.1, lambda x, y: 0.0, M))
+    for o in lids: o.data.color_attributes.new("mud", "FLOAT_COLOR", "POINT")
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in lids: o.select_set(True)
+    bpy.context.view_layer.objects.active = lids[0]; bpy.ops.object.join(); lid_rest = bpy.context.view_layer.objects.active; lid_rest.name = "lid_rest"
+    for o, n_ in ((lid_hero, 1500), (lid_rest, 9000)):
+        o.data.materials.append(W_["grassM"]); vg = o.vertex_groups.new(name="all"); vg.add(list(range(len(o.data.vertices))), 1.0, "REPLACE")
+        add_grass(o, "all", n_, 0.16, "grass")
+    W_["lid_hero"], W_["lid_rest"] = lid_hero, lid_rest
+    # the dig: the bottom of the hole, rising soil top that sinks as the men dig; the earth where the fire step will be cut
+    W_["digtop"] = grid("digtop", XR, XF, -5.0, 5.0, 0.05, lambda x, y: 0.03 * noise.noise(V((x * 3, y * 3, 6.0))), W_["spoilM"])
+    sf = box("stepfill", V(((XF + XS) / 2, 0.0, (STEP + 0.0) / 2)), (XS - XF + 0.004, 10.0, -STEP), W_["soilM"]); W_["stepfill"] = sf
+    # water: one sheet at the water level of the dug trenches
+    wm = bpy.data.materials.new("water"); wm.use_nodes = True; N = wm.node_tree.nodes; L = wm.node_tree.links; b = N["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.06, 0.045, 0.028, 1); b.inputs["Roughness"].default_value = 0.05; b.inputs["Specular IOR Level"].default_value = 0.5
+    tc = N.new("ShaderNodeTexCoord"); nz = N.new("ShaderNodeTexNoise"); nz.noise_dimensions = "4D"; nz.inputs["Scale"].default_value = 9.0; nz.inputs["Detail"].default_value = 3
+    L.new(tc.outputs["Object"], nz.inputs["Vector"]); wv = N.new("ShaderNodeValue"); W_["waterW"] = wv; L.new(wv.outputs[0], nz.inputs["W"])
+    bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.15; bp.inputs["Distance"].default_value = 0.01; L.new(nz.outputs["Fac"], bp.inputs["Height"]); L.new(bp.outputs["Normal"], b.inputs["Normal"])
+    ws = W_["water"] = grid("water", -14.0, XS, -32.0, 32.0, 0.25, lambda x, y: 0.0, wm, keep=lambda x, y: in_corr(x, y, 0.3))
+    # rain: 5000 streaks in a box that follows the camera
+    rm = bpy.data.materials.new("rain"); rm.use_nodes = True; N = rm.node_tree.nodes; L = rm.node_tree.links; N.remove(N["Principled BSDF"])
+    tr_ = N.new("ShaderNodeBsdfTransparent"); em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.75, 0.78, 0.82, 1); em.inputs["Strength"].default_value = 0.6
+    mx = N.new("ShaderNodeMixShader"); mx.inputs["Fac"].default_value = 0.22; L.new(tr_.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], N["Material Output"].inputs["Surface"])
+    NR = 5000; r = random.Random(3); W_["rainP"] = [(r.uniform(-6, 6), r.uniform(-6, 6), r.uniform(0, 8), r.uniform(0.8, 1.2)) for _ in range(NR)]
+    vs = [(0, 0, 0)] * (NR * 4); fs = [(4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3) for i in range(NR)]
+    W_["rain"] = mesh_obj("rain", vs, fs, rm); W_["rain"].visible_shadow = False
+    # slumps: blobs of the hero bay's walls that bulge in and sag (shape key 'slump') + the fallen earth
+    import numpy as np
+    blobs = [(-0.55, -2.6, -0.5, 1.1), (-0.55, 2.1, -0.7, 0.9), (0.45, -0.8, -0.4, 0.8), (1.0, 3.2, -0.4, 0.7)]
+    for o in W_["walls"][hero]:
+        me = o.data; o.shape_key_add(name="basis"); k = o.shape_key_add(name="slump"); n = len(me.vertices)
+        co = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); nc = co.copy()
+        for (bx, by, bz, br) in blobs:
+            d2 = ((co[:, 0] - bx) / 0.5) ** 2 + ((co[:, 1] - by) / br) ** 2 + ((co[:, 2] - bz) / 0.9) ** 2
+            w = np.exp(-d2 * 2.2) * (np.abs(co[:, 0] - bx) < 0.3)
+            nc[:, 0] += w * 0.28 * (1 if bx < 0 else -1); nc[:, 2] -= w * 0.12
+        k.data.foreach_set("co", nc.ravel())
+    W_["slumpK"] = [o.data.shape_keys.key_blocks["slump"] for o in W_["walls"][hero]]
+    def fallen(x, y):
+        h = 0.0
+        for (bx, by, bz, br) in blobs: h = max(h, 0.35 * math.exp(-(((x - bx) / 0.55) ** 2 + ((y - by) / (br * 0.9)) ** 2)))
+        return FLOOR + h - 0.02 + 0.02 * noise.noise(V((x * 6, y * 6, 1.0)))
+    W_["fallen"] = grid("fallen", XR, XF, -5.0, 5.0, 0.05, fallen, W_["soilM"])
+    # earth heaped beside the new ditch (hero bay spoil) vs the rest
+    # stages of the works
+    hb = sorted(BAYS).index((-5.0, 5.0)); W_["hb"] = hb
+    stage_coll("duck", [coll(f"duck{hb}")])
+    stage("revet", [o for o in coll(f"revet{hb}").objects if not (o.name.startswith("bag") or o.location.z > STEP - 0.03 and o.location.x > XF)])
+    stage("front", [o for o in coll(f"revet{hb}").objects if (o.name.startswith("bag") or o.location.z > STEP - 0.03 and o.location.x > XF)])
+    stage_coll("parapet", [coll(f"parapet{hb}")]); stage_coll("parados", [coll(f"parados{hb}")])
+    stage_coll("rest", [coll(f"{n_}{k}") for k in range(len(BAYS)) if k != hb for n_ in ("duck", "revet", "parapet", "parados")])
+def rain(t, amount, cam):
+    """Streaks fall at 7 m/s through a 12 x 12 x 8 m box round the camera; length = motion in 1/60 s."""
+    import numpy as np
+    P = W_["rainP"]; o = W_["rain"]; o.hide_render = amount <= 0.01
+    if o.hide_render: return
+    c = cam.matrix_world.translation; n = int(len(P) * amount); co = np.zeros((len(P) * 4, 3), np.float32)
+    right = (cam.matrix_world.to_3x3() @ V((1, 0, 0))).normalized() * 0.0016
+    for i, (x, y, z, sp) in enumerate(P[:n]):
+        zz = (z - t * 7.0 * sp) % 8.0 - 4.0; p = V((c.x + x, c.y + y, c.z + zz)); top = p + V((0.05, 0.02, 0.17 * sp))
+        co[4 * i:4 * i + 4] = [p - right, p + right, top + right, top - right]
+    o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
+def wet_all(v):
+    for nm in ("soil", "mud", "spoil", "timber", "burlap", "iron"):
+        set_wet(bpy.data.materials.get(nm), v)
+
 # ---------------------------------------------------------------- camera
 def make_camera():
     cd = bpy.data.cameras.new("cam"); cd.lens_unit = "FOV"; cd.sensor_fit = "VERTICAL"; cd.clip_start = 0.05; cd.clip_end = 3000
@@ -583,11 +789,24 @@ def look(p, g, fov=50):
 
 # ---------------------------------------------------------------- build + per-frame state + CLI
 def build():
-    reset(); build_ground(); build_trench(); build_works(); make_camera()
+    reset(); build_ground(); build_trench(); build_works(); build_stages(); make_camera()
     soldier("s1", "m02", (0.0, 0.0, FLOOR), 90, "m_idle_breathe_01")
+def show(x, on):
+    """Visibility of an object, a collection or a modifier (particle systems) in the render."""
+    if isinstance(x, bpy.types.Collection): x.hide_render = not on
+    elif isinstance(x, bpy.types.Modifier): x.show_render = on
+    else: x.hide_render = not on
+def set_war(w):
+    for k in W_["warK"]: k.value = w
+    W_["puddles"].location.z = lerp(-4.0, -0.95, sm(w * 3 - 2))
+    show(W_["near"].modifiers["grass"], w < 0.5)
+    gm = W_["groundM"]; gm.node_tree.nodes[gm["war"]].outputs[0].default_value = w
 def state(t):
     pose_soldiers(t)
+    set_war(float(os.environ.get("WAR", "0")))
     look((-0.2, -3.6, -0.6), (0.2, 0.0, -1.1), 50)
+    if os.environ.get("CAM"):   # debug camera: x,y,z,gx,gy,gz,fov
+        c = [float(v) for v in os.environ["CAM"].split(",")]; look(c[0:3], c[3:6], c[6])
 
 def render_to(path, rs, samples):
     sc = bpy.context.scene; sc.render.resolution_percentage = int(rs * 100); sc.cycles.samples = samples; sc.render.filepath = path

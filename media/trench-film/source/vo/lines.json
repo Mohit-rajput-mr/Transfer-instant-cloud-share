@@ -1,0 +1,102 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "open",
+   "text": "Seen from a plane in 1916, the Western Front looked like a scribble across France.",
+   "dur": 5.218,
+   "at": 0.3
+  },
+  {
+   "key": "bends",
+   "text": "Seven hundred kilometres of zigzag ditches, and every single bend was dug on purpose.",
+   "dur": 5.843,
+   "at": 5.638
+  },
+  {
+   "key": "dig",
+   "text": "It starts as a plain ditch, deeper than a man is tall, so his head stays below the ground.",
+   "dur": 5.166,
+   "at": 11.601
+  },
+  {
+   "key": "rain",
+   "text": "Then the rain comes. The clay holds the water, and the ditch turns into a canal.",
+   "dur": 5.033,
+   "at": 16.887
+  },
+  {
+   "key": "foot",
+   "text": "Men stood in icy water for days, until their feet went numb and began to rot. Doctors called it trench foot.",
+   "dur": 6.428,
+   "at": 22.04
+  },
+  {
+   "key": "duck",
+   "text": "So the floor is lifted: duckboards on wooden frames, with the water running underneath to a sump, where it is pumped out.",
+   "dur": 6.464,
+   "at": 28.588
+  },
+  {
+   "key": "walls",
+   "text": "Wet earth walls slump and cave in. So they are held back with sandbags, timber posts and corrugated iron.",
+   "dur": 6.085,
+   "at": 35.172
+  },
+  {
+   "key": "step",
+   "text": "Now the trench is too deep to see out of. A fire step gives each soldier a ledge to stand on.",
+   "dur": 5.553,
+   "at": 41.376
+  },
+  {
+   "key": "parapet",
+   "text": "In front, a wall of sandbags called the parapet stops bullets. Behind, the parados catches blasts and hides his outline.",
+   "dur": 7.534,
+   "at": 47.049
+  },
+  {
+   "key": "sniper",
+   "text": "Raise your head, and a sniper may be watching. So you look over with a periscope: two mirrors, head safely down.",
+   "dur": 6.526,
+   "at": 54.703
+  },
+  {
+   "key": "dugout",
+   "text": "Shellfire was the biggest killer. So dugouts were dug beneath the trench, some under seven metres of earth.",
+   "dur": 5.865,
+   "at": 61.349
+  },
+  {
+   "key": "comm",
+   "text": "Food, water and ammunition cannot cross open ground. So communication trenches lead back to the support and reserve lines.",
+   "dur": 8.182,
+   "at": 67.334
+  },
+  {
+   "key": "wire",
+   "text": "Out in front, thick belts of barbed wire hold up any attack in the open.",
+   "dur": 3.917,
+   "at": 75.636
+  },
+  {
+   "key": "zig",
+   "text": "And the zigzag? In a straight trench, one shell or one machine gun can sweep the whole line.",
+   "dur": 5.551,
+   "at": 79.673
+  },
+  {
+   "key": "traverse",
+   "text": "So every few metres, a solid block of earth called a traverse stops the blast at the next bay.",
+   "dur": 5.549,
+   "at": 85.344
+  },
+  {
+   "key": "end",
+   "text": "A ditch, rebuilt by every hard lesson of the war. That is a trench.",
+   "dur": 5.013,
+   "at": 91.013
+  }
+ ],
+ "duration": 97.95
+}
