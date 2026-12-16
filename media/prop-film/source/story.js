@@ -527,7 +527,7 @@ function msGun(t, tau, kk, si) {
         runEmit(t, tc, tc + 0.15, 10, () => hp.clone().addScaledVector(f, 0.05), { vel: f.clone().multiplyScalar(0.12), spread: 0.08, size: [0.02, 0.12], life: 2.0, col: 0xb89a70, op: 0.6, seed: 90 + j }); } }
     return; }
   if (firingMS(t)) { const n = Math.floor(t * 7.5); flash(m0.clone().addScaledVector(f, 0.05), 0.22 + 0.1 * rnd(n, 1), (t * 7.5) % 1 < 0.4 ? 1 : 0);
-    for (let k = 0; k < 3; k++) { const tf = (n - k) / 7.5, age = t - tf; if (age < 0) continue; drawBullet(m0.clone().addScaledVector(f, 1 + age * BULLET_V * 0.15), f, 8, 4, 0.9); } }
+    for (let k = 0; k < 3; k++) { const tf = (n - k) / 7.5, age = t - tf; if (age < 0) continue; const d = 1 + age * BULLET_V * 0.15; drawBullet(m0.clone().addScaledVector(f, d), f, Math.min(8, d - 0.1), 4, 0.9); } }   // the streak trails the round but never reaches back past the muzzle
 }
 
 // ---------------------------------------------------------------- the Fokker's gun (gap / fodder / end): fires only when the cam opens the way
@@ -540,7 +540,7 @@ function fkGun(t, tau, kk, si) { const m0 = SPA.localToWorld(V(0, 0, 1.15)), f =
     GATE = { phi: FK.a0 + w * tau, fireAge: last }; return; }
   const on = (si === 18 && t > W("fodder", "pilots") && t < W("fodder", "themselves") + 0.3) || (si === 19 && t > at("end") + 0.6);
   if (on) { const n = Math.floor(t * 8.3); flash(m0.clone().addScaledVector(f, 0.06), 0.22 + 0.1 * rnd(n, 1), (t * 8.3) % 1 < 0.4 ? 1 : 0);
-    for (let k = 0; k < 4; k++) { const tf = (n - k) / 8.3, age = t - tf; if (age < 0) continue; drawBullet(m0.clone().addScaledVector(f, 1 + age * 900 * 0.12), f, 8, 4, 0.9); } } }
+    for (let k = 0; k < 4; k++) { const tf = (n - k) / 8.3, age = t - tf; if (age < 0) continue; const d = 1 + age * 900 * 0.12; drawBullet(m0.clone().addScaledVector(f, d), f, Math.min(8, d - 0.1), 4, 0.9); } } }   // streak clamped to the path flown (it ran 7 m back through the cockpit; owner 2026-12-16)
 
 // ---------------------------------------------------------------- the synchroniser pose for an engine angle: follower rides the cam, the rod slides, the trigger is pulled
 
@@ -590,8 +590,11 @@ function poseStrange(t) { const P = PIL.av; poseSeated(P, t); seatAt("av"); P.ro
     P.ik("RArm", gB.clone().add(V(-0.12, -0.09, -0.03)), V(-0.3, 0, -1)); P.hand("R", V(0, 1, 0.35).normalize(), V(0, -0.2, 1).normalize()); P.grip("R", 0.85);
     const H0 = P.X.hips.clone(); // legs dangle nearly straight; each kick swings a knee up IN FRONT (hip flexion) — the feet never go behind the hips (that read as legs on backwards)
     const kL = Math.max(0, kick), kR = Math.max(0, -kick);
-    P.ik("LUp", H0.clone().add(V(0.11, -0.82 + 0.3 * kL, 0.05 + 0.32 * kL + 0.5 * swing)), V(0, 0.2, 1)); P.ik("RUp", H0.clone().add(V(-0.11, -0.82 + 0.3 * kR, 0.05 + 0.32 * kR + 0.5 * swing)), V(0, 0.2, 1));
-    P.rot("neck", -10, 0, 0); P.rot("head", -20, 0, 0); return; }
+    // dead weight: knees a little bent (feet 0.795 m below the hips (leg 0.81), knees forward), feet relaxed (toes ~25° down), a slight pendulum lag between the legs
+    const lag = 0.015 * Math.sin(t * 2.2 - 0.6);
+    P.ik("LUp", H0.clone().add(V(0.1, -0.795 + 0.3 * kL, 0.06 + lag + 0.32 * kL + 0.5 * swing)), V(0, 0.2, 1)); P.ik("RUp", H0.clone().add(V(-0.1, -0.795 + 0.3 * kR, 0.06 - lag + 0.32 * kR + 0.5 * swing)), V(0, 0.2, 1));
+    P.rot("LFoot", 25, 0, 0); P.rot("RFoot", 25, 0, 0);
+    P.rot("spine", -3, 0, 0); P.rot("neck", -10, 0, 0); P.rot("head", -20, 0, 0); return; }
   // back in the seat
 }
 

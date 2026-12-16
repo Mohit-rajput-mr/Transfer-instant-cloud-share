@@ -66,7 +66,7 @@ export async function loadPilot(gltf) {
     const w = pole.clone().addScaledVector(u, -pole.dot(u)).normalize(); const ca = (a * a + d * d - b * b) / (2 * a * d), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
     const E = S.clone().addScaledVector(u, a * ca).addScaledVector(w, a * sa), Tc = S.clone().addScaledVector(u, d);
     let ax = E.clone().sub(S).cross(Tc.clone().sub(E)); if (ax.length() < 1e-5) ax = u.clone().cross(w).negate(); ax.normalize();
-    const flip = /Up/.test(limb) ? -1 : 1;   // the knee bends the other way round from the elbow
+    const flip = 1;   // s0 already uses −FWD for the legs: a second flip here twisted each thigh 180° (kneecap and toes on the back; owner 2026-12-16)
     aim(limb, E.clone().sub(S), ax.clone().multiplyScalar(flip), s0(limb)); aim(k2, Tc.clone().sub(E), ax.clone().multiplyScalar(flip), s0(k2)); }
   // the hands: rest fingers direction and palm normal (measured), thumb forward
   const HF = { L: V(0.70, -0.71, -0.07).normalize(), R: V(-0.70, -0.71, -0.07).normalize() }, HP = { L: V(-0.72, -0.70, -0.02).normalize(), R: V(0.72, -0.70, -0.02).normalize() };
