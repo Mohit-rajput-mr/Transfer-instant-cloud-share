@@ -280,23 +280,66 @@ function setWorldQ(b, wq) { const pq = b.parent.getWorldQuaternion(new THREE.Qua
 function aimHand(sd, F, N) { const h = HF[sd]; const f = h.f, n = h.n.clone().addScaledVector(h.f, -h.n.dot(h.f)).normalize();
   const Ml = new THREE.Matrix4().makeBasis(f, n, f.clone().cross(n)), Fw = F.clone().normalize(), Nw = N.clone().addScaledVector(Fw, -N.dot(Fw)).normalize();
   const Mw = new THREE.Matrix4().makeBasis(Fw, Nw, Fw.clone().cross(Nw)); const Rm = Mw.multiply(Ml.transpose()); setWorldQ(P.bones[`Bip01 ${sd} Hand`], new THREE.Quaternion().setFromRotationMatrix(Rm)); }
-// curl the fingers of one hand (k 0…1, one chain: base 45 %, middle 33 %, tip 27 % of the bend)
-function curl(sd, k, thumb = 0.3) { for (let f = 1; f <= 4; f++) { const parts = [`Bip01 ${sd} Finger${f}`, `Bip01 ${sd} Finger${f}1`, `Bip01 ${sd} Finger${f}2`]; const amt = [0.45, 0.33, 0.27];
-    parts.forEach((n, i) => { const b = P.bones[n]; if (b) b.quaternion.copy(RQ(n)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -k * 1.9 * amt[i])); }); }
-  for (const n of [`Bip01 ${sd} Finger01`, `Bip01 ${sd} Finger02`]) { const b = P.bones[n]; if (b) b.quaternion.copy(RQ(n)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -thumb * 0.6)); } }
+// curl the fingers of one hand (k 0…1, one chain; k = 1 is a closed power grip, ~0.25 a relaxed hand). MEASURED on the rig (2026-12-16): +z on a finger bone
+// bends it toward the palm (−z bent the fingers backward: the "open stop-sign hands" the owner saw). Thumb base: +z swings it across the palm,
+// −y (R) / +y (L) brings it toward the palm; its two outer joints flex about +z.
+function curl(sd, k, thumb = 0.3) { for (let f = 1; f <= 4; f++) { const parts = [`Bip01 ${sd} Finger${f}`, `Bip01 ${sd} Finger${f}1`, `Bip01 ${sd} Finger${f}2`]; const amt = [1.25, 1.6, 0.9];   // rad at k = 1: a full power grip (MCP ~72°, PIP ~92°, DIP ~52°)
+    const spread = (f - 2.5) * 0.04 * (1 - k);   // relaxed fingers fan a little; a fist closes them together
+    parts.forEach((n, i) => { const b = P.bones[n]; if (b) b.quaternion.copy(RQ(n)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, i === 0 ? spread : 0, k * amt[i]))); }); }
+  const s0 = sd === "R" ? -1 : 1, b0 = P.bones[`Bip01 ${sd} Finger0`]; if (b0) b0.quaternion.copy(RQ(`Bip01 ${sd} Finger0`)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, s0 * 0.55 * thumb, 0.45 * Math.max(0, thumb))));   // thumb < 0: swung back off the palm
+  for (const n of [`Bip01 ${sd} Finger01`, `Bip01 ${sd} Finger02`]) { const b = P.bones[n]; if (b) b.quaternion.copy(RQ(n)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.max(0, thumb) * 0.55 + (window.TFLEX ?? 0) * 0)); } }
+// one finger only (f 1…4), same chain as curl()
+function curlF(sd, f, k) { const amt = [1.25, 1.6, 0.9]; [`Bip01 ${sd} Finger${f}`, `Bip01 ${sd} Finger${f}1`, `Bip01 ${sd} Finger${f}2`].forEach((n, i) => { const b = P.bones[n]; if (b) b.quaternion.copy(RQ(n)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), k * amt[i])); }); }
+// one finger by joint: m = MCP (knuckle), q = PIP; the DIP follows the PIP at 2/3 (the two outer joints share a tendon)
+function curlJ(sd, f, m, q) { [m, q, q * 0.67].forEach((a, i) => { const n = `Bip01 ${sd} Finger${f}${["", "1", "2"][i]}`, b = P.bones[n]; if (b) b.quaternion.copy(RQ(n)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), a)); }); }
 // bend a spine / neck / head bone: fwd = bow forward (rad), turn = twist about the spine, side = lean sideways.
 // Biped spine bones: local x runs along the bone (twist), local z bows forward (measured: +0.5 rad on Spine moves the head 27 cm forward).
 const rotB = (n, fwd, turn = 0, side = 0) => { const b = P.bones[n]; if (b) b.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(turn, side, fwd))); };
-// the stinger (electrode holder) for the weld, held in the right hand
-const stinger = new THREE.Group(); { const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.2, 14), new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: 0.5 })); hd.rotation.x = Math.PI / 2; stinger.add(hd);
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0x7d6a55, roughness: 0.6 })); rod.rotation.x = Math.PI / 2; rod.position.z = 0.24; stinger.add(rod); stinger.userData.rod = rod;
-  const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 0, -0.1), V(0, -0.2, -0.4), V(0.1, -0.7, -0.6), V(0.4, -0.95, -1.4), V(1.6, -0.95, -2.6)]), 40, 0.012, 8), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.7 })); stinger.add(cable);
+// the stinger (electrode holder): an insulated handle (along local +z, centre at the origin), a copper jaw at its front, the electrode clamped in the
+// jaw and bent ~57° from the handle (real holders grip the rod at an angle); the welding cable leaves the back of the handle (rebuilt per frame in world)
+const ST = { half: 0.085, r: 0.017, jaw: 0.14, rod: 0.25, bend: 1.0 };   // rod part-burnt (a fresh 3.2-mm rod is 35 cm), clamped ~57° off the handle
+const stinger = new THREE.Group(); { const blk = new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: 0.55 }), cu = new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 0.9, roughness: 0.35 });
+  const hd = new THREE.Mesh(new THREE.CylinderGeometry(ST.r, ST.r * 1.12, ST.half * 2, 16).rotateX(Math.PI / 2), blk); stinger.add(hd);
+  for (const z of [-0.05, -0.01, 0.03]) { const rg = new THREE.Mesh(new THREE.TorusGeometry(ST.r * 1.05, 0.0025, 6, 16), blk); rg.position.z = z; stinger.add(rg); }   // grip ribs
+  const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.008, 18).rotateX(Math.PI / 2), blk); guard.position.z = ST.half + 0.004; stinger.add(guard);
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.03, 0.05), cu); jaw.position.z = ST.half + 0.033; stinger.add(jaw);
+  const rd = V(0, -Math.sin(ST.bend), Math.cos(ST.bend)); const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 1, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0x7d6a55, roughness: 0.6 }));
+  rod.quaternion.setFromUnitVectors(V(0, 1, 0), rd); rod.position.set(0, 0, ST.jaw); rod.scale.y = ST.rod; stinger.add(rod); stinger.userData.rod = rod;
   stinger.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(stinger); }
-// a flip-down welding shield on the hat (dark green, with its dark glass)
-const shield = new THREE.Group(); { const m = new THREE.MeshPhysicalMaterial({ color: 0x1a221d, roughness: 0.55, clearcoat: 0.3 }); const s = new THREE.Mesh(new THREE.SphereGeometry(0.135, 24, 12, Math.PI / 2 - 1.05, 2.1, 0.8, 1.45), m); s.material.side = THREE.DoubleSide; s.scale.set(0.95, 1.2, 1.0); shield.add(s);
-  const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.05), new THREE.MeshPhysicalMaterial({ color: 0x0a1a12, roughness: 0.05, clearcoat: 1 })); gl.position.set(0, 0.025, 0.137); shield.add(gl); shield.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(shield); }
-
+const cableM = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.7 })); cableM.castShadow = true; scene.add(cableM);
+// place the stinger from the arc: rod tip on the arc point, rod along dirS; the handle lifts 57° above the rod in the vertical plane through it
+function placeStinger(tip, dirS) { const up = V(0, 1, 0).addScaledVector(dirS, -dirS.y).normalize(), b = ST.bend;
+  const A = dirS.clone().multiplyScalar(Math.cos(b)).addScaledVector(up, Math.sin(b)).normalize(), Y = dirS.clone().multiplyScalar(-Math.sin(b)).addScaledVector(up, Math.cos(b)).normalize();
+  const X = Y.clone().cross(A).normalize(); stinger.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, A));
+  const C = tip.clone().addScaledVector(dirS, -ST.rod).addScaledVector(A, -ST.jaw); stinger.position.copy(C); stinger.visible = true; stinger.updateMatrixWorld(true); return { C, A }; }
+function drawCable(from, back) { const g = (x) => Math.max(0.02, heightAt(x.x, x.z) + 0.015);   // from the handle's back end, a sagging loop down to the ground and away
+  const p1 = from.clone().addScaledVector(back, 0.12).add(V(0, -0.1, 0)), p2 = from.clone().addScaledVector(back, 0.2).add(V(0.12, 0, 0)); p2.y = Math.max(g(p2) + 0.25, from.y - 0.5);
+  const p3 = from.clone().addScaledVector(back, 0.35).add(V(0.35, 0, 0)); p3.y = g(p3); const p4 = p3.clone().add(V(0.9, 0, -0.6)); p4.y = g(p4); const p5 = p4.clone().add(V(1.6, 0, -1.1)); p5.y = g(p5);
+  cableM.geometry.dispose(); cableM.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([from, p1, p2, p3, p4, p5]), 60, 0.011, 8); cableM.visible = true; }
+// a welding helmet (flip-down shell with its dark lens), fixed to the head bone: calibrated once on the rest pose from the head mesh's own bounds
+const shield = new THREE.Group(); { const m = new THREE.MeshPhysicalMaterial({ color: 0x1d2420, roughness: 0.5, clearcoat: 0.35, side: THREE.DoubleSide });
+  shield.userData.mat = m; scene.add(shield); shield.matrixAutoUpdate = false; }
+let SHIELD_OFF = null;
+function buildShield() { // head-skinned vertices at rest (facing +z) → face front, width, eye height; a curved shell 3 cm clear of the nose, chin to brow
+  placeP(0, 0, 0); P.root.position.y = 0; P.root.updateMatrixWorld(true); const hb = P.bones["Bip01 Head"], bx = new THREE.Box3(), v = V(), FV = [];
+  for (const m of P.meshes) { if (!m.isSkinnedMesh || m.material === P.mats.helmet) continue; const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;   // the face, not the hard hat
+    const hat = new Set(); if (Array.isArray(m.material) && m.geometry.index) for (const gr of m.geometry.groups) if (m.material[gr.materialIndex] === P.mats.helmet) for (let q = gr.start; q < gr.start + gr.count; q++) hat.add(m.geometry.index.getX(q));
+    for (let i = 0; i < si.count; i++) { let bi = -1, bw = 0; for (let c = 0; c < 4; c++) { const w = sw.getComponent(i, c); if (w > bw) { bw = w; bi = si.getComponent(i, c); } }
+      if (m.skeleton.bones[bi] === hb && bw > 0.6 && !hat.has(i)) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); bx.expandByPoint(v); FV.push(v.clone()); } } }
+  // measured on rb-worker (2 cm bands): chin ~min+0.03, nose tip z 0.153 at min+0.08, eyes ~min+0.12, the hat brim from min+0.14 (z 0.177) — so the face band stops below the brim
+  const mn = bx.min.y, band = FV.filter((q) => q.y > mn + 0.02 && q.y < mn + 0.13); const fz = Math.max(...band.map((q) => q.z)), half = Math.max(...band.map((q) => Math.abs(q.x)));
+  const cz = 0.0, rr = fz - cz + 0.045, sx = (half + 0.032) / rr, eyeY = mn + 0.12, top = mn + 0.15, bot = mn - 0.01, H = top - bot, th = 2.6;
+  window.SHIELDDBG = { mn, fz, half, rr, sx, eyeY, H };
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr * 0.94, H, 40, 1, true, -th / 2, th), shield.userData.mat); shell.position.set(0, (top + bot) / 2, cz); shell.scale.x = sx;
+  const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.045), new THREE.MeshPhysicalMaterial({ color: 0x0b2416, roughness: 0.04, clearcoat: 1, metalness: 0.3 })); lens.position.set(0, eyeY, cz + rr + 0.003);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.062, 0.006), new THREE.MeshStandardMaterial({ color: 0x0d0f0e, roughness: 0.6 })); frame.position.set(0, eyeY, cz + rr);
+  const G = new THREE.Group(); G.add(shell, frame, lens);
+  for (const s of [-1, 1]) { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 16).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a2d2b, roughness: 0.5 })); k.position.set(s * (rr * sx + 0.004), eyeY + 0.02, cz + 0.01); G.add(k); }   // pivot bosses (hard-hat adapter)
+  G.traverse((o) => { if (o.isMesh) o.castShadow = true; }); shield.add(G); G.updateMatrixWorld(true);
+  SHIELD_OFF = hb.matrixWorld.clone().invert(); }   // shield world (rest) = identity in avatar space → per frame: head.matrixWorld × SHIELD_OFF
+function shieldFollow() { shield.matrix.multiplyMatrices(P.bones["Bip01 Head"].matrixWorld, SHIELD_OFF); shield.matrixWorldNeedsUpdate = true; shield.updateMatrixWorld(true); shield.visible = true; }
 window.DBGX = { P, shield, stinger, A2, A1 };
+
 // hand contact solver: the skinned hand's real vertices are measured against the surface (signed distance sdf), and the wrist target is moved
 // along the surface normal until the lowest vertex sits 1 mm off it (no fingers inside the steel, no floating palm)
 const _hv = {}, _v = V();
@@ -306,9 +349,59 @@ function handV(sd) { if (_hv[sd]) return _hv[sd]; const L = [], re = new RegExp(
       const b = m.skeleton.bones[bi]; if (b && re.test(b.name.replace(/_/g, " ").replace(/^Bip0\d/, "Bip01"))) L.push([m, i]); } }
   return (_hv[sd] = L); }
 function handGap(sd, sdf) { let lo = Infinity; for (const [m, i] of handV(sd)) { m.getVertexPosition(i, _v); _v.applyMatrix4(m.matrixWorld); lo = Math.min(lo, sdf(_v)); } return lo; }
+// the same, split: thumb vertices vs the rest of the hand (a grip places the palm + fingers first, then wraps the thumb)
+const _hvT = {}; function handVT(sd) { if (_hvT[sd]) return _hvT[sd]; const T = [], O = [];
+  for (const [m, i] of handV(sd)) { const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; let bi = -1, bw = 0; for (let c = 0; c < 4; c++) { const w = sw.getComponent(i, c); if (w > bw) { bw = w; bi = si.getComponent(i, c); } }
+    (/Finger0/.test(m.skeleton.bones[bi].name) ? T : O).push([m, i]); } return (_hvT[sd] = { T, O }); }
+const _hvF = {}; function handVF(sd, f) { const key = sd + f; if (_hvF[key]) return _hvF[key]; const L = [], re = new RegExp(`Finger${f}\\d?$`);
+  for (const [m, i] of handV(sd)) { const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; let bi = -1, bw = 0; for (let c = 0; c < 4; c++) { const w = sw.getComponent(i, c); if (w > bw) { bw = w; bi = si.getComponent(i, c); } }
+    if (re.test(m.skeleton.bones[bi].name)) L.push([m, i]); } return (_hvF[key] = L); }
+const _hvS = {}; function handVS(sd, f, j) { const key = sd + f + j; if (_hvS[key]) return _hvS[key]; const re = new RegExp(`Finger${f}${["", "1", "2"][j]}$`), L = [];
+  for (const [m, i] of handV(sd)) { const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; let bi = -1, bw = 0; for (let c = 0; c < 4; c++) { const w = sw.getComponent(i, c); if (w > bw) { bw = w; bi = si.getComponent(i, c); } }
+    if (re.test(m.skeleton.bones[bi].name)) L.push([m, i]); } return (_hvS[key] = L); }
+function gapOf(list, sdf) { let lo = Infinity; for (const [m, i] of list) { m.getVertexPosition(i, _v); _v.applyMatrix4(m.matrixWorld); lo = Math.min(lo, sdf(_v)); } return lo; }
 function settleHand(sd, w, pole, F, Nsurf, sdf, c, th, gap = 0.001) { let d = 0;
   for (let it = 0; it < 5; it++) { P.ik(sd, "arm", w, pole); aimHand(sd, F, Nsurf.clone().negate()); curl(sd, c, th); P.root.updateMatrixWorld(true); d = handGap(sd, sdf); if (Math.abs(d - gap) < 0.0007) break; w.addScaledVector(Nsurf, -(d - gap)); }
   window.HANDQC = Math.min(window.HANDQC ?? Infinity, d); return d; }
+// hammer grip on a cylinder handle (centre C, axis A toward the index side; tilt: the handle crosses the palm diagonally, index knuckle → heel of the hand): orient the hand (metacarpals ⟂ A, palm facing the handle), move the
+// wrist so the fist's hole sits on the handle, then close the fingers by bisection until the skin stops 1 mm off the handle (sdf). QC → window.HANDQC.
+function gripHandle(sd, C, A, Fhint, sdf, tilt = 0, R0 = ST.r, poleIn = null) { let w = C.clone(), F = Fhint.clone().addScaledVector(A, -Fhint.dot(A)).normalize(), N = A.clone().cross(F).normalize(); F.applyAxisAngle(N, tilt); const pole = poleIn || V(0.6, -1, -0.2).normalize();
+  for (let it = 0; it < 4; it++) {
+    P.ik(sd, "arm", w, pole); aimHand(sd, F, N); P.root.updateMatrixWorld(true);
+    const idx = P.wpos(`Bip01 ${sd} Finger1`).sub(P.wpos(`Bip01 ${sd} Finger4`)); if (idx.dot(A) < 0) { N.negate(); aimHand(sd, F, N); P.root.updateMatrixWorld(true); }
+    const k2 = P.wpos(`Bip01 ${sd} Finger2`); const hole = k2.clone().addScaledVector(F, window.GF ?? -0.015).addScaledVector(N, R0 + 0.022);   // the handle lies in the hollow under the knuckles: a bent-90° base phalanx meets its far side
+    w.add(C.clone().sub(hole)); }
+  // close the hand to a working fist, then slide the whole hand along the palm normal until the nearest skin is 1 mm off the handle
+  // (rule: if a finger would go in, lift the hand, never fold the joints harder); then close the fingers as far as they go without touching
+  for (let it = 0; it < 5; it++) { P.ik(sd, "arm", w, pole); aimHand(sd, F, N); curl(sd, 0, -1); P.root.updateMatrixWorld(true); const g = gapOf(handVT(sd).O, sdf); if (Math.abs(g - 0.001) < 0.0005) break; w.addScaledVector(N, -(0.001 - g)); }
+  // each finger wraps like a real one closing on a bar. For each knuckle (MCP) angle the middle joint (PIP, tip joint at 2/3) closes until the outer
+  // phalanges meet the handle (bisection, 0.5 mm clear; the palm skin next to the knuckles must stay clear too); of those, take the pose whose three
+  // phalanges lie closest to the handle (least summed gap) — the finger conforms to it like skin pressed round a bar. (A finger turned about its
+  // knuckle alone met the handle with its middle and stopped short: "the hand beside the handle"; maximal closing alone gave a hook with a gap.)
+  curl(sd, 0, -1); P.root.updateMatrixWorld(true); const KF = [], PV = handVT(sd).O.filter(([m, i]) => { const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; let bi = -1, bw = 0; for (let c = 0; c < 4; c++) { const w = sw.getComponent(i, c); if (w > bw) { bw = w; bi = si.getComponent(i, c); } } return /Hand$/.test(m.skeleton.bones[bi].name); });
+  for (let f = 1; f <= 4; f++) { const L = handVF(sd, f), S3 = [0, 1, 2].map((j) => handVS(sd, f, j)), rb = P.bones[`Bip01 ${sd} Finger${f}`];
+    const set = (m, q) => { curlJ(sd, f, m, q); rb.updateMatrixWorld(true); }, ok = (m, q) => { set(m, q); return gapOf(L, sdf) > 0.0005 && gapOf(PV, sdf) > 0.0005; };
+    let best = [0, 0], bs = Infinity;
+    for (let m = 0; m <= 1.6001; m += 0.08) { let lo = 0, hi = 1.85; if (ok(m, hi)) lo = hi; else if (ok(m, 0)) { for (let i = 0; i < 7; i++) { const q = (lo + hi) / 2; if (ok(m, q)) lo = q; else hi = q; } } else continue;
+      set(m, lo); const sc = S3.reduce((x, Lj) => x + Math.min(0.03, gapOf(Lj, sdf)), 0); if (sc < bs) { bs = sc; best = [m, lo]; } }
+    set(best[0], best[1]); KF.push(best); }
+  P.root.updateMatrixWorld(true); const lo = KF.reduce((x, y) => x + y[0] + y[1], 0) / 8; window["GRIPKF_" + sd] = KF.map((k) => k.map((x) => +x.toFixed(2)));
+  // the thumb wraps the other way round the handle: base swung toward the palm (y) and across it (z), its two joints flexed (IP at 0.8 of MCP);
+  // the same rule — every pose clear of the handle by 0.5 mm, of those the one lying closest along all three segments
+  const s0 = sd === "R" ? -1 : 1, TB = [`Bip01 ${sd} Finger0`, `Bip01 ${sd} Finger01`, `Bip01 ${sd} Finger02`], T3 = [0, 1, 2].map((j) => handVS(sd, 0, j)), TL = handVT(sd).T, tb = P.bones[TB[0]];
+  const setTh = (y, z, q) => { tb.quaternion.copy(RQ(TB[0])).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, s0 * y, z))); [q, q * 0.8].forEach((a, i) => P.bones[TB[i + 1]].quaternion.copy(RQ(TB[i + 1])).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), a))); tb.updateMatrixWorld(true); };
+  const okT = (y, z, q) => { setTh(y, z, q); return gapOf(TL, sdf) > 0.0005 && gapOf(PV, sdf) > 0.0005; };
+  let TT = [-0.55, 0, 0], ts = Infinity;
+  for (let y = -0.6; y <= 0.9001; y += 0.15) for (let z = 0; z <= 1.0001; z += 0.1) { let lo = 0, hi = 1.3; if (okT(y, z, hi)) lo = hi; else if (okT(y, z, 0)) { for (let i = 0; i < 6; i++) { const q = (lo + hi) / 2; if (okT(y, z, q)) lo = q; else hi = q; } } else continue;
+    setTh(y, z, lo); const sc = T3.reduce((x, Lj) => x + Math.min(0.03, gapOf(Lj, sdf)), 0); if (sc < ts) { ts = sc; TT = [y, z, lo]; } }
+  setTh(...TT); window.GRIPT = TT.map((x) => +x.toFixed(2));
+  P.root.updateMatrixWorld(true); let d = handGap(sd, sdf);
+  // (no lift afterwards: with the fingers wrapped round, moving the hand off the handle pushes them into its far side; d < 0 is a QC failure)
+  if (window.GAPDBG) { const by = {}; const re = new RegExp(`^Bip01 ${sd} (Hand|Finger)`);
+    for (const m of P.meshes) { if (!m.isSkinnedMesh) continue; const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+      for (const [mm, i] of handV(sd)) { if (mm !== m) continue; let bi = -1, bw = 0; for (let c = 0; c < 4; c++) { const ww = sw.getComponent(i, c); if (ww > bw) { bw = ww; bi = si.getComponent(i, c); } }
+        m.getVertexPosition(i, _v); _v.applyMatrix4(m.matrixWorld); const g = sdf(_v), n = m.skeleton.bones[bi].name; by[n] = Math.min(by[n] ?? 9, +g.toFixed(4)); } } window["GAPBY_" + sd] = by; }
+  { const h = P.wpos(`Bip01 ${sd} Hand`), k2 = P.wpos(`Bip01 ${sd} Finger2`); window["GRIPDBG_" + sd] = window.GRIPDBG = { hole: k2.clone().addScaledVector(F, -0.012).addScaledVector(N, ST.r + 0.013).toArray().map((x) => +x.toFixed(3)), C: C.toArray().map((x) => +x.toFixed(3)), w: w.toArray().map((x) => +x.toFixed(3)), h: h.toArray().map((x) => +x.toFixed(3)), N: N.toArray().map((x) => +x.toFixed(2)), F: F.toArray().map((x) => +x.toFixed(2)), A: A.toArray().map((x) => +x.toFixed(2)) }; } window.HANDQC = Math.min(window.HANDQC ?? Infinity, d); window.GRIPK = lo; return d; }
 // pose the worker. kinds: "weld" (kneeling at the dawn weld), "touch" (k: 0 reach … 1 hand on … 2 pulled back), "stand" (hand on a pipe at hp, optional), "look"
 function placeP(x, z, yaw) { for (const [n, b] of Object.entries(P.bones)) { b.quaternion.copy(P.restQ[n]); b.position.copy(P.restP[n]); } P.root.position.set(x, heightAt(x, z), z); P.root.rotation.y = yaw; P.root.updateMatrixWorld(true); }
 const fwOf = (yaw) => V(Math.sin(yaw), 0, Math.cos(yaw)), lfOf = (yaw) => V(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -317,46 +410,54 @@ function breathe(t, k = 1) { rotB("Bip01 Spine1", 0.012 * k * Math.sin(t * 1.6),
 const palmOn = (sd, surf, F, N, lift = 0.012) => { // put the palm centre on a surface point: wrist = surf + N·lift − F·(palm offset)
   const h = HF[sd]; const w = surf.clone().addScaledVector(N, lift + 0.018).addScaledVector(F, -h.len * 0.62); return w; };
 function poseWorker(kind, t, o = {}) {
-  if (kind === "weld") { const x = 0.86, z = WZ + 0.1, yaw = -Math.PI / 2; placeP(x, z, yaw); const fw = fwOf(yaw), lf = lfOf(yaw), base = V(x, 0, z);
-    // kneeling on the right knee, left foot planted under the pipe, chest ~25 cm off the steel (the hands work at shoulder height)
-    shiftPelvis(V(0, -0.44, 0).addScaledVector(fw, -0.1)); rotB("Bip01 Spine", 0.18, 0, 0); rotB("Bip01 Spine1", 0.1, 0, 0); breathe(t);
+  if (kind === "weld") { const x = 1.07, z = WZ + 0.1, yaw = -Math.PI / 2; placeP(x, z, yaw); const fw = fwOf(yaw), lf = lfOf(yaw), base = V(x, 0, z);
+    // kneeling on the right knee, left foot planted forward, torso bowed toward the joint
+    shiftPelvis(V(0, -0.44, 0).addScaledVector(fw, -0.1)); rotB("Bip01 Spine", 0.2, 0, 0); rotB("Bip01 Spine1", 0.12, 0, 0.04); breathe(t);
     P.ik("L", "leg", base.clone().addScaledVector(fw, 0.36).addScaledVector(lf, 0.17).setY(0.09), fw.clone());
     P.ik("R", "leg", base.clone().addScaledVector(fw, -0.52).addScaledVector(lf, -0.15).setY(0.12), fw.clone().add(V(0, -0.6, 0)));
-    P.root.updateMatrixWorld(true);
+    rotB("Bip01 Neck", 0.12, 0, 0); rotB("Bip01 Head", 0.3, -0.1, 0); P.root.updateMatrixWorld(true);
     const ang = 0.42 + 0.05 * Math.sin(t * 0.9);                            // the arc point on the joint's near flank (rad above the side), creeping round
     const tip = V(Math.cos(ang) * (R + 0.004), PY + Math.sin(ang) * (R + 0.004), WZ);
-    const dirS = V(-0.85, -0.18, -0.35).normalize();                        // stinger axis (toward the joint, dragging back along z)
-    const grip = tip.clone().addScaledVector(dirS, -0.3);
-    P.ik("R", "arm", grip.clone().addScaledVector(dirS, -0.03), V(0.2, -1, -0.3).normalize()); aimHand("R", dirS.clone().add(V(0, 0.15, 0)), lf.clone().negate().add(V(0, 0.4, 0))); curl("R", 0.8, 0.6);
-    P.root.updateMatrixWorld(true);
-    // the left hand cradles the right wrist from below (palm up, fingers across), steadying the rod: the classic two-handed weld
-    const wR = P.wpos("Bip01 R Hand"); P.ik("L", "arm", wR.clone().add(V(0, -0.055, 0)).addScaledVector(lf, 0.03).addScaledVector(fw, -0.04), V(0.2, -1, 0.5).normalize()); aimHand("L", lf.clone().negate().addScaledVector(fw, 0.4).normalize(), V(0, 1, 0)); curl("L", 0.55, 0.4);
-    rotB("Bip01 Neck", 0.15, 0, 0); rotB("Bip01 Head", 0.25, 0, 0);
-    P.root.updateMatrixWorld(true);
-    const hR = P.bones["Bip01 R Hand"]; stinger.position.copy(hR.localToWorld(HF.R.f.clone().multiplyScalar(0.05))); stinger.lookAt(stinger.position.clone().add(dirS)); stinger.visible = true; stinger.userData.rod.scale.y = 1;
-    // the shield is down: in front of the face, tilted to look at the arc
-    const hd = P.wpos("Bip01 Head"); shield.position.copy(hd).addScaledVector(fw, -0.01).add(V(0, 0.08, 0)); shield.lookAt(shield.position.clone().add(fw).add(V(0, -0.45, 0))); shield.visible = true;
+    const dirS = V(-0.85, -0.2, -0.3).normalize();                          // the electrode: into the joint, dragged back a little (his right is −z)
+    const { C, A } = placeStinger(tip, dirS);
+    // the right hand closes round the handle: hammer grip, index at the jaw end; metacarpals follow the forearm (neutral wrist)
+    const sdfH = (v) => { const d = v.clone().sub(C), u = THREE.MathUtils.clamp(d.dot(A), -ST.half, ST.half); return d.addScaledVector(A, -u).length() - ST.r * 1.05; };
+    gripHandle("R", C, A, V(0.1, -1, -0.6).normalize(), sdfH, window.GTILT ?? 0);
+    // the left hand steadies the right forearm from below, just behind the wrist (the usual two-handed hold): the same grip solver round the sleeve
+    { const wr = P.wpos("Bip01 R Hand"), fa = P.wpos("Bip01 R Forearm"), Af = wr.clone().sub(fa).normalize(), Cf = fa.clone().lerp(wr, 0.85), rS = 0.034;
+      const sdfF = (v) => { const d = v.clone().sub(fa), L = wr.distanceTo(fa), u = THREE.MathUtils.clamp(d.dot(Af), 0, L); return d.addScaledVector(Af, -u).length() - rS; };
+      gripHandle("L", Cf, Af, lf.clone().negate(), sdfF, 0, rS, V(0.2, -1, 0.7).normalize()); }
+    P.root.updateMatrixWorld(true); shieldFollow();
+    drawCable(C.clone().addScaledVector(A, -ST.half), A.clone().negate());
     return { tip, dirS }; }
+  cableM.visible = false;
   stinger.visible = false;
-  if (kind === "touch") { const k = o.k, fl = k > 1.25 ? sm((k - 1.25) / 0.3) : 0;          // fl: the flinch (half a step back, torso pulled up and away)
-    const x = 0.82 + 0.1 * fl, z = 8.25, yaw = -Math.PI / 2; placeP(x, z, yaw); P.ground((a, b) => heightAt(a, b), { plant: true }); breathe(t);
-    const lean = sm(Math.min(k, 1)) * 0.16 - fl * 0.26; rotB("Bip01 Spine", lean, 0, 0); rotB("Bip01 Spine1", lean * 0.6, 0.12 * fl, 0); P.root.updateMatrixWorld(true);
-    const surf = V(0.06, PY + R, 8.0), F = V(0, 0, -1), N = V(0.18, 1, 0).normalize();
+  if (kind === "touch") { const k = o.k, ty = k > 1.25 ? (o.ty || 0) : 0;
+    // a reach, the palm laid flat on the hot steel, then the withdrawal reflex: the hand jerks up and back to the chest within ~0.2 s (elbow bends,
+    // shoulder lifts, torso flinches back), shakes loose, and once it settles he turns the palm up to look at it, the left hand cradling the wrist
+    const yank = k > 1.25 ? sm(ty / 0.22) : 0, look = k > 1.25 ? sm((ty - 0.5) / 0.5) : 0, hold = k > 1.25 ? sm((ty - 0.62) / 0.4) : 0, shake = yank * Math.exp(-Math.max(0, ty - 0.12) * 3.2) * (1 - look);
+    const x = 0.62, z = 8.25, yaw = -Math.PI / 2; placeP(x, z, yaw); P.ground((a, b) => heightAt(a, b), { plant: true }); breathe(t);
+    const fw = fwOf(yaw), lf = lfOf(yaw), reach = sm(Math.min(k, 1));
+    const lean = reach * 0.1 * (1 - yank) - 0.07 * yank * (1 - look) + 0.04 * look; rotB("Bip01 Spine", lean, -0.06 * yank * (1 - look), 0); rotB("Bip01 Spine1", lean * 0.5, 0, 0); P.root.updateMatrixWorld(true);
+    const th = 0.25, surf = V(Math.sin(th) * R, PY + Math.cos(th) * R, 8.06), N = V(Math.sin(th), Math.cos(th), 0), F = V(-Math.cos(th), Math.sin(th), 0).multiplyScalar(0.55).add(V(0, 0, 0.2)).normalize();   // on the crown, just on his side of it (the camera sees over the pipe), fingers pointing across
     const on = palmOn("R", surf, F, N), sh = P.wpos("Bip01 R UpperArm"), rest = sh.clone().add(V(-0.03, -0.52, -0.05));   // he faces −x, his right is −z
-    const back = sh.clone().add(V(-0.3, -0.16, 0.16));                     // yanked back in front of his chest, shaking
-    // aN = the way the palm faces: at rest toward the thigh (+z, he faces −x), on the pipe into the steel (−N), yanked back toward his chest (+x)
-    const pin = N.clone().negate(); let w, aF = F, aN = pin, c = 0.15;
-    if (k < 1) { const e = sm(k); w = rest.clone().lerp(on.clone().add(V(0, 0.08 * (1 - e), 0)), e); aF = V(-0.3, -1, 0).lerp(F, e).normalize(); aN = V(0, 0, 1).lerp(pin, e).normalize(); }
+    const jerk = sh.clone().addScaledVector(fw, 0.16).add(V(0, -0.03, 0)).addScaledVector(lf, -0.04);   // snapped up and back to the shoulder, elbow bent hard
+    const view = P.wpos("Bip01 Neck").addScaledVector(fw, 0.26).add(V(0, -0.2, 0)).addScaledVector(lf, -0.05);   // in front of the chest, where he can see the palm
+    const pin = N.clone().negate(); let w, aF = F, aN = pin, c = 0.12, pole = V(0.4, -0.9, -0.3).normalize();
+    if (k < 1) { const e = sm(k); w = rest.clone().lerp(on.clone().add(V(0.03, 0.06, 0).multiplyScalar(1 - e)), e); aF = V(-0.3, -1, 0).lerp(F, e).normalize(); aN = V(0, 0, 1).lerp(pin, e).normalize(); }
     else if (k < 1.25) { w = on; }
-    else { const e = sm((k - 1.25) / 0.35); const ty = o.ty || 0, sk = e * Math.exp(-ty * 1.4); w = on.clone().lerp(back, e).add(V(0.02 * Math.sin(t * 23), 0.045 * Math.sin(t * 31), 0.02 * Math.sin(t * 27)).multiplyScalar(sk)); aF = F.clone().lerp(V(0, 1, 0.3), e).normalize(); aN = pin.clone().lerp(V(1, 0, 0.3), e).normalize(); c = 0.15 + 0.4 * e; }
-    if (k >= 0.97 && k < 1.25) settleHand("R", w.clone(), V(0.4, -0.9, 0.5).normalize(), F, N, (v) => Math.hypot(v.x, v.y - PY) - R, c, 0.2);
-    else { P.ik("R", "arm", w, V(0.4, -0.9, 0.5).normalize()); aimHand("R", aF, aN); curl("R", c, 0.2); }
-    // the left hand: hanging, then (once the shaking dies down) it comes up and holds the burnt right hand
-    const hold = k > 1.25 ? sm(((o.ty || 0) - 0.7) / 0.5) : 0; P.root.updateMatrixWorld(true);
-    const lRest = P.wpos("Bip01 L UpperArm").add(V(-0.03, -0.52, 0.05)), lHold = P.wpos("Bip01 R Hand").add(V(-0.02, -0.04, 0.07));
-    P.ik("L", "arm", lRest.lerp(lHold, hold), V(0.3, -1, 0.4).normalize()); if (hold > 0) aimHand("L", V(0, 0, -1).lerp(V(-0.3, 0.2, -1), hold).normalize(), V(0, 0.3, -1).normalize()); curl("L", 0.35 + 0.3 * hold);
-    rotB("Bip01 Neck", 0.25, 0, 0); rotB("Bip01 Head", 0.25, 0, 0);
-    if (k > 1.25) { const e = sm((k - 1.25) / 0.3); rotB("Bip01 Head", -0.3 * e, 0.25 * e, 0); }
+    else { const f = 7.5;   // the shake: a loose flap of the wrist at ~7 Hz, dying away
+      w = on.clone().lerp(jerk, yank).lerp(view, look).add(V(0.012 * Math.sin(t * f * 6.28), 0.03 * Math.sin(t * f * 6.28 + 1), 0.012 * Math.cos(t * f * 6.28)).multiplyScalar(shake));
+      const aFj = fw.clone().add(V(0, 0.35, 0)).addScaledVector(lf, 0.3).normalize(), aNj = V(0, -1, 0).addScaledVector(fw, 0.35).normalize();   // jerked back to the chest: fingers forward, palm down, half closed
+      aF = F.clone().lerp(aFj, yank).lerp(fw.clone().addScaledVector(lf, 0.2).add(V(0, 0.15, 0)), look).normalize();
+      aN = pin.clone().lerp(aNj, yank).lerp(V(0.55, 1, 0), look).applyAxisAngle(lf, 0.6 * shake * Math.sin(t * f * 6.28 + 2)).normalize(); c = 0.12 + 0.35 * yank - 0.12 * look; pole = V(0.3, -1, -0.45).normalize(); }
+    if (k >= 0.97 && k < 1.25) settleHand("R", w.clone(), pole, F, N, (v) => Math.hypot(v.x, v.y - PY) - R, c, 0.2);
+    else { P.ik("R", "arm", w, pole); aimHand("R", aF, aN); curl("R", c, 0.2); }
+    // the left hand hangs relaxed, then comes up under the right wrist, palm up, and cradles it
+    P.root.updateMatrixWorld(true); const lRest = P.wpos("Bip01 L UpperArm").add(V(-0.03, -0.52, 0.05)), lHold = P.wpos("Bip01 R Hand").add(V(0.07, -0.07, 0)).addScaledVector(lf, 0.02);
+    P.ik("L", "arm", lRest.lerp(lHold, hold), V(0.3, -1, 0.5).normalize()); if (hold > 0) aimHand("L", V(0, -0.5, 1).lerp(lf.clone().negate().addScaledVector(fw, 0.4), hold).normalize(), V(0, 0, -1).lerp(V(0, 1, 0), hold).normalize()); curl("L", 0.25 + 0.3 * hold, 0.2);
+    // head: eyes on the hand as it reaches; jerks up and back at the burn; then bows to look at the palm
+    rotB("Bip01 Neck", 0.06 + 0.04 * reach - 0.12 * yank * (1 - look) + 0.05 * look, 0, 0); rotB("Bip01 Head", 0.08 + 0.1 * reach - 0.22 * yank * (1 - look) + 0.1 * look, 0.12 * yank * (1 - look), 0);
     P.root.updateMatrixWorld(true); return { surf }; }
   if (kind === "stand") { placeP(o.x, o.z, o.yaw); P.ground((a, b) => heightAt(a, b), { plant: true }); breathe(t); const fw = fwOf(o.yaw), lf = lfOf(o.yaw);
     P.ik("L", "arm", P.wpos("Bip01 L UpperArm").add(V(0, -0.55, 0)).addScaledVector(lf, 0.08), fw.clone().negate()); curl("L", 0.35);
@@ -365,6 +466,8 @@ function poseWorker(kind, t, o = {}) {
     else { P.ik("R", "arm", P.wpos("Bip01 R UpperArm").add(V(0, -0.55, 0)).addScaledVector(lf, -0.08), fw.clone().negate()); curl("R", 0.35); }
     rotB("Bip01 Head", o.head || 0, o.turn || 0, 0); P.root.updateMatrixWorld(true); }
 }
+
+buildShield();
 
 // ---------------------------------------------------------------- effects: arc light + sparks, dust puffs, the oil jet, the crack
 const radTex = (stops) => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); stops.forEach(([o, col]) => gr.addColorStop(o, col)); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -580,7 +683,7 @@ H.frame("", async (t) => {
   const h = S.h(t, k); const T = tempAt(h);
   // defaults
   arcSpr.visible = false; arcL.intensity = 0; beadM.emissiveIntensity = 0; SEC.visible = false; atoms.visible = false; pipeMat.clippingPlanes = []; TAPE.visible = false; BRK.visible = false; ghost.visible = false;
-  slideMark.visible = false; JETS.forEach((m) => (m.visible = false)); stinger.visible = false; shield.visible = false; P.root.visible = false; crackMesh.visible = false; bareBand.visible = false; bead.visible = false; ground.material.userData.U.uStain.value.w = 0;
+  slideMark.visible = false; JETS.forEach((m) => (m.visible = false)); stinger.visible = false; shield.visible = false; cableM.visible = false; P.root.visible = false; crackMesh.visible = false; bareBand.visible = false; bead.visible = false; ground.material.userData.U.uStain.value.w = 0;
   KMS = { grow: 0.6 * (T - 10) / 50, bowA: 0, bowZ: 500, anchored: false }; EXL = 1;
   thermo.userData.draw(T);
   const ak = !!S.alaska; tundra.visible = ak; AK.visible = ak; ground.visible = !ak;
