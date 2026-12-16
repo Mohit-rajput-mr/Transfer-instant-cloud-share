@@ -31,19 +31,19 @@ const heatAt = (t) => atR(HEAT, t, 50);
 // ---------------------------------------------------------------- set: the Engine Lab (graphite, polished black turntable)
 const img = (src) => new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
 const [WORD, MARK] = window.THUMB ? [null, null] : await Promise.all([img("kit/logo.svg"), img("assets/mark_white.png")]);
-H.floor.visible = false; H.backdrop.scale.setScalar(0.25);   // inside the camera's far plane (60): the sky is blueprint blue, not black
-H.backdrop.material.uniforms.top.value.set(0x0e2f52); H.backdrop.material.uniforms.bot.value.set(0x05182c); H.backdrop.material.uniforms.hl.value.set(0x174a7c);
-// owner 2026-12-16: an X-RAY BLUEPRINT — no metal, no shine. The floor is drafting paper: a fine grid, a heavier grid, dimension rings.
-const floorTex = H.canvasTex(2048, 2048, (g, w, h) => { const r0 = g.createRadialGradient(1024, 1024, 0, 1024, 1024, 1024); r0.addColorStop(0, "#123a63"); r0.addColorStop(0.55, "#0b2846"); r0.addColorStop(1, "#05182c"); g.fillStyle = r0; g.fillRect(0, 0, w, h);
-  for (let i = 0; i <= 2048; i += 16) { const major = i % 128 === 0; g.strokeStyle = major ? "rgba(150,205,255,.20)" : "rgba(150,205,255,.07)"; g.lineWidth = major ? 2 : 1; g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 2048); g.moveTo(0, i); g.lineTo(2048, i); g.stroke(); }
-  for (const [rr, c, d] of [[300, "rgba(190,225,255,.45)", []], [312, "rgba(190,225,255,.18)", [10, 8]], [600, "rgba(190,225,255,.28)", []], [612, "rgba(190,225,255,.12)", [24, 10, 4, 10]]]) { g.setLineDash(d); g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.arc(1024, 1024, rr, 0, Math.PI * 2); g.stroke(); }
-  g.setLineDash([]); for (let k = 0; k < 72; k++) { const a = k / 72 * Math.PI * 2, r1 = 600, r2 = k % 6 === 0 ? 640 : 624; g.strokeStyle = "rgba(190,225,255,.3)"; g.lineWidth = 2; g.beginPath(); g.moveTo(1024 + Math.cos(a) * r1, 1024 + Math.sin(a) * r1); g.lineTo(1024 + Math.cos(a) * r2, 1024 + Math.sin(a) * r2); g.stroke(); }
-  if (WORD) for (let k = 0; k < 4; k++) { g.save(); g.translate(1024, 1024); g.rotate(k * Math.PI / 2 + Math.PI / 4); g.translate(0, 456); g.globalAlpha = 0.3; const ww = 300, hh = ww * 290 / 2172; g.drawImage(WORD, -ww / 2, -hh / 2, ww, hh); g.restore(); } });
-const floor = new THREE.Mesh(new THREE.CircleGeometry(2.4, 96), new THREE.MeshBasicMaterial({ map: floorTex })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+H.floor.visible = false; H.backdrop.material.uniforms.top.value.set(0x121318); H.backdrop.material.uniforms.bot.value.set(0x030304); H.backdrop.material.uniforms.hl.value.set(0x1d1a22);
+const floorTex = H.canvasTex(1024, 1024, (g, w, h) => { const r0 = g.createRadialGradient(512, 512, 0, 512, 512, 512); r0.addColorStop(0, "#2a2a31"); r0.addColorStop(0.45, "#141418"); r0.addColorStop(1, "#08080a"); g.fillStyle = r0; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { const a = Math.random() * Math.PI * 2, rr = Math.random() * 512, l = 6 + Math.random() * 30; g.strokeStyle = `rgba(255,255,255,${0.012 + Math.random() * 0.02})`; g.lineWidth = 1; g.beginPath(); g.arc(512, 512, rr, a, a + l / Math.max(rr, 40)); g.stroke(); }
+  for (const [rr, c] of [[150, "rgba(255,70,60,.35)"], [156, "rgba(255,255,255,.10)"], [300, "rgba(80,140,255,.22)"], [306, "rgba(255,255,255,.06)"]]) { g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.arc(512, 512, rr, 0, Math.PI * 2); g.stroke(); }
+  if (WORD) for (let k = 0; k < 4; k++) { g.save(); g.translate(512, 512); g.rotate(k * Math.PI / 2 + Math.PI / 4); g.translate(0, 228); g.globalAlpha = 0.32; const ww = 150, hh = ww * 290 / 2172; g.drawImage(WORD, -ww / 2, -hh / 2, ww, hh); g.restore(); } });
+const floor = new THREE.Mesh(new THREE.CircleGeometry(2.4, 96), new THREE.MeshPhysicalMaterial({ map: floorTex, roughness: 0.22, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 floor.material.userData.studio = true;
-scene.fog = new THREE.FogExp2(0x061a30, 0.16);
-H.hemi.intensity = 0.42; H.envK.value = 0.0; H.bloom.strength = 0.14; H.bloom.threshold = 0.95;
-const glow = new THREE.Mesh(new THREE.CircleGeometry(0.9, 48), new THREE.MeshBasicMaterial({ map: H.canvasTex(256, 256, (g) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, "rgba(255,255,255,0.16)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }), transparent: true, depthWrite: false }));
+scene.fog = new THREE.FogExp2(0x060607, 0.16);
+H.key.color.set(0xf2f6ff); H.key.intensity = 3.0; H.key.position.set(-2.4, 4.6, -1.4); H.key.target.position.set(0, 0.45, 0);
+Object.assign(H.key.shadow.camera, { left: -1.2, right: 1.2, top: 1.2, bottom: -1.2, near: 0.5, far: 8 }); H.key.shadow.camera.updateProjectionMatrix(); H.key.shadow.bias = -0.0005; H.key.shadow.normalBias = 0.01;
+H.rimA.color.set(0x4d8dff); H.rimA.intensity = 1.25; H.rimA.position.set(2.0, 6.6, 0.3); H.rimB.color.set(0xff4a3c); H.rimB.intensity = 1.1; H.rimB.position.set(0.4, 6.2, 2.0);
+H.hemi.intensity = 0.42; H.envK.value = 0.55; H.bloom.strength = 0.18; H.bloom.threshold = 0.95;
+const glow = new THREE.Mesh(new THREE.CircleGeometry(0.9, 48), new THREE.MeshBasicMaterial({ map: H.canvasTex(256, 256, (g) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, "rgba(255,190,140,0.14)"); r.addColorStop(1, "rgba(255,190,140,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }), transparent: true, depthWrite: false }));
 glow.rotation.x = -Math.PI / 2; glow.position.y = 0.002; scene.add(glow);
 
 // ---------------------------------------------------------------- the engine, ~0.66 m long on screen
@@ -59,7 +59,7 @@ const lin = (cy, y, x = 0, z = 0) => cy.frame.localToWorld(V(x, y, z));   // a p
 const cylC = (cy) => lin(cy, 0);
 for (const cy of CY) { cy.flash.renderOrder = 10; cy.flash.material.depthTest = false; }
 // brand in the world: the OrbiTransfer mark on the output gear's face (turns with it)
-if (MARK) { const og = U.og; const disc = new THREE.Mesh(new THREE.CircleGeometry(0.11, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture((() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.fillStyle = "#0e2f52"; g.beginPath(); g.arc(128, 128, 128, 0, Math.PI * 2); g.fill(); g.drawImage(MARK, 48, 48, 160, 160); return c; })()), transparent: true }));
+if (MARK) { const og = U.og; const disc = new THREE.Mesh(new THREE.CircleGeometry(0.11, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture((() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.fillStyle = "#15171a"; g.beginPath(); g.arc(128, 128, 128, 0, Math.PI * 2); g.fill(); g.drawImage(MARK, 48, 48, 160, 160); return c; })()), transparent: true }));
   disc.material.map.colorSpace = THREE.SRGBColorSpace; disc.rotation.y = Math.PI / 2; disc.position.set(0.03, 0, 0); og.add(disc); }
 
 // ---------------------------------------------------------------- slow-motion effects inside C1 (soft particles, size in metres)
@@ -202,7 +202,7 @@ H.frame("", async (ts) => {
   for (const cy of CY) setCyl(cy, clamp(visK(cy.name, t), 0, 1.2));
   const dress = t < T.iso + 0.2 ? 1 - ease(clamp((t - T.iso + 0.25) / 0.45)) : popK(t, T.all - 0.2); setExtras(clamp(dress, 0, 1.2));
   E.update(th); setCranks(t); E.updateMatrixWorld(true);
-  HU.heat.value = 0.9 * heat * (1 - slowK * 0.8); HU.px.value = H.r.domElement.height / 1920;
+  HU.heat.value = 0.9 * heat * (1 - slowK * 0.8); U.M.exh.emissiveIntensity = 0.55 * HU.heat.value; HU.px.value = H.r.domElement.height / 1920;
   // every visible cylinder's firing: a hot flash between its crowns on its own angle (many per frame at speed → fainter)
   for (const cy of CY) { cy.burn.material.opacity = 0; cy.flash.material.opacity = 0; cy.hot.value = rpm > 400 ? 0.55 * heat * (0.5 + 0.5 * loadAt(t)) : 0; }
   const bpf = Math.abs(thF - thpF) / (CYC / CY.length), qf = 1 / (1 + Math.max(0, bpf - 1) / 1.6);
@@ -230,7 +230,7 @@ H.frame("", async (ts) => {
     const sh = clamp((rpm - 1200) / 300) * 0.002; P.p.add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)); }
   if (window.THUMB && window.DBG) { const c = JSON.parse(window.DBG[0]); P = orbit(c[0], c[1], c[2], c[5] === "c1" ? cylC(FEAT).add(V(0, c[3] || 0, 0)) : ENGC.clone().add(V(0, c[3] || 0, 0))); fov = c[4] || fov; }
   H.cam.up.set(0, 1, 0); H.cam.near = 0.01; H.cam.far = 60; look(P.p, P.t, fov); H.cam.setViewOffset(H.W, H.HH, 0, H.HH * 0.1, H.W, H.HH);
-  glow.material.color.set(0x8fd0ff).lerp(new THREE.Color(0xffa060), 0.45 * clamp(heat * 1.2)); glow.material.opacity = 0.45 + 0.3 * heat;
+  glow.material.opacity = 0.6 + 0.8 * heat;
   H.bloom.strength = 0.18 + fx.fl * 0.3 + heat * 0.06; H.grade.uniforms.uCA.value = 0.0012 + fx.fl * 0.003; H.grade.uniforms.uVig.value = 0.38;
   stats(tF, thF, slowK); labels(t);
   hudShow("car", 1); hudShow("foot", 1);

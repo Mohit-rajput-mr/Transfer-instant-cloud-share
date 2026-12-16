@@ -1,7 +1,7 @@
 // NAPIER DELTIC — our own 3D model, built from the layout that napier_sound.py SOLVES from the triangle (sync.json "layout"),
-// so the picture and the sound share every number. v2 (owner 2026-12-16): much more detail, close to the real engine, drawn as a
-// matte X-RAY BLUEPRINT — no metal, no shine: flat matte fills with pen hatching on the shaded side, crisp light edge lines,
-// see-through castings. Construction (own research): three monobloc cylinder blocks form the sides of a point-down triangle, a
+// so the picture and the sound share every number. v2 (owner 2026-12-16): much more detail, close to the real engine; v3: back to
+// the Engine Lab look of the Lamborghini / Mustang films (steel, glass liners, see-through castings), with real injectors and
+// bolted flanges. Construction (own research): three monobloc cylinder blocks form the sides of a point-down triangle, a
 // crankcase at each corner, held together by steel tie-rods; wet liners (O-rings) with exhaust ports at one end and inlet ports at
 // the other; two opposed pistons per liner; one crankpin per crank and position carries an exhaust rod of one bank and an inlet
 // rod of the next; the bottom crank turns the other way; on the outer side of each bank a camshaft housing (camshaft driven from a
@@ -21,36 +21,31 @@ export function buildNapier(L) {
   const C = L.cranks.map((c) => new THREE.Vector2(c.y, c.z));
   const yz = (v2, x = 0) => V(x, v2.x, v2.y);
   const dirA = (a) => new THREE.Vector2(Math.cos(a * D2R), Math.sin(a * D2R));
-  // ---------------------------------------------------------------- materials: matte blueprint (no metal, no specular)
+  // ---------------------------------------------------------------- materials: the ENGINE LAB look (owner 2026-12-16 v3: "the same
+  // visual as the Lamborghini / Mustang films, with more real detail"): polished steel moving parts, glass liners with fresnel
+  // edges, see-through metal castings, brass gears, a copper exhaust that glows with heat
   const VS = `varying vec3 vN, vV; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`;
-  // solid matte part: flat fill lit by a soft fixed light, diagonal pen hatching on the shaded side, a pale rim at the outline
-  const solid = (fill, ink, heat = false) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
-    uniforms: { c: { value: new THREE.Color(fill) }, h: { value: new THREE.Color(ink) }, px: HU.px, heat: HU.heat },
-    vertexShader: VS, fragmentShader: `uniform vec3 c, h; uniform float px, heat; varying vec3 vN, vV;
-      void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), v = normalize(vV); float d = abs(dot(n, v));
-        float L = 0.5 + 0.5 * max(dot(n, normalize(vec3(-0.35, 0.85, -0.4))), 0.0);
-        float hs = step(0.78, fract((gl_FragCoord.x + gl_FragCoord.y) / (7.0 * px))) * (1.0 - smoothstep(0.55, 0.78, L));
-        vec3 col = c * (0.55 + 0.6 * L) + h * (0.22 * hs + 0.32 * pow(1.0 - d, 3.0));
-        ${heat ? "col += vec3(1.0, 0.36, 0.08) * heat * (0.35 + 0.4 * pow(1.0 - d, 1.5));" : ""}
-        gl_FragColor = vec4(col, 1.0); }` });
-  // see-through casting: almost clear face-on, a soft rim at the outline
-  const xray = (tint, a0 = 0.03, a1 = 0.3) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tint: { value: new THREE.Color(tint) } },
-    vertexShader: VS, fragmentShader: `uniform vec3 tint; varying vec3 vN, vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5); gl_FragColor = vec4(tint, ${a0.toFixed(3)} + ${a1.toFixed(3)} * f); }` });
+  const phys = (o) => new THREE.MeshPhysicalMaterial(o);
+  const glass = (tint, a0 = 0.05, a1 = 0.45) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tint: { value: new THREE.Color(tint) } },
+    vertexShader: VS, fragmentShader: `uniform vec3 tint; varying vec3 vN, vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5); gl_FragColor = vec4(tint * (0.25 + 1.2 * f), ${a0.toFixed(3)} + ${a1.toFixed(3)} * f); }` });
+  const ghost = (c, o) => phys({ color: c, metalness: 0.9, roughness: 0.3, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
   const M = {
-    mov: solid(0x1d4f80, 0xdff2ff), mov2: solid(0x173f68, 0xdff2ff), dark: solid(0x0f2c4c, 0xbfe3ff), gear: solid(0x22507c, 0xffe6b0),
-    exh: solid(0x3b2a26, 0xffb27a, true), pump: solid(0x183a5e, 0xdff2ff),
-    // v3 (owner: "too x-ray, decrease it a bit"): the castings are quieter — a slightly denser, darker shell with a softer rim
-    block: xray(0x6f9ccc, 0.06, 0.11), case: xray(0x6f9ccc, 0.05, 0.1), liner: xray(0xbfe0ff, 0.05, 0.2), jacket: xray(0xd89a6a, 0.04, 0.1), air: xray(0x6cc8e8, 0.06, 0.22), gcase: xray(0xc8b88a, 0.04, 0.09),
+    mov: phys({ color: 0xb4bac2, metalness: 0.8, roughness: 0.34 }), mov2: phys({ color: 0xc9ced4, metalness: 1, roughness: 0.22, clearcoat: 0.3 }),
+    dark: phys({ color: 0x5a6068, metalness: 0.8, roughness: 0.4 }), gear: phys({ color: 0xd2a656, metalness: 1, roughness: 0.25 }),
+    exh: phys({ color: 0xb06a3e, metalness: 1, roughness: 0.3, emissive: new THREE.Color(0xff4a10), emissiveIntensity: 0 }),
+    pump: phys({ color: 0x6a7079, metalness: 0.75, roughness: 0.4 }), black: phys({ color: 0x15171a, roughness: 0.45, clearcoat: 0.5 }),
+    block: ghost(0xd8dde3, 0.13), case: ghost(0xd8dde3, 0.11), liner: glass(0xbfe6ff), jacket: ghost(0xc88a5a, 0.14), gen: glass(0xc8d2dc, 0.07, 0.5), air: glass(0x9ccfff, 0.04, 0.4), gcase: ghost(0xd2c08a, 0.1),
   };
+  M.exh.userData.heat = true;
   const lineM = (c, o) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
-  const LN = { mov: lineM(0xd6ecff, 0.6), pist: lineM(0xffffff, 1.0), cas: lineM(0x9cc8ee, 0.2), liner: lineM(0xd8f0ff, 0.38), exh: lineM(0xffa868, 0.5), air: lineM(0x86e4ff, 0.45), gear: lineM(0xffe3a8, 0.55), fine: lineM(0x9cc8ee, 0.12),
-    ctr: new THREE.LineDashedMaterial({ color: 0x9fd2ff, transparent: true, opacity: 0.35, dashSize: 0.03, gapSize: 0.012, depthWrite: false }) };
-  const part = (geo, mat, line, thr = 30) => { const m = new THREE.Mesh(geo, mat); if (line) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, thr), line)); if (mat.transparent) m.renderOrder = 3; return m; };
-  const ring = (rad, y, line, seg = 48) => { const p = []; for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; p.push(V(Math.cos(a) * rad, y, Math.sin(a) * rad)); } return new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), line); };   // a circle about local y
+  const LN = { mov: lineM(0, 0), pist: lineM(0x24282d, 0.9), cas: lineM(0xb9c4d0, 0.22), liner: lineM(0xcfeaff, 0.3), exh: lineM(0, 0), air: lineM(0x9fd8ff, 0.3), gear: lineM(0, 0), fine: lineM(0xcfeaff, 0.12),
+    ctr: new THREE.LineDashedMaterial({ color: 0x9fd2ff, transparent: true, opacity: 0, dashSize: 0.03, gapSize: 0.012, depthWrite: false }) };
+  const part = (geo, mat, line, thr = 30) => { const m = new THREE.Mesh(geo, mat); m.castShadow = !mat.transparent; if (line && line.opacity > 0) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, thr), line)); if (mat.transparent) m.renderOrder = 3; return m; };
+  const ring = (rad, y, line, seg = 48) => { if (!(line.opacity > 0)) return new THREE.Object3D(); const p = []; for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; p.push(V(Math.cos(a) * rad, y, Math.sin(a) * rad)); } return new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), line); };   // a circle about local y
   const cylX = (x0, x1, rad, mat, line, seg = 28, thr = 30) => { const c = part(new THREE.CylinderGeometry(rad, rad, x1 - x0, seg), mat, line, thr); c.rotation.z = Math.PI / 2; c.position.x = (x0 + x1) / 2; return c; };
   const tube = (pts, rad, mat, line, segs = 32, rs = 12) => part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs, rad, rs), mat, line, 40);
   const along = (obj, from, to) => { const d = to.clone().sub(from); obj.position.copy(from).add(to).multiplyScalar(0.5); obj.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return obj; };
-  const hex = (s, h, mat = M.dark) => part(new THREE.CylinderGeometry(s, s, h, 6), mat, LN.cas);
+  const hex = (s, h, mat = M.dark) => part(new THREE.CylinderGeometry(s, s, h, 6), mat, mat.transparent ? LN.cas : null);
   const stick = (rad0, rad1, from, to, mat, line, seg = 14) => along(part(new THREE.CylinderGeometry(rad1, rad0, from.distanceTo(to), seg), mat, line), from, to);
   // a prism: a 2-D outline in the (y, z) plane (with optional holes) extruded along x from x0 to x1
   const prismYZ = (pts, x0, x1, mat, line, holes = [], thr = 30) => { const sh = new THREE.Shape(pts); for (const hp of holes) sh.holes.push(new THREE.Path(hp));
@@ -60,7 +55,7 @@ export function buildNapier(L) {
   const hull = (pts) => { const p = pts.slice().sort((a, b) => a.x - b.x || a.y - b.y), cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x), lo = [], up = [];
     for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
     for (const q of p.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
-  const centre = (a, b) => { const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), LN.ctr); ln.computeLineDistances(); return ln; };   // dash centre line
+  const centre = (a, b) => { if (!(LN.ctr.opacity > 0)) return new THREE.Object3D(); const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), LN.ctr); ln.computeLineDistances(); return ln; };   // dash centre line
   // spur gear outline: trapezoid teeth on one circular pitch (so meshing gears look right), hub bore, lightening holes on big gears
   const gearGeo = (rad, w) => { const N = Math.max(12, Math.round(2 * Math.PI * rad / 0.028)), s = 2 * Math.PI / N, rr = rad - 0.007, rt = rad + 0.0055, P2 = [];
     for (let i = 0; i < N; i++) { const a = i * s; for (const [rq, f] of [[rr, -0.27], [rt, -0.12], [rt, 0.12], [rr, 0.27]]) P2.push(new THREE.Vector2(Math.cos(a + f * s) * rq, Math.sin(a + f * s) * rq)); }
@@ -69,16 +64,11 @@ export function buildNapier(L) {
     const geo = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false, curveSegments: 6 }); geo.translate(0, 0, -w / 2); geo.rotateY(Math.PI / 2); return geo; };   // face in the y-z plane
   // the pistons: the brightest parts on screen (owner: "piston and its hotness should be visible better than the rest") —
   // a light matte fill, white edges, and a heat glow strongest at the crown, driven per cylinder (hot 0..1) by the story
-  const pistonMat = (hot) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
-    uniforms: { c: { value: new THREE.Color(0x5d97cc) }, h: { value: new THREE.Color(0xffffff) }, px: HU.px, hot },
-    vertexShader: `varying vec3 vN, vV; varying float vC; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); vC = 1.0 - clamp(abs(position.y) / 0.12, 0.0, 1.0); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform vec3 c, h; uniform float px, hot; varying vec3 vN, vV; varying float vC;
-      void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), v = normalize(vV); float d = abs(dot(n, v));
-        float L = 0.5 + 0.5 * max(dot(n, normalize(vec3(-0.35, 0.85, -0.4))), 0.0);
-        float hs = step(0.8, fract((gl_FragCoord.x + gl_FragCoord.y) / (7.0 * px))) * (1.0 - smoothstep(0.55, 0.78, L));
-        vec3 col = c * (0.65 + 0.6 * L) + h * (0.18 * hs + 0.45 * pow(1.0 - d, 2.5));
-        float k = hot * (0.2 + 0.8 * vC * vC); col = mix(col, vec3(1.0, 0.52, 0.16) * 1.35, clamp(k, 0.0, 0.9)) + vec3(1.0, 0.75, 0.4) * k * 0.35 * vC;
-        gl_FragColor = vec4(col, 1.0); }` });
+  const pistonMat = (hot) => { const m = phys({ color: 0xc9ced4, metalness: 1, roughness: 0.22, clearcoat: 0.3, emissive: new THREE.Color(0xff5a14), emissiveIntensity: 1 });
+    m.onBeforeCompile = (sh) => { sh.uniforms.hot = hot;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vC;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvC = 1.0 - clamp(abs(position.y) / 0.12, 0.0, 1.0);");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vC; uniform float hot;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= hot * (0.15 + 1.6 * vC * vC);"); };
+    m.customProgramCacheKey = () => "deltic-piston"; return m; };
   const extras = [];
   const ex = (o) => { extras.push(o); g.add(o); return o; };
   // ---------------------------------------------------------------- the three crankshafts: journals, shaped webs with counterweights, pins
@@ -125,8 +115,16 @@ export function buildNapier(L) {
     // two injectors at the middle of the liner, on the outer side, ±35° about the liner axis (frame z toward the bank's outside)
     const nl = V(0, n.x, n.y), zs = Math.sign(V(0, 0, 1).applyQuaternion(frame.quaternion).dot(nl)) || 1, inj = new THREE.Group(); frame.add(inj); const injDirs = [];
     for (const s of [-1, 1]) { const a = s * 35 * D2R, d = V(Math.sin(a), 0, zs * Math.cos(a)); injDirs.push(d);
-      inj.add(stick(R * 0.1, R * 0.13, d.clone().multiplyScalar(R * 1.05), d.clone().multiplyScalar(R * 1.9), M.pump, LN.mov, 12));
-      const cap = hex(R * 0.17, R * 0.16, M.pump); along(cap, d.clone().multiplyScalar(R * 1.9), d.clone().multiplyScalar(R * 2.06)); inj.add(cap); }
+      // a real injector, outside in: nozzle tip, nozzle cap nut, body held by a clamp on two studs, leak-off banjo, union nut for the pipe
+      const pd = (k, up = 0) => d.clone().multiplyScalar(R * k).add(V(0, up, 0));
+      inj.add(stick(R * 0.03, R * 0.065, pd(0.98), pd(1.12), M.mov2, null, 10));
+      const nn = hex(R * 0.125, R * 0.15, M.mov2); along(nn, pd(1.1), pd(1.25)); inj.add(nn);
+      inj.add(stick(R * 0.1, R * 0.11, pd(1.25), pd(1.8), M.pump, null, 18));
+      const cl = part(new THREE.BoxGeometry(R * 0.2, R * 0.07, R * 0.62), M.dark, null); cl.position.copy(pd(1.42)); cl.quaternion.setFromUnitVectors(V(0, 1, 0), d); inj.add(cl);
+      for (const sy of [-1, 1]) { inj.add(stick(R * 0.026, R * 0.026, pd(1.18, sy * R * 0.24), pd(1.52, sy * R * 0.24), M.mov2, null, 8)); const sn = hex(R * 0.05, R * 0.05, M.mov2); along(sn, pd(1.46, sy * R * 0.24), pd(1.51, sy * R * 0.24)); inj.add(sn); }
+      const bj = part(new THREE.TorusGeometry(R * 0.11, R * 0.035, 8, 20), M.mov2, null); bj.position.copy(pd(1.66)); bj.quaternion.setFromUnitVectors(V(0, 0, 1), d); inj.add(bj);
+      const un = hex(R * 0.095, R * 0.13, M.mov2); along(un, pd(1.8), pd(1.93)); inj.add(un);
+      inj.add(stick(R * 0.05, R * 0.06, pd(1.93), pd(2.06), M.mov2, null, 10)); }
     // rods: I-section shank, split big end with two cap bolts, small-end eye; the exhaust rod and the inlet rod share the pin side by side
     const rodM = (dx) => { const m = new THREE.Group(); m.add(part(rodGeo, M.mov, LN.mov, 20)); m.add(part(bigEnd, M.mov, LN.mov, 30)); const se = part(smallEnd, M.mov, LN.mov, 30); se.position.y = l; m.add(se);
       for (const zz of [-R * 0.62, R * 0.62]) { const b = part(new THREE.CylinderGeometry(R * 0.07, R * 0.07, R * 1.0, 8), M.mov2, LN.mov); b.position.set(0, 0, zz); m.add(b); }
@@ -165,7 +163,9 @@ export function buildNapier(L) {
     for (const [rad, mat, seg] of [[R * 0.36, M.exh, 24], [R * 0.52, M.jacket, 28]]) { const p = cylX(xmin + 0.03, xmax - 0.03, rad, mat, LN.exh, seg); p.position.y = exP.x; p.position.z = exP.y; ex(p); }
     for (const xx of [xmin + 0.03, xmax - 0.03]) { const f = cylX(xx - 0.008, xx + 0.008, R * 0.62, M.exh, LN.exh, 24); f.position.y = exP.x; f.position.z = exP.y; ex(f); }
     for (const cy of list) { const a = at(-0.176, R * 1.1), b = at(-0.176, BN); const st = tube([yz(a, cy.x), yz(b, cy.x), yz(exP, cy.x)], R * 0.2, M.exh, LN.exh, 10, 10); g.add(st); cy.exStub = st;
-      const fl = part(new THREE.CylinderGeometry(R * 0.34, R * 0.34, 0.008, 16), M.exh, LN.exh); fl.position.copy(yz(b, cy.x)); fl.quaternion.setFromUnitVectors(V(0, 1, 0), outN); g.add(fl); cy.dress.push(fl); }
+      const fl = part(new THREE.CylinderGeometry(R * 0.34, R * 0.34, 0.008, 16), M.exh, LN.exh); fl.position.copy(yz(b, cy.x)); fl.quaternion.setFromUnitVectors(V(0, 1, 0), outN); g.add(fl); cy.dress.push(fl);
+      const e1 = V(1, 0, 0), e2 = outN.clone().cross(e1).normalize();   // four flange bolts round each exhaust branch
+      for (let q = 0; q < 4; q++) { const aq = (q + 0.5) * Math.PI / 2, bp = yz(b, cy.x).addScaledVector(e1, Math.cos(aq) * R * 0.27).addScaledVector(e2, Math.sin(aq) * R * 0.27), bh = hex(R * 0.05, R * 0.045, M.mov2); along(bh, bp, bp.clone().addScaledVector(outN, R * 0.06)); g.add(bh); cy.dress.push(bh); } }
     // the outlet: from the middle of the manifold, out through the side of the engine
     const o0 = yz(exP, 0), o1 = o0.clone().addScaledVector(outN, 0.16);
     ex(stick(R * 0.4, R * 0.34, o0, o1, M.exh, LN.exh, 24));
@@ -216,14 +216,14 @@ export function buildNapier(L) {
   ex(cylX(xg, xg + 0.22, R * 0.4, M.mov, LN.mov, 20));
   ex(cylX(xg + 0.2, xg + 0.23, 0.1, M.mov2, LN.mov, 32));                                // coupling flange
   for (let q = 0; q < 8; q++) { const a = q / 8 * Math.PI * 2, b = hex(0.009, 0.04); b.rotation.z = Math.PI / 2; b.position.set(xg + 0.215, Math.cos(a) * 0.08, Math.sin(a) * 0.08); ex(b); }
-  ex(cylX(xg + 0.25, xg + 0.6, 0.24, M.case, LN.cas, 36, 8));                             // the main generator (outline)
+  ex(cylX(xg + 0.25, xg + 0.6, 0.24, M.gen, LN.cas, 36, 8));                             // the main generator (outline)
   ex(cylX(xg + 0.25, xg + 0.6, 0.2, M.dark, LN.fine, 24));
   for (const ck of cranks) extras.push(ck.cl);
   // ---------------------------------------------------------------- update: θ (deg, the forward cranks)
   const pinAngle = (ck, k, th) => (L.pins.find((p) => p.crank === ck && p.k === k).psi0 + L.cranks[ck].sig * th);
   const PINS = {}; for (const p of L.pins) PINS[`${p.crank}|${p.k}`] = p.psi0;
   const sOf = (alpha) => { const a = alpha * D2R; return r * Math.cos(a) + Math.sqrt(l * l - (r * Math.sin(a)) ** 2); };
-  g.userData = { cyls, cranks, gears, og, imp, extras, R, r, l, HALF, xmin, xmax, xb, xg, banks, X, C, sOf, pinAngle };
+  g.userData = { M, cyls, cranks, gears, og, imp, extras, R, r, l, HALF, xmin, xmax, xb, xg, banks, X, C, sOf, pinAngle };
   g.update = (th) => {
     for (const ck of cranks) ck.spin.rotation.x = ck.sig * th * D2R;
     for (const gr of gears) gr.m.rotation.x = gr.sign * gr.ratio * th * D2R;
