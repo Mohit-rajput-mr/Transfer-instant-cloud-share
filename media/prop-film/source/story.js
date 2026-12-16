@@ -157,7 +157,8 @@ function poseSeated(P, t, { look = 0, stick = V(0, 0.0, 0.42), left = null } = {
 const seatAt = (k) => { const [, s] = SEAT[k]; PIL[k].root.position.add(s); };
 
 // ---------------------------------------------------------------- close-up hardware: the cutaway engine, the synchroniser, the test-stand propeller
-const ROT = buildRotary(); FK.pivot.add(ROT); ROT.position.set(0, 0, 3.12); ROT.scale.setScalar(0.85); ROT.visible = false;   // drawn in the cutaway in place of the model's engine (Oberursel U.0, ~0.95 m across)
+const ROT = buildRotary(); FK.pivot.add(ROT); const ROTM = []; ROT.traverse((m) => { if (m.isMesh) { m.material = (Array.isArray(m.material) ? m.material[0] : m.material).clone(); ROTM.push(m.material); } });   // own materials: the sync explainer ghosts the engine
+const ghostRot = (op) => ROTM.forEach((m) => { m.transparent = op < 1; m.opacity = op; m.depthWrite = op >= 1; }); ROT.position.set(0, 0, 3.12); ROT.scale.setScalar(0.85); ROT.visible = false;   // drawn in the cutaway in place of the model's engine (Oberursel U.0, ~0.95 m across)
 // Fokker's synchroniser (Stangensteuerung), plane frame: a cam disc on the back of the engine turns with it (two bumps, one per blade); a roller follower rides
 // on top of it; each bump lifts the follower, which shoves a pushrod up and back to the gun's trigger. Bumps phased to arrive just AFTER a blade has passed the barrel.
 const BLOCK = 0.4;     // a blade covers the barrel while the blade line is within ±0.4 rad (23°) of it (blade width + the gun 5 cm off the centreline)
@@ -283,7 +284,7 @@ function dialSet(phi, fireAge) {   // phi: blade-line angle in the plane frame (
   FIRE_LINE.material.opacity = fireAge >= 0 && fireAge < 1.0 ? 0.35 : 0.85; return blocked; }   // the guide line dims while a round flies along it, so the tracer reads
 let GATE = null;   // {phi, fireAge} set by the Fokker sections each frame
 const TAGS = {}; const tag = (id, text, col = "#ffd23f") => { TAGS[id] = hudEl("tag_" + id, `<div style="font:800 46px D, sans-serif;color:${col};-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:0 4px 14px rgba(0,0,0,.8);white-space:nowrap;transform:translate(-50%,-100%)">${text}<div style="width:4px;height:50px;background:${col};margin:6px auto 0;border:2px solid #000"></div></div>`, { left: "0", top: "0" }); };
-tag("gun", "MACHINE GUN"); tag("prop", "PROPELLER", "#ff6a3d"); tag("lewis", "LEWIS GUN"); tag("wedge", "STEEL WEDGE", "#9fd4ff"); tag("cam", "CAM", "#ffd23f"); tag("rod", "ROD", "#ffd23f"); tag("trig", "TRIGGER", "#ff6a3d"); tag("drum", "AMMO DRUM");
+tag("gun", "MACHINE GUN"); tag("prop", "PROPELLER", "#ff6a3d"); tag("lewis", "LEWIS GUN"); tag("wedge", "STEEL WEDGE", "#9fd4ff"); tag("cam", "CAM", "#ffd23f"); tag("bump", "BUMP", "#ffd23f"); tag("blade", "BLADE", "#ff6a3d"); tag("rod", "ROD", "#ffd23f"); tag("trig", "TRIGGER", "#ff6a3d"); tag("drum", "AMMO DRUM");
 function placeTag(id, wp, on) { const s = wp.clone().project(H.cam); const el = TAGS[id]; el.style.left = `${((s.x + 1) / 2 * 1080).toFixed(0)}px`; el.style.top = `${((1 - s.y) / 2 * 1920 - 10).toFixed(0)}px`; hudShow("tag_" + id, on && s.z < 1 && Math.abs(s.x) < 0.95 && Math.abs(s.y) < 0.95 ? 1 : 0); }
 hudEl("aimline", `<svg width="1080" height="1920" viewBox="0 0 1080 1920"><path id="aimP" d="" fill="none" stroke="#ffd23f" stroke-width="7" stroke-dasharray="26 18" stroke-linecap="round" style="filter:drop-shadow(0 0 6px rgba(0,0,0,.8))"/></svg>`, { left: "0", top: "0" });
 const C = { red: "#ff4545", yel: "#ffd23f", wht: "#ffffff", blu: "#9fd4ff" };
@@ -348,6 +349,8 @@ const SHOTS = [
   // gap: in flight, ahead of the nose and above it: the propeller, the Spandau above the cowl, the pilot; rounds leave between the blades; the gaps counted
   { t: at("gap"), slow: 1 / 50, cam: (t, u) => ({ p: LP(FK, 0.5 + u * 0.15, 1.0, 6.5 - u * 0.3), g: LP(FK, 0, 0.55, 3.3), f: 40 }) },   // nearly head-on: the blade visibly sweeps across the barrel's ring
   // fodder: the Fokker diving onto an Avro, firing through its propeller
+  // 18 sync: back in the works, slowed right down, the engine ghosted: one blade passes the barrel (no bump, no shot), then the bump lifts the rod and one round goes through the gap
+  { t: at("sync"), slow: 1 / 50, xray: 1, cam: (t, u) => ({ p: LP(FK, 1.6 - u * 0.03, 1.1, 1.3 + u * 0.04), g: LP(FK, 0, 0.26, 3.0), f: 46 }) },   // from behind-right over the cutaway: cam, rod, trigger, gun, and the blade crossing the muzzle beyond
   { t: at("fodder"), cam: (t, u) => ({ p: LP(FK, 2.6, 3.4, -7.5), g: LP(FK, 0, -4.5, 30), f: 46 }) },
   // end: close beside the Fokker's nose, the gun firing through the disc, pulling back
   { t: at("end"), cam: (t, u) => ({ p: LP(FK, 2.0 + u * 1.6, 1.2 + u * 0.6, 5.2 + u * 2.4), g: LP(FK, 0, 0.4, 2.4), f: 46 }) },
@@ -367,6 +370,7 @@ cap(W("engine", "failed") - 0.1, "ENGINE OUT", C.red, 1.6);
 cap(W("caught", "secret") - 0.1, "THEIR SECRET", C.yel, 1.0);
 cap(W("copy", "steel") - 0.1, "STEEL JACKETS", C.blu, 1.4);
 cap(TT.smash - 0.05, "SMASHED", C.red, 1.2);
+cap(W("sync", "shot") - 0.05, "NO SHOT", C.red, 1.1); cap(W("sync", "bang") - 0.05, "BANG!", C.yel, 1.2);
 cap(W("fodder", "fokker") - 0.6, "FOKKER FODDER", C.red, 1.8);
 const BIG = [[W("kills", "eighteen") - 0.1, end("kills") + 0.05, "3 IN 18", "DAYS"], [TT.gap40 - 0.1, end("gap") + 0.05, "40", "GAPS A SECOND"]];
 
@@ -382,6 +386,18 @@ const MS_WEDGES = new THREE.Group(); MS.spin.add(MS_WEDGES); MS_WEDGES.rotation.
     for (const r of [0.56, 0.74]) { const st = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.006, 6, 18, Math.PI), MAT.steel); st.position.set(0, s * r, MS.backZ + 0.02); st.rotation.y = Math.PI / 2; st.rotation.z = s > 0 ? 0 : Math.PI; MS_WEDGES.add(st); } } }
 
 // ---------------------------------------------------------------- the unbroken zoom in the works: Fokker → cowl → cam → rod → trigger
+// the sync explainer's clock (shot 18): the blade line sits on the barrel at the word "front"; the cam lifts the follower past 0.6 (the trigger trips) at "bang"
+// keys: before the barrel at the cut, on it at "front", past the blocked zone (BLOCK) at "clear", then crawling while the bump lifts the follower; the trigger trips at "bang"
+// (a monotone cubic through the keys: the blade never stops or turns back)
+const mono = (K, x) => { const n = K.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d[i] = (K[i + 1][1] - K[i][1]) / (K[i + 1][0] - K[i][0]);
+  m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) { const a = m[i] / d[i], b = m[i + 1] / d[i], q = a * a + b * b; if (q > 9) { const k = 3 / Math.sqrt(q); m[i] = k * a * d[i]; m[i + 1] = k * b * d[i]; } }
+  if (x <= K[0][0]) return K[0][1] + m[0] * (x - K[0][0]); if (x >= K[n - 1][0]) return K[n - 1][1] + m[n - 1] * (x - K[n - 1][0]);
+  let i = 0; while (x > K[i + 1][0]) i++; const h = K[i + 1][0] - K[i][0], u = (x - K[i][0]) / h, u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * K[i][1] + (u3 - 2 * u2 + u) * h * m[i] + (-2 * u3 + 3 * u2) * K[i + 1][1] + (u3 - u2) * h * m[i + 1]; };
+const SYNC = () => { const fi = SY.delta - Math.sqrt(-0.04 * Math.log(0.6)), tFire = W("sync", "bang");   // fi: the blade line where the cam lift reaches 0.6 (trigger trips)
+  const K = [[at("sync") - 0.05, -0.32], [W("sync", "front"), 0], [W("sync", "clear"), BLOCK + 0.015], [tFire, fi], [end("sync") + 0.3, fi + 0.09]];
+  return { tFire, ph: (t) => mono(K, t) }; };
 function zoomCam(t) { const a = at("fokker"), b = at("cam"), c = W("rod", "bump");
   const k1 = span(t, a, b - 0.2), k2 = span(t, b - 0.5, b + 1.2), k3 = span(t, c - 1.2, c - 0.1);
   // 1: a wide three-quarter view of the Fokker on its trestles, pushing in to the nose as the skin peels away;
@@ -410,7 +426,7 @@ H.frame("", async (t) => {
   let si = 0; while (si < SHOTS.length - 1 && t >= SHOTS[si + 1].t) si++;
   const shot = SHOTS[si], u = t - shot.t; const tau = simT(t), kk = slowK(t);
   ALLP.forEach((P) => (P.root.visible = false)); for (const k in PIL) PIL[k].root.visible = true;
-  STAND.visible = false; SHOP.visible = false; ROT.visible = false; FSY.visible = false; CUT.constant = 1e5; FK.eng.visible = true; FK_TANK.visible = true; MS_WEDGES.visible = false; shopL.intensity = 0; shopL2.intensity = 0;
+  STAND.visible = false; SHOP.visible = false; ROT.visible = false; FSY.visible = false; ghostRot(1); CUT.constant = 1e5; FK.eng.visible = true; FK_TANK.visible = true; MS_WEDGES.visible = false; shopL.intensity = 0; shopL2.intensity = 0;
   const inShop = shot.xray; const ground = si >= 8 && si <= 9 || si === 13;
 
   // --- the Morane: flying (open … engine), parked on the airfield (garros), landed in a German meadow (caught)
@@ -448,12 +464,20 @@ H.frame("", async (t) => {
     // firing on the trigger (from "rod"): flash + a round through the gap
     if (t > at("rod") - 0.3) GATE = { phi: FK.a0 + ang, fireAge: L > 0.55 ? 0.1 : -1 };
     if (t > W("rod", "pulls") - 0.3) { const m0 = SPA.localToWorld(V(0, 0, 1.15)), f = fwdOf(FK); if (L > 0.6) { flash(m0, 0.22, 1); drawBullet(m0.clone().addScaledVector(f, 0.15 + (1 - L) * 2), f, 0.5, 1.4, 0.8); } } }
-  if (si >= 17) { const s = fkState(tau); place(FK, s.p, s.yaw, s.pitch, s.bank); FK.root.visible = true; propSet(FK, TAU * RPS * tau, RPS, kk); fkGun(t, tau, kk, si); }
-  { const P = PIL.fk; poseSeated(P, t, { left: P.X.hips.clone().add(V(0.15, 0.35, 0.5)) }); seatAt("fk"); P.root.visible = FK.root.visible && si !== 16; }
+  if (si === 18) { SHOP.visible = true; shopL.intensity = 260; shopL2.intensity = 200; const p = SHOP.localToWorld(V(0, 1.45, 0)); place(FK, p, 0, 0.18, 0); FK.root.visible = true;
+    ROT.visible = FSY.visible = true; FK.eng.visible = false; FK_TANK.visible = false; ghostRot(0.14);   // the engine ghosted: the cam behind it shows
+    CUT.setFromNormalAndCoplanarPoint(V(-1, 0, 0).applyQuaternion(FK.root.quaternion), LP(FK, 0.1, 0, 0));
+    // one blade passage, slowed so it can be followed: φ = blade line past the barrel; in front of it (φ ≈ 0) at "front", the bump under the follower (rod up, trigger tripped) at "bang"
+    const S = SYNC(), ph = S.ph(t), ang = Math.PI / 2 - FK.a0 + ph; propSet(FK, ang, 0, 1); ROT.rotation.z = ang; CAM.rotation.z = ang; syncPose(ang);
+    const age = t - S.tFire; GATE = { phi: FK.a0 + ang, fireAge: age >= 0 ? age * 0.35 : -1 };   // the dial's FIRE held ~0.9 s at this speed
+    if (age >= 0 && age < 3) { const m0 = SPA.localToWorld(V(0, 0, 1.15)), f = fwdOf(FK); if (age < 0.25) flash(m0.clone().addScaledVector(f, 0.05), 0.32 * (1 - age / 0.25), 1);
+      drawBullet(m0.clone().addScaledVector(f, 0.1 + age * 1.3), f, Math.min(0.45, 0.04 + age * 1.3), 1.4, 0.9); } }   // the round, slowed with the film: out through the open gap
+  if (si >= 17 && si !== 18) { const s = fkState(tau); place(FK, s.p, s.yaw, s.pitch, s.bank); FK.root.visible = true; propSet(FK, TAU * RPS * tau, RPS, kk); fkGun(t, tau, kk, si); }
+  { const P = PIL.fk; poseSeated(P, t, { left: P.X.hips.clone().add(V(0.15, 0.35, 0.5)) }); seatAt("fk"); P.root.visible = FK.root.visible && si !== 16 && si !== 18; }
   // the victim Avro (fodder): ahead and below, hit; smoke
-  if (si === 18 || si === 19) { const s = fkState(tau); const p = s.p.clone().add(V(42 - (tau - at("fodder")) * 2, -12 - Math.max(0, tau - W("fodder", "fokker")) ** 2 * 1.2, 4)); const hitT = W("fodder", "themselves");
-    const fall = Math.max(0, tau - hitT); place(AV2, p, Math.PI / 2 + fall * 0.4, -fall * 0.3, fall * 1.6); AV2.root.visible = si === 18; propSet(AV2, TAU * RPS * tau, RPS, kk); poseSeated(PIL.av2, t); seatAt("av2");
-    if (si === 18 && t > hitT) runEmit(t, hitT, t, 40, (ts) => { const s2 = fkState(ts), fl = Math.max(0, ts - hitT); return s2.p.clone().add(V(42 - (ts - at("fodder")) * 2, -12 - Math.max(0, ts - W("fodder", "fokker")) ** 2 * 1.2, 4)); }, { vel: V(-2, 1.2, 0), spread: 1.5, size: [1, 5], life: 3, col: 0x2a2826, op: 0.8, seed: 61 }); }
+  if (si === 19 || si === 20) { const s = fkState(tau); const p = s.p.clone().add(V(42 - (tau - at("fodder")) * 2, -12 - Math.max(0, tau - W("fodder", "fokker")) ** 2 * 1.2, 4)); const hitT = W("fodder", "themselves");
+    const fall = Math.max(0, tau - hitT); place(AV2, p, Math.PI / 2 + fall * 0.4, -fall * 0.3, fall * 1.6); AV2.root.visible = si === 19; propSet(AV2, TAU * RPS * tau, RPS, kk); poseSeated(PIL.av2, t); seatAt("av2");
+    if (si === 19 && t > hitT) runEmit(t, hitT, t, 40, (ts) => { const s2 = fkState(ts), fl = Math.max(0, ts - hitT); return s2.p.clone().add(V(42 - (ts - at("fodder")) * 2, -12 - Math.max(0, ts - W("fodder", "fokker")) ** 2 * 1.2, 4)); }, { vel: V(-2, 1.2, 0), spread: 1.5, size: [1, 5], life: 3, col: 0x2a2826, op: 0.8, seed: 61 }); }
   PIL.av2.root.visible = AV2.root.visible; PIL.al.root.visible = AL.root.visible;
   PIL.av.root.visible = AV.root.visible; PIL.al2.root.visible = false;
 
@@ -466,7 +490,7 @@ H.frame("", async (t) => {
   // --- camera
   scene.updateMatrixWorld();
   const c = window.CC ? { p: V(...window.CC.p), g: V(...window.CC.g), f: window.CC.f || 26, up: window.CC.up && V(...window.CC.up) } : shot.cam(t, u);
-  const camUp = (si >= 1 && si <= 3) || si === 10 || si === 11 || si >= 17 ? upOf(si >= 17 ? FK : MS).lerp(UP, 0.6).normalize() : UP;   // ride with the plane's bank
+  const camUp = (si >= 1 && si <= 3) || si === 10 || si === 11 || (si >= 17 && si !== 18) ? upOf(si >= 17 ? FK : MS).lerp(UP, 0.6).normalize() : UP;   // ride with the plane's bank
   H.cam.up.copy(c.up || camUp); look(c.p, c.g, c.f);
   H.cam.near = 0.02; H.cam.far = 40000; H.cam.updateProjectionMatrix();
   if (window.DBGPOSE) window.DBGPOSE(shot, t);
@@ -493,7 +517,11 @@ H.frame("", async (t) => {
   placeTag("wedge", wedgeW(), si === 9 && t > TT.steel + 0.3);
   placeTag("cam", LP(FK, 0.0, -0.06, SY.z - 0.02), si === 16 && t > W("cam", "bump") - 0.1 && t < end("cam") + 0.3);
   placeTag("rod", ROD.getWorldPosition(V()), si === 16 && t > W("rod", "rod") - 0.1 && t < W("rod", "pulls"));
-  placeTag("trig", LP(FK, TRIG_P.x, TRIG_P.y - 0.06, TRIG_P.z), si === 16 && t > W("rod", "pulls") - 0.1);
+  placeTag("trig", LP(FK, TRIG_P.x, TRIG_P.y - 0.06, TRIG_P.z), (si === 16 && t > W("rod", "pulls") - 0.1) || (si === 18 && t > W("sync", "bang") - 0.35));
+  if (si === 18) { const S = SYNC(), phi = Math.PI / 2 + S.ph(t);   // the tags ride the parts they name
+    placeTag("blade", LP(FK, Math.cos(phi) * 1.0, Math.sin(phi) * 1.0, 3.55), t < W("sync", "clear") + 0.4);
+    placeTag("bump", LP(FK, 0.0, SY.r + SY.bump * 0.5, SY.z), t > W("sync", "bump", 1) - 0.3);
+    placeTag("rod", ROD.getWorldPosition(V()), t > W("sync", "rod") - 0.15); }
   // the aim line: from the Morane's gun straight ahead along its nose
   if (si === 2) { const m0 = MS.root.localToWorld(MS_GUN.clone()), f = fwdOf(MS); const pts = []; for (let k = 0; k <= 12; k++) { const q = m0.clone().addScaledVector(f, 2 + k * 9).project(H.cam); if (q.z < 1) pts.push(q); }
     H.$("aimP").setAttribute("d", pts.length > 1 ? "M" + pts.map((s) => `${((s.x + 1) / 2 * 1080).toFixed(0)} ${((1 - s.y) / 2 * 1920).toFixed(0)}`).join(" L") : ""); }
@@ -538,7 +566,7 @@ function fkGun(t, tau, kk, si) { const m0 = SPA.localToWorld(V(0, 0, 1.15)), f =
     for (let n = n0 - 2; n <= n0; n++) { const age = (tau - (base + n * Math.PI) / w) / kk; if (age < 0) continue; if (last < 0 || age < last) last = age;
       const dist = 0.05 + age * 3.2; if (dist < 6) drawTracer(m0.clone().addScaledVector(f, dist), f); if (age < 0.16) flash(m0.clone().addScaledVector(f, 0.06), 0.5 * (1 - age / 0.16), 1); }   // the round drawn at 3.2 m/s of film so the eye can follow it through the gap (stylised)
     GATE = { phi: FK.a0 + w * tau, fireAge: last }; return; }
-  const on = (si === 18 && t > W("fodder", "pilots") && t < W("fodder", "themselves") + 0.3) || (si === 19 && t > at("end") + 0.6);
+  const on = (si === 19 && t > W("fodder", "pilots") && t < W("fodder", "themselves") + 0.3) || (si === 20 && t > at("end") + 0.6);
   if (on) { const n = Math.floor(t * 8.3); flash(m0.clone().addScaledVector(f, 0.06), 0.22 + 0.1 * rnd(n, 1), (t * 8.3) % 1 < 0.4 ? 1 : 0);
     for (let k = 0; k < 4; k++) { const tf = (n - k) / 8.3, age = t - tf; if (age < 0) continue; const d = 1 + age * 900 * 0.12; drawBullet(m0.clone().addScaledVector(f, d), f, Math.min(8, d - 0.1), 4, 0.9); } } }   // streak clamped to the path flown (it ran 7 m back through the cockpit; owner 2026-12-16)
 
@@ -610,6 +638,7 @@ window.SFX_CUES = () => { const D = H.LINES.duration, cuts = SHOTS.map((s) => s.
   const GAP = []; { const S = SHOTS[17], w = TAU * RPS, base = Math.PI / 2 + FIRE_PH - FK.a0; const tau0 = simT(S.t), tau1 = simT(sEnd(17) - 1e-3);
     for (let n = Math.ceil((w * tau0 - base) / Math.PI); (base + n * Math.PI) / w < tau1; n++) GAP.push([S.t + ((base + n * Math.PI) / w - tau0) / S.slow, n]); }
   const RODP = []; { for (let t = W("rod", "pulls") - 0.3; t < sEnd(16); t += 1 / 60) { const tS = at("cam") - 0.4, ang = 0.5 * (tS - at("fokker")) + (Math.PI / 1.4) * (t - tS); if (camLiftA(ang) > 0.6 && (!RODP.length || t - RODP[RODP.length - 1] > 0.5)) RODP.push(t); } }
+  RODP.push(SYNC().tFire);   // the sync explainer's round
   return { duration: D, cuts, TE, TFLIP, TBACK, smash: TT.smash, slow: SLOW, MSF, SLO, STD, FKF, GAP: GAP.map((g) => g[0]), RODP, killHit: W("kills", "shot"), avHit: W("fodder", "themselves"),
     L: Object.fromEntries(H.LINES.lines.map((l) => [l.key, [l.at, l.dur]])) }; };
 await H.ready();

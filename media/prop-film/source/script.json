@@ -112,6 +112,13 @@
   "voice": "voices/narr.wav"
  },
  {
+  "key": "sync",
+  "text": "Slow it right down. Blade in front: no bump, no shot. Blade clear: bump, rod, bang.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav"
+ },
+ {
   "key": "fodder",
   "text": "Allied pilots started calling themselves Fokker fodder.",
   "emo": 0.85,

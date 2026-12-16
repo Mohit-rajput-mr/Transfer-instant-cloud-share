@@ -7,7 +7,7 @@ machine gun points straight at its own propeller. The film covers:
 - Roland Garros's steel wedges, his 3 kills in 18 days, and his engine failure behind German lines;
 - the German test that showed steel-jacketed bullets smash the wedges;
 - Fokker's cam-and-pushrod synchroniser, shown in one unbroken zoom from the plane to the cam;
-- 40 gaps a second, and the "Fokker fodder" months.
+- 40 gaps a second, then one round's cycle slowed right down (blade in front: no bump, no shot; blade clear: bump, rod, bang), and the "Fokker fodder" months.
 
 ## Claims (from public histories of the interrupter gear)
 - **Fixed guns.** Single-seat fighters of 1915 had fixed guns; the pilot aimed the whole aeroplane.
@@ -26,6 +26,8 @@ machine gun points straight at its own propeller. The film covers:
   - The gap explainer (slow ×50) fires one round in every gap so the pattern is easy to follow.
     The real LMG 08 fired about 8 rounds a second, so it used roughly one gap in five; the gear only ever allowed a shot when a gap was open.
   - In that shot the round is drawn at a slow, readable speed (a glowing tracer), not its real 900 m/s.
+  - The one-round explainer (after "40 gaps") is the same cutaway and cam, with the engine drawn see-through so the cam shows. The blade's speed is eased to the words
+    (it crawls while the bump lifts the rod), and the trigger trips where the cam lift passes 60 %, about 26° after the blade line leaves the barrel.
   - The timing dial is a diagram of the real propeller: its blade line turns with the 3D blade; red = blade over the barrel (WAIT), the gun fires 34° after a blade clears.
 
 ## Credits (3D models and textures)

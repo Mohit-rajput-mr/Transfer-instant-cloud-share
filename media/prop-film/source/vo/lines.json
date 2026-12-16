@@ -98,17 +98,23 @@
    "at": 66.157
   },
   {
+   "key": "sync",
+   "text": "Slow it right down. Blade in front: no bump, no shot. Blade clear: bump, rod, bang.",
+   "dur": 6.14,
+   "at": 71.363
+  },
+  {
    "key": "fodder",
    "text": "Allied pilots started calling themselves Fokker fodder.",
    "dur": 3.077,
-   "at": 71.363
+   "at": 77.623
   },
   {
    "key": "end",
    "text": "The propeller wasn't in the way anymore. It was firing the gun.",
    "dur": 3.942,
-   "at": 74.56
+   "at": 80.82
   }
  ],
- "duration": 80.42
+ "duration": 86.68
 }
