@@ -541,6 +541,62 @@ def helmet_mesh():
     me = bpy.data.meshes.new("brodie"); me.from_pydata(vs, [], fs); me.update()
     for p in me.polygons: p.use_smooth = True
     return me
+HPROF = [(0.172, 0.0), (0.168, 0.006), (0.150, 0.010), (0.128, 0.016), (0.124, 0.030), (0.118, 0.055), (0.104, 0.078), (0.080, 0.095), (0.045, 0.104), (0.0, 0.107)]
+def helmet_r(z):
+    for (r0, z0), (r1, z1) in zip(HPROF, HPROF[1:]):
+        if z0 <= z <= z1: return r0 + (r1 - r0) * (z - z0) / max(1e-9, z1 - z0)
+    return -1.0
+def helmet_fit(c, R, up, hv, margin=0.006):
+    """World matrix of the helmet: brim frame R at c, scaled (<= 1.15) then lifted until the head is inside the bowl."""
+    for s_ in [1.0 + 0.01 * i for i in range(16)]:
+        for dz in [0.0025 * j for j in range(13)]:
+            Hw = Matrix.Translation(c + up * dz) @ R @ Matrix.Scale(s_, 4); Hi = Hw.inverted(); ok = True
+            for q in hv:
+                l = Hi @ q
+                if l.z < 0.016: continue
+                r_ = helmet_r(l.z)
+                if r_ < 0 or math.hypot(l.x, l.y / 0.9) > r_ - margin / s_: ok = False; break
+            if ok: return Hw
+    return Matrix.Translation(c + up * 0.03) @ R @ Matrix.Scale(1.15, 4)
+def collar_mat():
+    if "collar" in bpy.data.materials: return bpy.data.materials["collar"]
+    m = bpy.data.materials.new("collar"); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.14, 0.096, 0.034, 1); b.inputs["Roughness"].default_value = 0.92   # the tunic khaki, linear
+    return m
+def collar(name, body, arm, hi, up):
+    """The 1914 service-dress stand collar, closed at the throat: a wool band from inside the tunic up over the lower edge of
+    this avatar's own neck (the head mesh ends there), flared at the bottom to close the open neckline."""
+    dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); me = ev.to_mesh()
+    pb = arm.pose.bones["Bip01 Neck"]; Mb = arm.matrix_world @ pb.matrix; n0 = arm.matrix_world @ pb.head
+    ax = up; ref = V((0, 0, 1)) if abs(ax.z) < 0.8 else V((1, 0, 0)); ref = (ref - ax * ref.dot(ax)).normalized(); ref2 = ax.cross(ref)
+    pts = [ev.matrix_world @ v.co for p_ in me.polygons if p_.material_index in hi for v in [me.vertices[i] for i in p_.vertices]]
+    ev.to_mesh_clear()
+    na = 36; low = [1e9] * na; rad = [0.0] * na
+    def polar(q):
+        d = q - n0; h_ = d.dot(ax); dr = d - ax * h_; return h_, dr.length, math.atan2(dr.dot(ref2), dr.dot(ref))
+    P = [polar(q) for q in pts]
+    for h_, r_, ang in P:
+        if r_ < 0.085 and -0.06 < h_ < 0.06: i = int((ang + math.pi) / (2 * math.pi) * na) % na; low[i] = min(low[i], h_)
+    lo_ok = [v for v in low if v < 1e8]; base = sum(lo_ok) / len(lo_ok) if lo_ok else 0.0
+    low = [v if v < 1e8 else base for v in low]
+    for h_, r_, ang in P:   # neck radius just above its lower edge
+        i = int((ang + math.pi) / (2 * math.pi) * na) % na
+        if low[i] + 0.004 < h_ < low[i] + 0.03 and r_ < 0.085: rad[i] = max(rad[i], r_)
+    mx = max(rad) or 0.06; rad = [r_ if r_ > 0.6 * mx else mx for r_ in rad]
+    for _ in range(2):
+        low = [0.5 * low[i] + 0.25 * (low[(i - 1) % na] + low[(i + 1) % na]) for i in range(na)]
+        rad = [0.5 * rad[i] + 0.25 * (rad[(i - 1) % na] + rad[(i + 1) % na]) for i in range(na)]
+    rows = [(-0.045, 0.030), (-0.02, 0.012), (0.0, 0.006), (0.022, 0.005)]   # (height above the neck edge, clearance)
+    vs, fs = [], []
+    for dh, cl in rows:
+        for i in range(na):
+            ang = -math.pi + 2 * math.pi * (i + 0.5) / na
+            vs.append(n0 + ax * (low[i] + dh) + (ref * math.cos(ang) + ref2 * math.sin(ang)) * (rad[i] + cl))
+    for k in range(len(rows) - 1):
+        for i in range(na): a_, b_ = k * na + i, k * na + (i + 1) % na; fs.append((a_, b_, b_ + na, a_ + na))
+    o = mesh_obj(name, vs, fs, collar_mat(), smooth=True)
+    sd = o.modifiers.new("t", "SOLIDIFY"); sd.thickness = 0.004
+    return o, "Bip01 Neck", Mb.inverted() @ o.matrix_world
 def helmet_mat():
     """Brodie paint: matt khaki-brown over steel, the paint roughened with sand (as issued), edges worn."""
     if "helmet" in bpy.data.materials: return bpy.data.materials["helmet"]
@@ -634,7 +690,19 @@ def soldier(name, av, loc, rz, act, phase=0.0, speed=1.0, act2=None, inplace=Fal
     bm = bmesh.new(); bm.from_mesh(body.data); uv = bm.loops.layers.uv.active
     hi = [i for i, ms in enumerate(body.data.materials) if ms == mats["head"]]
     cap = [f for f in bm.faces if f.material_index in hi and all(l[uv].uv.y < 0.53 for l in f.loops) and not all(l[uv].uv.x < 0.36 and l[uv].uv.y < 0.3 for l in f.loops)]
-    bmesh.ops.delete(bm, geom=cap, context="FACES"); bm.to_mesh(body.data); bm.free()
+    bmesh.ops.delete(bm, geom=cap, context="FACES")
+    # leftover cap / headset fragments: small loose head islands (the eyes are 126 faces each, the head ~2500)
+    bm.faces.ensure_lookup_table(); seen = set(); junk = []
+    for f in bm.faces:
+        if f.material_index not in hi or f.index in seen: continue
+        st, comp = [f], []; seen.add(f.index)
+        while st:
+            x_ = st.pop(); comp.append(x_)
+            for e in x_.edges:
+                for y_ in e.link_faces:
+                    if y_.material_index in hi and y_.index not in seen: seen.add(y_.index); st.append(y_)
+        if len(comp) < 100: junk += comp
+    bmesh.ops.delete(bm, geom=junk, context="FACES"); bm.to_mesh(body.data); bm.free()
     hm = bpy.data.objects.new(name + "_helmet", helmet_mesh()); bpy.context.scene.collection.objects.link(hm); hm.data.materials.append(helmet_mat())
     sd = hm.modifiers.new("t", "SOLIDIFY"); sd.thickness = 0.003
     S = {"root": root, "arm": arm, "rig": rig, "rig2": rig2, "body": body, "helmet": hm, "phase": phase, "speed": speed, "len": ln, "blend": 0.0, "name": name}
@@ -647,8 +715,10 @@ def soldier(name, av, loc, rz, act, phase=0.0, speed=1.0, act2=None, inplace=Fal
     c = ctr + up * ((top - ctr).dot(up) + 0.02 - 0.105) - fw * 0.005
     zx = up; xx = fw.cross(zx).normalized(); yx = zx.cross(xx)
     R = Matrix((xx, yx, zx)).transposed().to_4x4() @ Matrix.Rotation(math.radians(-8), 4, "X")
-    S["hoff"] = Mh.inverted() @ (Matrix.Translation(c) @ R); ev.to_mesh_clear()
-    S["att"] = [puttee(name + "_putL", body, arm, "Bip01 L Calf", hi), puttee(name + "_putR", body, arm, "Bip01 R Calf", hi)]
+    # no part of the skull may poke through the shallow bowl: smallest scale (then lift) that holds every head vertex inside
+    S["hoff"] = Mh.inverted() @ helmet_fit(c, R, up, hv); ev.to_mesh_clear()
+    S["att"] = [collar(name + "_collar", body, arm, hi, up)]
+    S["att"] += [puttee(name + "_putL", body, arm, "Bip01 L Calf", hi), puttee(name + "_putR", body, arm, "Bip01 R Calf", hi)]
     SOLD.append(S); return S
 def pose_soldiers(t):
     sc = bpy.context.scene; f = t * 30.0
@@ -918,13 +988,30 @@ def build_props():
             for i in range(120):
                 a_ = i / 120 * 2 * math.pi * 10; pts.append((cx_ + 0.45 * math.cos(a_), yy + i / 120 * 2.6, field_h(cx_, yy) + 0.45 + 0.45 * math.sin(a_)))
             strand(pts, 0.004); yy += 2.9
-    # the shell burst (fireball + smoke volumes, flash)
+    # the shell burst: a column of thrown earth and smoke (soft-edged billows from 4D noise, lighter dust at the rim),
+    # with a short-lived fire core; the domain is a sphere whose density fades to zero before its surface
     fb = bpy.data.materials.new("fire"); fb.use_nodes = True; N = fb.node_tree.nodes; L = fb.node_tree.links; N.remove(N["Principled BSDF"])
-    pv = N.new("ShaderNodeVolumePrincipled"); pv.inputs["Density"].default_value = 3.0; pv.inputs["Color"].default_value = (0.08, 0.07, 0.06, 1)
-    pv.inputs["Blackbody Intensity"].default_value = 0.0; L.new(pv.outputs[0], N["Material Output"].inputs["Volume"]); W_["fireV"] = pv
-    pv.inputs["Emission Color"].default_value = (1.0, 0.45, 0.12, 1); pv.inputs["Emission Strength"].default_value = 0.0
+    pv = N.new("ShaderNodeVolumePrincipled"); pv.inputs["Color"].default_value = (0.13, 0.11, 0.095, 1)
+    pv.inputs["Blackbody Intensity"].default_value = 0.0; L.new(pv.outputs[0], N["Material Output"].inputs["Volume"])
+    pv.inputs["Emission Color"].default_value = (1.0, 0.42, 0.10, 1); pv.inputs["Anisotropy"].default_value = 0.3
+    tc = N.new("ShaderNodeTexCoord"); ln_ = N.new("ShaderNodeVectorMath"); ln_.operation = "LENGTH"; L.new(tc.outputs["Object"], ln_.inputs[0])
+    nz = N.new("ShaderNodeTexNoise"); nz.noise_dimensions = "4D"; nz.inputs["Scale"].default_value = 2.2; nz.inputs["Detail"].default_value = 8.0
+    nz.inputs["Roughness"].default_value = 0.62; L.new(tc.outputs["Object"], nz.inputs["Vector"])
+    def m(op, a_, b_, clamp=False):
+        n_ = N.new("ShaderNodeMath"); n_.operation = op; n_.use_clamp = clamp
+        for k_, v_ in enumerate((a_, b_)):
+            if isinstance(v_, (int, float)): n_.inputs[k_].default_value = v_
+            else: L.new(v_, n_.inputs[k_])
+        return n_.outputs[0]
+    shape = m("SUBTRACT", m("MULTIPLY", nz.outputs["Fac"], 2.2), m("MULTIPLY", ln_.outputs["Value"], 1.55))   # billows, thinning outward
+    dens = m("MULTIPLY", m("SUBTRACT", shape, 0.25, clamp=True), 1.0)
+    dval = N.new("ShaderNodeValue"); dval.outputs[0].default_value = 0.0
+    L.new(m("MULTIPLY", dens, dval.outputs[0]), pv.inputs["Density"])
+    core = m("POWER", m("SUBTRACT", 1.0, m("MULTIPLY", ln_.outputs["Value"], 1.8), clamp=True), 2.0)
+    eval_ = N.new("ShaderNodeValue"); eval_.outputs[0].default_value = 0.0
+    L.new(m("MULTIPLY", m("MULTIPLY", core, nz.outputs["Fac"]), eval_.outputs[0]), pv.inputs["Emission Strength"])
+    W_["fireV"] = (dval.outputs[0], eval_.outputs[0], nz.inputs["W"])
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.0); burst = bpy.context.active_object; burst.name = "burst"; burst.data.materials.append(fb)
-    md = burst.modifiers.new("d", "DISPLACE"); tx = bpy.data.textures.new("cl", "CLOUDS"); tx.noise_scale = 0.5; md.texture = tx; md.strength = 0.6
     W_["burst"] = burst; burst.hide_render = True
     fl = bpy.data.lights.new("flash", "POINT"); fl.energy = 0.0; fl.color = (1, 0.6, 0.3); flo = bpy.data.objects.new("flash", fl); bpy.context.scene.collection.objects.link(flo); W_["flash"] = (flo, fl)
 
@@ -1065,7 +1152,7 @@ CAMK = [  # t, position, look-at, fov   (low shots stay inside the dug space: be
     (41.0, (0.15, -4.8, 0.0), (0.0, 0.5, -1.0), 58), (44.2, (0.3, -3.6, 1.6), (0.4, 0.6, -0.9), 52), (46.6, (0.5, -7.0, 0.5), (0.2, -1.0, -0.8), 50),
     (50.0, (0.3, -8.6, -0.2), (0.0, 0.0, -0.8), 50), (54.0, (0.2, -8.2, 0.0), (0.0, 0.0, -0.7), 50), (56.2, (-0.2, -2.6, 0.95), (0.8, 0.2, 0.45), 50),
     (60.6, (-0.4, -2.4, 0.9), (1.0, 0.3, 0.4), 50), (63.2, (-5.0, -7.0, -5.0), (-6.5, 1.5, -7.6), 55), (66.4, (-5.5, -7.4, -6.0), (-6.8, 1.5, -7.9), 55),
-    (68.4, (-7.0, -3.0, 1.6), (-5.0, 14.0, -1.0), 55), (70.8, (-9.5, 12.5, 2.8), (-5.0, 19.5, -1.2), 55), (75.0, (-40, -20, 48), (-25, 25, 0), 55),
+    (68.4, (-7.0, -3.0, 1.6), (-5.0, 14.0, -1.0), 55), (70.0, (-3.0, 18.7, 1.3), (-12.0, 19.5, -1.2), 50), (71.2, (-3.05, 19.5, -0.4), (-12.0, 19.5, -1.0), 50), (73.4, (-3.1, 19.5, 2.2), (-12.0, 19.5, -1.6), 50), (73.6, (-3.1, 19.5, 2.2), (-12.0, 19.5, -1.6), 50), (75.0, (-40, -20, 48), (-25, 25, 0), 55),
     (77.0, (-2, -22, 14), (22, 0, 0), 55), (79.6, (8, -16, 5), (22, -2, 0.4), 55), (82.6, (-25, -30, 34), (0, 5, -1), 50),
     (86.0, (-12, -6, 16), (0, 11, -1), 50), (90.4, (-9, -2, 11), (0, 11, -1), 50), (94.8, (2.6, -6.5, 1.3), (0, 0, -0.6), 50), (98.5, (2.2, -5.4, 1.0), (0, 0, -0.6), 50)]
 def herm(keys, t, idx):
@@ -1162,8 +1249,10 @@ def state(t):
     # -- shell burst in the bay beyond the +y traverse
     tb = 87.1; b = W_["burst"]; fo, fl = W_["flash"]
     if tb <= t < tb + 4.0:
-        u = t - tb; b.hide_render = False; b.location = V((0.2, 13.0, FLOOR + 0.6 + 1.2 * u)); b.scale = V((1, 1, 1.15)) * (0.4 + 3.2 * (1 - math.exp(-u * 5)))
-        W_["fireV"].inputs["Emission Strength"].default_value = 12.0 * math.exp(-u * 7); W_["fireV"].inputs["Density"].default_value = 2.5 * math.exp(-u * 0.5)
+        u = t - tb; b.hide_render = False; sz = 0.5 + 3.4 * (1 - math.exp(-u * 4))
+        b.location = V((0.2, 13.0, FLOOR + 0.4 + sz * 1.1 + 0.5 * u)); b.scale = V((sz, sz, sz * 1.5))   # a column, rising as it spreads
+        dv, ev_, wv = W_["fireV"]; dv.default_value = 14.0 * math.exp(-u * 0.3) / max(0.6, sz) ** 0.5
+        ev_.default_value = 60.0 * math.exp(-u * 6); wv.default_value = 0.35 * u
         fo.location = V((0.2, 13.0, 0.5)); fl.energy = 4e5 * math.exp(-u * 12)
     else: b.hide_render = True; fl.energy = 0.0
     # -- rain and camera
