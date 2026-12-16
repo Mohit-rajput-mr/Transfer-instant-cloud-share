@@ -39,10 +39,11 @@ export function buildNapier(L) {
   const M = {
     mov: solid(0x1d4f80, 0xdff2ff), mov2: solid(0x173f68, 0xdff2ff), dark: solid(0x0f2c4c, 0xbfe3ff), gear: solid(0x22507c, 0xffe6b0),
     exh: solid(0x3b2a26, 0xffb27a, true), pump: solid(0x183a5e, 0xdff2ff),
-    block: xray(0x9ccfff, 0.025, 0.22), case: xray(0x9ccfff, 0.02, 0.2), liner: xray(0xcfeaff, 0.04, 0.4), jacket: xray(0xffb27a, 0.02, 0.22), air: xray(0x7fe0ff, 0.05, 0.42), gcase: xray(0xffe0a0, 0.015, 0.2),
+    // v3 (owner: "too x-ray, decrease it a bit"): the castings are quieter — a slightly denser, darker shell with a softer rim
+    block: xray(0x6f9ccc, 0.06, 0.11), case: xray(0x6f9ccc, 0.05, 0.1), liner: xray(0xbfe0ff, 0.05, 0.2), jacket: xray(0xd89a6a, 0.04, 0.1), air: xray(0x6cc8e8, 0.06, 0.22), gcase: xray(0xc8b88a, 0.04, 0.09),
   };
   const lineM = (c, o) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
-  const LN = { mov: lineM(0xeef8ff, 0.9), cas: lineM(0xa8d8ff, 0.38), liner: lineM(0xd8f0ff, 0.6), exh: lineM(0xffa868, 0.75), air: lineM(0x86e4ff, 0.7), gear: lineM(0xffe3a8, 0.8), fine: lineM(0xa8d8ff, 0.22),
+  const LN = { mov: lineM(0xd6ecff, 0.6), pist: lineM(0xffffff, 1.0), cas: lineM(0x9cc8ee, 0.2), liner: lineM(0xd8f0ff, 0.38), exh: lineM(0xffa868, 0.5), air: lineM(0x86e4ff, 0.45), gear: lineM(0xffe3a8, 0.55), fine: lineM(0x9cc8ee, 0.12),
     ctr: new THREE.LineDashedMaterial({ color: 0x9fd2ff, transparent: true, opacity: 0.35, dashSize: 0.03, gapSize: 0.012, depthWrite: false }) };
   const part = (geo, mat, line, thr = 30) => { const m = new THREE.Mesh(geo, mat); if (line) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, thr), line)); if (mat.transparent) m.renderOrder = 3; return m; };
   const ring = (rad, y, line, seg = 48) => { const p = []; for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; p.push(V(Math.cos(a) * rad, y, Math.sin(a) * rad)); } return new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), line); };   // a circle about local y
@@ -66,6 +67,18 @@ export function buildNapier(L) {
     const sh = new THREE.Shape(P2); sh.holes.push(new THREE.Path(circ(0, 0, Math.min(0.03, rad * 0.25), 24).reverse()));
     if (rad > 0.12) for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2; sh.holes.push(new THREE.Path(circ(Math.cos(a) * rad * 0.58, Math.sin(a) * rad * 0.58, rad * 0.17, 20).reverse())); }
     const geo = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false, curveSegments: 6 }); geo.translate(0, 0, -w / 2); geo.rotateY(Math.PI / 2); return geo; };   // face in the y-z plane
+  // the pistons: the brightest parts on screen (owner: "piston and its hotness should be visible better than the rest") —
+  // a light matte fill, white edges, and a heat glow strongest at the crown, driven per cylinder (hot 0..1) by the story
+  const pistonMat = (hot) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+    uniforms: { c: { value: new THREE.Color(0x5d97cc) }, h: { value: new THREE.Color(0xffffff) }, px: HU.px, hot },
+    vertexShader: `varying vec3 vN, vV; varying float vC; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); vC = 1.0 - clamp(abs(position.y) / 0.12, 0.0, 1.0); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform vec3 c, h; uniform float px, hot; varying vec3 vN, vV; varying float vC;
+      void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), v = normalize(vV); float d = abs(dot(n, v));
+        float L = 0.5 + 0.5 * max(dot(n, normalize(vec3(-0.35, 0.85, -0.4))), 0.0);
+        float hs = step(0.8, fract((gl_FragCoord.x + gl_FragCoord.y) / (7.0 * px))) * (1.0 - smoothstep(0.55, 0.78, L));
+        vec3 col = c * (0.65 + 0.6 * L) + h * (0.18 * hs + 0.45 * pow(1.0 - d, 2.5));
+        float k = hot * (0.2 + 0.8 * vC * vC); col = mix(col, vec3(1.0, 0.52, 0.16) * 1.35, clamp(k, 0.0, 0.9)) + vec3(1.0, 0.75, 0.4) * k * 0.35 * vC;
+        gl_FragColor = vec4(col, 1.0); }` });
   const extras = [];
   const ex = (o) => { extras.push(o); g.add(o); return o; };
   // ---------------------------------------------------------------- the three crankshafts: journals, shaped webs with counterweights, pins
@@ -102,8 +115,9 @@ export function buildNapier(L) {
       for (let q = 0; q < 14; q++) { const a = q / 14 * Math.PI * 2, s = part(new THREE.PlaneGeometry(R * 0.3, (P1 - P0) * 0.9), mat, lm); s.renderOrder = 4;
         s.position.set(Math.sin(a) * R * 1.065, sg * (P0 + P1) / 2, Math.cos(a) * R * 1.065); s.rotation.set(0, a, kind === "in" ? 0.42 : 0); pg.add(s); } }
     // the pistons: crown with a combustion bowl, ring lands, skirt, gudgeon pin (crowns face the middle)
-    const pist = (sg) => { const p = new THREE.Group(); frame.add(p); p.add(part(PG[sg], M.mov, LN.mov, 40));
-      for (const yy of [0.01, 0.019, 0.028, 0.037, 0.105]) p.add(ring(R * 0.99, sg * yy, LN.mov, 40));
+    const hot = { value: 0 }, pm = pistonMat(hot);
+    const pist = (sg) => { const p = new THREE.Group(); frame.add(p); p.add(part(PG[sg], pm, LN.pist, 40));
+      for (const yy of [0.01, 0.019, 0.028, 0.037, 0.105]) p.add(ring(R * 0.99, sg * yy, LN.pist, 40));
       const gp = cylX(-R * 0.85, R * 0.85, R * 0.2, M.mov2, LN.mov, 16); gp.position.y = sg * CRN; p.add(gp); return p; };
     const pEx = pist(-1), pIn = pist(1);
     const burn = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.97, R * 0.97, 1, 28, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a2a).multiplyScalar(1.4), toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); frame.add(burn);
@@ -119,7 +133,7 @@ export function buildNapier(L) {
       m.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(R * 0.44, R * 0.02, R * 1.4)), LN.mov));   // cap joint
       m.userData.dx = dx; g.add(m); return m; };
     const rEx = rodM(-R * 0.35), rIn = rodM(R * 0.35);
-    return { c, name: c.name, k: c.k, fire: c.fire, E, I, mid, u, n, x, grp, frame, liner, ports, pEx, pIn, rEx, rIn, burn, flash, inj, injDirs, dress: [], sEx: 0, sIn: 0 };
+    return { c, name: c.name, k: c.k, fire: c.fire, E, I, mid, u, n, x, grp, frame, liner, ports, pEx, pIn, rEx, rIn, burn, flash, inj, injDirs, hot, dress: [], sEx: 0, sIn: 0 };
   });
   // ---------------------------------------------------------------- per bank: block, tie-rods, camshaft housing + pumps + pipes, exhaust, air chest
   const BU = 0.25, BN = R * 1.45, banks = {}, cams = [];

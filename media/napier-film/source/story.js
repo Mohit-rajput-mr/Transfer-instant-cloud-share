@@ -116,7 +116,8 @@ function slowFX(t, k) {
   const bm = FEAT.burn.material; bm.opacity = 0;
   if (k > 0 && trapped) { bm.color.copy(cAir).lerp(new THREE.Color(0xffc890), sq * sq).multiplyScalar(0.9); bm.opacity = k * (0.06 + 0.3 * sq * sq); }
   if (k > 0 && burning) { const cool = clamp((pp - 360) / 160); bm.color.copy(cFlame).lerp(cHot, clamp(bt * 1.6)).lerp(new THREE.Color(0x8a3a10), cool * 0.6).multiplyScalar(1.4); bm.opacity = k * (0.65 * fl + 0.4 * (1 - cool)); }
-  FEAT.flash.material.opacity = k * 0.4 * fl; FEAT.flash.scale.set(0.8 + fl * 0.5, 0.5 + fl * 0.3, 0.8 + fl * 0.5);
+  FEAT.flash.material.opacity = k * 0.4 * fl;
+  FEAT.hot.value = k * clamp((trapped ? 0.25 * sq * sq : 0) + (burning ? 0.9 * fl + 0.45 * (1 - clamp((pp - 360) / 200)) : 0));   // the crowns heat with the squeeze, glow after the bang FEAT.flash.scale.set(0.8 + fl * 0.5, 0.5 + fl * 0.3, 0.8 + fl * 0.5);
   const cyY = (gI - gE) / 2;
   core.material.opacity = 0.85 * k * fl; core.scale.setScalar(R * (0.2 + 0.6 * clamp(bt / 0.15)) * (bt >= 0 ? 1 : 0) + 1e-4); core.position.set(0, cyY, 0);
   shock.material.opacity = bt >= 0 && bt < 0.8 ? k * (1 - bt / 0.8) : 0; shock.scale.setScalar(lerp(R * 0.05, R * 0.98, out(clamp(bt / 0.25)))); shock.position.set(0, cyY, 0); shock.rotation.x = Math.PI / 2;
@@ -203,11 +204,12 @@ H.frame("", async (ts) => {
   E.update(th); setCranks(t); E.updateMatrixWorld(true);
   HU.heat.value = 0.9 * heat * (1 - slowK * 0.8); HU.px.value = H.r.domElement.height / 1920;
   // every visible cylinder's firing: a hot flash between its crowns on its own angle (many per frame at speed → fainter)
-  for (const cy of CY) { cy.burn.material.opacity = 0; cy.flash.material.opacity = 0; }
+  for (const cy of CY) { cy.burn.material.opacity = 0; cy.flash.material.opacity = 0; cy.hot.value = rpm > 400 ? 0.55 * heat * (0.5 + 0.5 * loadAt(t)) : 0; }
   const bpf = Math.abs(thF - thpF) / (CYC / CY.length), qf = 1 / (1 + Math.max(0, bpf - 1) / 1.6);
   if (slowK < 1) { const dF = Math.abs(thF - thpF), D = Math.max(10, 0.2 * dF); for (const cy of CY) { if (!heard(cy.name, tF) || (slowK > 0 && cy === FEAT)) continue; const p = (((thF - cy.fire) % CYC) + CYC) % CYC, f = p < dF + 3 * D ? (p < dF ? 1 : Math.exp(-(p - dF) / D)) * fireLoad(tF, p, rpmF) : 0;
     if (f <= 0.01) continue;
-    cy.burn.material.color.copy(cFlame).lerp(cHot, clamp(p / (2 * D))).multiplyScalar(1.5); cy.burn.material.opacity = 0.8 * f * Math.sqrt(qf); cy.flash.material.opacity = 0.9 * f * qf; const s2 = 0.6 + 0.4 * qf; cy.flash.scale.set((1 + 0.4 * f) * s2, (0.5 + 0.3 * f) * s2, (1 + 0.4 * f) * s2); } }
+    cy.burn.material.color.copy(cFlame).lerp(cHot, clamp(p / (2 * D))).multiplyScalar(1.5); cy.burn.material.opacity = Math.min(1, 1.0 * f * Math.sqrt(qf)); cy.flash.material.opacity = 1.1 * f * qf;
+    cy.hot.value = Math.max(cy.hot.value, Math.min(1, f * (0.6 + 0.4 * Math.sqrt(qf)))); const s2 = 0.6 + 0.4 * qf; cy.flash.scale.set((1 + 0.4 * f) * s2, (0.5 + 0.3 * f) * s2, (1 + 0.4 * f) * s2); } }
   for (const q of ADDS) { const cy = byNo[q.no], nw = t > q.a ? Math.exp(-(t - q.a) / 0.4) : 0; if (nw > 0.02) cy.burn.material.opacity = Math.max(cy.burn.material.opacity, 0.35 * nw); }
   let fx = { fl: 0 };
   if (slowK > 0) fx = slowFX(t, slowK); else { for (const p of [AIR, CHG, EXH, FUEL, SPK]) { p.clear(); p.commit(); } core.material.opacity = 0; shock.material.opacity = 0; }
