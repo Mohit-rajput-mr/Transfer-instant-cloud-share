@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Napier Deltic, one bang at a time</title>
-<meta name="claude:search" content="A video player page for a short vertical explainer film: a see-through Napier Deltic 18-cylinder two-stroke diesel (three crankshafts in a triangle, two opposed pistons per cylinder) at full power, then one cylinder in slow motion (exhaust ports open, the blower pushes air in, the ports close, the air is squeezed, diesel is sprayed in, the bang), then the other 17 cylinders added in firing order, the start with black smoke, idle, and the Class 55 locomotive pulling away to full power, with RPM and train km/h on screen. The page loads the whole 1080×1920 MP4, plays it, and offers downloads of the film and four thumbnails.">
+<meta name="claude:search" content="A video player page for a short vertical explainer film: a see-through Napier Deltic 18-cylinder two-stroke diesel (three crankshafts in a triangle, two opposed pistons per cylinder) at full power, then one cylinder in slow motion (exhaust ports open, the blower pushes air in, the ports close, the air is squeezed, diesel is sprayed in, the bang), then the other 17 cylinders added in firing order, the start with black smoke, idle, and the Class 55 locomotive pulling away to full power, with RPM and km/h on screen; plus a downloadable RPM-sweep WAV of the sound model. The page loads the whole 1080×1920 MP4, plays it, and offers downloads of the film and four thumbnails.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0b0c0f;--ink:#f2f1ee;--dim:#a3a6ad;--acc:#ffc93a}
@@ -22,7 +22,7 @@ p{color:var(--dim);margin:0 0 22px;max-width:46ch}
 button{font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:0 26px;border:0;border-radius:12px;background:var(--acc);color:#140c00;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 button:disabled{opacity:.6;cursor:progress}
-.thumbs{grid-column:1/-1;margin-top:8px}.thumbs h2{font-weight:800;font-size:24px;margin:0 0 14px}.trow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}@media(max-width:760px){.trow{grid-template-columns:repeat(2,minmax(0,1fr))}}.trow figure{margin:0}.trow img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;display:block;border:1px solid #2a2c32}.trow button{width:100%;margin-top:10px;min-height:44px;font-size:15px}
+.thumbs{grid-column:1/-1;margin-top:8px}.thumbs h2{font-weight:800;font-size:24px;margin:0 0 14px}.trow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}@media(max-width:760px){.trow{grid-template-columns:repeat(2,minmax(0,1fr))}}.trow figure{margin:0}.trow img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;display:block;border:1px solid #2a2c32}.trow button{width:100%;margin-top:10px;min-height:44px;font-size:15px}.snd{color:#b9c0cc;max-width:70ch}.snd button{margin:8px 10px 0 0;font-size:15px;min-height:44px}
 .bar{height:6px;background:#22242a;border-radius:9px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--acc)}
 #msg{font-size:14px;color:var(--dim);margin-top:10px;min-height:1.4em}
@@ -37,8 +37,8 @@ button:disabled{opacity:.6;cursor:progress}
   </div>
   <div class="info">
     <h1>Napier Deltic, one bang at a time</h1>
-    <p>Full power first. Then one cylinder in slow motion: two pistons face each other in one liner, no valves. The exhaust piston uncovers its ports first and the burnt gas rushes out, then the inlet ports open and the blower pushes fresh air through. The ports close, the two crowns squeeze the air until it is hot, diesel is sprayed in and it lights by itself. Then the other 17 cylinders join in the published firing order; the bottom crankshaft turns the other way. It starts with black smoke, idles, and the Class 55 pulls away notch by notch to full power, 1,500 rpm. RPM and the train's km/h on screen come from the same clock as the sound; the pistons move at the speed you hear, every flash is a bang. Not affiliated with any maker. Locomotive photo: Richard Sutcliffe, CC BY-SA 2.0, Wikimedia Commons.</p>
-    <ul class="facts"><li>1:20</li><li>1080×1920 · 50 fps</li><li>With sound</li><li>MP4 16.7 MB</li></ul>
+    <p>Full power first. Then one cylinder in slow motion: two pistons face each other in one liner, no valves. The exhaust piston uncovers its ports first and the burnt gas rushes out, then the inlet ports open and the blower pushes fresh air through. The ports close, the two crowns squeeze the air until it is hot, diesel is sprayed in and it lights by itself. Then the other 17 cylinders join in the published firing order; the bottom crankshaft turns the other way. It starts with black smoke, idles, and the Class 55 (the locomotive on its own, both engines) pulls away notch by notch to full power, 1,500 rpm, the governor raising the revs slowly. RPM and km/h on screen come from the same clock as the sound; the pistons move at the speed you hear, every flash is a bang and the cylinder that just fired glows. The sound is built from the engine itself: one combustion pulse per cylinder per turn, a firing every 20° of the crank (450 a second at full power), the three exhaust banks, the frame's low rumble, the blower and the gears, and the locomotive's second engine behind. It is a sound model, not a recording. Not affiliated with any maker. Locomotive photo: Richard Sutcliffe, CC BY-SA 2.0, Wikimedia Commons.</p>
+    <ul class="facts"><li>1:27</li><li>1080×1920 · 50 fps</li><li>With sound</li><li>MP4 19.0 MB</li></ul>
     <button id="dl" type="button" disabled>Download MP4</button>
     <div id="msg"></div>
   </div>
@@ -50,13 +50,16 @@ button:disabled{opacity:.6;cursor:progress}
       <figure><img src="thumb-3.jpg" alt="Three crankshafts in a triangle"><button type="button" data-f="thumb-3.jpg">Download 3 · The triangle</button></figure>
       <figure><img src="thumb-4.jpg" alt="The Class 55 locomotive and its Deltic engine"><button type="button" data-f="thumb-4.jpg">Download 4 · The locomotive</button></figure>
     </div>
+    <h2 style="margin-top:28px">Sound model</h2>
+    <p class="snd">The synthesizer on its own: an RPM sweep, holding 300, 500, 750, 1,000, 1,250 and 1,500 rpm (31.5 s, 48 kHz WAV), and its check file (firings per second, firing gaps, band balance at each hold).</p>
+    <div class="snd"><button type="button" data-f="deltic-sweep.wav">Download the RPM sweep (WAV)</button> <button type="button" data-f="deltic-sweep-check.json">Download the check (JSON)</button></div>
   </section>
 </main>
 <script>
 {
   const v = document.getElementById('v'), btn = document.getElementById('dl'), msg = document.getElementById('msg');
   const load = document.getElementById('load'), lt = document.getElementById('lt'), fill = document.getElementById('fill');
-  const total = 17476198;
+  const total = 19012245;
   let blob = null;
   // the whole file first (no buffering mid-film), then play
   (async () => {
@@ -77,7 +80,7 @@ button:disabled{opacity:.6;cursor:progress}
       lt.textContent = 'Could not load the film: ' + ((e && e.message) || e) + '. Reload the page to try again.';
     }
   })();
-  document.querySelectorAll('.trow button').forEach((b) => b.addEventListener('click', async () => {
+  document.querySelectorAll('.trow button, .snd button').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
     try {
       const dl = await window.claude?.use?.('downloads');

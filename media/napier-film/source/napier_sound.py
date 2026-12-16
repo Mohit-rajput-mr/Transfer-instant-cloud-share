@@ -27,6 +27,7 @@
 import json, os, wave, numpy as np
 from scipy import signal
 from scipy.interpolate import PchipInterpolator
+import deltic_synth as DS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SR = 48000; IS = 2000; FS = 250; FPS = 50
@@ -89,9 +90,13 @@ PE = port_events()
 # ------------------------------------------------------------------ the run: rpm, load and the train's speed
 IDLE = 700.0; TOP = 1500.0; ADD_RPM = 150.0
 NOTCH = [850, 1000, 1150, 1300, 1500]                              # power-controller steps (drawn as engine-speed targets)
-TRAIN = dict(m=(101 + 349) * 1000.0, rot=1.08, te=222e3, p=2 * 1230e3, eta=0.80)   # loco 101 t + 10 coaches ~349 t; 2 × 1,650 hp
-def resist(v): return 4500 + 45 * v + 11.5 * v * v                # N: rolling + air (drawn train-resistance curve)
-PW = dict(crank=0.7, catch=0.5, settle=3.4, idle=2.6, step=1.25, full=19.0, off=2.4, coast=2.8)
+# v2 (owner: "km/h shows less after full power", "the RPM moves too fast"): the LOCOMOTIVE ON ITS OWN (light engine, 99 long
+# tons = 101 t, both engines), and a heavy engine's governor: the speed follows the controller at a limited rate (drawn
+# ~100 rpm/s up, ~140 rpm/s down) — a big diesel winds up and down slowly, it does not snap like a car engine.
+TRAIN = dict(m=101 * 1000.0, rot=1.08, te=222e3, p=2 * 1230e3, eta=0.80, vmax=100 * 0.44704)   # 2 × 1,650 hp, 222 kN, 100 mph
+def resist(v): return 2200 + 30 * v + 5.5 * v * v                 # N: one locomotive, rolling + air (drawn resistance curve)
+PW = dict(crank=1.0, catch=0.8, settle=4.6, idle=3.0, step=3.0, full=15.0, off=4.6, coast=2.6)
+UP, DOWN = 100.0, 140.0                                            # governor rate limits, rpm/s (drawn)
 
 def simulate():
     dt = 1 / IS; ev = {}; x = 0.0; r = ADD_RPM; v = 0.0; X, R_, V_, L_, N_ = [], [], [], [], []
@@ -99,7 +104,7 @@ def simulate():
     def train(frac):
         nonlocal v
         P = TRAIN["p"] * TRAIN["eta"] * frac; F = min(TRAIN["te"] * frac, P / max(v, 0.5)) if frac > 0 else 0.0
-        a = (F - (resist(v) if v > 0.01 else 0)) / (TRAIN["m"] * TRAIN["rot"]); v = max(0.0, v + a * dt)
+        a = (F - (resist(v) if v > 0.01 else 0)) / (TRAIN["m"] * TRAIN["rot"]); v = min(TRAIN["vmax"], max(0.0, v + a * dt))
     sm = lambda u: u * u * (3 - 2 * u); cl = lambda u: min(1.0, max(0.0, u))
     # 1. start: the slowly-turned engine is spun faster, catches, races to a fast frantic idle and settles
     ev["start"] = 0.0
@@ -107,10 +112,10 @@ def simulate():
         r = ADD_RPM + (320 - ADD_RPM) * sm(cl(x / PW["crank"])); rec(0.25, -1); x += dt
     ev["catch"] = x
     while x < ev["catch"] + PW["catch"]:
-        r = 320 + (1080 - 320) * sm(cl((x - ev["catch"]) / PW["catch"])); rec(0.7, -1); x += dt
+        r = 320 + (960 - 320) * sm(cl((x - ev["catch"]) / PW["catch"])); rec(0.7, -1); x += dt
     a0 = x
     while x < a0 + PW["settle"]:
-        q = x - a0; r = IDLE + (1080 - IDLE) * np.exp(-q / 0.9) * (1 + 0.03 * np.sin(q * 9)); rec(0.3, -1); x += dt
+        q = x - a0; r = IDLE + (960 - IDLE) * np.exp(-q / 1.5) * (1 + 0.02 * np.sin(q * 5)); rec(0.3, -1); x += dt
     ev["idle"] = x
     while x < ev["idle"] + PW["idle"]:
         q = x - ev["idle"]; r = IDLE * (1 + 0.01 * np.sin(q * 4.3) + 0.004 * np.sin(q * 11)); rec(0.12, 0); x += dt
@@ -119,13 +124,16 @@ def simulate():
     for n, tgt in enumerate(NOTCH):
         a = x; ev["steps"].append(a); r0 = r; dur = PW["step"] if n < len(NOTCH) - 1 else PW["full"]
         while x < a + dur:
-            r = r0 + (tgt - r0) * sm(cl((x - a) / 0.75)); frac = (n + 1) / len(NOTCH) * min(1, (r - IDLE) / (tgt - IDLE + 1e-9) + 0.2)
-            ld = 0.25 + 0.75 * (r - IDLE) / (TOP - IDLE); train(frac * min(1, (x - ev["power"]) / 0.6 + 0.1)); rec(ld, n + 1); x += dt
+            # the governor: towards the notch's speed at a limited rate, easing in near the target
+            r += float(np.clip((tgt - r) * 1.6, -DOWN, UP)) * dt
+            # the generator's excitation follows the engine speed: the pull comes up with the revs (the 222 kN limit at the start)
+            frac = float(np.clip((r - IDLE) / (TOP - IDLE), 0, 1)) ** 1.1 * 0.92 + 0.08
+            ld = 0.25 + 0.75 * (r - IDLE) / (TOP - IDLE); train(frac * min(1, (x - ev["power"]) / 1.5 + 0.05)); rec(ld, n + 1); x += dt
     ev["full"] = ev["steps"][-1]
     # 3. controller shut: off load, the speed falls back to idle; the train runs on
     ev["off"] = x; r0 = r
     while x < ev["off"] + PW["off"] + PW["coast"]:
-        q = x - ev["off"]; r = IDLE + (r0 - IDLE) * np.exp(-q / 0.7); train(0); rec(0.1, 0); x += dt
+        r += float(np.clip((IDLE - r) * 1.2, -DOWN, UP)) * dt; train(0); rec(0.1, 0); x += dt
     ev["end"] = x
     return np.array(X), np.array(R_), np.array(V_), np.array(L_), np.array(N_), ev
 SX, SR_, SV, SL, SN, SEV = simulate()
@@ -190,75 +198,29 @@ C_GAS = 560.0
 HP = lambda f, o=2: signal.butter(o, f, "highpass", fs=SR, output="sos")
 BPf = lambda lo, hi, o=2: signal.butter(o, [lo, hi], "bandpass", fs=SR, output="sos")
 LPf = lambda f, o=2: signal.butter(o, f, "lowpass", fs=SR, output="sos")
-MAN = {"A": 1.55, "B": 1.40, "C": 1.70}                            # each bank's exhaust manifold + its run to the roof silencer (m, drawn)
+MAN = {"A": 1.55, "B": 1.25, "C": 1.85}                            # each bank's exhaust manifold + its run to the roof silencer (m, drawn)
+BANKG = {"A": 1.0, "B": 0.78, "C": 1.18}                           # the banks do not sound alike (different runs): this is what gives the
+                                                                   # drone its lower beat — every bank pulses 6 times a turn (150 Hz at 1,500)
 def bank_ir(b, L=0.25):
     """one bank's exhaust: a manifold + pipe up to the roof silencer — quarter-wave modes, softened by the silencer"""
     tt = np.arange(int(L * SR)) / SR; f1 = C_GAS / (4 * (MAN[b] + 1.6)); y = np.zeros_like(tt)
     for q in range(1, 40):
         f = (2 * q - 1) * f1
-        if f > 3600: break
-        Q = 3.2 + 0.3 * q; y += np.sin(2 * np.pi * f * tt) * np.exp(-tt * np.pi * f / Q) / q ** 0.5
-    fm = C_GAS / (4 * MAN[b]) * 3; y += 0.6 * np.sin(2 * np.pi * fm * tt) * np.exp(-tt * np.pi * fm / 5)
-    y = signal.sosfilt(LPf(1900), y) * np.minimum(1, tt / 0.0005); y = signal.sosfilt(HP(90), y); return y / np.abs(y).max()
+        if f > 2400: break
+        Q = 4.0 + 0.3 * q; y += np.sin(2 * np.pi * f * tt) * np.exp(-tt * np.pi * f / Q) / q ** 0.9      # v2: the low modes carry it
+    fm = C_GAS / (4 * MAN[b]) * 3; y += 0.35 * np.sin(2 * np.pi * fm * tt) * np.exp(-tt * np.pi * fm / 5)
+    y = signal.sosfilt(LPf(1100), y) * np.minimum(1, tt / 0.0008); y = signal.sosfilt(HP(32), y); return y / np.abs(y).max()
 def knock(seed):
     """the firing itself: a hard diesel knock through the liner and block (short, metallic, little body)"""
     r = np.random.default_rng(seed); L = int(0.06 * SR); tt = np.arange(L) / SR
-    k = signal.sosfilt(BPf(1400, 4800), r.standard_normal(L)) * np.exp(-tt / 0.0025)
-    ring = sum(g * np.sin(2 * np.pi * f * tt + r.random() * 6) * np.exp(-tt / d) for f, g, d in ((2350, 0.5, 0.006), (3700, 0.35, 0.004), (1180, 0.4, 0.008)))
-    body = np.sin(2 * np.pi * (95 + 10 * r.random()) * tt) * np.exp(-tt / 0.018) * np.minimum(1, tt / 0.001)
-    y = k + 0.7 * ring + 0.45 * body; return signal.sosfilt(HP(70), y / np.abs(y).max())
+    k = signal.sosfilt(BPf(600, 2600), r.standard_normal(L)) * np.exp(-tt / 0.003)                 # v2: duller, less "car"
+    ring = sum(g * np.sin(2 * np.pi * f * tt + r.random() * 6) * np.exp(-tt / d) for f, g, d in ((1450, 0.3, 0.006), (980, 0.35, 0.008)))
+    body = np.sin(2 * np.pi * (62 + 8 * r.random()) * tt) * np.exp(-tt / 0.035) * np.minimum(1, tt / 0.002)   # the heavy block answers
+    y = k + 0.6 * ring + 1.1 * body; return signal.sosfilt(HP(30), y / np.abs(y).max())
 def blowdown(seed):
     """the exhaust ports uncover: hot gas at pressure bursts into the manifold"""
     r = np.random.default_rng(seed); L = int(0.05 * SR); tt = np.arange(L) / SR
     y = signal.sosfilt(BPf(150, 2200), r.standard_normal(L)) * np.exp(-tt / 0.006) * np.minimum(1, tt / 0.0006); return y / np.abs(y).max()
-
-def engine_track(t, theta, rpm, vis, NS, skip):
-    """every firing at its own angle: the knock at the firing, the blowdown pulse into its bank's manifold when its exhaust
-    ports uncover (+PE.eo), the torque kick into the phasing gears (rattle at light load)"""
-    out = np.zeros(NS + SR); trains = {b: np.zeros(NS + SR) for b in "ABC"}; kick = np.zeros(NS + SR); n = 0
-    KN = [knock(s) for s in range(9)]; BD = [blowdown(s + 20) for s in range(9)]; tk = np.arange(len(KN[0])) / SR
-    gain = {c: 1 + 0.06 * rng.standard_normal() for c in ORDER}
-    for c, iv in vis:
-        for tf in crossings_of(theta, FIRE[c], t):
-            if not audible(iv, tf): continue
-            if c == ORDER[0] and skip[0] <= tf <= skip[1]: continue
-            r = float(np.interp(tf, t, rpm))
-            if r < 1: continue
-            nv = sum(audible(v[1], tf) for v in vis); rate = max(0.2, nv * r / 60)
-            ld = load_at(tf); a = min(1.0, (10 / rate) ** 0.33) * gain[c] * (1 + 1.2 / (1 + (rate / 12) ** 2))
-            cyc = 1 + (0.10 if r < 900 else 0.04) * rng.standard_normal(); amp = a * max(0.05, cyc) * (0.35 + 0.65 * ld)
-            s = int(tf * SR); n += 1
-            # the blowdown: when THIS cylinder's exhaust ports uncover (its crank turns PE.eo further)
-            dtb = PE["eo"] / max(1.0, r * 6); sb = int((tf + dtb) * SR)
-            if 0 <= sb < NS: trains[c[0]][sb] += amp
-            if 0 <= s < NS: kick[s] += a * cyc
-            wb = 0.4 + 0.6 / (1 + (rate / 70) ** 1.5); tau = float(np.clip(0.4 / rate, 0.0015, 0.06))
-            b = KN[(n + ORDER.index(c)) % 9] * np.exp(-tk / tau) * amp * wb * 0.55
-            m = min(len(b), NS + SR - s); out[s:s + m] += b[:m]
-            if rate < 120:   # slow: each blowdown is heard as its own puff as well
-                bd = BD[n % 9] * amp * 1.1 / (1 + rate / 30); m = min(len(bd), NS + SR - sb)
-                if sb >= 0 and m > 0: out[sb:sb + m] += bd[:m]
-    y = out.copy()
-    for b, tr in trains.items(): y += signal.fftconvolve(tr, bank_ir(b))[:NS + SR] * 1.1
-    print(f"  firings placed: {n}")
-    return signal.sosfilt(HP(35, 4), y[:NS]), kick[:NS]
-
-def gears_blower(t, theta, rpm, kick, NS):
-    """the phasing gears (rattle on each torque kick at light load, a whine rising with the revs) and the engine-driven blower
-    (air rush loud even at idle + an impeller whistle)"""
-    ts = np.arange(NS) / SR; r_s = np.interp(ts, t, rpm); th_s = np.interp(ts, t, theta); ld = np.array([load_at(x) for x in ts[::480]]); ld_s = np.interp(ts, ts[::480], ld)
-    # rattle: every kick, with backlash (random strength), rings the gear case; strong unloaded, gone under full load
-    rat = kick * (0.5 + rng.random(NS)) * np.clip(1.25 - 1.3 * ld_s, 0, 1)
-    L = int(0.03 * SR); tt = np.arange(L) / SR; ir = sum(g * np.sin(2 * np.pi * f * tt) * np.exp(-tt / d) for f, g, d in ((2150, 1.0, 0.004), (3300, 0.7, 0.003), (4700, 0.5, 0.002), (1450, 0.5, 0.005)))
-    rattle = signal.fftconvolve(rat, ir)[:NS]
-    TEETH = 47                                                      # drawn gear: the whine's pitch = teeth × crank turns a second
-    mesh = np.sin(2 * np.pi * th_s / 360 * TEETH) + 0.35 * np.sin(4 * np.pi * th_s / 360 * TEETH + 0.7)
-    whine = mesh * (0.15 + 0.85 * np.clip((r_s - 500) / 1000, 0, 1)) * (0.4 + 0.6 * ld_s)
-    # the blower: impeller at a fixed step-up ratio (drawn: 5.4×, 15 blades); air rush ∝ flow, present whenever it turns
-    bl_ph = 2 * np.pi * th_s / 360 * 5.4 * 15; whistle = np.sin(bl_ph) * np.clip(r_s / TOP, 0, 1.1) ** 1.5
-    air = signal.sosfilt(BPf(300, 2600), rng.standard_normal(NS)) + 0.5 * signal.sosfilt(BPf(2600, 6000), rng.standard_normal(NS))
-    flow = np.clip(r_s / TOP, 0, 1.1); rush = air * flow ** 1.6 * (0.7 + 0.3 * ld_s)
-    return rattle, whine, whistle, rush
 
 # ------------------------------------------------------------------ slow motion: one opposed-piston cylinder, one stroke pair
 def slowmo(t, phi, base, NS):
@@ -327,14 +289,21 @@ def main():
         if all(sc[k] == T.get(k) for k in sc): break
         T.update(sc)
     DUR = T["dur"]; N = int(DUR * IS); t, phi, base, rpm = clock(T, N); NS = int(DUR * SR)
-    vis = visibility(T)
-    eng, kick = engine_track(t, phi, rpm, vis, NS, skip=(S0 - 0.05, S1 + 0.05))
-    rattle, whine, whistle, rush = gears_blower(t, phi, rpm, kick, NS)
-    ts = np.arange(NS) / SR; r_s = np.interp(ts, t, rpm); on = cl((ts - T["all"] + 0.3) / 0.6)           # gears + blower: the whole engine
-    win_ = (ts > T["full"] + 2) & (ts < T["off"] - 0.3); lvl = np.sqrt(np.mean(eng[win_] ** 2)) + 1e-9
-    nrm = lambda x, w: x / (np.sqrt(np.mean(x[w] ** 2)) + 1e-9)
-    iw = (ts > T["idle"] + 0.3) & (ts < T["power"] - 0.1)
-    eng = eng + on * lvl * (0.55 * nrm(rattle, iw) * np.clip(1.3 - r_s / 1400, 0.15, 1) + 0.10 * nrm(whine, win_) + 0.07 * nrm(whistle, win_) + 0.45 * nrm(rush, win_))
+    vis = visibility(T); VD = dict(vis)
+    ts = np.arange(NS) / SR; r_s = np.interp(ts, t, rpm)
+    win_ = (ts > T["full"] + 3) & (ts < T["off"] - 0.3)
+    # v3 (owner's spec 2026-12-16): the engine is deltic_synth.py — layers A combustion, B exhaust + harmonic tone, C body,
+    # D blower, E mechanical — triggered by THIS clock's accumulated crank angle, one combustion per cylinder per turn
+    eng, layers, flog = DS.render(t, phi, rpm, ORDER, FIRE, PE["eo"], NS, vis=lambda c, x: audible(VD[c], x), load=load_at,
+                                  skip=lambda c, x: c == ORDER[0] and S0 - 0.05 <= x <= S1 + 0.05, IS=IS, ref=win_, follow=False)
+    print(f"  firings placed: {len(flog)}")
+    lvl = np.sqrt(np.mean(eng[win_] ** 2)) + 1e-9
+    # a Class 55 carries TWO Deltics: from the start the second one runs too, farther down the body, its governor never exactly
+    # matched (lags ~0.9 s, ~0.5 % apart) → the slow beat of two engines
+    t2 = T["start"] + 0.9; r2 = np.where(t >= t2, np.interp(t - 0.9, t, rpm) * (1.005 + 0.003 * np.sin(0.37 * t)), 0.0)
+    phi2 = np.cumsum(r2 * 6) / IS + 137.0
+    eng2, _, _ = DS.render(t, phi2, r2, ORDER, FIRE, PE["eo"], NS, vis=lambda c, x: x >= t2, load=load_at, IS=IS, ref=win_, follow=False, seed=2)
+    eng2 = signal.sosfilt(LPf(1600, 2), eng2); eng = eng + 0.5 * eng2 * lvl / (np.sqrt(np.mean(eng2[win_] ** 2)) + 1e-9)
     # loudness follows THIS engine: an idle that is mostly air and gear rattle, a drone that grows with each controller step
     st = np.array([load_at(x) for x in ts[::480]]); ld_s = np.interp(ts, ts[::480], st)
     tgt_db = -1.0 + 9.0 * np.log10(np.clip(np.maximum(r_s, IDLE * 0.9) / TOP, 0, 1.05)) - 2.5 * (1 - ld_s)
@@ -347,8 +316,15 @@ def main():
     sk = int(T["smoke"] * SR); L = int(0.5 * SR); tt = np.arange(L) / SR
     eng[sk:sk + L] += signal.sosfilt(BPf(80, 900), rng.standard_normal(L)) * np.exp(-tt / 0.12) * lvl * 1.4
     sl, ev = slowmo(t, phi, base, NS); sl *= lvl / (np.sqrt(np.mean(sl[int(S0 * SR):int(S1 * SR)] ** 2)) + 1e-9) * 0.55
+    # a heavy machine in a big space: early reflections off a shed roof and a short tail (only on the running engine)
+    L = int(1.0 * SR); irv = np.zeros(L); tt = np.arange(L) / SR
+    for d_, g_ in ((0.023, 0.45), (0.041, 0.32), (0.067, 0.26), (0.089, 0.18), (0.131, 0.12)): irv[int(d_ * SR)] = g_
+    irv += signal.sosfilt(LPf(2400), rng.standard_normal(L)) * np.exp(-tt / 0.28) * 0.05 * np.minimum(1, tt / 0.02)
+    room = cl((ts - T["start"] + 0.5) / 1.0); eng = eng + 0.35 * room * signal.fftconvolve(eng, irv)[:NS]
     mu = music(DUR); duck = 1 - 0.5 * np.clip(r_s / TOP, 0, 1)
-    out = eng / lvl * 0.25 + sl / lvl * 0.25 + mu * 0.02 * duck
+    # the one-by-one part: single combustions are sparse — lift them so they are heard, still below the running engine
+    att = 1 + 1.6 * cl((ts - T["one"][0] + 0.4) / 0.6) * cl((T["start"] - ts) / 1.2)
+    out = eng / lvl * 0.25 * att + sl / lvl * 0.45 + mu * 0.02 * duck
     tb = ev["bang"]; pre = np.clip((ts - (tb - 0.35)) / 0.3, 0, 1) * (ts < tb); out *= 1 - 0.6 * pre ** 1.5
     fade = np.clip(np.minimum(ts / 0.05, (DUR - ts) / 2.2), 0, 1); out *= fade
     out = np.tanh(out * 1.5) / 1.5; out *= 0.89 / np.abs(out).max()
