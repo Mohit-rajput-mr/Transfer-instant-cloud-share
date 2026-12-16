@@ -16,5 +16,5 @@ def make(src, out, lines, pill):
 W, A = (255, 255, 255), (255, 179, 71)
 src, dst = sys.argv[1], sys.argv[2]
 make(f"{src}/a.png", f"{dst}/thumb-1.jpg", [("1 → 2 → 4 → 8 …", 150, A), ("EVERY CRUSH MAKES 2", 84, W)], "UNTIL THE GEAR CRACKS")
-make(f"{src}/b.png", f"{dst}/thumb-2.jpg", [("2,551", 190, A), ("MARBLES FROM JUST 1", 84, W)], "11 DOUBLINGS")
-make(f"{src}/c.png", f"{dst}/thumb-3.jpg", [("IT CRACKED", 160, (255, 106, 61)), ("NO ROOM LEFT", 96, W)], "1 MARBLE → 2,551")
+make(f"{src}/b.png", f"{dst}/thumb-2.jpg", [("4,096", 190, A), ("SQUEEZED INTO ONE RING", 80, W)], "IT HOLDS ~2,300")
+make(f"{src}/c.png", f"{dst}/thumb-3.jpg", [("IT CRACKED", 160, (255, 106, 61)), ("1 MARBLE → 4,096", 92, W)], "12 DOUBLINGS")

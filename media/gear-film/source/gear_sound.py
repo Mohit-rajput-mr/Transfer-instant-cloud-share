@@ -6,9 +6,9 @@ sound sits on the frame where it happens. Our own synthesis, nothing sampled. On
   clack  — marble on marble: a tiny glass click, louder for harder hits
   wall   — marble on the steel ring: a short metallic tick
   tick   — the gear's teeth meshing with the ring: a mechanical ratchet click per ring tooth, plus a low whirr bed
-  double — the marbles have doubled (2, 4, 8 …): a two-note chime that climbs one step higher every doubling
-  tooth  — the gear gains its two teeth: a soft bell under the chime
-  strain — the last seconds: the brass groans, and each crack that runs across the gear ticks and splinters
+  (no chime on the doublings: owner 2026-12-16 "we don't need that blink sound")
+  strain — from the moment the ring is full: the brass groans and the glass creaks, harder as the marbles squeeze in;
+           at the end each crack that runs across the gear ticks and splinters
   crack  — the gear breaks: a snap, a low boom, a metal ring, the shards clattering, the marbles slumping
 usage: python3 gear_sound.py events.json score.wav DURATION"""
 import json, sys
@@ -94,26 +94,16 @@ ph = 2 * np.pi * np.cumsum(fm) / FS
 hum = (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph)) * (rate > 0.5) * np.clip(rate / 40, 0, 1) * 0.07
 L += hum; R += hum
 
-# ---------------------------------------------------------------- tooth + double: bell under a rising two-note chime
-def bell(f, d=0.9):
-    n = int(1.6 * FS); tt = t_(n)
-    v = sum(a * np.sin(2 * np.pi * f * m * tt) * np.exp(-tt / (d * dd)) for m, a, dd in [(1, 1.0, 1.0), (2.0, 0.45, 0.6), (2.76, 0.25, 0.4), (5.4, 0.12, 0.2)])
-    v *= 1 - np.exp(-tt / 0.002); return v / np.max(np.abs(v))
-for e in [e for e in EV if e["k"] == "tooth"]:
-    place(bell(note(int(round((e["z"] - 10) / 2)), 165.0), 1.2), e["t"], 0.1, 0.0)
-for e in [e for e in EV if e["k"] == "double"]:
-    d = e["d"]; g = 0.26 if d <= 6 else 0.2
-    place(bell(note(4 + d, 220.0), 0.7), e["t"], g, -0.15)
-    place(bell(note(6 + d, 220.0), 0.9), e["t"] + 0.09, g * 0.9, 0.15)
-
 # ---------------------------------------------------------------- strain: the brass groans; each crack ticks and splinters
-n = int(2.8 * FS); tt = t_(n); u = np.clip(tt / 2.6, 0, 1)
+FULL = next((e["t"] for e in EV if e["k"] == "full"), CRACK - 2.6); T0 = min(FULL, CRACK - 2.6)
+n = int((CRACK - T0 + 0.2) * FS); tt = t_(n); u = np.clip(tt / (CRACK - T0), 0, 1)
 grf = 70 + 60 * u ** 2 + 8 * np.sin(2 * np.pi * 3.1 * tt) * u
 groan = sum(a * np.sin(2 * np.pi * np.cumsum(grf * m) / FS) for m, a in [(1, 1.0), (2.03, 0.5), (3.11, 0.3), (4.7, 0.15)])
 groan = lp(groan * (1 + 0.6 * bp(rng.standard_normal(n), 20, 60) * 8), 1200) * u ** 2
-creak = bp(rng.standard_normal(n), 400, 1600) * (0.5 + 0.5 * np.sin(2 * np.pi * 11 * tt) ** 8) * u ** 3 * 0.6
+creak = bp(rng.standard_normal(n), 400, 1600) * (0.5 + 0.5 * np.sin(2 * np.pi * 11 * tt) ** 8) * u ** 2 * 0.6
+creak += bp(rng.standard_normal(n), 2500, 7000) * (np.abs(bp(rng.standard_normal(n), 3, 12)) * 6).clip(0, 1) * u * 0.35   # glass grinding
 sv = groan / np.max(np.abs(groan)) + creak; sv[-int(0.2 * FS):] *= np.linspace(1, 0, int(0.2 * FS))
-place(sv, CRACK - 2.6, 0.22)
+place(sv, T0, 0.24)
 def splinter(seed):
     r = np.random.default_rng(seed); n = int(0.5 * FS); tt = t_(n); v = np.zeros(n)
     for k in range(9):
@@ -148,8 +138,10 @@ L = L + 0.16 * reverb(L); R = R + 0.16 * reverb(R)
 L = hp(L, 30); R = hp(R, 30)
 st = np.stack([L, R], 1)[: int(DUR * FS)]
 fade = np.ones(len(st)); k = int(0.8 * FS); fade[-k:] = np.linspace(1, 0, k) ** 2; st *= fade[:, None]
-# master: set the body of the film (5 s … the crack) to a steady loudness, then a soft limiter for the peaks (the crack)
-body = st[int(5 * FS): int(CRACK * FS)]; st *= 0.16 / np.sqrt(np.mean(body ** 2))
+# master: set the body of the film (5 s … the ring is full) to a steady loudness, then a soft limiter for the peaks (the crack)
+# the squeeze is dense (hundreds of crushes a second): ride it down so it sits a few dB over the body, not at the limiter
+rid = np.ones(len(st)); i0, i1 = int(FULL * FS), int(CRACK * FS); rid[i0:i1] = np.linspace(1, 0.5, i1 - i0) ** 1; st *= rid[:, None]
+body = st[int(5 * FS): int(FULL * FS)]; st *= 0.16 / np.sqrt(np.mean(body ** 2))
 st = 0.95 * np.tanh(st / 0.95)
 wavfile.write(out_path, FS, (st * 32767).astype(np.int16))
 def seg(a, b):

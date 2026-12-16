@@ -4,7 +4,7 @@
 // at load, from a full run of the same sim (so every chunk knows when the crack comes).
 import { createSim, P, M } from "./sim.js";
 const cv = document.getElementById("c"), g = cv.getContext("2d");
-const W = 1080, H = 1920, CX = P.CX, CY = P.CY, Z = P.Z, RP = P.RP, TAU = Math.PI * 2;
+const W = 1080, H = 1920, CX = P.CX, CY = P.CY, DOTX = P.CX, DOTY = P.CY + P.DOTY, Z = P.Z, RP = P.RP, TAU = Math.PI * 2;
 const RIN = RP - M, RWALL = RP + 1.25 * M, RO = RWALL + 30;
 const FINALE = 6.4;                                  // seconds after the crack: shards fly, the marbles slump, the answer
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (u) => u * u * (3 - 2 * u), out3 = (u) => 1 - (1 - u) ** 3;
@@ -25,6 +25,7 @@ const sprite = COLS.map((c) => { const s = document.createElement("canvas"); s.w
   q.fillStyle = "rgba(255,255,255,0.9)"; q.beginPath(); q.ellipse(22, 19, 7, 4.5, -0.6, 0, TAU); q.fill(); return s; });
 const glowSpr = (() => { const s = document.createElement("canvas"); s.width = s.height = 128; const q = s.getContext("2d"); const gr = q.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.25, "rgba(255,255,255,0.45)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); return s; })();
+const hotSpr = (() => { const s = document.createElement("canvas"); s.width = s.height = 128; const q = s.getContext("2d"); q.drawImage(glowSpr, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = "#ff5a2a"; q.fillRect(0, 0, 128, 128); return s; })();
 const tint = COLS.map((c) => { const s = document.createElement("canvas"); s.width = s.height = 128; const q = s.getContext("2d"); q.drawImage(glowSpr, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, 128, 128); return s; });
 
 // ---------------------------------------------------------------- the set: background, the steel ring (static parts cached)
@@ -85,9 +86,9 @@ function text(q, s, x, y, size, color, align = "left", font = "Archivo", weight 
 
 // ---------------------------------------------------------------- one full run first: when the gear cracks
 const THUMB = location.search.includes("thumb");   // clean stills for the thumbnails: no title, HUD, watermark or logo
-let CRACK, FINAL_N; const DBL = [];
+let CRACK, FINAL_N, FULL_N = 0, FULL_T = 1e9; const DBL = [];
 { const T = createSim(); while (T.crack < 0 && T.t < 120) T.stepOnce();
-  CRACK = T.crack; FINAL_N = T.n; for (const e of T.ev) if (e.k === "double") DBL.push(e);
+  CRACK = T.crack; FINAL_N = T.n; for (const e of T.ev) { if (e.k === "double") DBL.push(e); if (e.k === "full") { FULL_N = e.n; FULL_T = e.t; } }
   window.DURATION = Math.ceil((CRACK + FINALE) * 10) / 10; window.CRACK = CRACK; window.FINAL_N = FINAL_N; }
 
 // ---------------------------------------------------------------- the crack: jagged lines from the teeth to the hub, then shards
@@ -102,7 +103,6 @@ let S = null, evI = 0;
 const recent = [];                     // crush / spawn / tooth / double events of the last ~1 s, for the effects
 function reset() { S = createSim(); evI = 0; recent.length = 0; }
 reset();
-const LAD = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096], LADL = ["1", "2", "4", "8", "16", "32", "64", "128", "256", "512", "1K", "2K", "4K"];
 let crackPose = null;                  // the gear at the moment it cracked (it stops rolling then)
 
 window.render = (t) => {
@@ -118,13 +118,18 @@ window.render = (t) => {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
   g.fillStyle = "#030407"; g.fillRect(0, 0, W, H);
   // shake (the strain trembles; the crack kicks)
-  let shx = 0, shy = 0; if (fc > 0 && fc < 0.7) { const a = (1 - fc / 0.7) ** 2 * 16; shx = Math.sin(fc * 93) * a; shy = Math.cos(fc * 71) * a; } else if (fc <= 0 && strain > 0) { const a = strain ** 2 * 2.6; shx = Math.sin(t * 157) * a; shy = Math.cos(t * 131) * a; }
+  let shx = 0, shy = 0; if (fc > 0 && fc < 0.7) { const a = (1 - fc / 0.7) ** 2 * 16; shx = Math.sin(fc * 93) * a; shy = Math.cos(fc * 71) * a; } else if (fc <= 0 && (strain > 0 || S.press > 0)) { const a = Math.max(strain ** 2 * 2.6, S.press * 1.6); shx = Math.sin(t * 157) * a; shy = Math.cos(t * 131) * a; }
   g.setTransform(1, 0, 0, 1, shx, shy);
   g.drawImage(bg, 0, 0);
   // marbles
   const NOW = S.t;
   for (let i = 0; i < S.n; i++) { const r = S.rad[i], age = NOW - S.born[i], k = age < 0.16 ? back(age / 0.16) : 1, rr = r * k * 1.02; if (rr <= 0.2) continue;
     g.drawImage(sprite[S.col[i]], S.x[i] - rr, S.y[i] - rr, 2 * rr, 2 * rr); }
+  // under tension: each marble pressed into its neighbours glows hot in proportion to how far they overlap
+  if (S.n > 1200) { g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < S.n; i++) { const q = clamp((S.pres[i] - 2.5) / 9); if (q <= 0.02) continue; const hr = S.rad[i] * (1.3 + 0.7 * q);
+      g.globalAlpha = 0.55 * q; g.drawImage(hotSpr, S.x[i] - hr, S.y[i] - hr, 2 * hr, 2 * hr); }
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
   // while there are only a few, each marble gets a soft halo in its own colour so it reads on a phone
   if (S.n < 64) { const ha = 0.55 * clamp((64 - S.n) / 48); g.globalCompositeOperation = "lighter"; g.globalAlpha = ha;
     for (let i = 0; i < S.n; i++) { const hr = S.rad[i] * 5; g.drawImage(tint[S.col[i]], S.x[i] - hr, S.y[i] - hr, 2 * hr, 2 * hr); }
@@ -132,7 +137,7 @@ window.render = (t) => {
   // gear (whole, before the crack)
   const gz = S.z; let toothGlow = 0; for (let i = recent.length - 1; i >= 0; i--) { const e = recent[i]; if (e.k === "tooth") { toothGlow = Math.max(toothGlow, 1 - (t - e.t) / 0.35); break; } }
   const hbOf = (rc) => Math.max(20, Math.min(0.2 * rc, 92));
-  if (fc <= 0) { drawGear(g, S.cx, S.cy, gz, S.rc, S.psi, clamp(toothGlow), strain * strain);
+  if (fc <= 0) { drawGear(g, S.cx, S.cy, gz, S.rc, S.psi, clamp(toothGlow), Math.max(strain * strain, 0.75 * S.press));
     if (strain > 0) { // cracks run in from the teeth toward the hub
       const hb = hbOf(S.rc); g.save(); g.lineJoin = "round"; g.lineCap = "round";
       for (const c of CRL) { const f = clamp((strain - 0.35 - c.delay * 0.8) / 0.45); if (f <= 0) continue; const m = Math.max(1, Math.round(f * (c.pts.length - 1)));
@@ -165,15 +170,22 @@ window.render = (t) => {
         g.beginPath(); g.moveTo(X + Math.cos(an) * sz, Y + Math.sin(an) * sz); g.lineTo(X + Math.cos(an + 2.3) * sz * 0.7, Y + Math.sin(an + 2.3) * sz * 0.7); g.lineTo(X + Math.cos(an - 2.2) * sz * 0.6, Y + Math.sin(an - 2.2) * sz * 0.6); g.fill(); }
       g.globalAlpha = 1 - u; g.fillStyle = "#fff6d8"; for (let s = 0; s < 4; s++) { const an = R() * TAU, d = (220 + 300 * R()) * a, X = e.x + Math.cos(an) * d, Y = e.y + Math.sin(an) * d; g.fillRect(X - 1.2, Y - 1.2, 2.4, 2.4); } }
     else if (e.k === "spawn" && a < 0.35) { const u = a / 0.35, rs = (e.r || 8.5) * (1.4 + 2.6 * u); g.globalAlpha = 0.6 * (1 - u); g.drawImage(tint[e.c], e.x - rs, e.y - rs, 2 * rs, 2 * rs);
-      if (S.n < 400 && e.fx !== undefined) { g.globalAlpha = 0.5 * (1 - u); g.strokeStyle = COLS[e.c]; g.lineWidth = 2.2; g.beginPath(); g.moveTo(e.fx, e.fy); g.lineTo(e.x, e.y); g.stroke(); } }
+      if (S.n < 400 && e.fx !== undefined) { const gr = g.createLinearGradient(e.fx, e.fy, DOTX, DOTY); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(1, COLS[e.c]);
+        g.globalAlpha = 0.55 * (1 - u); g.strokeStyle = gr; g.lineWidth = 2.4; g.beginPath(); g.moveTo(e.fx, e.fy); g.lineTo(DOTX, DOTY); g.stroke(); } }
     else if (e.k === "crack" && a < 1.2) { const R = hsh(991), u = a / 1.2;
       g.globalAlpha = 0.8 * (1 - u) ** 2; const fs = 140 + 500 * u; g.drawImage(glowSpr, crackPose ? crackPose.cx - fs : e.x - fs, (crackPose ? crackPose.cy : e.y) - fs, 2 * fs, 2 * fs);
       for (let s = 0; s < 90; s++) { const an = R() * TAU, sp = 300 + 900 * R(), d = sp * (a - 0.45 * a * a), X = (crackPose ? crackPose.cx : e.x) + Math.cos(an) * d * (crackPose ? 1 : 1), Y = (crackPose ? crackPose.cy : e.y) + Math.sin(an) * d + 600 * a * a;
         g.globalAlpha = (1 - u) * (0.5 + 0.5 * R()); g.fillStyle = s % 3 ? "#ffc861" : "#fff2cf"; const sz = 1.5 + 2.5 * R(); g.fillRect(X - sz, Y - sz, 2 * sz, 2 * sz); } } }
   g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+  // the dot every new marble is born at (above the @orbi.films name): pulses on each birth
+  { let pu = 0; for (let i = recent.length - 1; i >= 0; i--) { const e = recent[i]; if (e.k === "spawn") { pu = Math.max(pu, clamp(1 - (t - e.t) / 0.3)); if (t - e.t > 0.3) break; } }
+    const dim = fc > 0 ? clamp(1 - fc / 1.5) * 0.6 + 0.25 : 1, gs = 22 + 30 * pu;
+    g.globalCompositeOperation = "lighter"; g.globalAlpha = (0.35 + 0.6 * pu) * dim; g.drawImage(glowSpr, DOTX - gs, DOTY - gs, 2 * gs, 2 * gs); g.globalCompositeOperation = "source-over";
+    g.globalAlpha = dim; g.strokeStyle = "rgba(255,226,150,0.9)"; g.lineWidth = 2; g.beginPath(); g.arc(DOTX, DOTY, 9 + 3 * pu, 0, TAU); g.stroke();
+    g.fillStyle = "#fff6d8"; g.beginPath(); g.arc(DOTX, DOTY, 3.2 + 1.5 * pu, 0, TAU); g.fill(); g.globalAlpha = 1; }
   // ×2: the first doublings get a big pop at the marble that made them
   if (!THUMB) for (const e of recent) if (e.k === "double" && e.d <= 6) { const a = t - e.t; if (a < 0 || a > 1.15) continue; const u = a / 1.15, k = back(clamp(a / 0.3));
-    g.save(); g.translate(e.x, e.y - 50 - 40 * out3(u)); g.scale(k * 2, k * 2); g.shadowColor = "rgba(255,176,32,0.9)"; g.shadowBlur = 16; text(g, `×2 = ${e.n}`, 0, 0, 40, "#ffd25a", "center", "Archivo", 900, 1 - u * u * u); g.restore(); }
+    g.save(); g.translate(DOTX, DOTY - 62 - 40 * out3(u)); g.scale(k * 2, k * 2); g.shadowColor = "rgba(255,176,32,0.9)"; g.shadowBlur = 16; text(g, `×2 = ${e.n}`, 0, 0, 40, "#ffd25a", "center", "Archivo", 900, 1 - u * u * u); g.restore(); }
   g.setTransform(1, 0, 0, 1, 0, 0);
   // the crack: a hot white flash
   if (fc > 0 && fc < 0.6) { const fl = g.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 900); fl.addColorStop(0, `rgba(255,236,200,${0.55 * (1 - fc / 0.6)})`); fl.addColorStop(1, "rgba(255,236,200,0)"); g.fillStyle = fl; g.fillRect(0, 0, W, H); }
@@ -186,10 +198,12 @@ window.render = (t) => {
   const q1 = fc > 0.7 ? clamp((fc - 0.7) / 0.45) : 0;
   text(g, "1 marble.", CX, 205, 72, "#ffffff", "center", "Archivo", 800, 1 - q1);
   text(g, "Every crush makes 2.", CX, 290, 72, "#ffb020", "center", "Archivo", 800, 1 - q1);
-  text(g, "How many until the gear cracks?", CX, 355, 40, "#aeb8c8", "center", "Archivo", 600, 1 - q1);
+  const qf = clamp((t - FULL_T) / 0.4);
+  text(g, "How many until the gear cracks?", CX, 355, 40, "#aeb8c8", "center", "Archivo", 600, (1 - q1) * (1 - qf));
+  if (qf > 0) text(g, "The ring is full. They keep squeezing in…", CX, 355, 40, "#ff8a5a", "center", "Archivo", 700, (1 - q1) * qf);
   if (q1 > 0) { const k = back(q1); g.save(); g.translate(CX, 270); g.scale(k, k); g.shadowColor = "rgba(255,80,30,0.8)"; g.shadowBlur = 30; text(g, "IT CRACKED", 0, 0, 118, "#ff6a3d", "center", "Archivo", 900, q1); g.restore();
     text(g, `1 marble → ${fmt(FINAL_N)} marbles`, CX, 350, 44, "#ffffff", "center", "Archivo", 700, clamp((fc - 1.3) / 0.5));
-    text(g, `${DBL.length} doublings · no room left in the ring`, CX, 405, 32, "#aeb8c8", "center", "JB", 600, clamp((fc - 1.8) / 0.5)); }
+    text(g, `${DBL.length} doublings · in a ring that holds ~${fmt(P.CAP)}`, CX, 405, 32, "#aeb8c8", "center", "JB", 600, clamp((fc - 1.8) / 0.5)); }
   // ---------------- HUD (bottom)
   const y0 = 1556;
   text(g, "MARBLES", 90, y0, 28, "#8d98aa", "left", "JB", 600);
@@ -202,11 +216,6 @@ window.render = (t) => {
   g.font = '700 38px "Archivo"'; const wt = g.measureText(" teeth").width;
   text(g, fc > 0 ? "cracked" : " teeth", W - 90, y0 + 92, 38, "#8d98aa", "right", "Archivo", 700); if (fc <= 0) text(g, `${gz}`, W - 90 - wt, y0 + 92, 84, zc, "right", "Archivo", 900);
   else text(g, `${gz}`, W - 90 - g.measureText("cracked").width - 12, y0 + 92, 84, zc, "right", "Archivo", 900);
-  // the doubling ladder: 1 2 4 8 … lights up as the count passes each power of two
-  const ly = y0 + 214, lw = (W - 180) / LAD.length;
-  for (let k = 0; k < LAD.length; k++) { const on = S.n >= LAD[k], X = 90 + k * lw; let pk = 0; for (const e of recent) if (e.k === "double" && e.n === LAD[k]) pk = Math.max(pk, clamp(1 - (t - e.t) / 0.7));
-    const hgt = 44 + 12 * pk; g.fillStyle = on ? (pk > 0 ? "#ffd25a" : "#f2b84b") : "rgba(140,155,180,0.16)"; g.beginPath(); g.roundRect(X + 3, ly - hgt / 2, lw - 6, hgt, 8); g.fill();
-    text(g, LADL[k], X + lw / 2, ly + 9, LADL[k].length > 2 ? 22 : 26, on ? "#1a1205" : "#6f7a8c", "center", "Archivo", 800); }
   window.STATE = st;
 };
 window.ready = true;
