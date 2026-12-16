@@ -818,7 +818,13 @@ def build_stages():
     for k, (x0, x1, y0, y1) in enumerate(CORR):
         if k == hero: continue
         lids.append(grid(f"lid{k}", x0 - 0.02, x1 + 0.02, y0 - 0.02, y1 + 0.02, 0.1, lambda x, y: 0.025, M))
-    for o in lids: o.data.color_attributes.new("mud", "FLOAT_COLOR", "POINT")
+    ks = [k for k in range(len(CORR)) if k != hero]
+    for o, k in zip(lids, ks):   # corridor rects overlap at the jog corners: two coplanar lids there render black, so the later one gives way
+        o.data.color_attributes.new("mud", "FLOAT_COLOR", "POINT")
+        prev = [CORR[j] for j in ks if j < k]
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        gone = [f for f in bm.faces if any(a0 < f.calc_center_median().x < a1 and b0 < f.calc_center_median().y < b1 for (a0, a1, b0, b1) in prev)]
+        bmesh.ops.delete(bm, geom=gone, context="FACES"); bm.to_mesh(o.data); bm.free()
     bpy.ops.object.select_all(action="DESELECT")
     for o in lids: o.select_set(True)
     bpy.context.view_layer.objects.active = lids[0]; bpy.ops.object.join(); lid_rest = bpy.context.view_layer.objects.active; lid_rest.name = "lid_rest"
@@ -948,6 +954,17 @@ def build_props():
     z = rz0 + 0.12   # boarded walls
     while z < rz1:
         plank(((rx0 + rx1) / 2, ry1 - 0.01, z), (rx1 - rx0, 0.025, 0.2), Euler((0, 0, 0)), dg); plank((rx0 + 0.01, (ry0 + ry1) / 2, z), (0.025, ry1 - ry0, 0.2), Euler((0, 0, 0)), dg); z += 0.21
+    # closed in: the earth is not modelled behind the timber, so every face the cut can look through must be boarded
+    plank(((rx0 + rx1) / 2, (ry0 + ry1) / 2, rz1 + 0.02), (rx1 - rx0, ry1 - ry0, 0.04), Euler((0, 0, 0)), dg)        # ceiling boards
+    for (ya, yb) in ((ry0, ys0), (ys1, ry1)):                                                                    # end wall, door left open
+        plank((rx1 - 0.01, (ya + yb) / 2, (rz0 + rz1) / 2), (0.025, yb - ya, rz1 - rz0), Euler((0, 0, 0)), dg)
+    plank((rx1 - 0.01, (ys0 + ys1) / 2, (rz0 + 2.0 + rz1) / 2), (0.025, ys1 - ys0, rz1 - rz0 - 2.0), Euler((0, 0, 0)), dg)
+    sh = coll("shaft"); vs, fs = [], []                                                                          # the stair shaft: two walls + roof
+    for yy in (ys0 - 0.02, ys1 + 0.02):
+        b = len(vs); vs += [(x0s, yy, z0s - 0.1), (x1s, yy, z1s - 0.1), (x1s, yy, z1s + 2.05), (x0s, yy, z0s + 2.05)]; fs.append((b, b + 1, b + 2, b + 3))
+    b = len(vs); vs += [(x0s, ys0 - 0.02, z0s + 2.05), (x1s, ys0 - 0.02, z1s + 2.05), (x1s, ys1 + 0.02, z1s + 2.05), (x0s, ys1 + 0.02, z0s + 2.05)]; fs.append((b, b + 1, b + 2, b + 3))
+    b = len(vs); vs += [(x0s, ys0 - 0.02, z0s - 0.1), (x1s, ys0 - 0.02, z1s - 0.1), (x1s, ys1 + 0.02, z1s - 0.1), (x0s, ys1 + 0.02, z0s - 0.1)]; fs.append((b, b + 1, b + 2, b + 3))
+    mesh_obj("shaft", vs, fs, tim, coll=sh)
     for zb in (rz0 + 0.35, rz0 + 1.2):   # two-tier bunks of wire netting on timber frames
         plank((rx0 + 0.45, (ry0 + ry1) / 2 + 0.6, zb), (0.75, 2.0, 0.06), Euler((0, 0, 0)), dg, paint_mat("netting", (0.05, 0.045, 0.035), 0.9))
     plank((-7.0, 1.4, rz0 + 0.72), (1.0, 0.6, 0.04), Euler((0, 0, 0)), dg)   # table
@@ -1156,7 +1173,7 @@ CAMK = [  # t, position, look-at, fov   (low shots stay inside the dug space: be
     (60.6, (-0.4, -2.4, 0.9), (1.0, 0.3, 0.4), 50), (63.2, (-5.0, -7.0, -5.0), (-6.5, 1.5, -7.6), 55), (66.4, (-5.5, -7.4, -6.0), (-6.8, 1.5, -7.9), 55),
     (68.4, (-7.0, -3.0, 1.6), (-5.0, 14.0, -1.0), 55), (70.0, (-3.0, 18.7, 1.3), (-12.0, 19.5, -1.2), 50), (71.2, (-3.05, 19.5, -0.4), (-12.0, 19.5, -1.0), 50), (72.6, (-3.1, 19.5, 2.2), (-12.0, 19.5, -1.6), 50), (72.8, (-3.1, 19.5, 2.2), (-12.0, 19.5, -1.6), 50), (74.4, (-40, -20, 48), (-25, 25, 0), 55), (75.8, (-42, -24, 52), (-25, 25, 0), 55),
     (77.6, (-2, -22, 14), (22, 0, 0), 55), (79.6, (8, -16, 5), (22, -2, 0.4), 55), (82.6, (-25, -30, 34), (0, 5, -1), 50),
-    (86.0, (-12, -6, 16), (0, 11, -1), 50), (90.4, (-9, -2, 11), (0, 11, -1), 50), (94.8, (2.6, -6.5, 1.3), (0, 0, -0.6), 50), (98.5, (2.2, -5.4, 1.0), (0, 0, -0.6), 50)]
+    (86.0, (-12, -6, 16), (0, 11, -1), 50), (90.4, (-9, -2, 11), (0, 11, -1), 50), (94.8, (3.0, -6.8, 2.9), (0, 0, -1.0), 50), (98.5, (2.5, -5.6, 2.5), (0, 0, -1.0), 50)]
 def herm(keys, t, idx):
     T = [k[0] for k in keys]
     if t <= T[0]: return V(keys[0][idx]) if idx < 3 else keys[0][idx]
@@ -1246,7 +1263,7 @@ def state(t):
     # -- section cut (parapet/parados profile, then the dugout)
     cut = -1e6
     cut = cut_at(t)
-    show(W_["dugout"], 61.0 <= t < 68.5)
+    show(W_["dugout"], 61.0 <= t < 68.5); show(bpy.data.collections["shaft"], 61.0 <= t < 68.5)
     set_cut(cut); show(W_["wireC"], t >= 75.0 or t < 10.9)
     # -- shell burst in the bay beyond the +y traverse
     tb = 87.1; b = W_["burst"]; fo, fl = W_["flash"]

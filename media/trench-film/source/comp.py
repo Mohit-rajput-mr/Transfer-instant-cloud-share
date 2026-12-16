@@ -76,6 +76,10 @@ class Painter:
 def fade(t, t0, t1, f=0.3): return max(0.0, min(1.0, (t - t0) / f, (t1 - t) / f))
 def draw(t, items, W, H):
     p = Painter(W, H); edge = {"l": 0, "r": 0}
+    cap = next((text for (t0, t1, text) in CH if t0 <= t < t1), None)
+    if cap:   # labels keep clear of the caption
+        f = p.font(F800, 70 * p.k); bb = p.d.textbbox((0, 0), cap, font=f, stroke_width=int(4 * p.k)); tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        p.boxes.append(((p.img.width - tw) / 2 - 20 * p.k, 1190 * p.k - th / 2 - 20 * p.k, (p.img.width + tw) / 2 + 20 * p.k, 1190 * p.k + th / 2 + 20 * p.k))
     for it in items:
         k = it["k"]; col = hexc(it.get("color", "#ffffff")); al = fade(t, it["t0"], it["t1"]); ca = col[:3] + (int(255 * al),)
         if al <= 0: continue
@@ -85,8 +89,8 @@ def draw(t, items, W, H):
                 X, Y = p.P(q); r = 9 * p.k
                 p.d.ellipse([X - r, Y - r, X + r, Y + r], fill=ca, outline=(0, 0, 0, int(200 * al)), width=int(2 * p.k))
                 ty = Y - 90 * p.k; tx = X + 40 * p.k
-                p.d.line([(X, Y), (tx, ty)], fill=ca, width=int(4 * p.k))
-                p.tag(tx, ty + 30 * p.k, it["text"], col, al)
+                TX, TY, tw_, th_ = p.tag(tx, ty + 30 * p.k, it["text"], col, al)   # (moved clear of others if it had to be)
+                p.d.line([(X, Y), (TX, TY + th_ / 2)], fill=ca, width=int(4 * p.k))
             else:   # off frame: a tag at the nearest side edge with a chevron pointing toward its place
                 side = "l" if q[0] < 540 or q[2] <= 0 else "r"; y = 760 + 110 * edge[side]; edge[side] += 1
                 X, Y, w, h = p.tag((62 if side == "l" else 1018) * p.k, y * p.k, it["text"], col, al, anchor="lt" if side == "l" else "rt")
@@ -123,8 +127,7 @@ def draw(t, items, W, H):
             for r in it["rects2"]:
                 if all(q[2] > 0 for q in r):
                     pts = [p.P(q) for q in r]; p.d.polygon(pts, fill=hexc("#ffd34d", int(110 * al)), outline=hexc("#ffd34d", int(255 * al)), width=int(5 * p.k))
-    for (t0, t1, text) in CH:
-        if t0 <= t < t1: p.caption(text); break
+    if cap: p.caption(cap)
     return p.out()
 
 def comp_one(png, js, outp):
