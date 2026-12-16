@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""GEAR vs MARBLES — the sound, every effect placed from the sim's own event log (make_events.cjs → events.json), so each
+"""GEAR vs MARBLES v2 — the sound, every effect placed from the sim's own event log (make_events.cjs → events.json), so each
 sound sits on the frame where it happens. Our own synthesis, nothing sampled. One sound per action:
   crush  — a glass marble cracking: a bright noise snap + two or three glassy pings (smaller marble → higher), a soft thump
   spawn  — a new marble popping in: a short rising bubble "bloop", tuned to a pentatonic note by colour
   clack  — marble on marble: a tiny glass click, louder for harder hits
   wall   — marble on the steel ring: a short metallic tick
   tick   — the gear's teeth meshing with the ring: a mechanical ratchet click per ring tooth, plus a low whirr bed
-  tooth  — the gear gains a tooth: a bell note that climbs the scale as the gear grows
-  milestone (100 / 1,000 / 10,000 crushed): a sparkle swell
-  lock   — the perfect fit: a heavy metal clunk, a shimmer chord, the whoosh of the turn
+  double — the marbles have doubled (2, 4, 8 …): a two-note chime that climbs one step higher every doubling
+  tooth  — the gear gains its two teeth: a soft bell under the chime
+  strain — the last seconds: the brass groans, and each crack that runs across the gear ticks and splinters
+  crack  — the gear breaks: a snap, a low boom, a metal ring, the shards clattering, the marbles slumping
 usage: python3 gear_sound.py events.json score.wav DURATION"""
 import json, sys
 import numpy as np
@@ -17,7 +18,7 @@ from scipy.io import wavfile
 
 FS = 48000
 ev_path, out_path, DUR = sys.argv[1], sys.argv[2], float(sys.argv[3])
-D = json.load(open(ev_path)); EV = D["ev"]; LOCK = D["lock"]
+D = json.load(open(ev_path)); EV = D["ev"]; CRACK = D["crack"]
 NS = int(DUR * FS) + FS
 L = np.zeros(NS); R = np.zeros(NS)
 rng = np.random.default_rng(1216)
@@ -93,35 +94,50 @@ ph = 2 * np.pi * np.cumsum(fm) / FS
 hum = (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph)) * (rate > 0.5) * np.clip(rate / 40, 0, 1) * 0.07
 L += hum; R += hum
 
-# ---------------------------------------------------------------- tooth: a bell note that climbs as the gear grows
+# ---------------------------------------------------------------- tooth + double: bell under a rising two-note chime
 def bell(f, d=0.9):
     n = int(1.6 * FS); tt = t_(n)
     v = sum(a * np.sin(2 * np.pi * f * m * tt) * np.exp(-tt / (d * dd)) for m, a, dd in [(1, 1.0, 1.0), (2.0, 0.45, 0.6), (2.76, 0.25, 0.4), (5.4, 0.12, 0.2)])
     v *= 1 - np.exp(-tt / 0.002); return v / np.max(np.abs(v))
 for e in [e for e in EV if e["k"] == "tooth"]:
-    z = e["z"]; step = int(round(15 * (z - 9) / 51)); place(bell(note(step, 330.0)), e["t"], 0.17 if z < 60 else 0.0, 0.0)
+    place(bell(note(int(round((e["z"] - 10) / 2)), 165.0), 1.2), e["t"], 0.1, 0.0)
+for e in [e for e in EV if e["k"] == "double"]:
+    d = e["d"]; g = 0.26 if d <= 6 else 0.2
+    place(bell(note(4 + d, 220.0), 0.7), e["t"], g, -0.15)
+    place(bell(note(6 + d, 220.0), 0.9), e["t"] + 0.09, g * 0.9, 0.15)
 
-# ---------------------------------------------------------------- milestones: a sparkle swell at 100, 1,000, 10,000 crushed
-def sparkle(seed):
-    r = np.random.default_rng(seed); n = int(1.2 * FS); out = np.zeros(n)
-    for k in range(18):
-        f = note(15 + r.integers(0, 10), 220.0); i0 = int(r.random() * 0.5 * FS); m = n - i0; tt = t_(m)
-        out[i0:] += np.sin(2 * np.pi * f * tt) * np.exp(-tt / 0.18) * 0.5
-    sw = hp(r.standard_normal(n), 4000) * np.exp(-((t_(n) - 0.25) / 0.2) ** 2) * 0.4; v = out + sw; return v / np.max(np.abs(v))
-for k, m in enumerate((100, 1000, 10000)):
-    hit = [e for e in cr if e.get("n") == m]
-    if hit: place(sparkle(700 + k), hit[0]["t"], 0.2 + 0.05 * k, 0.0)
+# ---------------------------------------------------------------- strain: the brass groans; each crack ticks and splinters
+n = int(2.8 * FS); tt = t_(n); u = np.clip(tt / 2.6, 0, 1)
+grf = 70 + 60 * u ** 2 + 8 * np.sin(2 * np.pi * 3.1 * tt) * u
+groan = sum(a * np.sin(2 * np.pi * np.cumsum(grf * m) / FS) for m, a in [(1, 1.0), (2.03, 0.5), (3.11, 0.3), (4.7, 0.15)])
+groan = lp(groan * (1 + 0.6 * bp(rng.standard_normal(n), 20, 60) * 8), 1200) * u ** 2
+creak = bp(rng.standard_normal(n), 400, 1600) * (0.5 + 0.5 * np.sin(2 * np.pi * 11 * tt) ** 8) * u ** 3 * 0.6
+sv = groan / np.max(np.abs(groan)) + creak; sv[-int(0.2 * FS):] *= np.linspace(1, 0, int(0.2 * FS))
+place(sv, CRACK - 2.6, 0.22)
+def splinter(seed):
+    r = np.random.default_rng(seed); n = int(0.5 * FS); tt = t_(n); v = np.zeros(n)
+    for k in range(9):
+        i0 = int((0.03 * k + 0.012 * r.random()) * FS); m = n - i0; t2 = t_(m)
+        v[i0:] += bp(r.standard_normal(m), 1500, 7000) * np.exp(-t2 / 0.004) * (1 - k / 10)
+    v += sum(a * np.sin(2 * np.pi * f * tt) * np.exp(-tt / 0.12) for f, a in [(1240, 0.3), (1915, 0.2)]); return v / np.max(np.abs(v))
+for j, tl in enumerate(D.get("lines", [])): place(splinter(800 + j), tl, 0.3, (j / 3 - 1) * 0.4)
 
-# ---------------------------------------------------------------- lock: the perfect fit
-n = int(4.5 * FS); tt = t_(n)
-clunk = (np.sin(2 * np.pi * 58 * tt) * np.exp(-tt / 0.25) * 1.0 + bp(rng.standard_normal(n), 120, 1800) * np.exp(-tt / 0.03) * 0.8
-         + sum(a * np.sin(2 * np.pi * f * tt) * np.exp(-tt / d) for f, a, d in [(182, 0.5, 1.2), (411, 0.35, 0.9), (689, 0.25, 0.7), (1043, 0.15, 0.5)]))
-place(clunk / np.max(np.abs(clunk)), LOCK, 0.9)
-chord = sum(np.sin(2 * np.pi * f * tt + k) for k, f in enumerate([261.63, 329.63, 392.0, 523.25, 659.25])) / 5
-chord *= np.clip(tt / 0.6, 0, 1) * np.exp(-np.maximum(tt - 1.5, 0) / 1.6)
-place(lp(chord, 3000) , LOCK + 0.25, 0.32)
-wh = bp(rng.standard_normal(int(3.2 * FS)), 300, 2500); w_t = t_(len(wh)); wh *= np.sin(np.pi * np.clip(w_t / 3.0, 0, 1)) ** 2
-place(wh, LOCK + 0.6, 0.18)
+# ---------------------------------------------------------------- the crack
+n = int(5.0 * FS); tt = t_(n)
+snap = bp(rng.standard_normal(n), 600, 12000) * np.exp(-tt / 0.012) * 1.2
+boom = np.sin(2 * np.pi * np.cumsum(48 + 40 * np.exp(-tt / 0.08)) / FS) * np.exp(-tt / 0.45) * 1.1
+ring_ = sum(a * np.sin(2 * np.pi * f * tt) * np.exp(-tt / d) for f, a, d in [(212, 0.5, 1.4), (487, 0.4, 1.0), (811, 0.3, 0.8), (1293, 0.2, 0.6), (2017, 0.12, 0.4)])
+crack = snap + boom + ring_; place(crack / np.max(np.abs(crack)), CRACK, 1.0)
+# shards: a clatter of brass pieces bouncing away
+r2 = np.random.default_rng(77)
+for k in range(26):
+    t0 = CRACK + 0.05 + 1.6 * r2.random() ** 1.6; f = 900 + 2600 * r2.random(); m = int(0.12 * FS); t2 = t_(m)
+    cl = np.sin(2 * np.pi * f * t2) * np.exp(-t2 / 0.03) + 0.5 * np.sin(2 * np.pi * f * 2.3 * t2) * np.exp(-t2 / 0.015) + 0.4 * hp(r2.standard_normal(m), 2500) * np.exp(-t2 / 0.003)
+    place(cl / np.max(np.abs(cl)), t0, 0.16 * (1 - (t0 - CRACK) / 2.2), float(r2.uniform(-0.6, 0.6)))
+# the marbles slump into the space the gear left: a long glassy pour
+n = int(3.0 * FS); tt = t_(n)
+pour = (bp(rng.standard_normal(n), 1500, 8000) * 0.6 + bp(rng.standard_normal(n), 300, 1500) * 0.4) * (1 - np.exp(-tt / 0.08)) * np.exp(-tt / 0.9)
+place(pour, CRACK + 0.05, 0.25)
 
 # ---------------------------------------------------------------- the room: a soft bed, a little reverb, limit, normalise
 bed = lp(rng.standard_normal(NS), 400) * 0.02; L += bed; R += bed
@@ -132,10 +148,10 @@ L = L + 0.16 * reverb(L); R = R + 0.16 * reverb(R)
 L = hp(L, 30); R = hp(R, 30)
 st = np.stack([L, R], 1)[: int(DUR * FS)]
 fade = np.ones(len(st)); k = int(0.8 * FS); fade[-k:] = np.linspace(1, 0, k) ** 2; st *= fade[:, None]
-# master: set the body of the film (5 s … the lock) to a steady loudness, then a soft limiter for the peaks (the lock clunk)
-body = st[int(5 * FS): int(LOCK * FS)]; st *= 0.16 / np.sqrt(np.mean(body ** 2))
+# master: set the body of the film (5 s … the crack) to a steady loudness, then a soft limiter for the peaks (the crack)
+body = st[int(5 * FS): int(CRACK * FS)]; st *= 0.16 / np.sqrt(np.mean(body ** 2))
 st = 0.95 * np.tanh(st / 0.95)
 wavfile.write(out_path, FS, (st * 32767).astype(np.int16))
 def seg(a, b):
     x = st[int(a * FS): int(b * FS)].mean(1); return round(20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9), 1)
-print("wrote", out_path, round(len(st) / FS, 2), "s | level dB: 0-5", seg(0, 5), "| 10-15", seg(10, 15), "| 25-30", seg(25, 30), "| 45-50", seg(45, 50), "| lock", seg(LOCK, LOCK + 2), "| end", seg(DUR - 3, DUR))
+print("wrote", out_path, round(len(st) / FS, 2), "s | level dB: 0-5", seg(0, 5), "| 10-15", seg(10, 15), "| 20-25", seg(20, 25), "| strain", seg(CRACK - 2.5, CRACK), "| crack", seg(CRACK, CRACK + 2), "| end", seg(DUR - 3, DUR))

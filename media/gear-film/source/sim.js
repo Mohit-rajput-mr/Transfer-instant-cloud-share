@@ -1,19 +1,22 @@
-// GEAR vs MARBLES — our own deterministic physics sim (owner 2026-12-16: "this kind of satisfying video, our own version").
-// A brass gear rolls round the inside of a steel ring gear (a real internal mesh: same tooth size, the gear turns backwards
-// as it rolls). Glass marbles fall under gravity. A marble caught between the gear and the ring is crushed; every crushed
-// marble releases two new ones somewhere free in the ring, and the crushed count grows the gear one tooth at a time, until it
-// has as many teeth as the ring and fits it exactly. Everything is fixed-step and seeded: the same numbers come out in Node
-// (sound events) and in the browser (picture), so every sound sits on its frame.
+// GEAR vs MARBLES v2 — our own deterministic physics sim (owner 2026-12-16: "it's a math: start with ONE marble; every marble
+// it crushes becomes 2: 1, 2, 4, 8 … until the ring is so full that the gear cracks").
+// A brass gear rolls round the inside of a steel ring gear (a real internal mesh: same tooth size, the gear turns backwards as it
+// rolls). Marbles fall under gravity. A marble trapped between the gear and the ring is crushed and splits into exactly TWO new
+// marbles, thrown out to both sides along the ring — so the count is always 1 + crushed, and it doubles every time all the
+// marbles of a "generation" have been crushed. Each doubling (2, 4, 8 … marbles) adds two teeth to the gear. When a crushed
+// marble's two halves find no room anywhere in the ring, the ring is jammed: the gear cracks.
+// Everything is fixed-step and seeded: the same numbers come out in Node (sound events) and in the browser (picture).
 export const P = {
   W: 1080, H: 1920, CX: 540, CY: 960,
   Z: 60, RP: 444,                 // ring: 60 teeth, pitch radius (px)
-  z0: 8,                          // the gear starts with 8 teeth
-  b: 8.5,                         // marble radius
+  z0: 8, ZPER: 2,                 // the gear starts with 8 teeth and gains 2 per doubling
+  b: 7,                           // marble radius
   g: 2300,                        // gravity px/s²
   DT: 1 / 240,                    // physics step
-  OMEGA: 2 * Math.PI / 2.7,       // carrier: one lap of the ring in 2.7 s
-  NSTART: 8, SPAWN: 3,
-  MAXB: 5200, VMAX: 2600, SPEEDUP: 3, BK: 0.28, BMIN: 3, TLOCK: 53.5, CURVE: 1.15, TH: null,
+  OMEGA: 1.4,                     // carrier: one lap of the ring in 4.5 s at the start
+  SPEEDUP: 1.2,                   // … a little faster as the gear grows
+  VT: 380, VIN: 900, VUP: 500,     // the two halves are thrown out: along the ring, in toward the middle, and up
+  MAXB: 6000, VMAX: 2600,
 };
 export const M = 2 * P.RP / P.Z;  // module (px per tooth / π)
 
@@ -38,7 +41,7 @@ export function createSim(opt = {}) {
   const x = new Float64Array(N), y = new Float64Array(N), px = new Float64Array(N), py = new Float64Array(N);
   const rad = new Float64Array(N), col = new Uint8Array(N), born = new Float64Array(N), id = new Int32Array(N);
   const R = rng(20261216);
-  const S = { p, n: 0, t: 0, step: 0, phi: Math.PI / 2, crushed: 0, z: p.z0, rc: M * p.z0 / 2, psi: 0, cx: 0, cy: 0, lock: -1, nextId: 0, cal: [],
+  const S = { p, n: 0, t: 0, step: 0, phi: Math.PI / 2, crushed: 0, z: p.z0, rc: M * p.z0 / 2, psi: 0, cx: 0, cy: 0, crack: -1, nextId: 0, dbl: 0,
     x, y, rad, col, born, id, ev: [], ticks: 0, lastTick: 0 };
   const KRC = 0.0577869003210697;                   // 1 − exp(−DT/0.07) as a literal (DT 1/240 s): the same bits in every engine
   const RIN = p.RP - M, RWALL = p.RP + 1.25 * M;                     // ring tooth tips / roots
@@ -57,12 +60,20 @@ export function createSim(opt = {}) {
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const cj2 = cj + dj, ci2 = ci + di; if (ci2 < 0 || cj2 < 0 || ci2 >= GW || cj2 >= GH) continue;
       for (let k = head[cj2 * GW + ci2]; k >= 0; k = next[k]) if (k < S.n && (x[k] - xx) ** 2 + (y[k] - yy) ** 2 < (rad[k] + r + 1) ** 2) return false; }
     return true; };
-  // new marbles appear in the space the gear leaves free (an annulus round the ring's centre), never inside a tooth or a marble
-  // late on the space left is a thin crescent: the new marbles come out smaller (they still fit), so the crushing never runs dry
-  const newR = () => Math.max(p.BMIN, Math.min(b, p.BK * (p.RP - S.rc)));
-  function spawnFree() { rebuild(); const e = p.RP - S.rc, rn = newR(), r0 = Math.max(0, S.rc - e - M), r1 = RWALL - rn - 1;
-    for (let tries = 0; tries < 90; tries++) { const a = R() * TAU, rr = Math.sqrt(r0 * r0 + R() * (r1 * r1 - r0 * r0)), xx = p.CX + rr * dcos(a), yy = p.CY + rr * dsin(a);
-      if (free(xx, yy, rn) && ringPen(xx, yy, rn) <= 0) { const i = add(xx, yy, (R() - 0.5) * 60, (R() - 0.5) * 60, rn); rebuild(); return i; } } return -1; }
+  // the two new marbles: the nearest free places along the ring on each side of the crush (side = +1 / −1), thrown away from
+  // it; if one side is blocked all the way round, anywhere free in the ring; if there is no room at all, the ring is jammed
+  function spawnNear(xc, yc, side) { rebuild(); const a0 = datan2(yc - p.CY, xc - p.CX), dA = (2 * b + 1.5) / (RWALL - b);
+    // first choice: popped out over the gear, on the ring-centre side of it (side by side), thrown up and apart
+    { const ux = dcos(a0), uy = dsin(a0), e = p.RP - S.rc, r0 = e - S.rc - M - b - 4;
+      for (let m = 0; m < 6 && r0 - m * (2 * b + 1) > 0; m++) { const rr = r0 - m * (2 * b + 1), xx = p.CX + ux * rr - uy * side * (b + 1.5), yy = p.CY + uy * rr + ux * side * (b + 1.5);
+        if (free(xx, yy, b) && ringPen(xx, yy, b) <= 0) return add(xx, yy, -uy * side * p.VT - ux * p.VIN * 0.5, ux * side * p.VT - uy * p.VIN * 0.5 - p.VUP, b); } }
+    for (let st = 1; st * dA < Math.PI * 1.02; st++) { const a = a0 + side * st * dA, ca = dcos(a), sa = dsin(a);
+      for (let m = 0; m < 4; m++) { const rr = RWALL - b - 1 - m * (2 * b + 0.5), xx = p.CX + rr * ca, yy = p.CY + rr * sa;
+        if (free(xx, yy, b) && ringPen(xx, yy, b) <= 0) { const tx = -sa * side, ty = ca * side; return add(xx, yy, tx * p.VT - ca * p.VIN, ty * p.VT - sa * p.VIN - p.VUP, b); } } }
+    const r1 = RWALL - b - 1;
+    for (let tries = 0; tries < 600; tries++) { const a = R() * TAU, rr = Math.sqrt(R()) * r1, xx = p.CX + rr * dcos(a), yy = p.CY + rr * dsin(a);
+      if (free(xx, yy, b) && ringPen(xx, yy, b) <= 0) return add(xx, yy, 0, -120, b); }
+    return -1; }
   // push a marble out of a disc obstacle; returns the penetration that was removed
   function outOf(i, ox, oy, rr) { const dx = x[i] - ox, dy = y[i] - oy, d2 = dx * dx + dy * dy, m = rr + rad[i]; if (d2 >= m * m) return 0; const d = Math.sqrt(d2) || 1e-6, pen = m - d; x[i] += dx / d * pen; y[i] += dy / d * pen; return pen; }
   // ring: wall (stay inside the root circle) + its teeth (two discs per tooth); returns the deepest penetration
@@ -81,21 +92,19 @@ export function createSim(opt = {}) {
     for (let k = k0 - 1; k <= k0 + 1; k++) { const ak = S.psi + k * TAU / S.z, c = dcos(ak), s = dsin(ak);
       for (const [rr, rad] of [[S.rc + 0.42 * M, 0.42 * M], [S.rc - 0.45 * M, 0.62 * M]]) { const q = outOf(i, S.cx + c * rr, S.cy + s * rr, rad); if (q > pen) pen = q; } }
     return pen; }
-  function crush(i) { S.ev.push({ k: "crush", t: S.t, x: x[i], y: y[i], c: col[i], id: id[i], r: rad[i], n: S.crushed + 1 }); S.crushed++; remove(i);
-    for (let s = 0; s < p.SPAWN; s++) { const j = spawnFree(); if (j >= 0) S.ev.push({ k: "spawn", t: S.t, x: x[j], y: y[j], c: col[j], id: id[j], r: rad[j] }); } }
+  function crush(i) { const cx0 = x[i], cy0 = y[i]; S.ev.push({ k: "crush", t: S.t, x: cx0, y: cy0, c: col[i], id: id[i], r: rad[i], n: S.crushed + 1 }); S.crushed++; remove(i);
+    for (const side of [1, -1]) { const j = spawnNear(cx0, cy0, side);
+      if (j < 0) { S.crack = S.t; S.ev.push({ k: "crack", t: S.t, x: cx0, y: cy0, n: S.n }); return; }
+      S.ev.push({ k: "spawn", t: S.t, x: x[j], y: y[j], c: col[j], id: id[j], r: rad[j], fx: cx0, fy: cy0 }); }
+    // a new power of two: the marbles have doubled again → two more teeth on the gear
+    while (S.n >= 2 ** (S.dbl + 1)) { S.dbl++; S.ev.push({ k: "double", t: S.t, d: S.dbl, n: 2 ** S.dbl, x: cx0, y: cy0 }); S.z = p.z0 + p.ZPER * S.dbl; S.ev.push({ k: "tooth", t: S.t, z: S.z }); } }
   function stepOnce() {
     const dt = p.DT; S.t += dt; S.step++;
-    const gz = (S.z - p.z0) / (p.Z - p.z0);
-    if (S.lock < 0) S.phi += p.OMEGA * (1 + p.SPEEDUP * gz * gz) * dt;          // the gear rolls faster as it grows
-    // grow: target teeth from the crushed count; the radius eases to the new size in ~0.2 s
-    // teeth: in the film, tooth k+1 goes on when the crushed count reaches TH[k] (thresholds.json). Those thresholds were
-    // calibrated once by running this same sim with a planned growth-by-time curve (CAL mode, at least one crush per tooth).
-    const addTooth = () => { S.z++; S.ev.push({ k: "tooth", t: S.t, z: S.z, n: S.crushed }); if (S.z >= p.Z && S.lock < 0) { S.lock = S.t; S.ev.push({ k: "lock", t: S.t, n: S.crushed }); } };
-    if (p.TH) { while (S.z < p.Z && S.crushed >= p.TH[S.z - p.z0]) addTooth(); }
-    else { const u = Math.min(1, S.t / p.TLOCK), zs = p.z0 + (p.Z - p.z0) * Math.pow(u, p.CURVE); if (S.z < p.Z && S.z + 1 <= zs + 1e-9 && S.crushed > (S.cal.length ? S.cal[S.cal.length - 1] : 0)) { S.cal.push(S.crushed); addTooth(); } }
-    S.rc += (M * S.z / 2 - S.rc) * KRC; if (S.z >= p.Z && Math.abs(S.rc - p.RP) < 0.05) S.rc = p.RP;
+    const gz = (S.z - p.z0) / 22;
+    if (S.crack < 0) S.phi += p.OMEGA * (1 + p.SPEEDUP * gz * gz) * dt;          // the gear rolls a little faster as it grows
+    S.rc += (M * S.z / 2 - S.rc) * KRC;                                          // the radius eases to the new size in ~0.2 s
     pose();
-    const tk = Math.floor(S.phi * p.Z / TAU); if (tk !== S.lastTick && S.lock < 0) { S.lastTick = tk; S.ev.push({ k: "tick", t: S.t, z: S.z }); }
+    const tk = Math.floor(S.phi * p.Z / TAU); if (tk !== S.lastTick && S.crack < 0) { S.lastTick = tk; S.ev.push({ k: "tick", t: S.t, z: S.z }); }
     // integrate
     for (let i = 0; i < S.n; i++) { let vx = (x[i] - px[i]) * 0.9995, vy = (y[i] - py[i]) * 0.9995 + p.g * dt * dt; const v = hyp(vx, vy) / dt; if (v > p.VMAX) { vx *= p.VMAX / v; vy *= p.VMAX / v; }
       px[i] = x[i]; py[i] = y[i]; x[i] += vx; y[i] += vy; }
@@ -109,17 +118,16 @@ export function createSim(opt = {}) {
             x[i] -= ux * pen; y[i] -= uy * pen; x[k] += ux * pen; y[k] += uy * pen;
             if (it === 0) { const rv = ((x[k] - px[k]) - (x[i] - px[i])) * ux + ((y[k] - py[k]) - (y[i] - py[i])) * uy; if (rv < -900 * dt && hits < 3) { hits++; S.ev.push({ k: "clack", t: S.t, x: x[i], y: y[i], v: -rv / dt }); } } } } }
       for (let i = 0; i < S.n; i++) { const vv = it === 0 ? hyp(x[i] - px[i], y[i] - py[i]) / dt : 0; const q = ring(i); if (it === 0 && q > 0.5 && vv > 700 && hits < 5) { hits++; S.ev.push({ k: "wall", t: S.t, x: x[i], y: y[i], v: vv }); } }
-      for (let i = 0; i < S.n; i++) gear(i);
+      if (S.crack < 0) for (let i = 0; i < S.n; i++) gear(i);   // cracked: the gear is gone, the marbles slump into its space
     }
     // crushed: after the gear has pushed it, the marble is still deep in the ring's wall or teeth: there was no room
-    for (let i = S.n - 1; i >= 0; i--) { const dc = hyp(x[i] - S.cx, y[i] - S.cy); if (dc > S.rc + M + rad[i] + 2) continue; if (ring(i, true) > 0.32 * rad[i]) crush(i); }
-    if (S.z >= p.Z) for (let i = S.n - 1; i >= 0; i--) crush(i);   // a perfect fit leaves no room at all
+    if (S.crack < 0) for (let i = S.n - 1; i >= 0 && S.crack < 0; i--) { if (i >= S.n) continue; const dc = hyp(x[i] - S.cx, y[i] - S.cy); if (dc > S.rc + M + rad[i] + 2) continue; if (ring(i, true) > 0.32 * rad[i]) crush(i); }
   }
   S.add = add; S.stepOnce = stepOnce; S.pose = pose;
-  // the first marbles drop in from the top
-  pose(); for (let k = 0; k < p.NSTART; k++) add(p.CX + (k - (p.NSTART - 1) / 2) * 60, p.CY - 300 + (k % 2) * 40, 0, 0);
+  // ONE marble drops in from the top
+  pose(); add(p.CX + 40, p.CY - 300, 0, 0);
   S.ev.push({ k: "start", t: 0 });
   S.advance = (t) => { while (S.t + p.DT * 0.5 < t) stepOnce(); };
-  S.hash = () => { let h = 0; for (let i = 0; i < S.n; i++) h = (h * 31 + Math.round(x[i] * 100) + Math.round(y[i] * 7)) % 1000000007; return h + ":" + S.n + ":" + S.crushed + ":" + S.z; };
+  S.hash = () => { let h = 0; for (let i = 0; i < S.n; i++) h = (h * 31 + Math.round(x[i] * 100) + Math.round(y[i] * 7)) % 1000000007; return h + ":" + S.n + ":" + S.crushed + ":" + S.z + ":" + S.crack; };
   return S;
 }

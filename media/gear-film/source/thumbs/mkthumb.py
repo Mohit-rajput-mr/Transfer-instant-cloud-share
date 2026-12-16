@@ -1,4 +1,4 @@
-# Gear vs marbles thumbnails (FILM_PROMPT §6): a clean hero frame (film.html?thumb) + 3-6 big words at the top + one pill; no logo
+# Gear vs marbles v2 thumbnails (FILM_PROMPT §6): a clean hero frame (film.html?thumb) + 3-6 big words at the top + one pill; no logo
 import sys
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance
 F = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"; FB = "/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf"
@@ -15,6 +15,6 @@ def make(src, out, lines, pill):
     im.save(out, quality=90); print(out)
 W, A = (255, 255, 255), (255, 179, 71)
 src, dst = sys.argv[1], sys.argv[2]
-make(f"{src}/a.png", f"{dst}/thumb-1.jpg", [("IT EATS MARBLES", 112, W), ("TO GROW", 150, A)], "EVERY CRUSH GROWS THE GEAR")
-make(f"{src}/b.png", f"{dst}/thumb-2.jpg", [("26,243", 180, A), ("MARBLES CRUSHED", 96, W)], "WATCH THE GEAR GROW")
-make(f"{src}/c.png", f"{dst}/thumb-3.jpg", [("PERFECT FIT", 150, A), ("IT FILLS THE RING", 84, W)], "60 / 60 TEETH")
+make(f"{src}/a.png", f"{dst}/thumb-1.jpg", [("1 → 2 → 4 → 8 …", 150, A), ("EVERY CRUSH MAKES 2", 84, W)], "UNTIL THE GEAR CRACKS")
+make(f"{src}/b.png", f"{dst}/thumb-2.jpg", [("2,551", 190, A), ("MARBLES FROM JUST 1", 84, W)], "11 DOUBLINGS")
+make(f"{src}/c.png", f"{dst}/thumb-3.jpg", [("IT CRACKED", 160, (255, 106, 61)), ("NO ROOM LEFT", 96, W)], "1 MARBLE → 2,551")
