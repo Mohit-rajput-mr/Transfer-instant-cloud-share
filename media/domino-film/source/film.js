@@ -10,6 +10,7 @@ const back = (u) => { const s = 1.9; u = clamp(u); return 1 + (s + 1) * (u - 1) 
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
 await Promise.all([document.fonts.load('800 60px "Archivo"'), document.fonts.load('600 30px "JB"')]);
 const THUMB = location.search.includes("thumb");
+const ZOOM = THUMB ? parseFloat(new URLSearchParams(location.search).get("z")) || 0 : 0;   // thumbnail stills only: a closer camera
 // one colour per generation: the fractal lights up as a rainbow from the middle out
 const GCOL = ["#ffffff", "#ff4f6d", "#ff6a3d", "#ff9a2a", "#ffc531", "#d7e84a", "#2ad18b", "#23c6d9", "#23a0ff", "#7a6cff", "#d04fff"];
 const rgb = GCOL.map((c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
@@ -53,7 +54,7 @@ function domino(q, d, t, sc, boost) {
     if (sc * P.DW > 18) { q.strokeStyle = "rgba(0,0,0,0.35)"; q.lineWidth = 0.08 * sc * P.DT + 0.5; q.beginPath(); q.moveTo(X(f0, -hw), Y(f0, -hw)); q.lineTo(X(f1, -hw), Y(f1, -hw)); q.lineTo(X(f1, hw), Y(f1, hw)); q.lineTo(X(f0, hw), Y(f0, hw)); q.closePath(); q.stroke(); } }
 }
 window.render = (t) => {
-  const fe = t - END, sc = CAM(t);
+  const fe = t - END, sc = ZOOM || CAM(t);
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.drawImage(bg, 0, 0);
   // the table: a faint square under the whole tree
   { const h = 480 + 26; g.fillStyle = "rgba(14,18,28,0.85)"; g.strokeStyle = "rgba(160,180,210,0.22)"; g.lineWidth = 2; g.beginPath(); g.roundRect(CX - sc * h, CY - sc * h, 2 * sc * h, 2 * sc * h, 22 * sc); g.fill(); g.stroke(); }
