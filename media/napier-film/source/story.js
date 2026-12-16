@@ -25,7 +25,10 @@ const thAt = (t) => atR(SY.phi, t, SY.FS), rpmAt = (t) => atR(SY.rpm, t, 50), lo
 const TOPR = 1600, CYC = 360;
 const S0 = T.slow[0], S1 = T.slow[1], EV = SY.ev, BASE = SY.base, PE = T.ports, ORDER = T.order;
 const ADDS = T.adds.map(([no, a]) => ({ no, a })), NADD = ADDS.length;
-const HEAT = []; { let h = 0.6; for (let q = 0; q < SY.rpm.length; q++) { const rn = clamp((SY.rpm[q] - 600) / 900) * (0.4 + 0.6 * SY.load[Math.min(q, SY.load.length - 1)]); h += (rn - h) * 0.01; HEAT.push(0.75 * clamp(h)); } }
+// HEAT (owner 2026-12-16: "as the engine spins faster, parts become hotter, slightly red"): builds with the revs and the load
+// over a few seconds (time constant ~2.5 s), falls back slower; drives the exhaust, the liners, the blocks and the pistons' base glow
+const HEAT = []; { let h = 0.75; for (let q = 0; q < SY.rpm.length; q++) { const rn = clamp((SY.rpm[q] - 450) / 1050) ** 1.3 * (0.55 + 0.45 * SY.load[Math.min(q, SY.load.length - 1)]); h += (rn - h) * (rn > h ? 0.008 : 0.005); HEAT.push(clamp(h)); } }
+const LT0 = new THREE.Color(0xbfe6ff), LT1 = new THREE.Color(0xff7a4a);
 const heatAt = (t) => atR(HEAT, t, 50);
 
 // ---------------------------------------------------------------- set: the Engine Lab (graphite, polished black turntable)
@@ -202,9 +205,10 @@ H.frame("", async (ts) => {
   for (const cy of CY) setCyl(cy, clamp(visK(cy.name, t), 0, 1.2));
   const dress = t < T.iso + 0.2 ? 1 - ease(clamp((t - T.iso + 0.25) / 0.45)) : popK(t, T.all - 0.2); setExtras(clamp(dress, 0, 1.2));
   E.update(th); setCranks(t); E.updateMatrixWorld(true);
-  HU.heat.value = 0.9 * heat * (1 - slowK * 0.8); U.M.exh.emissiveIntensity = 0.55 * HU.heat.value; HU.px.value = H.r.domElement.height / 1920;
+  HU.heat.value = 0.9 * heat * (1 - slowK * 0.8); { const hv = HU.heat.value; U.M.exh.emissiveIntensity = 1.6 * hv; U.M.liner.uniforms.tint.value.copy(LT0).lerp(LT1, 0.85 * hv);
+    U.M.block.emissive.setRGB(1, 0.24, 0.06).multiplyScalar(0.5 * hv); U.M.jacket.emissive.setRGB(1, 0.2, 0.05).multiplyScalar(0.7 * hv); U.M.case.emissive.setRGB(1, 0.3, 0.1).multiplyScalar(0.12 * hv); } HU.px.value = H.r.domElement.height / 1920;
   // every visible cylinder's firing: a hot flash between its crowns on its own angle (many per frame at speed → fainter)
-  for (const cy of CY) { cy.burn.material.opacity = 0; cy.flash.material.opacity = 0; cy.hot.value = rpm > 400 ? 0.55 * heat * (0.5 + 0.5 * loadAt(t)) : 0; }
+  for (const cy of CY) { cy.burn.material.opacity = 0; cy.flash.material.opacity = 0; cy.hot.value = rpm > 400 ? 0.95 * HU.heat.value : 0; }
   const bpf = Math.abs(thF - thpF) / (CYC / CY.length), qf = 1 / (1 + Math.max(0, bpf - 1) / 1.6);
   if (slowK < 1) { const dF = Math.abs(thF - thpF), D = Math.max(10, 0.2 * dF); for (const cy of CY) { if (!heard(cy.name, tF) || (slowK > 0 && cy === FEAT)) continue; const p = (((thF - cy.fire) % CYC) + CYC) % CYC, f = p < dF + 3 * D ? (p < dF ? 1 : Math.exp(-(p - dF) / D)) * fireLoad(tF, p, rpmF) : 0;
     if (f <= 0.01) continue;
@@ -230,7 +234,7 @@ H.frame("", async (ts) => {
     const sh = clamp((rpm - 1200) / 300) * 0.002; P.p.add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)); }
   if (window.THUMB && window.DBG) { const c = JSON.parse(window.DBG[0]); P = orbit(c[0], c[1], c[2], c[5] === "c1" ? cylC(FEAT).add(V(0, c[3] || 0, 0)) : ENGC.clone().add(V(0, c[3] || 0, 0))); fov = c[4] || fov; }
   H.cam.up.set(0, 1, 0); H.cam.near = 0.01; H.cam.far = 60; look(P.p, P.t, fov); H.cam.setViewOffset(H.W, H.HH, 0, H.HH * 0.1, H.W, H.HH);
-  glow.material.opacity = 0.6 + 0.8 * heat;
+  glow.material.opacity = 0.6 + 0.6 * heat;
   H.bloom.strength = 0.18 + fx.fl * 0.3 + heat * 0.06; H.grade.uniforms.uCA.value = 0.0012 + fx.fl * 0.003; H.grade.uniforms.uVig.value = 0.38;
   stats(tF, thF, slowK); labels(t);
   hudShow("car", 1); hudShow("foot", 1);
