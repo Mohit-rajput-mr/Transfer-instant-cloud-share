@@ -558,6 +558,160 @@ def helmet_fit(c, R, up, hv, margin=0.006):
                 if r_ < 0 or math.hypot(l.x, l.y / 0.9) > r_ - margin / s_: ok = False; break
             if ok: return Hw
     return Matrix.Translation(c + up * 0.03) @ R @ Matrix.Scale(1.15, 4)
+def neck_build(bm, body, arm, hi, cmat):
+    """A whole neck. These avatars' head mesh stops at the jaw in front (their modern kit hid the throat), so the tunic's
+    neckline left a hole under the chin. Built in rest pose into the body mesh itself: the under-chin, throat and neck column
+    grow from the head's own lower edge (welded to it, its skin UVs carried down so the colour is continuous) into the tunic;
+    then a thin 1914 stand collar round the base, its top well below the jaw so the neck shows. Every new vertex is skinned
+    from its nearest original vertices, so the neck bends with the head and the shoulders like the rest of the body."""
+    from mathutils import kdtree
+    bpy.context.view_layer.update()
+    Mw = body.matrix_world; Mi = Mw.inverted(); Ma = arm.matrix_world; ab = arm.data.bones
+    n0 = Ma @ ab["Bip01 Neck"].head_local; ax = ((Ma @ ab["Bip01 Head"].head_local) - n0).normalized()
+    uvl = bm.loops.layers.uv.active; dl = bm.verts.layers.deform.verify()
+    def polar(q):
+        d = q - n0; h_ = d.dot(ax); dr = d - ax * h_; return h_, dr
+    # the head's lower boundary loop (not the eye sockets or the cut crown)
+    be = [e for e in bm.edges if sum(1 for f in e.link_faces if f.material_index in hi) == 1]
+    def low_v(v):
+        h_, dr = polar(Mw @ v.co); return h_ < 0.105 and dr.length < 0.13
+    be = [e for e in be if low_v(e.verts[0]) and low_v(e.verts[1])]
+    adj = {}
+    for e in be:
+        for a_, b_ in ((e.verts[0], e.verts[1]), (e.verts[1], e.verts[0])): adj.setdefault(a_, []).append(b_)
+    comps, seen = [], set()
+    for v in adj:
+        if v in seen: continue
+        st, cp = [v], []; seen.add(v)
+        while st:
+            x_ = st.pop(); cp.append(x_)
+            for y_ in adj[x_]:
+                if y_ not in seen: seen.add(y_); st.append(y_)
+        comps.append(cp)
+    cp = max(comps, key=len); cps = set(cp)
+    loop = [cp[0]]
+    if all(len([w for w in adj[v] if w in cps]) == 2 for v in cp):
+        prev = None
+        while True:
+            nx = [w for w in adj[loop[-1]] if w in cps and w is not prev]
+            if not nx or nx[0] is loop[0]: break
+            prev = loop[-1]; loop.append(nx[0])
+    if len(loop) != len(cp): loop = cp   # not a clean cycle: order by angle below
+    P = [polar(Mw @ v.co) for v in loop]
+    fwd_i = max(range(len(P)), key=lambda i: P[i][1].length); fwd = P[fwd_i][1].normalized()   # the chin
+    side = ax.cross(fwd)
+    ang = [math.atan2(dr.dot(side), dr.dot(fwd)) for _, dr in P]
+    if len(loop) == len(cp) and loop is cp:
+        o_ = sorted(range(len(loop)), key=lambda i: ang[i]); loop = [loop[i] for i in o_]; P = [P[i] for i in o_]; ang = [ang[i] for i in o_]
+    def uv_of(v):
+        for l in v.link_loops:
+            if l.face.material_index in hi: return l[uvl].uv.copy()
+        return Vector((0, 0))
+    UV = [uv_of(v) for v in loop]
+    def nr(a):   # neck column radius by direction: a little narrower front-to-back than across
+        return math.sqrt((0.057 * math.cos(a)) ** 2 + (0.063 * math.sin(a)) ** 2)
+    def dirv(a): return fwd * math.cos(a) + side * math.sin(a)
+    # rings below the edge: (fraction of the chin overhang kept, drop, column-height target, base flare)
+    rings = []
+    for i, (h0, dr) in enumerate(P):
+        a = ang[i]; r0 = dr.length; n = min(nr(a), r0); ov = max(0.0, r0 - n); col = []
+        hh = h0
+        for keep, drop in ((0.5, 0.010 + 0.10 * ov), (0.15, 0.012 + 0.25 * ov), (0.0, 0.016)):
+            hh -= drop; col.append((hh, n + keep * ov))
+        for tgt, fl in ((0.03, 1.0), (0.0, 1.07), (-0.045, 1.3)):
+            hh = min(hh - 0.012, tgt); col.append((hh, nr(a) * fl))
+        rings.append(col)
+    nring = len(rings[0]); N = len(loop)
+    orig = [v for v in bm.verts]
+    kd = kdtree.KDTree(len(orig))
+    for i, v in enumerate(orig): kd.insert(Mw @ v.co, i)
+    kd.balance()
+    def skin(v, q):
+        acc = {}; tot = 0.0
+        for co, idx, dist in kd.find_n(q, 6):
+            w = 1.0 / max(dist, 0.004) ** 2; tot += w
+            for g, gw in orig[idx][dl].items(): acc[g] = acc.get(g, 0.0) + w * gw
+        for g, gw in acc.items(): v[dl][g] = gw / tot
+    grid = [loop]
+    for k in range(nring):
+        row = []
+        for i in range(N):
+            h_, r_ = rings[i][k]; q = n0 + ax * h_ + dirv(ang[i]) * r_
+            v = bm.verts.new(Mi @ q); skin(v, q); row.append(v)
+        grid.append(row)
+    # skin texture for the new faces: mirror the head's own skin just above the seam (ping-pong over a 2.5 cm band), so the
+    # neck carries real pores and stubble, continuous at the edge, instead of one edge texel stretched into streaks
+    from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import barycentric_transform
+    hf = [f for f in bm.faces if f.material_index in hi]
+    tri, tuv = [], []
+    for f in hf:
+        ls = f.loops
+        for t_ in range(1, len(ls) - 1):
+            tri.append(tuple(Mw @ ls[m].vert.co for m in (0, t_, t_ + 1))); tuv.append(tuple(ls[m][uvl].uv for m in (0, t_, t_ + 1)))
+    bvh = BVHTree.FromPolygons([t_ for tt in tri for t_ in tt], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(tri))])
+    def skin_uv(i, depth):
+        m = 0.0125 - abs((depth % 0.025) - 0.0125)   # 0 at the seam, up to 1.25 cm, back to 0 ...
+        h0, dr = P[i]; q = n0 + ax * (h0 + m + 0.002) + dr
+        hit = bvh.find_nearest(q)
+        if hit[0] is None: return UV[i]
+        a_, b_, c_ = tri[hit[2]]; ua, ub, uc = tuv[hit[2]]
+        r_ = barycentric_transform(hit[0], a_, b_, c_, ua.to_3d(), ub.to_3d(), uc.to_3d()); return Vector((r_.x, r_.y))
+    RUV = [UV]
+    for k in range(nring):
+        row = []
+        for i in range(N):
+            h_, r_ = rings[i][k]; prev = (P[i][0], P[i][1].length) if k == 0 else rings[i][k - 1]
+            row.append(None)
+        RUV.append(row)
+    for i in range(N):   # depth along the surface from the seam, per column
+        d_ = 0.0; pv = (P[i][0], P[i][1].length)
+        for k in range(nring):
+            h_, r_ = rings[i][k]; d_ += math.hypot(h_ - pv[0], r_ - pv[1]); pv = (h_, r_); RUV[k + 1][i] = skin_uv(i, d_)
+    nf = []
+    for k in range(nring):
+        for i in range(N):
+            j = (i + 1) % N
+            if len(loop) != len(cp) and j == 0: continue
+            try: f = bm.faces.new((grid[k][i], grid[k][j], grid[k + 1][j], grid[k + 1][i]))
+            except ValueError: continue
+            f.material_index = hi[0]; f.smooth = True
+            for l in f.loops:
+                if l.vert in grid[k]: l[uvl].uv = RUV[k][grid[k].index(l.vert)]
+                else: l[uvl].uv = RUV[k + 1][grid[k + 1].index(l.vert)]
+            nf.append(f)
+    # outward normals: test one face of the column
+    bm.normal_update(); f = nf[len(nf) // 2]; c_ = Mw @ f.calc_center_median()
+    if (Mw.to_3x3() @ f.normal).dot(polar(c_)[1]) < 0:
+        for f in nf: f.normal_flip()
+    # the collar: a 4 mm wool band hugging the column, top 3.5 cm above the neck joint in front, 5.5 cm behind
+    cm = len(body.data.materials); body.data.materials.append(cmat)
+    def col_r(i, h_):   # the neck column's radius at height h_ along direction i
+        col = [(P[i][0], P[i][1].length)] + rings[i]
+        for (ha, ra), (hb, rb) in zip(col, col[1:]):
+            if hb <= h_ <= ha: return ra + (rb - ra) * (ha - h_) / max(1e-6, ha - hb)
+        return col[-1][1] if h_ < col[-1][0] else col[0][1]
+    NA = 48; cv = []
+    for i in range(NA):
+        a = -math.pi + 2 * math.pi * i / NA; li = min(range(N), key=lambda j: abs(math.atan2(math.sin(ang[j] - a), math.cos(ang[j] - a))))
+        top = 0.035 + 0.02 * (1 - math.cos(a)) / 2
+        prof = [(-0.035, col_r(li, -0.035) + 0.01 + 0.02 * (1 + math.cos(a)) / 2), (-0.012, col_r(li, -0.012) + 0.014), (top - 0.022, col_r(li, top - 0.022) + 0.006), (top, col_r(li, top) + 0.005)]
+        outer = [(h_, r_) for h_, r_ in prof]; inner = [(top - 0.004, col_r(li, top - 0.004) + 0.0015), (top - 0.03, col_r(li, top - 0.03) + 0.0015)]
+        rowv = []
+        for h_, r_ in outer + inner:
+            q = n0 + ax * h_ + dirv(a) * r_; v = bm.verts.new(Mi @ q); skin(v, q); rowv.append(v)
+        cv.append(rowv)
+    cf = []
+    for i in range(NA):
+        j = (i + 1) % NA
+        for k in range(len(cv[0]) - 1):
+            f = bm.faces.new((cv[i][k], cv[j][k], cv[j][k + 1], cv[i][k + 1])); f.material_index = cm; f.smooth = True; cf.append(f)
+    bm.normal_update()
+    for f in cf:   # outer rows face out, inner rows face the neck
+        k = next(k for k in range(len(cv[0])) if any(cv[i][k] in f.verts for i in range(NA)))
+        c_ = Mw @ f.calc_center_median(); out = polar(c_)[1]
+        want = 1 if k < 3 else -1
+        if (Mw.to_3x3() @ f.normal).dot(out) * want < 0: f.normal_flip()
 def collar_mat():
     if "collar" in bpy.data.materials: return bpy.data.materials["collar"]
     m = bpy.data.materials.new("collar"); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
@@ -702,7 +856,8 @@ def soldier(name, av, loc, rz, act, phase=0.0, speed=1.0, act2=None, inplace=Fal
                 for y_ in e.link_faces:
                     if y_.material_index in hi and y_.index not in seen: seen.add(y_.index); st.append(y_)
         if len(comp) < 100: junk += comp
-    bmesh.ops.delete(bm, geom=junk, context="FACES"); bm.to_mesh(body.data); bm.free()
+    bmesh.ops.delete(bm, geom=junk, context="FACES")
+    neck_build(bm, body, arm, hi, collar_mat()); bm.to_mesh(body.data); bm.free()
     hm = bpy.data.objects.new(name + "_helmet", helmet_mesh()); bpy.context.scene.collection.objects.link(hm); hm.data.materials.append(helmet_mat())
     sd = hm.modifiers.new("t", "SOLIDIFY"); sd.thickness = 0.003
     S = {"root": root, "arm": arm, "rig": rig, "rig2": rig2, "body": body, "helmet": hm, "phase": phase, "speed": speed, "len": ln, "blend": 0.0, "name": name}
@@ -717,8 +872,7 @@ def soldier(name, av, loc, rz, act, phase=0.0, speed=1.0, act2=None, inplace=Fal
     R = Matrix((xx, yx, zx)).transposed().to_4x4() @ Matrix.Rotation(math.radians(-8), 4, "X")
     # no part of the skull may poke through the shallow bowl: smallest scale (then lift) that holds every head vertex inside
     S["hoff"] = Mh.inverted() @ helmet_fit(c, R, up, hv); ev.to_mesh_clear()
-    S["att"] = [collar(name + "_collar", body, arm, hi, up)]
-    S["att"] += [puttee(name + "_putL", body, arm, "Bip01 L Calf", hi), puttee(name + "_putR", body, arm, "Bip01 R Calf", hi)]
+    S["att"] = [puttee(name + "_putL", body, arm, "Bip01 L Calf", hi), puttee(name + "_putR", body, arm, "Bip01 R Calf", hi)]
     SOLD.append(S); return S
 def pose_soldiers(t):
     sc = bpy.context.scene; f = t * 30.0
