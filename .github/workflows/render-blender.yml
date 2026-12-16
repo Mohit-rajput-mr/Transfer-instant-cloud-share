@@ -5,6 +5,8 @@
 # build/ov/%05d.json), comp.py (draws the overlays), fetch_assets.py, vo/lines.json, and render.json:
 #   {"script": "trench.py", "fps": 35, "tail": 0.55, "rs": 0.741, "samples": 24, "shards": 20, "limit": 0}
 # (limit > 0 renders only the first `limit` frames: a quick test of the whole pipeline.)
+# Optional "ranges": [[a, b], ...] renders only those frame ranges, one job each (re-render the slow parts of an earlier
+# run, split finer, then concat with that run's segments). Segments are named seg_<first frame>.mp4, so any mix sorts.
 # Jobs: assets (fetched once, shared as an artifact) -> render shards (frames, overlays, a near-lossless H.264 segment)
 # -> join (stream copy) published as <film>-video.mp4 (no audio) in a pre-release, tag render-<film>-<run id>.
 # Download it, then mux the film's score.wav locally and make the small encode.
@@ -36,7 +38,8 @@ jobs:
           c = json.load(open(f"{src}/render.json")); d = json.load(open(f"{src}/vo/lines.json"))["duration"]
           n = round((d + c.get("tail", 0.5)) * c["fps"])
           if c.get("limit"): n = min(n, c["limit"])
-          print(f"film={film}"); print(f"frames={n}"); print(f"shards={json.dumps(list(range(c['shards'])))}"); print(f"cfg={json.dumps(c)}")
+          k = len(c["ranges"]) if c.get("ranges") else c["shards"]
+          print(f"film={film}"); print(f"frames={n}"); print(f"shards={json.dumps(list(range(k)))}"); print(f"cfg={json.dumps(c)}")
           EOF
           cat "$GITHUB_OUTPUT"
   assets:
@@ -85,7 +88,10 @@ jobs:
           cd "media/${{ needs.plan.outputs.film }}/source"
           C='${{ needs.plan.outputs.cfg }}'; get() { python3 -c "import json,sys;print(json.loads(sys.argv[1])['$1'])" "$C"; }
           N=${{ needs.plan.outputs.frames }}; S=$(get shards); i=${{ matrix.shard }}; FPS=$(get fps)
-          a=$(( N * i / S )); b=$(( N * (i + 1) / S )); echo "frames $a..$b of $N"
+          a=$(( N * i / S )); b=$(( N * (i + 1) / S ))
+          R=$(python3 -c "import json,sys;r=json.loads(sys.argv[1]).get('ranges');print(*(r[$i] if r else []))" "$C")
+          [ -n "$R" ] && { a=${R% *}; b=${R#* }; [ "$b" -le "$N" ] || b=$N; }
+          echo "frames $a..$b of $N"
           [ "$b" -gt "$a" ] || exit 0
           python "$(get script)" frames $a $b "$(get rs)" "$(get samples)" > render.log 2>&1 || { tail -n 40 render.log; exit 1; }
           grep -c "Saved:" render.log
@@ -93,7 +99,7 @@ jobs:
           python comp.py build/frames build/ov build/comp $a $b
           ffmpeg -loglevel error -framerate $FPS -start_number $a -i build/comp/%05d.png -frames:v $(( b - a )) \
             -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p -g $FPS \
-            "$GITHUB_WORKSPACE/seg_$(printf %03d $i).mp4"
+            "$GITHUB_WORKSPACE/seg_$(printf %05d $a).mp4"
       - uses: actions/upload-artifact@v4
         with:
           name: seg-${{ matrix.shard }}
