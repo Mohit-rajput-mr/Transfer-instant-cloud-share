@@ -42,3 +42,4 @@ next-env.d.ts
 /live/node_modules
 /live/.wrangler
 media/carrier-film/source/vo.log
+__pycache__/
