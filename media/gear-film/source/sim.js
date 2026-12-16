@@ -22,6 +22,8 @@ export const P = {
   NCRACK: 6900,                   // the gear survives the ring filling up: marbles keep coming and squeeze into each other …
   CAP: 2300,                      // (about this many fit without squeezing: v2 without squeezing jammed at 2,347) … until 3× that (6,900): then it cracks
   SQRATE: 420,                    // once the ring is full the labouring gear crushes at most this many a second (falling to 40 % of it)
+  SOFT: 0.1,                      // contact stiffness once the ring is full
+  JAM: 0.9,                       // velocity kept per step once the ring is full (a jammed pile does not bounce about)
   SPR: 150,                       // new marbles look for room only this close to the dot; else they squeeze in at the dot
   MAXB: 9000, VMAX: 2600,
 };
@@ -112,15 +114,22 @@ export function createSim(opt = {}) {
     pose();
     const tk = Math.floor(S.phi * p.Z / TAU); if (tk !== S.lastTick && S.crack < 0) { S.lastTick = tk; S.ev.push({ k: "tick", t: S.t, z: S.z }); }
     // integrate
-    for (let i = 0; i < S.n; i++) { let vx = (x[i] - px[i]) * 0.9995, vy = (y[i] - py[i]) * 0.9995 + p.g * dt * dt; const v = hyp(vx, vy) / dt; if (v > p.VMAX) { vx *= p.VMAX / v; vy *= p.VMAX / v; }
+    // once the ring is overfull, the pile is jammed: strong damping, or the overlap pushes (position-based) turn into speed
+    // and the whole pile boils (measured 40 px a frame without it)
+    const dmp = S.full >= 0 ? p.JAM : S.n > 0.8 * p.CAP ? 0.9995 - (0.9995 - p.JAM) * (S.n - 0.8 * p.CAP) / (0.2 * p.CAP) : 0.9995;
+    // … and gravity eases off: in a jammed, overfull ring the squeeze from every side holds the pile up, so it stays full to the top
+    const gk = S.full >= 0 ? 1 - 0.95 * Math.min(1, S.press / 0.1) : 1;
+    for (let i = 0; i < S.n; i++) { let vx = (x[i] - px[i]) * dmp, vy = (y[i] - py[i]) * dmp + p.g * gk * dt * dt; const v = hyp(vx, vy) / dt; if (v > p.VMAX) { vx *= p.VMAX / v; vy *= p.VMAX / v; }
       px[i] = x[i]; py[i] = y[i]; x[i] += vx; y[i] += vy; }
     rebuild(); pres.fill(0, 0, S.n);
+    // overfull: softer contacts (the squeezed pile settles into overlap instead of every pair fighting every step)
+    const stiff = S.full >= 0 ? 1 - (1 - p.SOFT) * Math.min(1, S.press / 0.1) : 1;
     let hits = 0;
     for (let it = 0; it < 2; it++) {
       for (let i = 0; i < S.n; i++) { const c = cell(x[i], y[i]), ci = c % GW, cj = (c / GW) | 0;
         for (let dj = 0; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (dj === 0 && di < 0) continue; const cj2 = cj + dj, ci2 = ci + di; if (ci2 < 0 || ci2 >= GW || cj2 >= GH) continue;
           for (let k = head[cj2 * GW + ci2]; k >= 0; k = next[k]) { if (dj === 0 && di === 0 && k <= i) continue;
-            const dx = x[k] - x[i], dy = y[k] - y[i], d2 = dx * dx + dy * dy, rs = rad[i] + rad[k]; if (d2 >= rs * rs || d2 === 0) continue; const d = Math.sqrt(d2), pen = (rs - d) * 0.5, ux = dx / d, uy = dy / d;
+            const dx = x[k] - x[i], dy = y[k] - y[i], d2 = dx * dx + dy * dy, rs = rad[i] + rad[k]; if (d2 >= rs * rs || d2 === 0) continue; const d = Math.sqrt(d2), pen = (rs - d) * 0.5 * stiff, ux = dx / d, uy = dy / d;
             x[i] -= ux * pen; y[i] -= uy * pen; x[k] += ux * pen; y[k] += uy * pen; if (it === 0) { pres[i] += pen; pres[k] += pen; }
             if (it === 0) { const rv = ((x[k] - px[k]) - (x[i] - px[i])) * ux + ((y[k] - py[k]) - (y[i] - py[i])) * uy; if (rv < -900 * dt && hits < 3) { hits++; S.ev.push({ k: "clack", t: S.t, x: x[i], y: y[i], v: -rv / dt }); } } } } }
       for (let i = 0; i < S.n; i++) { const vv = it === 0 ? hyp(x[i] - px[i], y[i] - py[i]) / dt : 0; const q = ring(i); if (it === 0 && q > 0.5 && vv > 700 && hits < 5) { hits++; S.ev.push({ k: "wall", t: S.t, x: x[i], y: y[i], v: vv }); } }
