@@ -20,3 +20,31 @@ for a in MODELS:
     g = files(a)["gltf"]["2k"]["gltf"]; d = f"assets/models/{a}"
     get(g["url"], f"{d}/{a}.gltf")
     for rel, v in g.get("include", {}).items(): get(v["url"], f"{d}/{rel}")
+
+# Microsoft Rocketbox (MIT): three Military_Male avatars (textures .tga -> .jpg) and the mocap clips, then the WWI restyle.
+import glob, shutil, subprocess
+RB = ["01", "02", "03"]
+ANIM = ["m_idle_breathe_01", "m_idle_nervous_01", "m_idle_look_around_01", "m_walk_neutral_01", "m_walk_slow_01", "m_crouch_idle",
+        "m_sit_chair_idle_neutral_01", "m_sit_table_idle_neutral_01", "m_idle_shake_leg_01", "m_idle_waiting_01", "m_hold_bag_idle",
+        "m_umbrella_idle_01", "m_idle_shake_arms_01", "m_sit_table_breathe_01"]
+need_rb = any(not os.path.exists(f"assets/rb/m{n}/body_ww1.jpg") for n in RB) or any(not os.path.exists(f"assets/anim/{a}.max.fbx") for a in ANIM)
+if need_rb:
+    from PIL import Image
+    tmp = "/tmp/rbx"; shutil.rmtree(tmp, ignore_errors=True)
+    run = lambda *c: subprocess.run(c, cwd=tmp if os.path.isdir(tmp) else None, check=True)
+    run("git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--no-checkout", "https://github.com/microsoft/Microsoft-Rocketbox.git", tmp)
+    run("git", "sparse-checkout", "set", "--no-cone", *[f"Assets/Avatars/Professions/Military_Male_{n}/**" for n in RB],
+        *[f"Assets/Animations/**/{a}.max.fbx" for a in ANIM])
+    run("git", "checkout", "-q")
+    for n in RB:
+        src, d = f"{tmp}/Assets/Avatars/Professions/Military_Male_{n}", f"assets/rb/m{n}"; os.makedirs(d, exist_ok=True)
+        shutil.copy(f"{src}/Export/Military_Male_{n}.fbx", d); shutil.copy(f"{src}/Military_Male_{n}.png", d)
+        for f in glob.glob(f"{src}/Textures/*.tga"):
+            Image.open(f).convert("RGB").save(f"{d}/{os.path.basename(f)[:-4]}.jpg", quality=92)
+    os.makedirs("assets/anim", exist_ok=True)
+    for a in ANIM:
+        hit = glob.glob(f"{tmp}/Assets/Animations/**/{a}.max.fbx", recursive=True)
+        if not hit: sys.exit(f"missing anim {a}")
+        shutil.copy(hit[0], "assets/anim/")
+    shutil.rmtree(tmp, ignore_errors=True)
+    subprocess.run([sys.executable, "tools/ww1_uniform.py"], check=True); print("rocketbox ready")
