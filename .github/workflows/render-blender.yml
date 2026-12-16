@@ -1,0 +1,121 @@
+# Renders a Blender film's frames in parallel on GitHub's runners (CPU Cycles; the speed comes from splitting the work).
+# Trigger: push the film's commit to a branch named render-blender/<film-folder>, e.g.
+#   git push origin HEAD:render-blender/trench-film        (Vercel ignores those branches)
+# The film's source/ must hold: trench-style script `<script> frames a b rs samples` (writes build/frames/%05d.png and
+# build/ov/%05d.json), comp.py (draws the overlays), fetch_assets.py, vo/lines.json, and render.json:
+#   {"script": "trench.py", "fps": 35, "tail": 0.55, "rs": 0.741, "samples": 24, "shards": 20, "limit": 0}
+# (limit > 0 renders only the first `limit` frames: a quick test of the whole pipeline.)
+# Jobs: assets (fetched once, shared as an artifact) -> render shards (frames, overlays, a near-lossless H.264 segment)
+# -> join (stream copy) published as <film>-video.mp4 (no audio) in a pre-release, tag render-<film>-<run id>.
+# Download it, then mux the film's score.wav locally and make the small encode.
+name: render-blender
+on:
+  push:
+    branches: ["render-blender/**"]
+permissions:
+  contents: write
+concurrency:
+  group: render-blender-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      film: ${{ steps.p.outputs.film }}
+      frames: ${{ steps.p.outputs.frames }}
+      shards: ${{ steps.p.outputs.shards }}
+      cfg: ${{ steps.p.outputs.cfg }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          film="${GITHUB_REF_NAME#render-blender/}"; src="media/$film/source"
+          python3 - "$src" "$film" >> "$GITHUB_OUTPUT" <<'EOF'
+          import json, sys
+          src, film = sys.argv[1], sys.argv[2]
+          c = json.load(open(f"{src}/render.json")); d = json.load(open(f"{src}/vo/lines.json"))["duration"]
+          n = round((d + c.get("tail", 0.5)) * c["fps"])
+          if c.get("limit"): n = min(n, c["limit"])
+          print(f"film={film}"); print(f"frames={n}"); print(f"shards={json.dumps(list(range(c['shards'])))}"); print(f"cfg={json.dumps(c)}")
+          EOF
+          cat "$GITHUB_OUTPUT"
+  assets:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: fetch assets (Poly Haven CC0, Rocketbox MIT) + WWI restyle
+        run: |
+          pip install -q pillow numpy
+          cd "media/${{ needs.plan.outputs.film }}/source" && python fetch_assets.py | tail -n 3
+          du -sh assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets
+          path: media/${{ needs.plan.outputs.film }}/source/assets
+          retention-days: 2
+          compression-level: 0
+  render:
+    needs: [plan, assets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: blender (bpy) + ffmpeg
+        run: |
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q ffmpeg libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 >/dev/null
+          pip install -q bpy==5.3.1 pillow numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: assets
+          path: media/${{ needs.plan.outputs.film }}/source/assets
+      - name: render shard
+        run: |
+          cd "media/${{ needs.plan.outputs.film }}/source"
+          C='${{ needs.plan.outputs.cfg }}'; get() { python3 -c "import json,sys;print(json.loads(sys.argv[1])['$1'])" "$C"; }
+          N=${{ needs.plan.outputs.frames }}; S=$(get shards); i=${{ matrix.shard }}; FPS=$(get fps)
+          a=$(( N * i / S )); b=$(( N * (i + 1) / S )); echo "frames $a..$b of $N"
+          [ "$b" -gt "$a" ] || exit 0
+          python "$(get script)" frames $a $b "$(get rs)" "$(get samples)" > render.log 2>&1 || { tail -n 40 render.log; exit 1; }
+          grep -c "Saved:" render.log
+          n=$(ls build/frames | wc -l); [ "$n" -eq $(( b - a )) ] || { echo "expected $(( b - a )) frames, got $n"; tail -n 40 render.log; exit 1; }
+          python comp.py build/frames build/ov build/comp $a $b
+          ffmpeg -loglevel error -framerate $FPS -start_number $a -i build/comp/%05d.png -frames:v $(( b - a )) \
+            -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p -g $FPS \
+            "$GITHUB_WORKSPACE/seg_$(printf %03d $i).mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seg-${{ matrix.shard }}
+          path: seg_*.mp4
+          retention-days: 2
+          if-no-files-found: ignore
+  join:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: seg-*
+          merge-multiple: true
+      - name: join + publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -y ffmpeg >/dev/null
+          ls seg_*.mp4 | sort | sed "s/^/file '/; s/$/'/" > list.txt
+          f=${{ needs.plan.outputs.film }}
+          ffmpeg -loglevel error -f concat -safe 0 -i list.txt -c copy -movflags +faststart "$f-video.mp4"
+          ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 "$f-video.mp4"
+          gh release create "render-$f-${{ github.run_id }}" "$f-video.mp4" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title "render $f ${{ github.run_id }}" --notes "Frames of $f rendered by the render-blender workflow (video only)."

@@ -873,10 +873,12 @@ def rain(t, amount, cam):
     import numpy as np
     P = W_["rainP"]; o = W_["rain"]; o.hide_render = amount <= 0.01
     if o.hide_render: return
-    c = cam.matrix_world.translation; n = int(len(P) * amount); co = np.zeros((len(P) * 4, 3), np.float32)
-    right = (cam.matrix_world.to_3x3() @ V((1, 0, 0))).normalized() * 0.0016
+    M = cam.matrix_basis   # (this frame's camera: matrix_world is only refreshed at the next depsgraph update)
+    c = M.translation; n = int(len(P) * amount); co = np.zeros((len(P) * 4, 3), np.float32)
+    right = (M.to_3x3() @ V((1, 0, 0))).normalized() * 0.0016
     for i, (x, y, z, sp) in enumerate(P[:n]):
         zz = (z - t * 7.0 * sp) % 8.0 - 4.0; p = V((c.x + x, c.y + y, c.z + zz)); top = p + V((0.05, 0.02, 0.17 * sp))
+        if x * x + y * y + zz * zz < 1.0: co[4 * i:4 * i + 4] = [p, p, p, p]; continue   # a drop at the lens would fill the frame
         co[4 * i:4 * i + 4] = [p - right, p + right, top + right, top - right]
     o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
 def wet_all(v):
@@ -1152,8 +1154,8 @@ CAMK = [  # t, position, look-at, fov   (low shots stay inside the dug space: be
     (41.0, (0.15, -4.8, 0.0), (0.0, 0.5, -1.0), 58), (44.2, (0.3, -3.6, 1.6), (0.4, 0.6, -0.9), 52), (46.6, (0.5, -7.0, 0.5), (0.2, -1.0, -0.8), 50),
     (50.0, (0.3, -8.6, -0.2), (0.0, 0.0, -0.8), 50), (54.0, (0.2, -8.2, 0.0), (0.0, 0.0, -0.7), 50), (56.2, (-0.2, -2.6, 0.95), (0.8, 0.2, 0.45), 50),
     (60.6, (-0.4, -2.4, 0.9), (1.0, 0.3, 0.4), 50), (63.2, (-5.0, -7.0, -5.0), (-6.5, 1.5, -7.6), 55), (66.4, (-5.5, -7.4, -6.0), (-6.8, 1.5, -7.9), 55),
-    (68.4, (-7.0, -3.0, 1.6), (-5.0, 14.0, -1.0), 55), (70.0, (-3.0, 18.7, 1.3), (-12.0, 19.5, -1.2), 50), (71.2, (-3.05, 19.5, -0.4), (-12.0, 19.5, -1.0), 50), (73.4, (-3.1, 19.5, 2.2), (-12.0, 19.5, -1.6), 50), (73.6, (-3.1, 19.5, 2.2), (-12.0, 19.5, -1.6), 50), (75.0, (-40, -20, 48), (-25, 25, 0), 55),
-    (77.0, (-2, -22, 14), (22, 0, 0), 55), (79.6, (8, -16, 5), (22, -2, 0.4), 55), (82.6, (-25, -30, 34), (0, 5, -1), 50),
+    (68.4, (-7.0, -3.0, 1.6), (-5.0, 14.0, -1.0), 55), (70.0, (-3.0, 18.7, 1.3), (-12.0, 19.5, -1.2), 50), (71.2, (-3.05, 19.5, -0.4), (-12.0, 19.5, -1.0), 50), (72.6, (-3.1, 19.5, 2.2), (-12.0, 19.5, -1.6), 50), (72.8, (-3.1, 19.5, 2.2), (-12.0, 19.5, -1.6), 50), (74.4, (-40, -20, 48), (-25, 25, 0), 55), (75.8, (-42, -24, 52), (-25, 25, 0), 55),
+    (77.6, (-2, -22, 14), (22, 0, 0), 55), (79.6, (8, -16, 5), (22, -2, 0.4), 55), (82.6, (-25, -30, 34), (0, 5, -1), 50),
     (86.0, (-12, -6, 16), (0, 11, -1), 50), (90.4, (-9, -2, 11), (0, 11, -1), 50), (94.8, (2.6, -6.5, 1.3), (0, 0, -0.6), 50), (98.5, (2.2, -5.4, 1.0), (0, 0, -0.6), 50)]
 def herm(keys, t, idx):
     T = [k[0] for k in keys]
@@ -1295,7 +1297,7 @@ def overlays(t):
     if 13.4 <= t < 16.6: ov("bar", a=P(-0.65, -0.6, 0.0), b=P(-0.65, -0.6, lerp(0.0, FLOOR, ease(t, 12.2, 16.2))), text="%.1f m" % (-lerp(0.0, FLOOR, ease(t, 12.2, 16.2))), t0=13.4, t1=16.6)
     if 13.6 <= t < 16.6: ov("bar", a=P(0.32, -0.25, FLOOR if t > 16.2 else lerp(0.0, FLOOR, ease(t, 12.2, 16.2))), b=P(0.32, -0.25, (FLOOR if t > 16.2 else lerp(0.0, FLOOR, ease(t, 12.2, 16.2))) + 1.8), text="1.8 m man", t0=13.6, t1=16.6, color="#ffd34d")
     if 27.2 <= t < 28.6: ov("label", p=P(0.05, -0.05, FLOOR + 0.2), text="Trench foot", t0=27.2, t1=28.6, color="#ff5a4d")
-    if 22.4 <= t < 27.0: ov("label", p=P(-0.3, -0.6, FLOOR + 0.4), text="Icy water", t0=22.4, t1=27.0)
+    if 22.4 <= t < 27.0: ov("label", p=P(0.05, -0.35, FLOOR + 0.35), text="Icy water", t0=22.4, t1=27.0)
     if 30.6 <= t < 35.2: ov("label", p=P(-0.05, 1.6, DUCK), text="Duckboards", t0=30.6, t1=35.2)
     if 32.0 <= t < 35.2: ov("flow", pts=[P(-0.05, y, FLOOR + 0.1) for y in (-3.0, -1.0, 1.0, 3.0, 4.3)], t0=32.0, t1=35.2)
     if 33.3 <= t < 35.2: ov("label", p=P(XR + 0.22, 4.35, DUCK + 0.6), text="Sump + pump", t0=33.3, t1=35.2)
@@ -1305,22 +1307,23 @@ def overlays(t):
     if 44.0 <= t < 47.0: ov("label", p=P(0.75, 1.5, STEP + 0.05), text="Fire step", t0=44.0, t1=47.0)
     if 49.3 <= t < 54.6: ov("label", p=P(1.8, -1.0, 0.55), text="Parapet", t0=49.3, t1=54.6)
     if 52.0 <= t < 54.6: ov("label", p=P(-1.5, -1.0, 0.45), text="Parados", t0=52.0, t1=54.6)
-    if 50.0 <= t < 51.2: ov("arrow", a=P(5.0, -1.0, 0.25), b=P(2.4, -1.0, 0.25), t0=50.0, t1=51.2, color="#ff5a4d", text="bullets")
-    if 52.6 <= t < 53.8: ov("arrow", a=P(-5.0, -1.0, 1.2), b=P(-2.0, -1.0, 0.5), t0=52.6, t1=53.8, color="#ffb020", text="blast")
+    if 50.0 <= t < 51.2: ov("arrow", a=P(2.6, -1.0, 0.3), b=P(1.35, -1.0, 0.3), t0=50.0, t1=51.2, color="#ff5a4d", text="bullets")
+    if 52.6 <= t < 53.8: ov("arrow", a=P(-2.6, -1.0, 1.3), b=P(-0.9, -1.0, 0.6), t0=52.6, t1=53.8, color="#ffb020", text="blast")
     if 55.9 <= t < 57.6: ov("sight", a=P(ENEMY_X, 0.3, 0.45), b=P(0.72, 0.0, 0.62), t0=55.9, t1=57.6, color="#ff3b3b")
     if 58.3 <= t < 61.0: ov("label", p=P(0.95, 0.0, 0.75), text="Periscope", t0=58.3, t1=61.0)
     if 64.0 <= t < 67.3: ov("bar", a=P(-7.6, 1.5, 0.0), b=P(-7.6, 1.5, -7.0), text="7 m of earth", t0=64.0, t1=67.3, color="#ffd34d")
     if 63.4 <= t < 67.3: ov("label", p=P(-7.7, 1.5, -8.3), text="Dugout", t0=63.4, t1=67.3)
-    for (w, p_, t0) in (("Front line", (0.0, 60.0, 0.0), 71.0), ("Communication trench", (-40.0, 24.0, 0.0), 71.4), ("Support line", (-70.0, 60.0, 0.0), 73.7), ("Reserve line", (-300.0, 60.0, 0.0), 74.5)):
-        if t0 <= t < 75.6: ov("label", p=list(p_), text=w, t0=t0, t1=75.6)
-    if 69.0 <= t < 71.0: ov("label", p=P(-6.0, 19.5, 0.2), text="Food · water · ammunition", t0=69.0, t1=71.0)
-    if 76.8 <= t < 79.7: ov("label", p=P(22.0, -2.0, 1.4), text="Barbed wire belts", t0=76.8, t1=79.7)
+    for (w, p_, t0) in (("Communication trench", (-40.0, 24.0, 0.0), 73.9), ("Front line", (0.0, 60.0, 0.0), 74.3), ("Support line", (-70.0, 60.0, 0.0), 74.7), ("Reserve line", (-300.0, 60.0, 0.0), 75.1)):
+        if t0 <= t < 76.4: ov("label", p=list(p_), text=w, t0=t0, t1=76.4)
+    if 70.6 <= t < 72.6: ov("label", p=P(-7.0, 19.5, -0.3), text="Food · water · ammunition", t0=70.6, t1=72.6)
+    if 77.5 <= t < 79.7: ov("label", p=P(22.0, -2.0, 1.4), text="Barbed wire belts", t0=77.5, t1=79.7)
     if 81.3 <= t < 85.2: ov("straight", a=P(0.2, -32.0, -1.0), b=P(0.2, 32.0, -1.0), t0=81.3, t1=85.2, sweep=(83.0, 84.8))
     if 88.4 <= t < 91.0: ov("traverse", rects=[[XR, XS, 5.0, 8.0], [XR, XS, 18.0, 21.0]], t0=88.4, t1=91.0)
     if 88.4 <= t < 91.0: ov("label", p=P(0.2, 6.5, 0.4), text="Traverse", t0=88.4, t1=91.0)
 def dump_ov(t, path):
     from bpy_extras.object_utils import world_to_camera_view
     sc = bpy.context.scene; cam = W_["cam"]
+    bpy.context.view_layer.update()   # the camera was just moved by look(): project with this frame's matrix, not the last one's
     def pr(q):
         v = world_to_camera_view(sc, cam, V(q)); return [v.x * 1080, (1 - v.y) * 1920, v.z]
     out = []
