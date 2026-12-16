@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mustang GT V8, one bang at a time</title>
-<meta name="claude:search" content="A video player page for a short vertical explainer film: a see-through Ford Mustang GT 5.0 Coyote V8 at full revs, then one cylinder in slow motion (air drawn in, fuel sprayed in, the spark and the bang, exhaust), then the other 7 cylinders added one by one, the start, the burbling idle, two revs in neutral, a manual launch, 1st to 4th gear with a lift and a pop at every shift, and braking with rev-matched downshifts, with RPM and km/h on screen. The page loads the whole 1080×1920 MP4, plays it, and offers downloads of the film and four thumbnails.">
+<title>Napier Deltic, one bang at a time</title>
+<meta name="claude:search" content="A video player page for a short vertical explainer film: a see-through Napier Deltic 18-cylinder two-stroke diesel (three crankshafts in a triangle, two opposed pistons per cylinder) at full power, then one cylinder in slow motion (exhaust ports open, the blower pushes air in, the ports close, the air is squeezed, diesel is sprayed in, the bang), then the other 17 cylinders added in firing order, the start with black smoke, idle, and the Class 55 locomotive pulling away to full power, with RPM and train km/h on screen. The page loads the whole 1080×1920 MP4, plays it, and offers downloads of the film and four thumbnails.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0b0c0f;--ink:#f2f1ee;--dim:#a3a6ad;--acc:#ffc93a}
@@ -36,8 +36,8 @@ button:disabled{opacity:.6;cursor:progress}
     <div class="load" id="load"><span id="lt">Loading the film…</span><div class="bar"><i id="fill"></i></div></div>
   </div>
   <div class="info">
-    <h1>Mustang GT V8, one bang at a time</h1>
-    <p>Full revs first. Then one cylinder in slow motion: the falling piston draws air in, fuel is sprayed straight in, one spark, the bang, burnt gas out. Then the other 7 join in Ford's order, 2·3·4 down one side, 5·6·7·8 down the other. It starts, burbles at idle, revs twice in neutral, launches, and pulls 1st to 4th of the 6-speed manual: every shift is a real lift with a pop. Then the brakes: rev-matched downshifts 4-3-2 and crackle, until it stops. RPM and km/h on screen come from the same clock; the pistons move at the speed you hear, every flash is a bang. Not affiliated with any maker.</p>
+    <h1>Napier Deltic, one bang at a time</h1>
+    <p>Full power first. Then one cylinder in slow motion: two pistons face each other in one liner, no valves. The exhaust piston uncovers its ports first and the burnt gas rushes out, then the inlet ports open and the blower pushes fresh air through. The ports close, the two crowns squeeze the air until it is hot, diesel is sprayed in and it lights by itself. Then the other 17 cylinders join in the published firing order; the bottom crankshaft turns the other way. It starts with black smoke, idles, and the Class 55 pulls away notch by notch to full power, 1,500 rpm. RPM and the train's km/h on screen come from the same clock as the sound; the pistons move at the speed you hear, every flash is a bang. Not affiliated with any maker. Locomotive photo: Richard Sutcliffe, CC BY-SA 2.0, Wikimedia Commons.</p>
     <ul class="facts"><li>@DUR@</li><li>1080×1920 · 50 fps</li><li>With sound</li><li>MP4 @MB@ MB</li></ul>
     <button id="dl" type="button" disabled>Download MP4</button>
     <div id="msg"></div>
@@ -45,10 +45,10 @@ button:disabled{opacity:.6;cursor:progress}
   <section class="thumbs">
     <h2>Thumbnails</h2>
     <div class="trow">
-      <figure><img src="thumb-1.jpg" alt="Mustang GT V8 at full revs"><button type="button" data-f="thumb-1.jpg">Download 1 · Full power</button></figure>
+      <figure><img src="thumb-1.jpg" alt="Napier Deltic at full power"><button type="button" data-f="thumb-1.jpg">Download 1 · Full power</button></figure>
       <figure><img src="thumb-2.jpg" alt="One cylinder, the bang"><button type="button" data-f="thumb-2.jpg">Download 2 · The bang</button></figure>
-      <figure><img src="thumb-3.jpg" alt="Cylinders added one by one"><button type="button" data-f="thumb-3.jpg">Download 3 · One by one</button></figure>
-      <figure><img src="thumb-4.jpg" alt="The Ford Mustang GT and its 5.0 V8"><button type="button" data-f="thumb-4.jpg">Download 4 · The car</button></figure>
+      <figure><img src="thumb-3.jpg" alt="Three crankshafts in a triangle"><button type="button" data-f="thumb-3.jpg">Download 3 · The triangle</button></figure>
+      <figure><img src="thumb-4.jpg" alt="The Class 55 locomotive and its Deltic engine"><button type="button" data-f="thumb-4.jpg">Download 4 · The locomotive</button></figure>
     </div>
   </section>
 </main>
@@ -83,7 +83,7 @@ button:disabled{opacity:.6;cursor:progress}
       const dl = await window.claude?.use?.('downloads');
       if (!dl) { msg.textContent = 'Download is not available in this view. Open the page on claude.ai.'; return; }
       const data = await (await fetch(b.dataset.f)).blob();
-      await dl.save({ filename: 'mustang-gt-' + b.dataset.f, data });
+      await dl.save({ filename: 'napier-deltic-' + b.dataset.f, data });
       msg.textContent = 'Saved ' + b.dataset.f + '.';
     } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'Download failed: ' + ((e && (e.code || e.message)) || e); }
     finally { b.disabled = false; }
@@ -94,7 +94,7 @@ button:disabled{opacity:.6;cursor:progress}
       const dl = await window.claude?.use?.('downloads');
       if (!dl) { msg.textContent = 'Download is not available in this view. Open the page on claude.ai.'; return; }
       msg.textContent = 'Confirm the save…';
-      await dl.save({ filename: 'OrbiTransfer-mustang-gt-v8.mp4', data: blob });
+      await dl.save({ filename: 'OrbiTransfer-napier-deltic.mp4', data: blob });
       msg.textContent = 'Saved.';
     } catch (e) {
       msg.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'Download failed: ' + ((e && (e.code || e.message)) || e);
