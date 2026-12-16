@@ -2,11 +2,14 @@
 // it crushes becomes 2: 1, 2, 4, 8 … until it is so congested the gear cracks"; "new balls fall from the centre, from the dot";
 // "the gear broke too early, it should survive; the balls overlap a bit, real tension").
 // A brass gear rolls round the inside of a steel ring gear (a real internal mesh: same tooth size, the gear turns backwards as it
-// rolls). Marbles fall under gravity. A marble trapped between the gear and the ring is crushed and splits into exactly TWO new
-// marbles, born at the dot in the middle of the ring (above the @orbi.films name) and falling from there, so the count is always
-// 1 + crushed and doubles once a whole "generation" is crushed. Each doubling (2, 4, 8 …) adds two teeth to the gear. Once the
-// ring is full, new marbles squeeze in at the dot anyway, overlapping their neighbours; the gear labours, slower and slower,
-// and at 6,900 marbles (3× what the ring holds) it cracks.
+// rolls). Marbles fall under gravity at first. A marble trapped between the gear and the ring is crushed and splits into exactly
+// TWO new marbles, born at the dot in the middle of the ring (above the @orbi.films name), so the count is always 1 + crushed and
+// doubles once a whole "generation" is crushed. Each doubling (2, 4, 8 …) adds two teeth to the gear. v6 (owner: "why is there a
+// space at the side? don't pull them towards gravity; they should take every possible space before overlapping"): as the ring
+// fills, gravity fades out, the marbles push each other apart (pressure) and the packed pile flows round the moving gear like a
+// liquid, so it fills the ring evenly and the gap behind the gear closes at once. "Full" is measured (no hole left a marble
+// would fit in); then new marbles squeeze in at the dot anyway, overlapping; the gear labours, slower and slower, and at 3× the
+// count at which the ring was full it cracks.
 // Everything is fixed-step and seeded: the same numbers come out in Node (sound events) and in the browser (picture).
 export const P = {
   W: 1080, H: 1920, CX: 540, CY: 960,
@@ -19,13 +22,19 @@ export const P = {
   SPEEDUP: 1.2,                   // … a little faster as the gear grows
   DOTY: -34,                      // the dot the new marbles are born at: the ring's centre, just above the @orbi.films name
   VT: 110, VUP: 60,               // … nudged apart sideways (and a little up) so the two can be seen as two
-  NCRACK: 6900,                   // the gear survives the ring filling up: marbles keep coming and squeeze into each other …
-  CAP: 2300,                      // (about this many fit without squeezing: v2 without squeezing jammed at 2,347) … until 3× that (6,900): then it cracks
-  SQRATE: 420,                    // once the ring is full the labouring gear crushes at most this many a second (falling to 40 % of it)
+  NCRACK: 9000,                   // scale of the squeeze (how overfull, 0 … 1): the gear survives the ring filling up; marbles keep coming
+  CRACKX: 3,                      // … and squeeze into each other until there are 3× as many as when the ring was measured full: then it cracks
+  CAP: 2300,                      // about this many fit at random packing (area); the ramps below are set from it
+  FULLHOLE: 0.005,                // "full" = measured: fewer than 0.5 % of the ring still has a hole a whole marble would fit in
+  SQRATE: 420, B0: 0.45,          // from 45 % of CAP the gear crushes at most this many a second (falling to 40 % of it as it labours),
+                                  // so the pile has time to spread into every space before it is called full
   SOFT: 0.1,                      // contact stiffness once the ring is full
   JAM: 0.9,                       // velocity kept per step once the ring is full (a jammed pile does not bounce about)
+  G0: 0.3, G1: 0.7,               // owner 2026-12-16 v6: "don't make them pull towards gravity": gravity fades out between 30 % and 70 % of CAP
+  HS: 18, KS: 2, S0: 0.3, S1: 0.7, // pressure: marbles push apart a little beyond touching (range HS), strength KS, faded in over S0 … S1 of CAP
+  DB: 1, F0: 0.4, F1: 0.8,        // liquid flow round the moving gear, faded in over F0 … F1 of CAP
   SPR: 150,                       // new marbles look for room only this close to the dot; else they squeeze in at the dot
-  MAXB: 9000, VMAX: 2600,
+  MAXB: 10000, VMAX: 2600,
 };
 export const M = 2 * P.RP / P.Z;  // module (px per tooth / π)
 
@@ -50,7 +59,7 @@ export function createSim(opt = {}) {
   const x = new Float64Array(N), y = new Float64Array(N), px = new Float64Array(N), py = new Float64Array(N);
   const pres = new Float64Array(N), rad = new Float64Array(N), col = new Uint8Array(N), born = new Float64Array(N), id = new Int32Array(N);
   const R = rng(20261216);
-  const S = { p, n: 0, t: 0, step: 0, phi: Math.PI / 2, crushed: 0, z: p.z0, rc: M * p.z0 / 2, psi: 0, cx: 0, cy: 0, crack: -1, full: -1, budget: 0, nextId: 0, dbl: 0,
+  const S = { p, n: 0, t: 0, step: 0, phi: Math.PI / 2, crushed: 0, z: p.z0, rc: M * p.z0 / 2, psi: 0, cx: 0, cy: 0, crack: -1, full: -1, fullN: -1, holes: 1, budget: 0, nextId: 0, dbl: 0,
     x, y, rad, col, born, id, pres, press: 0, ev: [], ticks: 0, lastTick: 0 };
   const KRC = 0.0577869003210697;                   // 1 − exp(−DT/0.07) as a literal (DT 1/240 s): the same bits in every engine
   const RIN = p.RP - M, RWALL = p.RP + 1.25 * M;                     // ring tooth tips / roots
@@ -102,23 +111,37 @@ export function createSim(opt = {}) {
       S.ev.push({ k: "spawn", t: S.t, x: x[j], y: y[j], c: col[j], id: id[j], r: rad[j], fx: cx0, fy: cy0 }); }
     // a new power of two: the marbles have doubled again → two more teeth on the gear
     while (S.n >= 2 ** (S.dbl + 1)) { S.dbl++; S.ev.push({ k: "double", t: S.t, d: S.dbl, n: 2 ** S.dbl, x: cx0, y: cy0 }); S.z = p.z0 + p.ZPER * S.dbl; S.ev.push({ k: "tooth", t: S.t, z: S.z }); }
-    if (S.full < 0 && S.n >= p.CAP) { S.full = S.n; S.ev.push({ k: "full", t: S.t, n: S.n }); }   // the ring is full from here on
+    if (S.full < 0 && S.n >= p.CAP) S.full = S.n;   // the pile is packed from here on (contacts soften, motion is damped)
     // three times what the ring holds: the gear cannot take any more
-    if (S.n >= p.NCRACK) { S.crack = S.t; S.ev.push({ k: "crack", t: S.t, x: cx0, y: cy0, n: S.n }); } }
+    if (S.fullN > 0 && S.n >= p.CRACKX * S.fullN) { S.crack = S.t; S.ev.push({ k: "crack", t: S.t, x: cx0, y: cy0, n: S.n }); } }
   function stepOnce() {
     const dt = p.DT; S.t += dt; S.step++;
     const gz = (S.z - p.z0) / 22;
     S.press = Math.min(1, Math.max(0, (S.n - p.CAP) / (p.NCRACK - p.CAP)));       // how overfull the ring is (0 … 1)
     if (S.crack < 0) S.phi += p.OMEGA * (1 + p.SPEEDUP * gz * gz) * (0.12 + 0.88 * (1 - S.press) ** 2) * dt;   // a little faster as it grows; it labours, slower and slower, once the ring is overfull
     S.rc += (M * S.z / 2 - S.rc) * KRC;                                          // the radius eases to the new size in ~0.2 s
-    pose();
+    const ocx = S.cx, ocy = S.cy; pose();
+    // once the ring is packed the pile moves like a dense liquid: the gear pushes it round itself and it closes in behind at once
+    // (potential flow of a disc of radius rc moving with velocity V, with the ring wall as a streamline by the circle theorem:
+    // u − iv = V a²/(z − z0)² − V̄ a² R²/(R² − z̄0 z)²). Carried along, not pushed: positions and previous positions move together
+    const fw = p.DB * Math.min(1, Math.max(0, (S.n / p.CAP - p.F0) / (p.F1 - p.F0)));
+    if (fw > 0 && S.step > 1) { const Vx = (S.cx - ocx) * fw, Vy = (S.cy - ocy) * fw, ae = S.rc + M + b, a2 = ae * ae, R2 = RWALL * RWALL, z0x = S.cx - p.CX, z0y = S.cy - p.CY;
+      for (let i = 0; i < S.n; i++) { const zx = x[i] - p.CX, zy = y[i] - p.CY;
+        // term 1: V a² / (z − z0)²
+        let dx = zx - z0x, dy = zy - z0y; let q = dx * dx + dy * dy; if (q < a2) continue; let qx = (dx * dx - dy * dy) / (q * q), qy = -2 * dx * dy / (q * q);   // 1/(dz)²
+        let wx = a2 * (Vx * qx - Vy * qy), wy = a2 * (Vx * qy + Vy * qx);
+        // term 2: − V̄ a² R² / (R² − z̄0 z)²
+        const ex = R2 - (z0x * zx + z0y * zy), ey = -(z0x * zy - z0y * zx); q = ex * ex + ey * ey; qx = (ex * ex - ey * ey) / (q * q); qy = -2 * ex * ey / (q * q);
+        wx -= a2 * R2 * (Vx * qx + Vy * qy); wy -= a2 * R2 * (Vx * qy - Vy * qx);
+        // w = u − iv  →  (u, v) = (wx, −wy)
+        x[i] += wx; y[i] -= wy; px[i] += wx; py[i] -= wy; } }
     const tk = Math.floor(S.phi * p.Z / TAU); if (tk !== S.lastTick && S.crack < 0) { S.lastTick = tk; S.ev.push({ k: "tick", t: S.t, z: S.z }); }
     // integrate
     // once the ring is overfull, the pile is jammed: strong damping, or the overlap pushes (position-based) turn into speed
     // and the whole pile boils (measured 40 px a frame without it)
     const dmp = S.full >= 0 ? p.JAM : S.n > 0.8 * p.CAP ? 0.9995 - (0.9995 - p.JAM) * (S.n - 0.8 * p.CAP) / (0.2 * p.CAP) : 0.9995;
     // … and gravity eases off: in a jammed, overfull ring the squeeze from every side holds the pile up, so it stays full to the top
-    const gk = S.full >= 0 ? 1 - 0.95 * Math.min(1, S.press / 0.1) : 1;
+    const gk = 1 - Math.min(1, Math.max(0, (S.n - p.G0 * p.CAP) / ((p.G1 - p.G0) * p.CAP)));
     for (let i = 0; i < S.n; i++) { let vx = (x[i] - px[i]) * dmp, vy = (y[i] - py[i]) * dmp + p.g * gk * dt * dt; const v = hyp(vx, vy) / dt; if (v > p.VMAX) { vx *= p.VMAX / v; vy *= p.VMAX / v; }
       px[i] = x[i]; py[i] = y[i]; x[i] += vx; y[i] += vy; }
     rebuild(); pres.fill(0, 0, S.n);
@@ -135,11 +158,36 @@ export function createSim(opt = {}) {
       for (let i = 0; i < S.n; i++) { const vv = it === 0 ? hyp(x[i] - px[i], y[i] - py[i]) / dt : 0; const q = ring(i); if (it === 0 && q > 0.5 && vv > 700 && hits < 5) { hits++; S.ev.push({ k: "wall", t: S.t, x: x[i], y: y[i], v: vv }); } }
       if (S.crack < 0) for (let i = 0; i < S.n; i++) gear(i);   // cracked: the gear is gone, the marbles slump into its space
     }
+    // pressure: marbles push each other apart a little beyond touching (range HS), so the pile spreads evenly over every free
+    // space in the ring before anything overlaps, and the gap the gear leaves behind refills at once
+    const ks = p.KS * Math.min(1, Math.max(0, (S.n - p.S0 * p.CAP) / ((p.S1 - p.S0) * p.CAP)));
+    if (ks > 0) { const H = p.HS, H2 = H * H, R2 = 2;
+      for (let i = 0; i < S.n; i++) { const c = cell(x[i], y[i]), ci = c % GW, cj = (c / GW) | 0;
+        for (let dj = 0; dj <= R2; dj++) for (let di = -R2; di <= R2; di++) { if (dj === 0 && di < 0) continue; const cj2 = cj + dj, ci2 = ci + di; if (ci2 < 0 || ci2 >= GW || cj2 >= GH) continue;
+          for (let k = head[cj2 * GW + ci2]; k >= 0; k = next[k]) { if (dj === 0 && di === 0 && k <= i) continue;
+            const dx = x[k] - x[i], dy = y[k] - y[i], d2 = dx * dx + dy * dy; if (d2 >= H2 || d2 === 0) continue; const d = Math.sqrt(d2), w = 1 - d / H, f = ks * w * w / d;
+            x[i] -= dx * f; y[i] -= dy * f; x[k] += dx * f; y[k] += dy * f; } } }
+      for (let i = 0; i < S.n; i++) ring(i);
+      if (S.crack < 0) for (let i = 0; i < S.n; i++) gear(i); }
+    // is the ring full? measured, not assumed: sample it every 4 px (outside the gear) and count the places where a whole marble
+    // would still fit without touching another; under FULLHOLE of the ring → full (the subtitle, the strain sound and the crack
+    // count, CRACKX × this, all follow from it)
+    if (S.fullN < 0 && S.n >= 0.9 * p.CAP && S.step % 12 === 0) { rebuild(); S.holes = holes();
+      if (S.holes < p.FULLHOLE || S.n >= 1.6 * p.CAP) { S.fullN = S.n; S.ev.push({ k: "full", t: S.t, n: S.n, holes: S.holes }); } }
     // crushed: after the gear has pushed it, the marble is still deep in the ring's wall or teeth: there was no room
     // once the ring is full the gear can only crush so fast: a steady budget, so the squeeze builds evenly and holds out
-    if (S.full >= 0) S.budget = Math.min(S.budget + p.SQRATE * (1 - 0.6 * S.press) * dt, 4);
-    if (S.crack < 0) for (let i = S.n - 1; i >= 0 && S.crack < 0; i--) { if (i >= S.n) continue; if (S.full >= 0 && S.budget < 1) break; const dc = hyp(x[i] - S.cx, y[i] - S.cy); if (dc > S.rc + M + rad[i] + 2) continue; if (ring(i, true) > 0.32 * rad[i]) { if (S.full >= 0) S.budget -= 1; crush(i); } }
+    const metered = S.n >= p.B0 * p.CAP;
+    if (metered) S.budget = Math.min(S.budget + p.SQRATE * (1 - 0.6 * S.press) * dt, 4);
+    if (S.crack < 0) for (let i = S.n - 1; i >= 0 && S.crack < 0; i--) { if (i >= S.n) continue; if (metered && S.budget < 1) break; const dc = hyp(x[i] - S.cx, y[i] - S.cy); if (dc > S.rc + M + rad[i] + 2) continue; if (ring(i, true) > 0.32 * rad[i]) { if (metered) S.budget -= 1; crush(i); } }
   }
+  function holes() { const G = 4, rr = RIN - b, ge = S.rc + M + b; let free = 0, tot = 0;
+    for (let yy = p.CY - rr; yy <= p.CY + rr; yy += G) for (let xx = p.CX - rr; xx <= p.CX + rr; xx += G) {
+      const ax = xx - p.CX, ay = yy - p.CY, gx = xx - S.cx, gy = yy - S.cy; if (ax * ax + ay * ay > rr * rr || gx * gx + gy * gy < ge * ge) continue; tot++;
+      const c = cell(xx, yy), ci = c % GW, cj = (c / GW) | 0; let ok = true;
+      for (let dj = -1; dj <= 1 && ok; dj++) for (let di = -1; di <= 1 && ok; di++) { const cj2 = cj + dj, ci2 = ci + di; if (ci2 < 0 || cj2 < 0 || ci2 >= GW || cj2 >= GH) continue;
+        for (let k = head[cj2 * GW + ci2]; k >= 0; k = next[k]) { const qx = x[k] - xx, qy = y[k] - yy; if (qx * qx + qy * qy < 4 * b * b) { ok = false; break; } } }
+      if (ok) free++; }
+    return free / tot; }
   S.add = add; S.stepOnce = stepOnce; S.pose = pose;
   // ONE marble, falling from the dot
   pose(); add(p.CX, p.CY + p.DOTY, 0, 0);

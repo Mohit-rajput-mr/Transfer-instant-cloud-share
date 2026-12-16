@@ -45,7 +45,7 @@ const vig = (() => { const s = document.createElement("canvas"); s.width = W; s.
 function teethPath(q, cx, cy, n, rPitch, rot, internal) { const a = TAU / n;
   const rRoot = internal ? RP + 1.25 * M : rPitch - 1.05 * M, rTip = internal ? rPitch - 0.86 * M : rPitch + 0.86 * M;
   const hwRoot = (internal ? 0.64 : 0.62) * M, hwTip = 0.36 * M;
-  for (let k = 0; k <= n; k++) { const ak = rot + k * a;
+  for (let k = 0; k < n; k++) { const ak = rot + k * a;   // k < n: tooth 0 drawn twice cancels itself out under the ring's even-odd fill (it was a black hole at 3 o'clock)
     const pts = [[rRoot, ak - 0.5 * a], [rRoot, ak - hwRoot / rRoot], [rTip, ak - hwTip / rTip], [rTip, ak + hwTip / rTip], [rRoot, ak + hwRoot / rRoot]];
     for (let j = 0; j < pts.length; j++) { const [r, an] = pts[j], X = cx + r * Math.cos(an), Y = cy + r * Math.sin(an); if (k === 0 && j === 0) q.moveTo(X, Y); else q.lineTo(X, Y); } }
   q.closePath(); }
@@ -203,7 +203,7 @@ window.render = (t) => {
   if (qf > 0) text(g, "The ring is full. They keep squeezing in…", CX, 355, 40, "#ff8a5a", "center", "Archivo", 700, (1 - q1) * qf);
   if (q1 > 0) { const k = back(q1); g.save(); g.translate(CX, 270); g.scale(k, k); g.shadowColor = "rgba(255,80,30,0.8)"; g.shadowBlur = 30; text(g, "IT CRACKED", 0, 0, 118, "#ff6a3d", "center", "Archivo", 900, q1); g.restore();
     text(g, `1 marble → ${fmt(FINAL_N)} marbles`, CX, 350, 44, "#ffffff", "center", "Archivo", 700, clamp((fc - 1.3) / 0.5));
-    text(g, `${DBL.length} doublings · ${(FINAL_N / P.CAP).toFixed(0)}× what the ring holds (~${fmt(P.CAP)})`, CX, 405, 32, "#aeb8c8", "center", "JB", 600, clamp((fc - 1.8) / 0.5)); }
+    text(g, `${DBL.length} doublings · ${(FINAL_N / FULL_N).toFixed(0)}× what filled the ring (${fmt(FULL_N)})`, CX, 405, 32, "#aeb8c8", "center", "JB", 600, clamp((fc - 1.8) / 0.5)); }
   // ---------------- HUD (bottom)
   const y0 = 1556;
   text(g, "MARBLES", 90, y0, 28, "#8d98aa", "left", "JB", 600);
