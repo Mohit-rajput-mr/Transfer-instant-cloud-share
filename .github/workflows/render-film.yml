@@ -55,7 +55,10 @@ jobs:
       - name: playwright + chromium
         run: |
           mkdir -p ~/pw && cd ~/pw && npm init -y >/dev/null && npm i playwright@1.63.0 >/dev/null
-          npx playwright install --with-deps chromium
+          # a runner image's third-party apt source (packages.microsoft.com) sometimes answers 403; apt-get update then fails and
+          # with it the browser install, which cancelled whole renders (2026-12-16 twice). We need no package from it: drop it, retry.
+          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
+          for k in 1 2 3; do npx playwright install --with-deps chromium && break; [ $k = 3 ] && exit 1; sleep 20; done
           sudo apt-get install -y ffmpeg >/dev/null
       - name: render chunk
         working-directory: media/${{ env.FILM }}/source
