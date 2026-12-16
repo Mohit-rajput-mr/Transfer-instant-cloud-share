@@ -42,22 +42,35 @@ export const innerM = new THREE.MeshStandardMaterial({ color: 0x3b3a38, metalnes
 
 // ---------------------------------------------------------------- a tube rebuilt from a centreline (parallel-transport frames, N starts up)
 // pts: array of Vector3 (the centreline), refreshed by tube.set(pts); arc length → v (one texture repeat per 12 m joint)
-export function makeTube(nPts, radial = 28, rad = R, mat = pipeMat) {
-  const nv = nPts * (radial + 1), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = [];
-  for (let i = 0; i < nPts - 1; i++) for (let j = 0; j < radial; j++) { const a = i * (radial + 1) + j, b = a + 1, c = a + radial + 1, d = c + 1; idx.push(a, b, c, b, d, c); }   // counter-clockwise seen from outside (B = T × N runs the ring the other way)
+// a steel pipe is hollow: the outer skin, the bore (inner wall, 12.7 mm in) and a bare-steel ring at each open end — a one-skin tube read as
+// "invisible" from an open end (owner 2026-12-16: the far side of the bore vanished). wall = 0 for jackets / ghosts (one skin).
+export const boreM = new THREE.MeshStandardMaterial({ color: 0x847a6e, metalness: 0.25, roughness: 0.75, side: THREE.DoubleSide });   // mill-scale grey-brown inside
+export const cutM = new THREE.MeshStandardMaterial({ color: 0xb4b7ba, metalness: 0.85, roughness: 0.4, side: THREE.DoubleSide });   // the bevelled end, bare steel
+export function makeTube(nPts, radial = 28, rad = R, mat = pipeMat, wall = mat === pipeMat ? 0.0127 : 0) {
+  const ring = radial + 1, nO = nPts * ring, nI = wall > 0 ? nO : 0, nC = wall > 0 ? 4 * ring : 0, nv = nO + nI + nC;
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = [];
+  for (let i = 0; i < nPts - 1; i++) for (let j = 0; j < radial; j++) { const a = i * ring + j, b = a + 1, c = a + ring, d = c + 1; idx.push(a, b, c, b, d, c); }   // counter-clockwise seen from outside (B = T × N runs the ring the other way)
+  const nOi = idx.length;
+  if (wall > 0) { for (let i = 0; i < nPts - 1; i++) for (let j = 0; j < radial; j++) { const a = nO + i * ring + j, b = a + 1, c = a + ring, d = c + 1; idx.push(a, c, b, b, c, d); }   // the bore: the same rings 12.7 mm in, wound to face inward
+    for (let e = 0; e < 2; e++) for (let j = 0; j < radial; j++) { const o = nO + nI + e * 2 * ring + j, i2 = o + ring; idx.push(o, o + 1, i2, o + 1, i2 + 1, i2); } }   // end rings: outer edge → inner edge
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
-  const mesh = new THREE.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+  let mm = mat; if (wall > 0) { const nIi = (nPts - 1) * radial * 6; g.addGroup(0, nOi, 0); g.addGroup(nOi, nIi, 1); g.addGroup(nOi + nIi, idx.length - nOi - nIi, 2); mm = [mat, boreM, cutM]; }
+  const mesh = new THREE.Mesh(g, mm); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
   const Tn = V(), N = V(), B = V(), P = V(), tmp = V();
+  const put = (k, P, n, u, v) => { pos[k * 3] = P.x; pos[k * 3 + 1] = P.y; pos[k * 3 + 2] = P.z; nor[k * 3] = n.x; nor[k * 3 + 1] = n.y; nor[k * 3 + 2] = n.z; uv[k * 2] = u; uv[k * 2 + 1] = v; };
+  const nIn = V(), T0 = V(), Pi = V();
   mesh.userData.set = (pts, v0 = 0) => {
     let s = v0; N.set(0, 1, 0);
     for (let i = 0; i < nPts; i++) { const p = pts[Math.min(i, pts.length - 1)];
       const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; Tn.copy(b).sub(a).normalize();
       N.addScaledVector(Tn, -N.dot(Tn)).normalize(); B.crossVectors(Tn, N);
       if (i > 0) s += p.distanceTo(pts[i - 1]);
-      for (let j = 0; j <= radial; j++) { const th = (j / radial) * Math.PI * 2, k = (i * (radial + 1) + j);
+      const end = wall > 0 && (i === 0 || i === nPts - 1) ? (i === 0 ? 0 : 1) : -1; if (end >= 0) T0.copy(Tn).multiplyScalar(end === 0 ? -1 : 1);
+      for (let j = 0; j <= radial; j++) { const th = (j / radial) * Math.PI * 2, k = (i * ring + j);
         tmp.copy(N).multiplyScalar(Math.cos(th)).addScaledVector(B, Math.sin(th));
-        P.copy(p).addScaledVector(tmp, rad); pos[k * 3] = P.x; pos[k * 3 + 1] = P.y; pos[k * 3 + 2] = P.z; nor[k * 3] = tmp.x; nor[k * 3 + 1] = tmp.y; nor[k * 3 + 2] = tmp.z;
-        uv[k * 2] = 1 - j / radial; uv[k * 2 + 1] = s / JOINT; } }
+        P.copy(p).addScaledVector(tmp, rad); put(k, P, tmp, 1 - j / radial, s / JOINT);
+        if (wall > 0) { nIn.copy(tmp).negate(); Pi.copy(p).addScaledVector(tmp, rad - wall); put(nO + k, Pi, nIn, 1 - j / radial, s / JOINT);
+          if (end >= 0) { const o = nO + nI + end * 2 * ring + j; put(o, P, T0, j / radial, 0); put(o + ring, Pi, T0, j / radial, 1); } } } }
     g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = g.attributes.uv.needsUpdate = true; g.computeBoundingSphere(); };
   return mesh;
 }

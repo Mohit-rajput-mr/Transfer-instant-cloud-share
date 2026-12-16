@@ -9,7 +9,7 @@ import { RGBELoader } from "./kit/lib/jsm/loaders/RGBELoader.js";
 import { Sky } from "./kit/lib/jsm/objects/Sky.js";
 import { loadAvatar, HTEXP } from "./kit/humans.js";
 import { buildGround, heightAt, fbm, LOOPX, ALASKA } from "./world.js";
-import { R, PY, JOINT, pipeMat, steelM, innerM, makeTube, supports, anchorBlock, openEnd, concM, galvM, rustM, ptfeM } from "./pipe.js";
+import { R, PY, JOINT, pipeMat, steelM, innerM, boreM, cutM, makeTube, supports, anchorBlock, openEnd, concM, galvM, rustM, ptfeM } from "./pipe.js";
 const { V, clamp, smooth, prog, at, end, look, hudEl, hudShow } = H;
 const scene = H.scene;
 window.FADEIN = 0.25; window.FADEOUT = 1.2; window.THREE = THREE; window.NOENDCARD = 1;
@@ -525,15 +525,25 @@ const SEC = new THREE.Group(); SEC.visible = false; scene.add(SEC);
   // the etched patch on the wall face: grains ~30 µm (the patch is 3 mm across)
   const patch = new THREE.Mesh(new THREE.CircleGeometry(0.0055, 64), new THREE.MeshStandardMaterial({ map: etchTex, roughness: 0.45, metalness: 0.6, transparent: true, opacity: 1 })); patch.position.set(0, PY + R - 0.0064, SECZ + 0.00005); SEC.add(patch); SEC.userData.patch = patch;
   etchTex.repeat.set(1.4, 1.4); }
-const LATN = [9, 9, 5], LAT0 = 0.00042, LATC = V(0, PY + R - 0.0064, SECZ + 0.0012);
+const LATN = [7, 7, 4], LAT0 = 0.00042, LATC = V(0, PY + R - 0.0064, SECZ + 0.0012);
 const atomM = new THREE.MeshPhysicalMaterial({ color: 0x9fb4cc, metalness: 0.55, roughness: 0.28, clearcoat: 0.6, emissive: 0x1a2a44, emissiveIntensity: 0.4, transparent: true, opacity: 1 });
 const ATOMS = []; for (let i = 0; i < LATN[0]; i++) for (let j = 0; j < LATN[1]; j++) for (let k = 0; k < LATN[2]; k++) { ATOMS.push([i, j, k]); if (i < LATN[0] - 1 && j < LATN[1] - 1 && k < LATN[2] - 1) ATOMS.push([i + 0.5, j + 0.5, k + 0.5]); }
 const atoms = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), atomM, ATOMS.length); atoms.frustumCulled = false; atoms.visible = false; scene.add(atoms);
-function drawAtoms(heat, t, show) { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(); const sp = LAT0 * (1 + 0.12 * heat), amp = LAT0 * (0.025 + 0.11 * heat), r = LAT0 * 0.24 * show;
-  ATOMS.forEach(([i, j, k], n) => { const w = 31 + rnd(n, 1) * 9, ph = rnd(n, 2) * TAU;
-    const p = V((i - (LATN[0] - 1) / 2) * sp, (j - (LATN[1] - 1) / 2) * sp, (k - (LATN[2] - 1) / 2) * sp * 0.7).add(LATC)
+const ATOMD = V(0.0036, 0.0046, 0.0074);   // the camera's offset from the block when it holds on the atoms (the whole block in frame)
+// the bonds between neighbouring corner atoms: they stretch as the block heats; the cold block's outline stays behind (white box)
+const bondIx = []; ATOMS.forEach(([i, j, k], n) => { if (i % 1) return; for (const [di, dj, dk] of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { const m = ATOMS.findIndex(([a, b, c]) => a === i + di && b === j + dj && c === k + dk); if (m >= 0) bondIx.push(n, m); } });
+const bondG = new THREE.BufferGeometry(); bondG.setAttribute("position", new THREE.BufferAttribute(new Float32Array(bondIx.length * 3), 3));
+const bondM = new THREE.LineBasicMaterial({ color: 0x9fc4ff, transparent: true, opacity: 0.6, fog: false }); const bonds = new THREE.LineSegments(bondG, bondM); bonds.frustumCulled = false; bonds.visible = false; scene.add(bonds);
+const coldBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false, fog: false })); coldBox.renderOrder = 7; coldBox.visible = false; scene.add(coldBox);
+{ const r = LAT0 * 0.3; coldBox.scale.set((LATN[0] - 1) * LAT0 + 2 * r, (LATN[1] - 1) * LAT0 + 2 * r, (LATN[2] - 1) * LAT0 * 0.7 + 2 * r); coldBox.position.copy(LATC); }
+const APOS = ATOMS.map(() => V());
+function drawAtoms(heat, spread, t, show) { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(); const sp = LAT0 * (1 + 0.32 * spread), amp = LAT0 * (0.03 + 0.17 * heat), r = LAT0 * 0.3 * show;
+  ATOMS.forEach(([i, j, k], n) => { const w = 34 + rnd(n, 1) * 12, ph = rnd(n, 2) * TAU;
+    const p = APOS[n].set((i - (LATN[0] - 1) / 2) * sp, (j - (LATN[1] - 1) / 2) * sp, (k - (LATN[2] - 1) / 2) * sp * 0.7).add(LATC)
       .add(V(Math.sin(t * w + ph), Math.sin(t * w * 1.13 + ph * 2), Math.sin(t * w * 0.91 + ph * 3)).multiplyScalar(amp));
-    M.compose(p, Q, V(r, r, r)); atoms.setMatrixAt(n, M); }); atoms.instanceMatrix.needsUpdate = true; atomM.emissive.setRGB(0.1 + heat * 0.5, 0.12 + heat * 0.15, 0.25 - heat * 0.15); }
+    M.compose(p, Q, V(r, r, r)); atoms.setMatrixAt(n, M); }); atoms.instanceMatrix.needsUpdate = true; atomM.emissive.setRGB(0.1 + heat * 0.5, 0.12 + heat * 0.15, 0.25 - heat * 0.15);
+  const B = bondG.attributes.position; bondIx.forEach((n, q) => B.setXYZ(q, APOS[n].x, APOS[n].y, APOS[n].z)); B.needsUpdate = true; bonds.visible = show > 0.5;
+  bondM.color.setRGB(0.62 + 0.38 * heat, 0.77 - 0.25 * heat, 1 - 0.7 * heat); bondM.opacity = 0.65 * show; }
 
 // ---------------------------------------------------------------- the 1-metre tape on the pipe top (grow), the 12-m joint bracket (joint)
 const tapeTex = (() => { const c = document.createElement("canvas"); c.width = 2048; c.height = 64; const g = c.getContext("2d"); g.fillStyle = "#f4c21a"; g.fillRect(0, 0, 2048, 64); g.fillStyle = "#111";
@@ -546,6 +556,27 @@ const BRK = new THREE.Group(); BRK.visible = false; scene.add(BRK); { for (const
     sl.position.z = 6; sl.renderOrder = 4; BRK.add(sl); BRK.userData.sleeve = sl; }   // the one joint, lit up weld to weld
   for (const z of [0, 12]) { const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 8), bracketM); tk.position.set(0, R + 0.06, z); BRK.add(tk); } BRK.children.forEach((c) => (c.renderOrder = 5)); }
 
+// ---------------------------------------------------------------- x-ray views: the open end where it sat at dawn (open), one metre of pipe growing (grow)
+const xrayM = (col, o) => new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(col) }, o: { value: o } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  vertexShader: "varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
+  fragmentShader: "uniform vec3 c; uniform float o; varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(c * (0.03 + 1.4 * pow(f, 3.0)) * o, 1.0); }" });
+const lineM = (col) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, depthTest: false, depthWrite: false, fog: false });
+// open: a see-through ghost of the end as it sat at dawn (z = 1000), and the new steel since dawn lit yellow
+const DAWN = new THREE.Group(); DAWN.visible = false; scene.add(DAWN);
+{ const capG = new THREE.SphereGeometry(R, 32, 12, 0, TAU, 0, Math.PI / 2).scale(1, 0.45, 1).rotateX(Math.PI / 2); const gm = xrayM(0xbfe4ff, 1); const cap = new THREE.Mesh(capG, gm); cap.position.set(0, PY, KM); DAWN.add(cap);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(R + 0.012, 0.009, 8, 64), lineM(0xffffff)); ring.position.set(0, PY, KM); DAWN.add(ring);
+  const sl = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.035, R * 1.035, 1, 48, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.5, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  sl.position.set(0, PY, KM); DAWN.add(sl); DAWN.userData = { cap, ring, sl, gm }; DAWN.traverse((o) => (o.renderOrder = 6)); sl.renderOrder = 4; }
+// grow: one metre of the pipe (the tape's 0 → 100 cm) in x-ray: the cold metre stays outlined white, the hot metre (cyan) pushes past it (growth shown × 100)
+const XR = new THREE.Group(); XR.visible = false; scene.add(XR); const XZ0 = 8.15 - 0.512, XEX = 100;
+{ const body = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.003, R + 0.003, 1, 64, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), xrayM(0x5fd0ff, 0.9));
+  const bore = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.0127, R - 0.0127, 1, 64, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), xrayM(0x5fd0ff, 0.55));
+  const mk = (col, rr) => { const m = new THREE.Mesh(new THREE.TorusGeometry(R + 0.012, rr, 8, 72), lineM(col)); XR.add(m); return m; };
+  const c0 = mk(0xffffff, 0.006), c1 = mk(0xffffff, 0.006), h1 = mk(0xffd23f, 0.011); c0.position.set(0, PY, XZ0); c1.position.set(0, PY, XZ0 + 1);
+  body.position.set(0, PY, XZ0); bore.position.set(0, PY, XZ0); XR.add(body, bore); XR.userData = { body, bore, h1, c1 }; XR.traverse((o) => (o.renderOrder = 6)); }
+function xrDraw(g, show) { const L = 1 + 0.0006 * XEX * g; const u = XR.userData; u.body.scale.z = u.bore.scale.z = L; u.h1.position.set(0, PY, XZ0 + L);
+  u.body.material.uniforms.o.value = 0.9 * show; u.bore.material.uniforms.o.value = 0.55 * show; XR.children.forEach((m) => m.material.opacity !== undefined && !m.material.uniforms && (m.material.opacity = show)); }
+
 // ---------------------------------------------------------------- HUD: clock + steel temperature, the big number, captions, 3D-anchored tags, the force gauge, the paperclip, compare bars
 const TXT = "font-family:D,sans-serif;color:#fff;-webkit-text-stroke:4px #000;paint-order:stroke fill;text-shadow:0 6px 18px rgba(0,0,0,.7)";
 hudEl("clock", `<div style="display:flex;gap:16px;align-items:center;background:rgba(10,12,16,.62);border:2px solid rgba(255,255,255,.25);border-radius:18px;padding:14px 22px">
@@ -557,7 +588,7 @@ hudEl("cap", `<div id="capT" style="display:inline-block;font:900 96px/1.05 D,sa
 const TAGS = {}; const tag = (id, text, col = "#ffd23f") => { TAGS[id] = hudEl("tag_" + id, `<div style="transform:translate(-50%,-100%);text-align:center"><div style="font:900 44px/1.05 D,sans-serif;color:${col};-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:0 4px 14px rgba(0,0,0,.8);white-space:nowrap">${text}</div><div style="width:4px;height:46px;background:${col};margin:6px auto 0;box-shadow:0 0 0 2px #000"></div></div>`, { left: "0", top: "0" }); };
 const placeTag = (id, wp, k) => { if (k <= 0) return; const q = wp.clone().project(H.cam); if (q.z > 1) return; TAGS[id].style.left = `${((q.x + 1) / 2 * 1080).toFixed(0)}px`; TAGS[id].style.top = `${((1 - q.y) / 2 * 1920).toFixed(0)}px`; hudShow("tag_" + id, k); };
 tag("anchor", "ANCHOR", "#ffd23f"); tag("anchor2", "ANCHOR", "#ffd23f"); tag("shoe", "SLIDING SHOE", "#7dff8a"); tag("weld", "WELD", "#ff8a7a"); tag("free", "FREE END", "#7dd3ff");
-tag("leg", "LOOP ARM", "#7dff8a"); tag("thermo", "STEEL TEMP", "#ffd23f"); tag("ak", "ALASKA", "#ffffff"); tag("fault", "FAULT LINE", "#ff8a7a");
+tag("leg", "LOOP ARM", "#7dff8a"); tag("dawn", "END AT DAWN", "#ffffff"); tag("cold", "COLD SIZE", "#ffffff"); tag("xcold", "COLD 1 m", "#ffffff"); tag("thermo", "STEEL TEMP", "#ffd23f"); tag("ak", "ALASKA", "#ffffff"); tag("fault", "FAULT LINE", "#ff8a7a");
 // the force gauge: a big tonnage, 200 car icons filling a grid (one car ≈ 1.45 t)
 const carSvg = (i) => `<svg x="${(i % 20) * 46}" y="${Math.floor(i / 20) * 30}" width="42" height="24" viewBox="0 0 42 24"><path id="car${i}" d="M3 17 L6 9 Q8 5 13 5 L27 5 Q31 5 34 9 L39 12 Q41 13 41 16 L41 18 L1 18 L1 17 Z" fill="#ffffff" opacity="0.18"/><circle cx="11" cy="19" r="4" fill="#ffffff" opacity="0.18" id="cw${i}a"/><circle cx="31" cy="19" r="4" fill="#ffffff" opacity="0.18" id="cw${i}b"/></svg>`;
 hudEl("cars", `<div style="text-align:center"><svg width="920" height="300" viewBox="0 0 920 300">${Array.from({ length: 200 }, (_, i) => carSvg(i)).join("")}</svg><div style="font:900 54px D,sans-serif;${TXT}">= THE WEIGHT OF <span style="color:#ffd23f">200 CARS</span></div></div>`, { left: "80px", top: "1350px" });
@@ -594,7 +625,7 @@ const SH = {};                                                        // per-sho
 const SHOTS = [
   // 0 open: the open end of the test kilometre, a day in fast motion: it creeps 60 cm along the scale post
   { key: "open", h: (t, k) => lerp(6.0, 15.0, sm(prog(k, 0.05, 0.92))), cam: (t, k) => { const e = ease(k); const z = 1000;
-      return { p: LV(V(9, 5.5, z - 26), V(1.95, 1.32, z + 0.05), e), g: LV(V(0, 0.9, z - 6), V(0.45, 1.02, z + 0.45), e), f: lerp(40, 30, e) }; } },
+      return { p: LV(V(9, 5.5, z - 26), V(2.7, 3.0, z - 0.15), e), g: LV(V(0, 0.9, z - 6), V(0.05, 0.98, z + 0.3), e), f: lerp(40, 44, e) }; } },
   // 1 q: over the real line: a loop, and more loops to the horizon
   { key: "q", h: () => 16.2, cam: (t, k) => { const e = ease(k); return { p: LV(hero(70, 95, -170), hero(46, 60, -90), e), g: LV(hero(8, 0, 30), hero(8, 0, 40), e), f: 42 }; } },
   // 2 dawn: the welder on the last joint
@@ -605,14 +636,17 @@ const SHOTS = [
   // 4 touch: his hand on the hot pipe, pulled straight back
   { key: "touch", h: () => 15.0, cam: (t, k) => { const e = ease(k); return { p: LV(V(-1.45, 2.1, 6.8), V(-1.25, 1.95, 7.1), e), g: LV(V(0.35, 1.2, 8.1), V(0.45, 1.3, 8.15), e), f: 36 }; } },
   // 5 atoms: one unbroken zoom: pipe → the cut wall (12.7 mm) → its grains → a block of iron atoms
-  { key: "atoms", h: () => 15.0, near: (k) => (k > 0.55 ? 0.00008 : k > 0.3 ? 0.001 : 0.01), cam: (t, k) => {
+  { key: "atoms", h: () => 15.0, near: (k) => (k > 0.45 ? 0.00008 : k > 0.27 ? 0.001 : 0.01), cam: (t, k) => {
       const g0 = V(0, PY + R - 0.006, SECZ), g1 = LATC.clone();
-      if (k < 0.5) { const e = ease(k / 0.5); return { p: logDolly(LV(g0, g0, e), V(0.55, 0.35, 0.75), V(0.004, 0.008, 0.03), e), g: g0, f: 38 }; }
-      const e = ease((k - 0.5) / 0.5); const g = LV(g0, g1, e); return { p: logDolly(g, V(0.004, 0.008, 0.03), V(0.0016, 0.0014, 0.0058), e), g, f: 38 }; } },
+      if (k < 0.45) { const e = ease(k / 0.45); return { p: logDolly(LV(g0, g0, e), V(0.55, 0.35, 0.75), V(0.004, 0.008, 0.03), e), g: g0, f: 38 }; }
+      const e = ease(clamp((k - 0.45) / 0.3)); const g = LV(g0, g1, e); return { p: logDolly(g, V(0.004, 0.008, 0.03), ATOMD, e), g, f: 38 }; } },
   // 6 grow: back out of the steel to a 1-metre tape on the pipe
   { key: "grow", h: () => 15.0, near: (k) => (k < 0.3 ? 0.0005 : 0.02), cam: (t, k) => { const e = ease(k); const g1 = V(0, PY + R, 8.15);
-      if (k < 0.45) { const e2 = ease(k / 0.45); return { p: logDolly(LV(LATC, g1, e2), V(0.0016, 0.0014, 0.0058), V(0.5, 0.42, -0.65), e2), g: LV(LATC, g1, e2), f: 38 }; }
-      return { p: g1.clone().add(V(0.5, 0.42, -0.65)).add(V(0.05, 0.02, 0.1).multiplyScalar(e)), g: g1, f: 38 }; } },
+      const OUT = ATOMD.clone().normalize().multiplyScalar(0.45);
+      if (k < 0.24) { const e2 = ease(k / 0.24); return { p: logDolly(LATC, ATOMD, OUT, e2), g: LATC.clone(), f: 38 }; }
+      if (k < 0.45) { const e2 = ease((k - 0.24) / 0.21); const g = LV(LATC, g1, e2); return { p: LV(LATC.clone().add(OUT), g1.clone().add(V(0.5, 0.42, -0.65)), e2), g, f: 38 }; }
+      const e3 = ease(clamp((k - 0.47) / 0.2)), e4 = ease(clamp((k - 0.8) / 0.2)), g2 = V(0, PY + 0.32, XZ0 + 0.55), g3 = V(0, PY + R + 0.08, XZ0 + 1.03);
+      const p2 = LV(g2.clone().add(V(2.7, 1.5, -0.9)), g3.clone().add(V(0.95, 0.55, -0.25)), e4); return { p: LV(g1.clone().add(V(0.5, 0.42, -0.65)), p2, e3), g: LV(g1, LV(g2, g3, e4), e3), f: lerp(38, 44, e3) }; } },
   // 7 joint: along one 12-m joint (weld to weld), then up and away down the kilometre to the open end
   { key: "joint", h: () => 15.0, cam: (t, k) => { const tk = (W("joint", "kilometre") - at("joint")) / H.L.joint.dur;
       if (k < tk) { const e = ease(k / tk); return { p: LV(V(3.4, 4.3, 18.5), V(3.0, 3.7, 21), e), g: LV(V(0, 0.9, 31), V(0, 0.9, 31.5), e), f: 46 }; }
@@ -661,8 +695,9 @@ const slideMark = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.004, 0.014), new T
 const arrowM = new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.95, depthTest: false, fog: false });
 const arrowG = new THREE.MeshBasicMaterial({ color: 0x46e05a, transparent: true, opacity: 0.95, depthTest: false, fog: false });
 function mkArrow(m) { const G = new THREE.Group(); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 12).translate(0, 0.5, 0), m); const hd = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.36, 16).translate(0, 0.18, 0), m); G.add(sh, hd); G.renderOrder = 6; G.children.forEach((c) => (c.renderOrder = 6)); G.visible = false; scene.add(G);
-  G.userData.set = (from, dir, len, w = 1) => { const d = dir.clone().normalize(); G.position.copy(from); G.quaternion.setFromUnitVectors(V(0, 1, 0), d); sh.scale.set(w, Math.max(0.01, len - 0.36 * w), w); hd.scale.setScalar(w); hd.position.y = Math.max(0.01, len - 0.36 * w); G.visible = true; }; return G; }
+  G.userData.set = (from, dir, len, w = 1) => { const d = dir.clone().normalize(); G.position.copy(from); G.quaternion.setFromUnitVectors(V(0, 1, 0), d); sh.scale.set(w, Math.max(0.01 * w, len - 0.36 * w), w); hd.scale.setScalar(w); hd.position.y = Math.max(0.01 * w, len - 0.36 * w); G.visible = true; }; return G; }
 const ARR = Array.from({ length: 6 }, (_, i) => mkArrow(i < 3 ? arrowM : arrowG));
+const arrowY = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.95, depthTest: false, fog: false }); const AARR = Array.from({ length: 5 }, () => mkArrow(arrowY));   // atoms pushing out (4), the hot metre pushing on (1)
 // the undeformed outline of the hero loop (a ghost), for the × 20 view
 const ghost = makeTube(heroPts0.length, 12, R * 1.02, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, depthWrite: false })); ghost.userData.set(heroPts0); ghost.visible = false; ghost.castShadow = false; scene.add(ghost);
 const heroSupIdx = lineSupPos.map((s, i) => (s[3] === heroZ ? i : -1)).filter((i) => i >= 0);
@@ -676,13 +711,13 @@ function heroLoop(dl, ex) {   // dl: each leg root's movement (m, real); ex: sho
 
 // ---------------------------------------------------------------- per frame
 H.frame("", async (t) => {
-  puffI = 0; puffs.forEach((s) => (s.visible = false)); sparks.count = 0; oil.count = 0; ARR.forEach((a) => (a.visible = false));
+  puffI = 0; puffs.forEach((s) => (s.visible = false)); sparks.count = 0; oil.count = 0; ARR.forEach((a) => (a.visible = false)); AARR.forEach((a) => (a.visible = false));
   if (window.DBG) for (const c of window.DBG) eval(c);
   let si = 0; while (si < SHOTS.length - 1 && t >= SHOTS[si + 1].t) si++;
   const S = SHOTS[si], u = t - S.t, D = sEnd(si) - S.t, k = clamp(u / D);
   const h = S.h(t, k); const T = tempAt(h);
   // defaults
-  arcSpr.visible = false; arcL.intensity = 0; beadM.emissiveIntensity = 0; SEC.visible = false; atoms.visible = false; pipeMat.clippingPlanes = []; TAPE.visible = false; BRK.visible = false; ghost.visible = false;
+  arcSpr.visible = false; arcL.intensity = 0; beadM.emissiveIntensity = 0; SEC.visible = false; atoms.visible = false; pipeMat.clippingPlanes = boreM.clippingPlanes = cutM.clippingPlanes = []; TAPE.visible = false; BRK.visible = false; ghost.visible = false; DAWN.visible = false; XR.visible = false; coldBox.visible = false; bonds.visible = false;
   slideMark.visible = false; JETS.forEach((m) => (m.visible = false)); stinger.visible = false; shield.visible = false; cableM.visible = false; P.root.visible = false; crackMesh.visible = false; bareBand.visible = false; bead.visible = false; ground.material.userData.U.uStain.value.w = 0;
   KMS = { grow: 0.6 * (T - 10) / 50, bowA: 0, bowZ: 500, anchored: false }; EXL = 1;
   thermo.userData.draw(T);
@@ -710,10 +745,15 @@ H.frame("", async (t) => {
     const kk = t < tOn ? clamp((t - t0 + 0.4) / (tOn - t0 + 0.4)) : t < tOff ? 1 + 0.25 * clamp((t - tOn) / Math.max(0.05, tOff - tOn)) : 1.25 + clamp((t - tOff) / 0.5) * 0.75; poseWorker("touch", t, { k: kk, ty: t - tOff }); }
 
   // --- inside the steel
-  if (si === 5 || (si === 6 && k < 0.5)) { SEC.visible = true; pipeMat.clippingPlanes = [SECP];
-    const kz = si === 5 ? k : 1 - k / 0.5; const show = si === 5 ? span(k, 0.55, 0.78) : 1 - span(k, 0.0, 0.3); const heat = si === 5 ? span(k, 0.6, 0.98) : 1;
-    SEC.userData.patch.material.opacity = 1 - show * 0.85; atoms.visible = show > 0.01; drawAtoms(heat, t, show); }
-  if (si === 6) { TAPE.visible = true; TAPE.position.set(0, PY + R + 0.002, 8.15); }
+  if (si === 5 || (si === 6 && k < 0.5)) { SEC.visible = true; pipeMat.clippingPlanes = boreM.clippingPlanes = cutM.clippingPlanes = [SECP];
+    const show = si === 5 ? span(k, 0.47, 0.66) : 1 - span(k, 0.0, 0.3); const heat = si === 5 ? span(k, 0.5, 0.72) : 1, spread = si === 5 ? span(k, 0.7, 0.94) : 1;
+    SEC.userData.patch.material.opacity = 1 - show * 0.85; atoms.visible = show > 0.01; drawAtoms(heat, spread, t, show);
+    const cb = si === 5 ? span(k, 0.6, 0.7) : 1 - span(k, 0.0, 0.12); coldBox.visible = cb > 0.01; coldBox.material.opacity = 0.9 * cb;
+    if (si === 5 && spread > 0.02) { const hx = 3 * LAT0 * (1 + 0.32 * spread) + LAT0 * 0.45, L = 0.0004 + 0.0006 * spread;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b], i) => AARR[i].userData.set(LATC.clone().add(V(a * hx, b * hx, 0)), V(a, b, 0), L, 0.0008)); } }
+  if (si === 6) { TAPE.visible = true; TAPE.position.set(0, PY + R + 0.002, 8.15); const xs = span(k, 0.47, 0.6), xg = span(k, 0.58, 0.84); XR.visible = xs > 0.01; xrDraw(xg, xs);
+    if (xg > 0.02) AARR[4].userData.set(V(0, PY + R + 0.09, XZ0 + 1 + 0.06 * xg - 0.02), V(0, 0, 1), 0.16 + 0.1 * xg, 0.22); }
+  if (si === 0) { const gr = KMS.grow, ds = span(k, 0.35, 0.5); DAWN.visible = gr > 0.01 && ds > 0; const u = DAWN.userData; u.sl.scale.z = Math.max(0.001, gr); u.gm.uniforms.o.value = ds; u.ring.material.opacity = ds; u.sl.material.opacity = 0.5 * ds; }
   if (si === 7) { BRK.visible = k < 0.55; BRK.position.set(0, PY, 24); }
 
   // --- the crack + the leak (crack): a dark line round the weld at the crest, then the jet and the pool
@@ -756,11 +796,11 @@ H.frame("", async (t) => {
 
   // --- HUD
   const clockK = [0, 2, 3, 11, 14, 15, 17].includes(si) ? 1 : 0; clockShow(h, clockK, T);
-  if (si === 0) { const cm = 60 * (T - 10) / 50; bigShow(`+${cm.toFixed(0)} cm`, "LONGER", span(k, 0.55, 0.65)); placeTag("free", V(0, PY + R + 0.1, 1000 + KMS.grow), win2(k, 0.05, 0.5)); }
+  if (si === 0) { const cm = 60 * (T - 10) / 50; bigShow(`+${cm.toFixed(0)} cm`, "LONGER", span(k, 0.55, 0.65)); placeTag("free", V(0, PY + R + 0.1, 1000 + KMS.grow), win2(k, 0.05, 0.5)); placeTag("dawn", V(0, PY + R + 0.03, 1000), span(k, 0.45, 0.55)); }
   if (si === 1) capAt(at("q") + 0.2, "WHY THE LOOPS?", "#ffd23f", D - 0.3, 520);
   if (si === 3) placeTag("thermo", thermo.position.clone().add(V(0, 0.07, 0)), win2(k, 0.55, 1));
-  if (si === 5) { H.$("magT").textContent = k < 0.3 ? "PIPE WALL · 12.7 mm" : k < 0.6 ? "STEEL GRAINS · × 500" : "IRON ATOMS · × 1,000,000"; hudShow("mag", span(k, 0.15, 0.25)); clockShow(15, span(k, 0.55, 0.65), lerp(10, 60, span(k, 0.6, 0.98))); }
-  if (si === 6) bigShow("+0.6 mm", "EVERY METRE", span(k, 0.45, 0.55));
+  if (si === 5) { H.$("magT").textContent = k < 0.3 ? "PIPE WALL · 12.7 mm" : k < 0.6 ? "STEEL GRAINS · × 500" : "IRON ATOMS · × 1,000,000"; hudShow("mag", span(k, 0.15, 0.25)); placeTag("cold", LATC.clone().add(V(-3.3 * LAT0, 3.3 * LAT0, 0)), span(k, 0.62, 0.7)); clockShow(15, span(k, 0.55, 0.65), lerp(10, 60, span(k, 0.6, 0.98))); }
+  if (si === 6) { bigShow("+0.6 mm", "EVERY METRE", span(k, 0.45, 0.55)); const xs = span(k, 0.5, 0.6); H.$("h_ex").style.top = "600px"; if (xs > 0) { H.$("exT").textContent = "X-RAY · GROWTH × 100"; hudShow("ex", xs); placeTag("xcold", V(0, PY + R + 0.03, XZ0 + 1), xs); } }
   if (si === 7) { const tk = W("joint", "kilometre"); if (t < tk) bigShow("+7 mm", "ONE 12-m PIPE", span(t, at("joint") + 0.6, at("joint") + 0.9)); else bigShow("+60 cm", "ONE KILOMETRE", span(t, end("joint") - 0.9, end("joint") - 0.6)); placeTag("weld", V(0, PY + R + 0.05, 24), k < 0.4 ? win2(k, 0.05, 0.4) : 0); }
   if (si === 8) { placeTag("anchor2", V(0, 2.4 + A2.position.y, 1001.3), span(k, 0.3, 0.45)); placeTag("anchor", V(0, 2.4, -1.3), span(k, 0.7, 0.85)); }
   if (si === 9) { const n = Math.round(200 * span(t, W("push", "shoves") - 0.2, end("push") - 0.2)); carsFill(n); hudShow("cars", span(k, 0.15, 0.25)); bigShow(`${Math.round(F_STRAIGHT * n / 200)} t`, "PUSH ON THE ANCHOR", span(k, 0.15, 0.25), "#ff6a5a");
@@ -769,7 +809,7 @@ H.frame("", async (t) => {
   if (si === 12) { clipDraw(0.6, t > W("crack", "cracks")); hudShow("clip", 1 - span(k, 0.1, 0.25)); placeTag("weld", kmPts[504].clone().add(V(0, R + 0.1, 0)), win2(k, 0.05, 0.45)); }
   if (si === 13) capAt(W("loop", "loop") - 0.1, "A LOOP", "#7dff8a", 1.4, 600);
   if (si === 14) { const z0 = SH.shoeZ + D_LEG * (-2 / 50) * 0.95 - 0.237; slideMark.visible = true; slideMark.position.set(LOOPX, 0.443, z0); placeTag("shoe", V(LOOPX, 0.62, SH.shoeZ + dl * 0.95), win2(k, 0.1, 0.95)); ARR[3].userData.set(V(LOOPX + 0.33, 0.5, z0 - 0.02), V(0, 0, 1), 0.3 + (SH.shoeZ + dl * 0.95 - 0.23 - z0), 0.14); }
-  if (si === 15) { H.$("exT").textContent = "MOVEMENT × 20"; hudShow("ex", 1); placeTag("leg", hero(9, 1.2, -LW / 2), win2(k, 0.55, 1)); }
+  if (si === 15) { H.$("h_ex").style.top = "330px"; H.$("exT").textContent = "MOVEMENT × 20"; hudShow("ex", 1); placeTag("leg", hero(9, 1.2, -LW / 2), win2(k, 0.55, 1)); }
   if (si === 16) { const a = span(t, at("force") + 0.2, W("force", "drops")), b = span(t, W("force", "nine") - 0.6, W("force", "nine") + 0.1); H.$("barA").style.width = `${100 * a}%`; H.$("barAn").textContent = `${Math.round(F_STRAIGHT * a)} t`; H.$("barB").style.width = `${100 * b * F_LOOP / F_STRAIGHT}%`; H.$("barBn").textContent = `${Math.round(F_LOOP * b)} t`; hudShow("bars", span(k, 0.05, 0.15)); }
   if (si === 17 && k > 0.45) { const gap = 2 * D_LEG * (T - 10) / 50 * 100, hd = ((h % 24) + 24) % 24, warming = hd >= 6 && hd < 15, open = gap < 1;
     bigShow(open ? "OPEN" : `−${gap.toFixed(0)} cm`, open ? "LOOP AT FULL WIDTH" : warming ? "LOOP CLOSING" : "LOOP OPENING", span(k, 0.5, 0.55), open ? "#7dd3ff" : warming ? "#ff8a5a" : "#ffd23f"); }
