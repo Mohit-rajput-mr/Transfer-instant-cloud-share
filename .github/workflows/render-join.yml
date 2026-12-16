@@ -1,0 +1,54 @@
+# Joins segments from several render-blender runs into one video (e.g. a full run whose slow shards timed out + a run of
+# "ranges" that re-rendered them). Trigger: push to render-join/<film>. Reads media/<film>/source/join.json:
+#   {"runs": [49861673487, 49932264891], "frames": 3448, "shards": 20}
+# Segments named seg_NNN.mp4 (shard index, older runs) are renamed to seg_<first frame>.mp4 (frames*i/shards), then all are
+# checked to chain frame by frame with no gap or overlap and joined (stream copy). Published like render-blender's join.
+name: render-join
+on:
+  push:
+    branches: ["render-join/**"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          film="${GITHUB_REF_NAME#render-join/}"; echo "film=$film" >> "$GITHUB_OUTPUT"
+          python3 -c "import json;c=json.load(open('media/$film/source/join.json'));print('runs='+' '.join(map(str,c['runs'])));print('frames=%d'%c['frames']);print('shards=%d'%c['shards'])" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+      - name: download segments of every run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p segs && cd segs
+          for r in ${{ steps.p.outputs.runs }}; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/artifacts?per_page=100" --jq '.artifacts[]|select(.name|startswith("seg-"))|"\(.id) \(.name)"' |
+            while read id n; do gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$r-$n.zip"; unzip -oq "$r-$n.zip" -d "r$r"; rm "$r-$n.zip"; done
+          done
+          N=${{ steps.p.outputs.frames }}; S=${{ steps.p.outputs.shards }}; mkdir -p all
+          for f in r*/seg_*.mp4; do
+            b=$(basename "$f" .mp4); k=${b#seg_}
+            if [ ${#k} -eq 3 ]; then a=$(( N * 10#$k / S )); else a=$(( 10#$k )); fi
+            cp "$f" "all/seg_$(printf %05d $a).mp4"
+          done
+          ls all
+      - name: check + join + publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -y ffmpeg >/dev/null
+          cd segs/all; N=${{ steps.p.outputs.frames }}; at=0
+          for f in $(ls seg_*.mp4 | sort); do
+            a=$(( 10#$(basename $f .mp4 | cut -c5-) )); n=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 $f)
+            [ "$a" -eq "$at" ] || { echo "gap/overlap at $f: expected start $at"; exit 1; }; at=$(( a + n ))
+          done
+          [ "$at" -eq "$N" ] || { echo "frames $at != $N"; exit 1; }
+          ls seg_*.mp4 | sort | sed "s/^/file '/; s/$/'/" > list.txt
+          f=${{ steps.p.outputs.film }}
+          ffmpeg -loglevel error -f concat -safe 0 -i list.txt -c copy -movflags +faststart "$f-video.mp4"
+          gh release create "render-$f-join-${{ github.run_id }}" "$f-video.mp4" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title "render $f (joined) ${{ github.run_id }}" --notes "Segments of runs ${{ steps.p.outputs.runs }} joined (video only)."
