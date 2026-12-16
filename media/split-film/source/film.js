@@ -5,7 +5,7 @@ import { createSim, P } from "./sim.js";
 const cv = document.getElementById("c"), g = cv.getContext("2d");
 const W = 1080, H = 1920, CX = P.CX, CY = P.CY, R = P.R, TAU = Math.PI * 2;
 const RW = 30, RO = R + RW;                          // the steel ring: inside radius R, 30 px thick
-const FINALE = 6.2;                                  // seconds after the crack: the burst, the answer
+const FINALE = 7;                                  // seconds after the crack: the burst, the answer
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), out3 = (u) => 1 - (1 - u) ** 3, ease = (u) => u * u * (3 - 2 * u);
 const back = (u) => { const s = 1.9; u = clamp(u); return 1 + (s + 1) * (u - 1) ** 3 + s * (u - 1) ** 2; };
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
@@ -50,8 +50,8 @@ function sheen(q, t) { q.save(); q.globalCompositeOperation = "lighter"; const a
 function text(q, s, x, y, size, color, align = "left", font = "Archivo", weight = 800, alpha = 1) { q.save(); q.globalAlpha = alpha; q.font = `${weight} ${size}px "${font}"`; q.textAlign = align; q.textBaseline = "alphabetic"; q.fillStyle = color; q.fillText(s, x, y); q.restore(); }
 
 // ---------------------------------------------------------------- one full run first: when the ring cracks
-let CRACK, FINAL_N; const DBL = [];
-{ const T = createSim(); while (T.crack < 0 && T.t < 120) T.stepOnce(); CRACK = T.crack; FINAL_N = T.n; for (const e of T.ev) if (e.k === "double") DBL.push(e);
+let CRACK, FINAL_N, FULL_N = 1e9, FULL_T = 1e9; const DBL = [];
+{ const T = createSim(); while (T.crack < 0 && T.t < 120) T.stepOnce(); CRACK = T.crack; FINAL_N = T.n; for (const e of T.ev) { if (e.k === "double") DBL.push(e); if (e.k === "full") { FULL_N = e.n; FULL_T = e.t; } }
   window.DURATION = Math.ceil((CRACK + FINALE) * 10) / 10; window.CRACK = CRACK; window.FINAL_N = FINAL_N; }
 // the crack: the ring breaks into shards between these angles; each flies out, spins and falls
 const CR = hsh(2048), NSH = 13, SHA = []; { let a = -Math.PI / 2 + 0.2; for (let k = 0; k < NSH; k++) SHA.push(a + k * TAU / NSH + (CR() - 0.5) * 0.25); }
@@ -68,13 +68,13 @@ window.render = (t) => {
   S.advance(Math.min(t, CRACK + FINALE));
   for (; evI < S.ev.length; evI++) { const e = S.ev[evI]; if (e.k === "split" || e.k === "double" || e.k === "crack") recent.push(e); }
   while (recent.length && recent[0].t < t - 0.6) recent.shift();
-  const fc = t - CRACK, eta = S.n * P.b * P.b / (R * R);
+  const fc = t - CRACK, eta = S.n * P.b * P.b / (R * R), sq = fc <= 0 && S.n > FULL_N ? clamp((S.n / FULL_N - 1) / 1.4) : 0;   // how far past full
   const strain = clamp((t - (CRACK - 3)) / 3);             // the last seconds: the ring heats, trembles and cracks
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
   g.fillStyle = "#030407"; g.fillRect(0, 0, W, H);
   let shx = 0, shy = 0;
   if (fc > 0 && fc < 0.8) { const a = (1 - fc / 0.8) ** 2 * 18; shx = Math.sin(fc * 93) * a; shy = Math.cos(fc * 71) * a; }
-  else if (fc <= 0 && strain > 0) { const a = strain ** 2 * 3; shx = Math.sin(t * 157) * a; shy = Math.cos(t * 131) * a; }
+  else if (fc <= 0 && (strain > 0 || sq > 0)) { const a = Math.max(strain ** 2 * 3, sq * 1.3); shx = Math.sin(t * 157) * a; shy = Math.cos(t * 131) * a; }
   g.setTransform(1, 0, 0, 1, shx, shy);
   g.drawImage(bg, 0, 0);
   if (fc <= 0.3) { g.globalAlpha = fc > 0 ? 1 - fc / 0.3 : 1; g.drawImage(tray, 0, 0); g.globalAlpha = 1; }
@@ -87,8 +87,8 @@ window.render = (t) => {
   for (let i = 0; i < S.n; i++) { const age = NOW - S.born[i], k = i > 0 && age < 0.14 ? back(age / 0.14) : 1, rr = b * 1.03 * k; if (rr <= 0.2) continue;
     g.drawImage(sprite[colOf(S.gen[i])], S.x[i] - rr, S.y[i] - rr, 2 * rr, 2 * rr); }
   // squeezed: a ball pressed into its neighbours glows hot
-  if (fc <= 0 && S.n > 900) { g.globalCompositeOperation = "lighter";
-    for (let i = 0; i < S.n; i++) { const q = clamp((S.pres[i] - 1.2) / 10); if (q <= 0.02) continue; const hr = b * (1.4 + 0.8 * q); g.globalAlpha = 0.4 * q; g.drawImage(hotSpr, S.x[i] - hr, S.y[i] - hr, 2 * hr, 2 * hr); }
+  if (sq > 0) { g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < S.n; i++) { const q = sq * clamp(S.pres[i] / 3); if (q <= 0.02) continue; const hr = b * (1.25 + 0.5 * q); g.globalAlpha = 0.2 * q; g.drawImage(hotSpr, S.x[i] - hr, S.y[i] - hr, 2 * hr, 2 * hr); }
     g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
   // few balls: a soft halo in each ball's own colour so it reads on a phone
   if (S.n < 64) { g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.5 * clamp((64 - S.n) / 48);
@@ -102,7 +102,7 @@ window.render = (t) => {
       g.globalAlpha = 0.5 * (1 - a) * sz; const s = 26 * sz; g.drawImage(tint[colOf(e.g)], e.x + e.nx * (b + 8) - s, e.y + e.ny * (b + 8) - s, 2 * s, 2 * s); } }
   g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
   // the ring: whole until the crack, then shards
-  const heat = Math.max(strain * strain, clamp((eta - 0.75) / 0.15) * 0.3);
+  const heat = Math.max(strain * strain, 0.15 * clamp((eta - 0.6) / 0.15), 0.7 * sq);
   if (fc <= 0) { steel(g, CX, CY, 0, TAU, heat); sheen(g, t);
     // where balls hit it: the steel flashes (each split lights its spot on the ring)
     g.globalCompositeOperation = "lighter";
@@ -128,7 +128,7 @@ window.render = (t) => {
   text(g, "How many until the ring breaks?", CX, 350, 40, "#aeb8c8", "center", "Archivo", 600, 1 - q1);
   // the answer
   if (q1 > 0) { const k = back(q1); g.save(); g.translate(CX, 270); g.scale(k, k); g.shadowColor = "rgba(255,176,32,0.8)"; g.shadowBlur = 30; text(g, fmt(FINAL_N), 0, 0, 150, "#ffd25a", "center", "Archivo", 900, q1); g.restore();
-    text(g, `${DBL.length} doublings · ${Math.round(CRACK)} seconds · 1 ball`, CX, 345, 40, "#ffffff", "center", "Archivo", 700, clamp((fc - 2.0) / 0.5)); }
+    text(g, `${DBL.length} doublings · ${(FINAL_N / FULL_N).toFixed(1)}× what filled the ring · 1 ball`, CX, 345, 40, "#ffffff", "center", "Archivo", 700, clamp((fc - 2.0) / 0.5)); }
   // HUD
   const y0 = 1600;
   text(g, "BALLS", 90, y0, 28, "#8d98aa", "left", "JB", 600);
@@ -137,7 +137,7 @@ window.render = (t) => {
   text(g, "DOUBLINGS", W - 90, y0, 28, "#8d98aa", "right", "JB", 600);
   let dd = 0, dpop = 0; for (const e of DBL) if (e.t <= t) { dd = e.d; dpop = clamp(1 - (t - e.t) / 0.35); }
   g.save(); g.translate(W - 90, y0 + 104); const dk = 1 + 0.15 * dpop; g.scale(dk, dk); text(g, String(dd), 0, 0, 116, dpop > 0 ? "#ffd25a" : "#ffffff", "right", "Archivo", 900); g.restore();
-  text(g, fc > 0 ? "the ring broke" : eta > 0.85 ? "packed: every space taken" : "", CX, y0 + 190, 36, fc > 0 ? "#ff8a5a" : "#aeb8c8", "center", "Archivo", 700, fc > 0 ? 1 : clamp((eta - 0.85) / 0.03));
+  text(g, fc > 0 ? "the ring broke" : S.n >= FULL_N ? `no room left · ${(S.n / FULL_N).toFixed(2)}× what fills the ring` : "", CX, y0 + 190, 36, fc > 0 ? "#ff8a5a" : sq > 0.5 ? "#ffb07a" : "#aeb8c8", "center", "Archivo", 700, fc > 0 ? 1 : clamp((t - FULL_T) / 0.4));
   window.STATE = st;
 };
 window.ready = true;

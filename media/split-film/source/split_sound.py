@@ -3,7 +3,7 @@
 Our own synthesis, nothing sampled.
   split — a ball bounces off the ring and splits: a bright struck-steel "tink"; its note is set by where on the ring it hit
           (the ring is a harp: two octaves of a pentatonic scale round the circle), panned to the place
-  strain — the last 3 s before the crack: a low groan that swells, and the steel creaks
+  strain — from "no room left" to the crack: a low groan that swells as they squeeze in; the steel creaks at the end
   crack — the ring snaps: a crack, a low boom, the steel shards ringing
   burst — the 2,048 pour down: a rattle of glass on glass that thins out as the heap settles, a click per hard landing
   end   — the answer: a warm chord
@@ -42,10 +42,11 @@ TK = {k: [tink(note(k), 50 + 7 * k + v) for v in range(3)] for k in range(10)}
 for i, (e, d) in enumerate(zip(sp, sd)):
     a = (np.arctan2(e["nx"], -e["ny"]) / (2 * np.pi)) % 1.0; k = int(a * 10) % 10
     place(TK[k][i % 3], e["t"], 0.34 * min(1.0, (2.5 / max(d, 1e-6)) ** 0.5), pan(540 + 450 * e["nx"]))
-# strain: the last 3 s, a groan swelling under the shimmer, and creaks
-n = int(3.2 * FS); tt = t_(n); u = np.clip(tt / 3.0, 0, 1)
-groan = lp(rng.standard_normal(n), 140, 4) * 6 + np.sin(2 * np.pi * np.cumsum(48 + 10 * u + 3 * np.sin(2 * np.pi * 2.3 * tt)) / FS) * 0.6
-place(groan * u ** 2 * np.exp(-np.maximum(tt - 3.0, 0) / 0.03), CRACK - 3.0, 0.5)
+# strain: from the moment the ring is full (no room left) to the crack, a groan that swells as they squeeze in, and creaks at the end
+FULL = next(e["t"] for e in EV if e["k"] == "full"); GL = CRACK - FULL
+n = int((GL + 0.2) * FS); tt = t_(n); u = np.clip(tt / GL, 0, 1)
+groan = lp(rng.standard_normal(n), 140, 4) * 6 + np.sin(2 * np.pi * np.cumsum(40 + 18 * u + 3 * np.sin(2 * np.pi * 2.3 * tt)) / FS) * 0.6
+place(groan * (0.15 + 0.85 * u ** 2) * np.clip(tt / 1.0, 0, 1) * np.exp(-np.maximum(tt - GL, 0) / 0.03), FULL, 0.5)
 for j, dt in enumerate([2.1, 1.4, 0.9, 0.55, 0.3, 0.12]):
     m = int(0.25 * FS); ts = t_(m); f0 = 900 + 260 * j
     cr = bp(rng.standard_normal(m), f0, f0 * 1.6) * np.exp(-ts / 0.05) * (1 + 0.6 * np.sin(2 * np.pi * 37 * ts))

@@ -15,6 +15,6 @@ def make(src, out, lines, pill):
     im.save(out, quality=90); print(out)
 W, A = (255, 255, 255), (255, 179, 71)
 src, dst = sys.argv[1], sys.argv[2]
-make(f"{src}/a.png", f"{dst}/thumb-1.jpg", [("EVERY BOUNCE", 130, W), ("MAKES 2", 150, A)], "1 BALL → 2,048")
-make(f"{src}/b.png", f"{dst}/thumb-2.jpg", [("HOW MANY", 140, W), ("TILL IT BREAKS?", 120, A)], "2,048 · EVERY SPACE TAKEN")
-make(f"{src}/c.png", f"{dst}/thumb-3.jpg", [("THE RING", 140, W), ("BROKE", 160, A)], "AT EXACTLY 2,048 BALLS")
+make(f"{src}/a.png", f"{dst}/thumb-1.jpg", [("EVERY BOUNCE", 130, W), ("MAKES 2", 150, A)], "1 BALL → 4,096")
+make(f"{src}/b.png", f"{dst}/thumb-2.jpg", [("HOW MANY", 140, W), ("TILL IT BREAKS?", 120, A)], "2.4× WHAT FITS · NO GAPS")
+make(f"{src}/c.png", f"{dst}/thumb-3.jpg", [("THE RING", 140, W), ("BROKE", 160, A)], "AT EXACTLY 4,096 BALLS")

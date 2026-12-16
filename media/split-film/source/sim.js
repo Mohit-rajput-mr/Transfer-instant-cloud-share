@@ -13,7 +13,10 @@ export const P = {
   DT: 1 / 480,                     // physics step
   CA: 0.93937271284737889, SA: 0.34289780745545134,   // cos / sin of 0.35 rad: the two halves part by ±20° (literals: same bits everywhere)
   D0: [0.28734788556634538, 0.95782628522115132],     // the first ball leaves the dot this way (unit vector)
-  CRACKN: 2048,                    // the ring cracks when the 2,048th ball is made
+  CRACKN: 4096,                    // owner v2: "don't break so quickly; overlap twice, no room or visible space": the ring is full at
+                                   // ~1,800 (measured); the balls keep splitting and squeeze into each other; at 4,096 (12 doublings) it cracks
+  FULLHOLE: 0.0005,                // "full" = measured: room for another ball in under 0.05 % of the ring
+  TDO: 11, SOFT: 0.2, ETAZ: 0.8,             // once full, the count doubles every ~TDO s (a long squeeze); contacts soften to SOFT so they overlap smoothly
   TD: 2.4, TDL: 3.6, NC: 24,       // from 24 balls on, the crowd's speed is set so the count doubles every TD s (the last doubling TDL s):
   ZP: 0.75, MMAX: 6, KC: 0.5, TAUR: 1, VMIN: 0.04, SLEW: 0.6,    // a crowd hits the ring far more often per ball, so without this it would fill all at once
   KT: 0.03,                        // each step a ball's speed eases this much toward the crowd speed
@@ -21,14 +24,14 @@ export const P = {
                                    // (a nudge in a jammed crowd is not a bounce; without this the packed ring split in a chain, 500 in 0.4 s)
   GRAV: 1500, KICK: 1.9,           // after the crack: gravity, and the outward burst (px/s per px from the centre)
   FLOOR: 1545, ITP: 4, VCAP: 1300,            // … they fall and heap up on a floor between the screen edges (contact passes per step)
-  MAXB: 2100,
+  MAXB: 4200,
 };
 
 export function createSim(opt = {}) {
   const p = Object.assign({}, P, opt), b = p.b, N = p.MAXB, R = p.R, RB = R - b;
   const x = new Float64Array(N), y = new Float64Array(N), vx = new Float64Array(N), vy = new Float64Array(N);
   const ox = new Float64Array(N), oy = new Float64Array(N), gen = new Int32Array(N), born = new Float64Array(N), pres = new Float64Array(N), last = new Float64Array(N);
-  const S = { p, n: 0, t: 0, step: 0, crack: -1, dbl: 0, splits: 0, x, y, vx, vy, gen, born, pres, last, ev: [], eta: 0, vt: p.V0, rate: 0, sp0: 0, m: 1 };
+  const S = { p, n: 0, t: 0, step: 0, crack: -1, dbl: 0, splits: 0, x, y, vx, vy, gen, born, pres, last, ev: [], eta: 0, vt: p.V0, rate: 0, sp0: 0, m: 1, fullN: -1, full: -1, holes: 1, stiff: 1 };
   const CS = 2 * b + 0.5, GX0 = -40, GY0 = -600, GW = Math.ceil((p.W + 80) / CS), GH = Math.ceil((p.H + 700) / CS);   // the whole screen (the balls fall out of the ring)
   const head = new Int32Array(GW * GH), next = new Int32Array(N);
   const cell = (xx, yy) => { const i = Math.min(GW - 1, Math.max(0, Math.floor((xx - GX0) / CS))), j = Math.min(GH - 1, Math.max(0, Math.floor((yy - GY0) / CS))); return j * GW + i; };
@@ -52,12 +55,12 @@ export function createSim(opt = {}) {
     return true; }
   // ball–ball contacts: approaching pairs bounce (restitution e: 1 = elastic, equal masses), then overlaps are pushed apart
   // (positions only: no energy is added)
-  function pairs(it, e) { const h = (1 + e) / 2;   // e = −1: positions only
+  function pairs(it, e, ks = 1) { const h = (1 + e) / 2;   // e = −1: positions only; ks: contact stiffness
     for (let i = 0; i < S.n; i++) { const c = cell(x[i], y[i]), ci = c % GW, cj = (c / GW) | 0;
       for (let dj = 0; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (dj === 0 && di < 0) continue; const cj2 = cj + dj, ci2 = ci + di; if (ci2 < 0 || ci2 >= GW || cj2 >= GH) continue;
         for (let k = head[cj2 * GW + ci2]; k >= 0; k = next[k]) { if (dj === 0 && di === 0 && k <= i) continue;
           const dx = x[k] - x[i], dy = y[k] - y[i], d2 = dx * dx + dy * dy, rs = 2 * b; if (d2 >= rs * rs || d2 === 0) continue;
-          const d = Math.sqrt(d2), ux = dx / d, uy = dy / d, pen = (rs - d) * 0.5;
+          const d = Math.sqrt(d2), ux = dx / d, uy = dy / d, pen = (rs - d) * 0.5 * ks;
           if (it === 0) { const rv = ((vx[k] - vx[i]) * ux + (vy[k] - vy[i]) * uy) * h; if (rv < 0) { vx[i] += rv * ux; vy[i] += rv * uy; vx[k] -= rv * ux; vy[k] -= rv * uy; } pres[i] += pen; pres[k] += pen; }
           x[i] -= ux * pen; y[i] -= uy * pen; x[k] += ux * pen; y[k] += uy * pen; } } } }
   function stepOnce() {
@@ -83,8 +86,8 @@ export function createSim(opt = {}) {
     S.rate += ((S.splits - S.sp0) / dt / S.n - S.rate) * (dt / p.TAUR); S.sp0 = S.splits;
     // the crowd's speed: V0 / Z^ZP (most of the crowding), times a slow correction m toward a steady doubling pace, and it may change
     // by at most SLEW of itself a second (no visible surges)
-    const e = Math.min(S.eta, 0.95), Z = (1 + e * e / 8) / ((1 - e) * (1 - e)), zr = p.ZP === 1 ? Z : p.ZP === 0.75 ? Math.sqrt(Z) * Math.sqrt(Math.sqrt(Z)) : Math.sqrt(Z) * Math.sqrt(Math.sqrt(Math.sqrt(Z)));   // Z^ZP (1, ¾ or ⅝)
-    if (S.n >= p.NC) { const want = 0.6931471805599453 / (S.n >= p.CRACKN / 2 ? p.TDL : p.TD); S.m *= 1 + p.KC * dt * (1 - S.rate / want); S.m = Math.min(p.MMAX, Math.max(0.25, S.m)); }
+    const e = Math.min(S.eta, p.ETAZ), Z = (1 + e * e / 8) / ((1 - e) * (1 - e)), zr = p.ZP === 1 ? Z : p.ZP === 0.75 ? Math.sqrt(Z) * Math.sqrt(Math.sqrt(Z)) : Math.sqrt(Z) * Math.sqrt(Math.sqrt(Math.sqrt(Z)));   // Z^ZP (1, ¾ or ⅝)
+    if (S.n >= p.NC) { const want = 0.6931471805599453 / (S.fullN > 0 ? p.TDO : S.n >= 1024 ? p.TDL : p.TD); S.m *= 1 + p.KC * dt * (1 - S.rate / want); S.m = Math.min(p.MMAX, Math.max(0.25, S.m)); }
     const goal = Math.min(p.V0, Math.max(p.VMIN * p.V0, p.V0 * S.m / zr)), sl = p.SLEW * dt * S.vt;
     S.vt = Math.min(S.vt + sl, Math.max(S.vt - sl, goal));
     // no swirl: a crowd that loses energy in its jostling (the overlap pushes) but is kept at speed drifts into one big rigid spin,
@@ -99,7 +102,7 @@ export function createSim(opt = {}) {
     rebuild(); pres.fill(0, 0, S.n);
     // ball–ball: elastic for approaching pairs, then push overlaps apart (positions only: no energy is added)
     for (let it = 0; it < 2; it++) {
-      pairs(it, 1);
+      pairs(it, 1, S.stiff);
       // the ring
       const nn = S.n;
       for (let i = 0; i < nn; i++) { const dx = x[i] - p.CX, dy = y[i] - p.CY, d2 = dx * dx + dy * dy; if (d2 <= RB * RB) continue;
@@ -107,7 +110,19 @@ export function createSim(opt = {}) {
         if (vx[i] * nx + vy[i] * ny > 0) { bounce(i, nx, ny); if (S.crack >= 0) return; } }
       if (S.n !== nn) rebuild();
     }
+    // is the ring full? measured, not assumed: every 3 px, is there room for one more ball without touching another?
+    if (S.fullN < 0 && S.n >= 1400 && S.step % 24 === 0) { rebuild(); S.holes = holes(); if (S.holes < p.FULLHOLE) { S.fullN = S.n; S.full = S.t; S.ev.push({ k: "full", t: S.t, n: S.n }); } }
+    // overfull: the contacts soften, so the squeezed crowd settles into overlap instead of every pair fighting every step
+    S.stiff = S.fullN < 0 ? 1 : 1 - (1 - p.SOFT) * Math.min(1, (S.n - S.fullN) / (0.3 * S.fullN));
   }
+  function holes() { const G = 3, rr = RB; let free = 0, tot = 0;
+    for (let yy = p.CY - rr; yy <= p.CY + rr; yy += G) for (let xx = p.CX - rr; xx <= p.CX + rr; xx += G) {
+      const ax = xx - p.CX, ay = yy - p.CY; if (ax * ax + ay * ay > rr * rr) continue; tot++;
+      const c = cell(xx, yy), ci = c % GW, cj = (c / GW) | 0; let ok = true;
+      for (let dj = -1; dj <= 1 && ok; dj++) for (let di = -1; di <= 1 && ok; di++) { const cj2 = cj + dj, ci2 = ci + di; if (ci2 < 0 || cj2 < 0 || ci2 >= GW || cj2 >= GH) continue;
+        for (let k = head[cj2 * GW + ci2]; k >= 0; k = next[k]) { const qx = x[k] - xx, qy = y[k] - yy; if (qx * qx + qy * qy < 4 * b * b) { ok = false; break; } } }
+      if (ok) free++; }
+    return free / tot; }
   S.stepOnce = stepOnce;
   add(p.CX, p.CY, p.D0[0] * p.V0, p.D0[1] * p.V0, 0);
   S.ev.push({ k: "start", t: 0 });
