@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gear vs marbles</title>
-<meta name="claude:search" content="A video player page for a short vertical satisfying physics film: a brass gear rolls inside a steel ring gear, crushes glass marbles, each crush releases new marbles and grows the gear tooth by tooth until it fits the ring perfectly. The page loads the whole 1080×1920 MP4, plays it, and offers downloads of the film and three thumbnails.">
+<meta name="claude:search" content="A video player page for a short vertical satisfying physics film: a brass gear rolls inside a steel ring gear and starts with one glass marble; every crushed marble becomes two (1, 2, 4, 8 …) until the ring is jammed and the gear cracks. The page loads the whole 1080×1920 MP4, plays it, and offers downloads of the film and three thumbnails.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0b0c0f;--ink:#f2f1ee;--dim:#a3a6ad;--acc:#ffc93a}
@@ -37,17 +37,17 @@ button:disabled{opacity:.6;cursor:progress}
   </div>
   <div class="info">
     <h1>Gear vs marbles</h1>
-    <p>A brass gear rolls round the inside of a steel ring. Every marble caught between them is crushed and three new ones pop in; the crushed count grows the gear one tooth at a time, from 8 teeth to 60, until it fits the ring exactly. Our own physics simulation: every marble, crush and tooth on screen is computed, and every sound (crack, pop, click, gear tick, bell, the final clunk) is placed from the same simulation, on its frame. @orbi.films</p>
-    <ul class="facts"><li>1:00</li><li>1080×1920 · 50 fps</li><li>With sound</li><li>MP4 12.9 MB</li></ul>
+    <p>One marble. A brass gear rolls round the inside of a steel ring; every marble caught between them is crushed and splits into exactly two, so the count goes 1, 2, 4, 8 … and every doubling gives the gear two more teeth. After 11 doublings, 2,551 marbles leave no room at all and the gear cracks. Our own physics simulation: every marble, crush and crack on screen is computed, and every sound (crack, pop, click, gear tick, doubling chime, the strain and the break) is placed from the same simulation, on its frame. @orbi.films</p>
+    <ul class="facts"><li>0:35</li><li>1080×1920 · 50 fps</li><li>With sound</li><li>MP4 7.7 MB</li></ul>
     <button id="dl" type="button" disabled>Download MP4</button>
     <div id="msg"></div>
   </div>
   <section class="thumbs">
     <h2>Thumbnails</h2>
     <div class="trow">
-      <figure><img src="thumb-1.jpg" alt="The gear eats marbles to grow"><button type="button" data-f="thumb-1.jpg">Download 1 · It eats marbles</button></figure>
-      <figure><img src="thumb-2.jpg" alt="26,243 marbles crushed"><button type="button" data-f="thumb-2.jpg">Download 2 · 26,243 crushed</button></figure>
-      <figure><img src="thumb-3.jpg" alt="Perfect fit"><button type="button" data-f="thumb-3.jpg">Download 3 · Perfect fit</button></figure>
+      <figure><img src="thumb-1.jpg" alt="1, 2, 4, 8: every crush makes 2"><button type="button" data-f="thumb-1.jpg">Download 1 · 1 → 2 → 4 → 8</button></figure>
+      <figure><img src="thumb-2.jpg" alt="2,551 marbles from just 1"><button type="button" data-f="thumb-2.jpg">Download 2 · 2,551 marbles</button></figure>
+      <figure><img src="thumb-3.jpg" alt="It cracked"><button type="button" data-f="thumb-3.jpg">Download 3 · It cracked</button></figure>
     </div>
   </section>
 </main>
@@ -55,7 +55,7 @@ button:disabled{opacity:.6;cursor:progress}
 {
   const v = document.getElementById('v'), btn = document.getElementById('dl'), msg = document.getElementById('msg');
   const load = document.getElementById('load'), lt = document.getElementById('lt'), fill = document.getElementById('fill');
-  const total = 12933349;
+  const total = 7734562;
   let blob = null;
   // the whole file first (no buffering mid-film), then play
   (async () => {
