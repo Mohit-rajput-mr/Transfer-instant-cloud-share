@@ -63,6 +63,15 @@ views (not just the film camera) at the flip, the clicks, the glide and the end.
 | Pinch grip on a tiny object read as a fist; game-mesh fingers showed facets at macro range (microSD film, owner 2026-12-13) | For a fingertip-sized object, rest it **on the index pad** (palm up, fingers relaxed), solve the contact from the skin vertices, and Loop-subdivide the hand. Hide/IK the avatar's other hand: it hangs into close shots. |
 | Micro stages drawn as flat panels / shader-only diagrams (owner: "why everything is 2D") | Every level must be real geometry pulled out of the level before it (block → chunk → cell), with bevels, real thickness and PBR; a cutaway shows the inside. SAO breaks at nm depth scales: turn it off there; real shadows carry the shape. |
 
+### Blender / trench film (2026-12-16)
+- **Project labels with this frame's camera.** In bpy, `matrix_world` is stale right after you set location/rotation → call `view_layer.update()` before projecting overlays (or read `matrix_basis`). Otherwise labels drift one frame behind and jump off-frame on every move.
+- **The earth is hollow behind every cut.** A section cut shows whatever is behind the cap: board in every room, shaft and stair you can look into (walls, roof, floor), or the sky shows through as white.
+- **No coplanar faces.** Two overlapping lids/planes at the same height render black in Cycles → delete the overlap, don't fix it with grass on top. Ray-cast the pixel to find the object before guessing.
+- **Fit kit to the body by measurement.** Helmets: scale/lift until every head vertex is inside the bowl; collars: rings fitted to the neck's lower edge. Delete loose leftover pieces of the stock model (caps, headsets) by island size.
+- **Hermite camera keys need a hold key** before a big move (zero tangent), then run `camcheck` (never inside earth).
+- **A camera next to rain** sees one drop as a stick across the frame → skip drops within 1 m of the lens.
+- **Render on GitHub runners** when there is no GPU: `.github/workflows/render-blender.yml` + `source/render.json` (try `limit: 8, shards: 2` first, ~10 min end to end); 800×1422 at 24 samples ≈ 25–55 s a frame on a 4-core runner.
+
 ### Pipeline film (2026-12-15)
 | Mistake | Rule / fix |
 |---|---|
