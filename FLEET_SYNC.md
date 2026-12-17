@@ -19,6 +19,13 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- **2026-12-17 · overflow-film v2 (owner: "it should not look like the arrow — check the reference").** Reference = a plain flat bar from a square
+  cap. Arrowhead removed → flat steel bar (half-width 13, square ORBI block, bolt plates, foot). Defects found on the way: (1) bar down to the floor sealed
+  the tank in two → every ball stayed on the side the first ball fell into (measured: froze at 488, then boiled over) — root cause, fixed by ending the bar
+  74 px above the V so balls pass under; (2) ending it 12 px above the V wedged balls under it (blow-up at ~38 s) — same fix; (3) slow first hit → first-ball
+  drop spot picked by a scan (DX 24). Bell film checked unchanged (events identical). Re-rendered as release overflow-film-v2 (0:58, overflows at 964),
+  artifact updated, thumbnails redone. Sound on the hits within ~9 ms.
+
 - **2026-12-17 · Two ball films "every hit splits a ball, until it overflows" (owner: "one the arrow comes from up to down, the other is inverted bell").**
   `media/overflow-film` (arrow on a rod from the top, 0:51, artifact https://claude.ai/artifact/7kaXnyiAeKxgJpVS9nJmNj, release overflow-film-v1) and
   `media/swing-film` (upside-down brass bell rocking at the bottom, 0:59, artifact https://claude.ai/artifact/GPYCKSdatLCFZ67uPr3CUR, release swing-film-v1).
