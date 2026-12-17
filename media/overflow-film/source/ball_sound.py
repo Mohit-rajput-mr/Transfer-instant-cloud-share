@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """EVERY HIT SPLITS A BALL — the sound (overflow-film v3: its own copy; swing-film keeps the v2 one), every hit placed from the sim's own event log
 (make_events.cjs) on its frame. Our own synthesis, nothing sampled.
+  slam  — v4: the press slams the wedge into the V: a heavy thud; it rises with a hydraulic hiss
   start — rod: the bar slides down from its block (a servo whir, a clunk as it locks); bell: the bell's pivot starts to rock
   drop  — the first ball drops in: a glass plink
   split — the bar / bell hits a ball and it splits: a bright glass "tink"; its note is set by how high in the tank it happened
@@ -48,6 +49,13 @@ if MODE == "rod":   # servo whir 0.2–1.5 s as the bar slides down, a clunk as 
     place(clunk / np.max(np.abs(clunk)), 1.5, 0.45)
 for e in EV:
     if e["k"] == "drop": place(tink(note(9), 7), e["t"] + 0.32, 0.3)   # (it falls ~0.3 s before it lands)
+# v4: the press — each slam into the V: a heavy concrete-on-steel thud (low knock + gritty crunch); each rise: a short hydraulic hiss
+n = int(0.6 * FS); tt = t_(n)
+thud = np.sin(2 * np.pi * np.cumsum(70 + 50 * np.exp(-tt / 0.03)) / FS) * np.exp(-tt / 0.09) + 0.5 * bp(rng.standard_normal(n), 200, 2200) * np.exp(-tt / 0.035)
+thud /= np.max(np.abs(thud)); m = int(0.5 * FS); ts = t_(m)
+hiss = bp(rng.standard_normal(m), 2500, 7000) * np.sin(np.pi * np.clip(ts / 0.5, 0, 1)) ** 2; hiss /= np.max(np.abs(hiss))
+for e in EV:
+    if e["k"] == "slam": place(thud, e["t"], 0.55); place(hiss, e["t"] + 0.08, 0.05)
 # every hit: a tink, its note from the height in the tank (y 460 top … 1160 bottom of the V)
 sp = [e for e in EV if e["k"] == "split"]; sd = dens([e["t"] for e in sp])
 TK = {k: [tink(note(k), 50 + 7 * k + v) for v in range(3)] for k in range(10)}

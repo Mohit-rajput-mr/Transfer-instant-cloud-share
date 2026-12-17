@@ -29,7 +29,7 @@ const tintOf = (c) => { const s = document.createElement("canvas"); s.width = s.
 const tint = COLS.map(tintOf);
 
 // ---------------------------------------------------------------- the set
-const S0 = createSim(SIMOPT), GEO = S0.geo, PL = GEO.PL, PA = GEO.PA, PR = GEO.PR, FLOOR = P.FLOOR;
+const S0 = createSim(SIMOPT), GEO = S0.geo, PL = GEO.PL, PA = GEO.PA, PR = GEO.PR, FLOOR = P.FLOOR, WH = GEO.WH;
 function steelGrad(q, cx, cy, r0, r1) { const gr = q.createRadialGradient(cx, cy, r0, cx, cy, r1); gr.addColorStop(0, "#5d6572"); gr.addColorStop(0.18, "#e7ebf2"); gr.addColorStop(0.45, "#9aa3b2"); gr.addColorStop(0.75, "#cfd5df"); gr.addColorStop(1, "#4a515d"); return gr; }
 const bg = (() => { const s = document.createElement("canvas"); s.width = W; s.height = H; const q = s.getContext("2d");
   const gr = q.createRadialGradient(CX, CY, 80, CX, CY, 1250); gr.addColorStop(0, "#161b26"); gr.addColorStop(0.5, "#0b0e15"); gr.addColorStop(1, "#030407"); q.fillStyle = gr; q.fillRect(0, 0, W, H);
@@ -62,14 +62,14 @@ const conc = (() => { const s = document.createElement("canvas"); s.width = 320;
   for (let k = 0; k < 14; k++) { q.fillStyle = `rgba(40,36,32,${0.35 + 0.3 * r()})`; q.beginPath(); q.ellipse(r() * 320, r() * 200, 2 + 4 * r(), 1.5 + 3 * r(), r() * 3, 0, TAU); q.fill(); }
   return s; })();
 // the wedge outline (top-left, top-right, point), at tip y; and chunks for when it breaks
-const wedgePts = (tip) => [[CX - P.WW, tip], [CX + P.WW, tip], [CX, tip + P.WH]];
+const wedgePts = (tip) => [[CX - P.WW, tip], [CX + P.WW, tip], [CX, tip + WH]];
 function wedge(q, tip, flash, cracks) {
   const [a, b, c] = wedgePts(tip);
-  q.save(); q.beginPath(); q.moveTo(a[0], a[1]); q.lineTo(b[0], b[1]); q.lineTo(c[0], c[1]); q.closePath(); q.save(); q.clip(); q.drawImage(conc, CX - 160, tip - 20, 320, P.WH + 40);
+  q.save(); q.beginPath(); q.moveTo(a[0], a[1]); q.lineTo(b[0], b[1]); q.lineTo(c[0], c[1]); q.closePath(); q.save(); q.clip(); q.drawImage(conc, CX - P.WW - 10, tip - 20, 2 * P.WW + 20, WH + 40);
   // a darker band along the top (a steel cap the bar is bolted to) and shading toward the point
-  const sh = q.createLinearGradient(0, tip, 0, tip + P.WH); sh.addColorStop(0, "rgba(255,255,255,0.12)"); sh.addColorStop(1, "rgba(0,0,0,0.35)"); q.fillStyle = sh; q.fillRect(CX - 160, tip, 320, P.WH);
+  const sh = q.createLinearGradient(0, tip, 0, tip + WH); sh.addColorStop(0, "rgba(255,255,255,0.12)"); sh.addColorStop(1, "rgba(0,0,0,0.35)"); q.fillStyle = sh; q.fillRect(CX - P.WW - 10, tip, 2 * P.WW + 20, WH);
   if (cracks > 0) { q.strokeStyle = `rgba(30,24,20,${0.9 * cracks})`; q.lineWidth = 2.5; for (const cl of WCR) { q.beginPath(); cl.forEach(([dx, dy], m) => { const X = CX + dx, Y = tip + dy; if (m) q.lineTo(X, Y); else q.moveTo(X, Y); }); q.stroke(); } }
-  if (flash > 0) { q.globalCompositeOperation = "lighter"; q.fillStyle = `rgba(255,225,170,${0.4 * flash})`; q.fillRect(CX - 160, tip, 320, P.WH); }
+  if (flash > 0) { q.globalCompositeOperation = "lighter"; q.fillStyle = `rgba(255,225,170,${0.4 * flash})`; q.fillRect(CX - P.WW - 10, tip, 2 * P.WW + 20, WH); }
   q.restore();
   q.strokeStyle = "rgba(25,22,18,0.95)"; q.lineWidth = 3; q.lineJoin = "round"; q.stroke();
   const cg = q.createLinearGradient(0, tip - 9, 0, tip + 6); cg.addColorStop(0, "#e7ebf2"); cg.addColorStop(1, "#5d6572"); q.fillStyle = cg; q.fillRect(CX - P.WW + 4, tip - 2, 2 * P.WW - 8, 9);
@@ -94,29 +94,29 @@ function collar(q) { const y = CY - R - TW / 2; const cg = q.createLinearGradien
   q.fillStyle = cg; q.fillRect(CX - 34, y - 20, 68, 40); q.strokeStyle = "#1a1e26"; q.lineWidth = 2; q.strokeRect(CX - 34, y - 20, 68, 40); }
 
 // ---------------------------------------------------------------- one full run first: when it is full, when it breaks
-let FULL = 1e9, FULL_N = 0, CRACK = 0, FINAL_N = 0; const DBL = [];
-{ const T = createSim(SIMOPT); while (T.crack < 0 && T.t < 150) T.stepOnce(); CRACK = T.crack; FINAL_N = T.n;
+let FULL = 1e9, FULL_N = 0, CRACK = 0, FINAL_N = 0, TIPC = 0; const DBL = [];
+{ const T = createSim(SIMOPT); while (T.crack < 0 && T.t < 150) T.stepOnce(); CRACK = T.crack; FINAL_N = T.n; TIPC = T.tip;
   for (const e of T.ev) { if (e.k === "double") DBL.push(e); if (e.k === "full") { FULL = e.t; FULL_N = e.n; } }
   window.DURATION = Math.ceil((CRACK + FINALE) * 10) / 10; window.FULL = FULL; window.FULL_N = FULL_N; window.CRACK = CRACK; window.FINAL_N = FINAL_N; }
 // the break: ring shards; the bar in three pieces; the wedge in chunks; the V block drops
 const CR = hsh(3084), NSH = 12, SHA = []; { let a = -Math.PI / 2 + 0.27; for (let k = 0; k < NSH; k++) SHA.push(a + k * TAU / NSH + (CR() - 0.5) * 0.25); }
 const SHARDS = SHA.map((a0, k) => { const a1 = k + 1 < NSH ? SHA[k + 1] : SHA[0] + TAU, am = (a0 + a1) / 2; return { a0, a1, am, v: 380 + 300 * CR(), w: (CR() - 0.5) * 5, up: 200 + 300 * CR() }; });
 const CRL = SHA.map((a) => { const pts = []; let aa = a; for (let m = 0; m <= 6; m++) { pts.push([m / 6, aa]); aa += (CR() - 0.5) * 0.035; } return { pts, delay: CR() * 0.5 }; });
-const BARP = [[P.BLKY, P.BLKY + 170], [P.BLKY + 170, P.BLKY + 330], [P.BLKY + 330, P.YT1]].map(([y0, y1]) => ({ y0, y1, vx: (CR() - 0.5) * 500, up: 150 + 250 * CR(), w: (CR() - 0.5) * 6 }));
+const BARP = [[P.BLKY, P.BLKY + 170], [P.BLKY + 170, P.BLKY + 330], [P.BLKY + 330, TIPC]].map(([y0, y1]) => ({ y0, y1, vx: (CR() - 0.5) * 500, up: 150 + 250 * CR(), w: (CR() - 0.5) * 6 }));
 // wedge chunks: the triangle cut along its crack lines into 5 pieces (polygons relative to the wedge's top centre)
-const WCH = (() => { const T = P.WW, Hh = P.WH, xs = [-T, -T * 0.45, 0, T * 0.45, T], out = [];
+const WCH = (() => { const T = P.WW, Hh = WH, xs = [-T, -T * 0.45, 0, T * 0.45, T], out = [];
   const edgeY = (x) => Hh * (1 - Math.abs(x) / T);   // the lower edges of the triangle
   for (let k = 0; k < 4; k++) { const xa = xs[k], xb = xs[k + 1]; out.push([[xa, 0], [xb, 0], [xb * 0.98, edgeY(xb)], [xa * 0.98, edgeY(xa)]]); }
   return out.map((pts) => { const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length; return { pts, vx: mx * 3 + (CR() - 0.5) * 120, up: 250 + 300 * CR(), w: (CR() - 0.5) * 7 }; }); })();
 
 // ---------------------------------------------------------------- the film
-let S = null, evI = 0; const recent = []; let lastHit = -9;
-function reset() { S = createSim(SIMOPT); evI = 0; recent.length = 0; lastHit = -9; }
+let S = null, evI = 0; const recent = []; let lastHit = -9, lastSlam = -9;
+function reset() { S = createSim(SIMOPT); evI = 0; recent.length = 0; lastHit = -9; lastSlam = -9; }
 reset();
 window.render = (t) => {
   if (t < S.t - 1e-6) reset();
   S.advance(Math.min(t, CRACK + FINALE));
-  for (; evI < S.ev.length; evI++) { const e = S.ev[evI]; if (e.k === "split" || e.k === "double") recent.push(e); if (e.k === "split") lastHit = e.t; }
+  for (; evI < S.ev.length; evI++) { const e = S.ev[evI]; if (e.k === "split" || e.k === "double") recent.push(e); if (e.k === "split") lastHit = e.t; if (e.k === "slam") lastSlam = e.t; }
   while (recent.length && recent[0].t < t - 0.6) recent.shift();
   const fc = t - CRACK, ff = t - FULL, over = S.n / Math.max(1, FULL_N), strain = clamp((t - (CRACK - 3)) / 3);
   const sq = fc <= 0 && ff > 0 ? clamp((over - 1) / (P.CRACKX - 1)) : 0;
@@ -126,6 +126,7 @@ window.render = (t) => {
   let shx = 0, shy = 0;
   if (fc > 0 && fc < 0.8) { const a = (1 - fc / 0.8) ** 2 * 18; shx = Math.sin(fc * 93) * a; shy = Math.cos(fc * 71) * a; }
   else if (fc <= 0 && (strain > 0 || sq > 0)) { const a = Math.max(strain ** 2 * 3, sq * 1.2); shx = Math.sin(t * 157) * a; shy = Math.cos(t * 131) * a; }
+  { const ds = t - lastSlam; if (fc <= 0 && ds >= 0 && ds < 0.25) { const a = (1 - ds / 0.25) ** 2 * 5; shy += a * Math.cos(ds * 120); } }
   g.setTransform(1, 0, 0, 1, shx, shy);
   if (fc <= 0.3) { g.globalAlpha = fc > 0 ? 1 - fc / 0.3 : 1; g.drawImage(tray, 0, 0); g.globalAlpha = 1; }
   floorLine(g, fc > 0 ? 1 - clamp(fc / 0.5) : 1);
@@ -162,12 +163,12 @@ window.render = (t) => {
     g.save(); g.translate(0, 0.5 * G * tt * tt + 60 * tt); vblock(g); g.restore();
     for (const s of SHARDS) { const dx = Math.cos(s.am) * s.v * tt, dy = Math.sin(s.am) * s.v * tt - s.up * tt + 0.5 * G * tt * tt;
       g.save(); g.translate(CX + dx, CY + dy); g.rotate(s.w * tt); g.translate(-CX, -CY); steel(g, CX, CY, s.a0 + 0.012, s.a1 - 0.012, clamp(1 - tt / 1.5)); g.restore(); }
-    for (const p of BARP) { const my = (p.y0 + p.y1) / 2; g.save(); g.translate(CX + p.vx * tt, my - p.up * tt + 0.5 * G * tt * tt); g.rotate(p.w * tt); g.translate(-CX, -my); drawBar(g, P.YT1, 0, p.y0, p.y1); g.restore(); }
-    for (const c of WCH) { g.save(); const ty = P.YT1 + P.WH * 0.35; g.translate(CX + c.vx * tt, ty - c.up * tt + 0.5 * G * tt * tt); g.rotate(c.w * tt); g.translate(-CX, -ty);
-      g.beginPath(); c.pts.forEach(([x, y], m) => (m ? g.lineTo(CX + x, P.YT1 + y) : g.moveTo(CX + x, P.YT1 + y))); g.closePath(); g.save(); g.clip(); g.drawImage(conc, CX - 160, P.YT1 - 20, 320, P.WH + 40); g.restore();
+    for (const p of BARP) { const my = (p.y0 + p.y1) / 2; g.save(); g.translate(CX + p.vx * tt, my - p.up * tt + 0.5 * G * tt * tt); g.rotate(p.w * tt); g.translate(-CX, -my); drawBar(g, TIPC, 0, p.y0, p.y1); g.restore(); }
+    for (const c of WCH) { g.save(); const ty = TIPC + WH * 0.35; g.translate(CX + c.vx * tt, ty - c.up * tt + 0.5 * G * tt * tt); g.rotate(c.w * tt); g.translate(-CX, -ty);
+      g.beginPath(); c.pts.forEach(([x, y], m) => (m ? g.lineTo(CX + x, TIPC + y) : g.moveTo(CX + x, TIPC + y))); g.closePath(); g.save(); g.clip(); g.drawImage(conc, CX - P.WW - 10, TIPC - 20, 2 * P.WW + 20, WH + 40); g.restore();
       g.strokeStyle = "rgba(25,22,18,0.95)"; g.lineWidth = 2.5; g.stroke(); g.restore(); }
     // concrete dust
-    if (tt < 1.6) { g.save(); const r = hsh(9); for (let k = 0; k < 60; k++) { const a = r() * TAU, sp = 120 + 380 * r(), x = CX + Math.cos(a) * sp * tt, y = P.YT1 + 60 + Math.sin(a) * sp * tt + 200 * tt * tt; g.globalAlpha = 0.5 * (1 - tt / 1.6); g.fillStyle = "#cfc9bd"; g.beginPath(); g.arc(x, y, 2 + 4 * r(), 0, TAU); g.fill(); } g.restore(); }
+    if (tt < 1.6) { g.save(); const r = hsh(9); for (let k = 0; k < 60; k++) { const a = r() * TAU, sp = 120 + 380 * r(), x = CX + Math.cos(a) * sp * tt, y = TIPC + 60 + Math.sin(a) * sp * tt + 200 * tt * tt; g.globalAlpha = 0.5 * (1 - tt / 1.6); g.fillStyle = "#cfc9bd"; g.beginPath(); g.arc(x, y, 2 + 4 * r(), 0, TAU); g.fill(); } g.restore(); }
     drawBlock(g);
     if (fc < 0.5) { g.globalCompositeOperation = "lighter"; g.globalAlpha = (1 - fc / 0.5) ** 2; const s = 900; g.drawImage(glowSpr, CX - s, CY - s, 2 * s, 2 * s); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
   }
