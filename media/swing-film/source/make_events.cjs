@@ -1,4 +1,4 @@
-// node make_events.cjs MODE OUT.json — every split (a ball hit by the arrow / bell), the overflow, the spills and the landings,
+// node make_events.cjs MODE OUT.json — every split (a ball hit by the bar / bell), the overflow, the spills and the landings,
 // from the same deterministic sim the picture draws (sim.js), run to the end of the film (film.js: stop + 5 s)
 const fs = require("fs");
 import(__dirname + "/sim.js").then(({ createSim }) => { const mode = process.argv[2]; const S = createSim({ MODE: mode }); while (S.stop < 0 && S.t < 150) S.stepOnce();

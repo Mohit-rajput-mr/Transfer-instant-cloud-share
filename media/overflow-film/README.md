@@ -1,9 +1,9 @@
-# Every hit splits a ball — the arrow (owner 2026-12-17: "two videos: one the arrow comes from up to down, the other is inverted bell")
+# Every hit splits a ball — the bar (owner 2026-12-17: "two videos: one the arrow comes from up to down, the other is inverted bell")
 Our own version of the "every hit splits a ball, until it overflows" genre. Own deterministic gravity sim (`source/sim.js`,
 fixed step 1/480 s, + − × ÷ sqrt only, sin/cos from a fixed polynomial: Node and Chromium give the same bits; checked: the
 browser counts match Node at 20 s and 28 s). A round steel tank (inside radius 400 px) with a V floor and a 96 px opening at
-the top; a steel arrow slides down from its block on a rod into the tank. Balls (radius 10) fall, bounce off the walls and each
-other. Every time a ball hits the arrow at ≥ 110 px/s it splits in two (the halves part by ±20°, next colour; a ball waits
+the top; a flat steel bar slides down from its block into the tank (owner: "should not look like the arrow"; ends 74 px above the V so balls pass under). Balls (radius 10) fall, bounce off the walls and each
+other. Every time a ball hits the bar at ≥ 110 px/s it splits in two (the halves part by ±20°, next colour; a ball waits
 0.6 s before it can split again; at most one doubling per 2.6 s). The balls are kept lively (each eases toward the energy that
 would carry it 560 → 420 px above the V's apex as the tank fills, only by ≤ 2 % a step), and the crowd's net spin about the
 tank's centre is taken out (else it whirled up one wall). Full = no room: the push-apart squeezes balls up through the opening;

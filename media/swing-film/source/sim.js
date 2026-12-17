@@ -1,9 +1,9 @@
 // EVERY HIT SPLITS A BALL — our own deterministic gravity sim, shared by two films (owner 2026-12-17: "two videos: one the arrow
 // comes from up to down, the other is an inverted bell"):
-//   mode "rod"  (overflow-film): a steel arrow on a rod stabs down from the top of the tank, again and again
+//   mode "rod"  (overflow-film): a flat steel bar slides down from a block at the top of the tank to the bottom of its V floor
 //   mode "bell" (swing-film):    an upside-down bell on a pivot at the bottom rocks side to side through the balls
 // A round steel tank with a V floor and an opening at the top. Gravity on; balls bounce off the walls and each other. Every time
-// the arrow / bell hits a ball hard enough, that ball splits in two (the halves part by ±20°, next colour). The tank fills; when
+// the bar / bell hits a ball hard enough, that ball splits in two (the halves part by ±20°, next colour). The tank fills; when
 // it is full the new balls have nowhere to go but up and out of the opening: it overflows, the balls pour down the outside and
 // heap up on the floor.
 // Position-based contacts (velocity = how far a ball actually moved), plus a bounce added back for real impacts, so the balls
@@ -17,7 +17,7 @@ export const P = {
   b: 10,                           // ball radius
   GRAV: 1400, DT: 1 / 480, ITS: 4,
   EW: 0.88, EB: 0.85, VB: 70,      // restitution of the walls / between balls; below VB px/s a contact just rests (no bounce)
-  EH: 0.9,                         // restitution of the hitter (arrow / bell)
+  EH: 0.9,                         // restitution of the hitter (bar / bell)
   VABS: 110,                       // a hit splits only if the hitter meets the ball at ≥ VABS px/s
   CD: 0.6,                         // a ball that just split must wait CD s before it can split again
   TD: 2.6,                         // the count may at most double every TD s (a budget of splits per second = n·ln2/TD)
@@ -25,14 +25,17 @@ export const P = {
   FLOOR: 1300, VCAP: 1500,
   TOV: 7.5, NEND: 3200,              // after the first ball spills out: splitting goes on TOV s (or to NEND balls), then it settles
   MAXB: 3400,
-  // rod: the arrow slides down from the cap (tip from YT0 to YT1 in TDN s, from ROD0 s), then hangs there; the first ball is
+  // rod: the bar slides down from the cap (tip from YT0 to YT1 in TDN s, from ROD0 s), then hangs there; the first ball is
   // dropped in through the opening at DROP s
-  TDN: 1.3, STAB0: 1e9, AMP: 320, PER: 1.5, BLKY: 362, YT0: 420, YT1: 1105, ROD0: 0.2, DROP: 1.7,
+  TDN: 1.3, STAB0: 1e9, AMP: 320, PER: 1.5, BLKY: 362, YT0: 420, YT1: 1080,   // (the bar stops 74 px above the V: balls pass under it, both halves fill. Down to the floor it sealed
+  //  the tank in two and every ball stayed on the side the first one fell into; ending 12 px above it wedged balls)
+  ROD0: 0.2, DROP: 1.7, DX: 24,   // (DX: where the first ball drops in, px right of the bar; picked from a scan for a lively start)
+ 
   // the balls in the tank are kept lively: each one's energy (speed and height) eases toward E = GRAV·HREACH, i.e. on its own a
   // ball bounces up to HREACH px above the V's apex — below the opening, so nothing flies out: they only leave when it is full
   HREACH: 560, HFULL: 420, VFLY: 1, NSWIRL: 24, NOKEEP: 70, VUP: 120, VSIDE: 260, SPILLMAX: 340, OVERIN: 0.85,   // (a stray ball that bounces out early is not "overflow": that needs the tank ≥ 85 % full)   // (spin is taken out from NSWIRL balls on: one ball's own path is all "spin" about the centre)
   NFULL: 1080, KT: 0.02,   // … and lower as it fills (HFULL when NFULL balls are in): a full tank packs down instead of boiling over
-  AH: 46, AW: 34,             // arrowhead: length, half-width
+  RW: 13,                     // the bar's half-width
   // bell: rocks ±BA rad with period BT about the pivot (the V apex); its outline in its own frame (y up = negative)
   BA: 0.75, BT: 1.8,
   MODE: "rod",
@@ -104,12 +107,9 @@ export function createSim(opt = {}) {
   function hitter(i, first) {
     if (p.MODE === "rod") {
       const tip = S.tip, w = S.tipv, top = -120;
-      // the shaft (moves straight down/up), the arrowhead (a triangle: tip, two barbs)
-      let v = capsule(i, CX, top, CX, tip - p.AH * 0.6, 7, 0, w, p.EH, first); if (v > 0) return v;
-      const l = [CX - p.AW, tip - p.AH], r = [CX + p.AW, tip - p.AH];
-      v = capsule(i, CX, tip, l[0], l[1], 4, 0, w, p.EH, first); if (v > 0) return v;
-      v = capsule(i, CX, tip, r[0], r[1], 4, 0, w, p.EH, first); if (v > 0) return v;
-      v = capsule(i, l[0], l[1], r[0], r[1], 4, 0, w, p.EH, first); return v; }
+      // a plain flat steel bar (owner 2026-12-17: "it should not look like the arrow"; the reference has a flat bar from the cap
+      // to the floor): its sides are flat, its bottom end rounded off (hidden by the foot drawn there); moves only straight down
+      return capsule(i, CX, top, CX, tip - p.RW, p.RW, 0, w, p.EH, first); }
     // bell: its outline rotated about the pivot (the V apex); the velocity of a point is ω × r
     const [c, s] = S.cs, w = S.angv, pxp = PA[0], pyp = PA[1] - 6; let best = -1;
     for (let k = 0; k < BELL.length; k++) { const A = BELL[k], B = BELL[(k + 1) % BELL.length];
@@ -143,14 +143,17 @@ export function createSim(opt = {}) {
     if (p.MODE === "rod") { const [ty, tv] = rodTip(p, S.t); S.tip = ty; S.tipv = tv; }
     else { const [a, av] = bellAng(p, S.t); S.ang = a; S.angv = av; S.cs = cs(a); }
     if (S.stop < 0) S.tok = Math.min(S.tok + S.n * LN2 / p.TD * dt, Math.max(2, S.n * 0.04));
-    if (!S.dropped && S.t >= (p.MODE === "rod" ? p.DROP : 0.4)) { S.dropped = true; add(p.MODE === "rod" ? CX + 27 : CX + 40, CY - R - 60, 0, 0, 0); S.ev.push({ k: "drop", t: S.t }); }
+    if (!S.dropped && S.t >= (p.MODE === "rod" ? p.DROP : 0.4)) { S.dropped = true; add(p.MODE === "rod" ? CX + p.DX : CX + 40, CY - R - 60, 0, 0, 0); S.ev.push({ k: "drop", t: S.t }); }
     { const f = Math.min(1, S.n / p.NFULL); S.hr = p.HFULL + (p.HREACH - p.HFULL) * (1 - f); }
     const n0 = S.n;
     // no swirl: a crowd that is kept lively but loses energy in its jostling drifts into one big rigid spin (measured: the heap
     // climbed one wall to the top while the other side emptied). Real balls lose that spin to the tank, so the net rotation of
     // the balls in the tank about its centre is taken out each step
-    if (n0 >= p.NSWIRL) { let Lz = 0, I = 0; for (let i = 0; i < n0; i++) { if (out[i]) continue; const dx = x[i] - CX, dy = y[i] - CY; Lz += dx * vy[i] - dy * vx[i]; I += dx * dx + dy * dy; }
-      if (I > 0) { const w = Lz / I; for (let i = 0; i < n0; i++) { if (out[i]) continue; vx[i] += w * (y[i] - CY); vy[i] -= w * (x[i] - CX); } } }
+    if (n0 >= p.NSWIRL) for (let h = 0; h < 1; h++) {
+      const inh = (i) => !out[i];
+      const mx = CX, my = CY;
+      let Lz = 0, I = 0; for (let i = 0; i < n0; i++) { if (!inh(i)) continue; const dx = x[i] - mx, dy = y[i] - my; Lz += dx * vy[i] - dy * vx[i]; I += dx * dx + dy * dy; }
+      if (I > 0) { const w = Lz / I; for (let i = 0; i < n0; i++) { if (!inh(i)) continue; vx[i] += w * (y[i] - my); vy[i] -= w * (x[i] - mx); } } }
     for (let i = 0; i < n0; i++) { ox[i] = x[i]; oy[i] = y[i]; kx[i] = 0; ky[i] = 0; vy[i] += p.GRAV * dt; x[i] += vx[i] * dt; y[i] += vy[i] * dt; }
     for (let it = 0; it < p.ITS; it++) { rebuild(); const first = it === 0; pairs(first);
       const nn = S.n;
@@ -176,8 +179,8 @@ export function createSim(opt = {}) {
     if (S.over >= 0 && S.stop < 0 && (S.t > S.over + p.TOV || S.nout >= p.SPILLMAX)) { S.stop = S.t; S.ev.push({ k: "stop", t: S.t, n: S.n }); }
   }
   S.stepOnce = stepOnce;
-  // the first ball: dropped in through the opening, a little off the middle (rod: beside the arrow; bell: onto the bell)
-  // the first ball sits in the bottom of the V, right under the arrow (bell: dropped onto the bell)
+  // the first ball: dropped in through the opening, a little off the middle (rod: beside the bar; bell: onto the bell)
+  // the first ball sits in the bottom of the V, right under the bar (bell: dropped onto the bell)
   S.dropped = false;
   S.ev.push({ k: "start", t: 0 });
   S.advance = (t) => { while (S.t + p.DT * 0.5 < t) stepOnce(); };

@@ -62,24 +62,26 @@ const tank = (() => { const s = document.createElement("canvas"); s.width = W; s
 function sheen(q, t) { q.save(); q.globalCompositeOperation = "lighter"; const a = 0.4 + 0.05 * t; q.strokeStyle = "rgba(255,255,255,0.09)"; q.lineWidth = 6; q.beginPath(); q.arc(CX, CY, R + 9, a, a + 0.8); q.stroke(); q.restore(); }
 function text(q, s, x, y, size, color, align = "left", font = "Archivo", weight = 800, alpha = 1) { if (alpha <= 0) return; q.save(); q.globalAlpha = alpha; q.font = `${weight} ${size}px "${font}"`; q.textAlign = align; q.textBaseline = "alphabetic"; q.fillStyle = color; q.fillText(s, x, y); q.restore(); }
 
-// the hitter: the arrow on its rod (rod mode) …
+// the hitter: a flat steel bar hung from a square block (rod mode) …
 function drawRod(q, tip, flash) {
-  const by = P.BLKY;
-  // the shaft, polished steel
-  const sg = q.createLinearGradient(CX - 7, 0, CX + 7, 0); sg.addColorStop(0, "#4a515d"); sg.addColorStop(0.35, "#f2f5fa"); sg.addColorStop(1, "#5d6572");
-  q.fillStyle = sg; q.fillRect(CX - 7, by, 14, tip - P.AH * 0.6 - by);
-  // the arrowhead
-  q.save(); q.beginPath(); q.moveTo(CX, tip + 3); q.lineTo(CX - P.AW - 3, tip - P.AH - 2); q.lineTo(CX + P.AW + 3, tip - P.AH - 2); q.closePath();
-  const hg = q.createLinearGradient(CX - P.AW, 0, CX + P.AW, 0); hg.addColorStop(0, "#c7811a"); hg.addColorStop(0.4, "#ffd27a"); hg.addColorStop(1, "#a3620e"); q.fillStyle = hg; q.fill();
-  q.strokeStyle = "rgba(30,20,5,0.8)"; q.lineWidth = 2; q.stroke();
-  if (flash > 0) { q.globalCompositeOperation = "lighter"; q.fillStyle = `rgba(255,230,160,${0.55 * flash})`; q.fill(); }
-  q.restore();
-  // the motor block it hangs from, the name on it
-  q.save(); const bw = 120, bh = 58; const bgd = q.createLinearGradient(0, by - bh / 2, 0, by + bh / 2); bgd.addColorStop(0, "#e7ebf2"); bgd.addColorStop(0.5, "#8d96a5"); bgd.addColorStop(1, "#3c434e");
-  q.fillStyle = bgd; q.beginPath(); q.roundRect(CX - bw / 2, by - bh / 2, bw, bh, 14); q.fill(); q.strokeStyle = "#1a1e26"; q.lineWidth = 2; q.stroke();
+  const by = P.BLKY, rw = P.RW;
+  // the bar: brushed steel, a bevel down each edge, bolt plates every 120 px
+  const sg = q.createLinearGradient(CX - rw, 0, CX + rw, 0); sg.addColorStop(0, "#3c434e"); sg.addColorStop(0.18, "#aeb6c3"); sg.addColorStop(0.45, "#e9edf3"); sg.addColorStop(0.75, "#9aa3b2"); sg.addColorStop(1, "#3c434e");
+  q.save(); q.fillStyle = sg; q.fillRect(CX - rw, by, 2 * rw, tip - by);
+  q.strokeStyle = "rgba(15,18,24,0.9)"; q.lineWidth = 2; q.strokeRect(CX - rw, by, 2 * rw, tip - by);
+  q.fillStyle = "rgba(20,24,32,0.35)"; q.fillRect(CX - 1.5, by + 40, 3, tip - by - 60);
+  for (let y = by + 120; y < tip - 40; y += 120) { q.fillStyle = "#596170"; q.fillRect(CX - rw - 2, y - 7, 2 * rw + 4, 14); q.fillStyle = "#d9dee6"; q.beginPath(); q.arc(CX - 6, y, 2.4, 0, TAU); q.arc(CX + 6, y, 2.4, 0, TAU); q.fill(); }
+  if (flash > 0) { q.globalCompositeOperation = "lighter"; q.fillStyle = `rgba(255,220,150,${0.45 * flash})`; q.fillRect(CX - rw, by, 2 * rw, tip - by); q.globalCompositeOperation = "source-over"; }
+  // the foot at its lower end: a short wider plate
+  const fg = q.createLinearGradient(0, tip - 22, 0, tip); fg.addColorStop(0, "#cfd5df"); fg.addColorStop(1, "#4a515d");
+  q.fillStyle = fg; q.beginPath(); q.moveTo(CX - rw - 6, tip - 22); q.lineTo(CX + rw + 6, tip - 22); q.lineTo(CX + rw, tip); q.lineTo(CX - rw, tip); q.closePath(); q.fill(); q.strokeStyle = "#1a1e26"; q.lineWidth = 1.5; q.stroke();
+  // the square block it hangs from, the name on it
+  const bw = 96, bh = 64; const bgd = q.createLinearGradient(0, by - bh / 2, 0, by + bh / 2); bgd.addColorStop(0, "#e7ebf2"); bgd.addColorStop(0.5, "#8d96a5"); bgd.addColorStop(1, "#3c434e");
+  q.fillStyle = bgd; q.fillRect(CX - bw / 2, by - bh / 2, bw, bh); q.strokeStyle = "#1a1e26"; q.lineWidth = 2; q.strokeRect(CX - bw / 2, by - bh / 2, bw, bh);
+  q.fillStyle = "#d9dee6"; for (const [dx, dy] of [[-38, -24], [38, -24], [-38, 24], [38, 24]]) { q.beginPath(); q.arc(CX + dx, by + dy, 3, 0, TAU); q.fill(); }
   q.font = '800 22px "Archivo"'; q.textAlign = "center"; q.fillStyle = "#1a1e26"; q.fillText("ORBI", CX, by + 8);
   // the arm that holds the block, from the top of the frame
-  q.fillStyle = "#2a303a"; q.fillRect(CX - 10, 0, 20, by - bh / 2); q.restore(); }
+  q.fillStyle = "#2a303a"; q.fillRect(CX - 12, 0, 24, by - bh / 2); q.restore(); }
 // … or the upside-down bell on its pivot (bell mode)
 function drawBell(q, a, flash) {
   const px = PA[0], py = PA[1] - 6;

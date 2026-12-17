@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """EVERY HIT SPLITS A BALL — the sound (shared by overflow-film and swing-film), every hit placed from the sim's own event log
 (make_events.cjs) on its frame. Our own synthesis, nothing sampled.
-  start — rod: the arrow slides down from its block (a servo whir, a clunk as it locks); bell: the bell's pivot starts to rock
+  start — rod: the bar slides down from its block (a servo whir, a clunk as it locks); bell: the bell's pivot starts to rock
   drop  — the first ball drops in: a glass plink
-  split — the arrow / bell hits a ball and it splits: a bright glass "tink"; its note is set by how high in the tank it happened
+  split — the bar / bell hits a ball and it splits: a bright glass "tink"; its note is set by how high in the tank it happened
           (two octaves of a pentatonic scale, low at the bottom), panned to the place
   bell  — (bell mode) each swing: a soft low "whomp" as it turns at each end
   over  — no room left: a low swell under the pour; every ball that spills over the rim clicks on the steel, every hard landing
@@ -39,7 +39,7 @@ def click(f, seed, dur=0.05):
 pan = lambda x: float(np.clip((x - 540) / 450, -1, 1)) * 0.7
 def dens(ts, w=0.25): ts = np.asarray(ts); return (np.searchsorted(ts, ts + w / 2) - np.searchsorted(ts, ts - w / 2)) / w
 # the machine starts
-if MODE == "rod":   # servo whir 0.2–1.5 s as the arrow slides down, a clunk as it locks (sim: ROD0 0.2, TDN 1.3)
+if MODE == "rod":   # servo whir 0.2–1.5 s as the bar slides down, a clunk as it locks (sim: ROD0 0.2, TDN 1.3)
     n = int(1.3 * FS); tt = t_(n); u = tt / 1.3; sp = 6 * u * (1 - u)
     wh = (np.sin(2 * np.pi * np.cumsum(180 + 260 * sp) / FS) * 0.5 + 0.3 * bp(rng.standard_normal(n), 600, 2400)) * sp / 1.5
     place(wh, 0.2, 0.25)
