@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Every swing splits a ball</title>
-<meta name="claude:search" content="A video player page for a short vertical satisfying film: an upside-down brass bell rocks on a pivot at the bottom of a round tank; every time it hits a ball, that ball splits in two, 1, 2, 4, 8 … until the tank is full and the balls pour out over the top. The page plays the 1080×1920 MP4 and offers downloads of the film and three thumbnails.">
+<title>Every bang splits a ball</title>
+<meta name="claude:search" content="A video player page for a short vertical satisfying film with music: a steel paddle hinged at the bottom of a closed round tank slams flush onto one side of its V floor, then the other, on every beat; every ball it hits or smashes splits in two, 1, 2, 4, 8 … until the tank is full, then they squeeze in to three times what fits and the whole tank breaks apart. The page plays the 1080×1920 MP4 and offers downloads of the film and three thumbnails.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0b0c0f;--ink:#f2f1ee;--dim:#a3a6ad;--acc:#ffc93a}
@@ -36,18 +36,18 @@ button:disabled{opacity:.6;cursor:progress}
     <div class="load" id="load"><span id="lt">Loading the film…</span><div class="bar"><i id="fill"></i></div></div>
   </div>
   <div class="info">
-    <h1>Every swing splits a ball</h1>
-    <p>An upside-down brass bell rocks side to side on a pivot at the bottom of a round tank with a V floor and a small opening at the top. One ball drops in. Gravity pulls, the balls bounce off the walls and each other, and every time the bell hits a ball it splits in two and both take the next colour: 1, 2, 4, 8 … The tank fills until there is no room left, and at 945 balls they start to pour out over the rim and down the outside. Our own simulation, the same in every frame, and every sound is placed from it on its frame: a note per hit (its pitch set by how high in the tank it happened), the bell's swing, the click of each ball that spills and the rattle of the heap. @orbi.films</p>
-    <ul class="facts"><li>0:59</li><li>1080×1920 · 35 fps</li><li>With sound</li><li>MP4 28.9 MB</li></ul>
+    <h1>Every bang splits a ball</h1>
+    <p>A tapered steel paddle on a hinge at the bottom of a closed round tank. Its faces are cut so it lies exactly flush on the V floor's plates: it swings over, faster and faster, and slams flush onto one plate, then back onto the other, one bang every beat. One ball drops in; the paddle smashes it and it becomes two, both popping out past the paddle's end. Every ball the paddle hits or smashes splits in two and both take the next colour: 1, 2, 4, 8 … The tank fills until there is no room left (1,120 balls); the paddle keeps banging, the balls squeeze into each other, the steel glows and cracks, and at three times what fits, 3,360 balls, the whole tank breaks apart and the balls pour down. The music is built on the bangs: every bang is a beat (80 bpm, D · Bm · G · A), the bass lands on each one, and the layers come in as the count grows. Our own simulation and our own synthesis, every sound placed from the simulation on its frame. @orbi.films</p>
+    <ul class="facts"><li>0:47</li><li>1080×1920 · 35 fps</li><li>With sound</li><li>MP4 26.6 MB MB</li></ul>
     <button id="dl" type="button" disabled>Download MP4</button>
     <div id="msg"></div>
   </div>
   <section class="thumbs">
     <h2>Thumbnails</h2>
     <div class="trow">
-      <figure><img src="thumb-1.jpg" alt="Every swing splits a ball"><button type="button" data-f="thumb-1.jpg">Download 1 · Every swing splits a ball</button></figure>
-      <figure><img src="thumb-2.jpg" alt="Until it overflows"><button type="button" data-f="thumb-2.jpg">Download 2 · Until it overflows</button></figure>
-      <figure><img src="thumb-3.jpg" alt="The bell makes 2"><button type="button" data-f="thumb-3.jpg">Download 3 · The bell makes 2</button></figure>
+      <figure><img src="thumb-1.jpg" alt="How many till it breaks?"><button type="button" data-f="thumb-1.jpg">Download 1 · How many till it breaks?</button></figure>
+      <figure><img src="thumb-2.jpg" alt="3× full. It breaks."><button type="button" data-f="thumb-2.jpg">Download 2 · 3× full. It breaks.</button></figure>
+      <figure><img src="thumb-3.jpg" alt="Every bang splits a ball"><button type="button" data-f="thumb-3.jpg">Download 3 · Every bang splits a ball</button></figure>
     </div>
   </section>
 </main>
@@ -55,7 +55,7 @@ button:disabled{opacity:.6;cursor:progress}
 {
   const v = document.getElementById('v'), btn = document.getElementById('dl'), msg = document.getElementById('msg');
   const load = document.getElementById('load'), lt = document.getElementById('lt'), fill = document.getElementById('fill');
-  const total = 28946338;
+  const total = 27859131;
   let blob = null;
   // the whole file first (no buffering mid-film), then play
   (async () => {

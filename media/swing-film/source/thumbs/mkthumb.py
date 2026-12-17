@@ -1,5 +1,5 @@
 # Ball-film thumbnails (FILM_PROMPT §6): a clean hero frame (film.html?thumb) moved down to leave room, big words at the top,
-# one pill; no logo. usage: python3 mkthumb.py rod|bell STILLS_DIR OUT_DIR   (stills: s_<t>.png, times listed below)
+# one pill; no logo. usage: python3 mkthumb.py rod|bell|paddle STILLS_DIR OUT_DIR   (stills: s_<t>.png, times listed below)
 import sys
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance
 F = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"; FB = "/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf"
@@ -23,6 +23,6 @@ if mode == "rod":
     make(f"{src}/s_44.5.png", f"{dst}/thumb-2.jpg", [("WHEN DOES IT", 120, W), ("OVERFLOW?", 150, A)], "AT 948 BALLS")
     make(f"{src}/s_16.png", f"{dst}/thumb-3.jpg", [("1 ARROW.", 150, W), ("EVERY HIT = 2", 126, A)], "TILL THE TANK SPILLS")
 else:
-    make(f"{src}/s_33.png", f"{dst}/thumb-1.jpg", [("EVERY SWING", 140, W), ("SPLITS A BALL", 116, A)], "1 BALL → 1,212")
-    make(f"{src}/s_52.png", f"{dst}/thumb-2.jpg", [("UNTIL IT", 150, W), ("OVERFLOWS", 150, A)], "AT 945 BALLS")
-    make(f"{src}/s_18.png", f"{dst}/thumb-3.jpg", [("THE BELL", 150, W), ("MAKES 2", 160, A)], "EVERY HIT SPLITS A BALL")
+    make(f"{src}/s_38.78.png", f"{dst}/thumb-1.jpg", [("HOW MANY", 150, W), ("TILL IT BREAKS?", 112, A)], "EVERY BANG SPLITS A BALL")
+    make(f"{src}/s_39.88.png", f"{dst}/thumb-2.jpg", [("3× FULL.", 160, W), ("IT BREAKS.", 150, A)], "3,360 BALLS · FROM 1")
+    make(f"{src}/s_20.03.png", f"{dst}/thumb-3.jpg", [("EVERY BANG", 140, W), ("SPLITS A BALL", 116, A)], "1 → 2 → 4 → 8 …")
