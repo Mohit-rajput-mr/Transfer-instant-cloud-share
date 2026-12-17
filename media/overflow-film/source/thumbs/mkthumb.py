@@ -19,9 +19,9 @@ def make(src, out, lines, pill, dy=230):
 W, A = (255, 255, 255), (255, 179, 71)
 mode, src, dst = sys.argv[1:4]
 if mode == "rod":
-    make(f"{src}/s_31.png", f"{dst}/thumb-1.jpg", [("EVERY HIT", 150, W), ("SPLITS A BALL", 116, A)], "1 BALL → 1,603")
-    make(f"{src}/s_44.5.png", f"{dst}/thumb-2.jpg", [("WHEN DOES IT", 120, W), ("OVERFLOW?", 150, A)], "AT 964 BALLS")
-    make(f"{src}/s_16.png", f"{dst}/thumb-3.jpg", [("1 STEEL BAR.", 140, W), ("EVERY HIT = 2", 126, A)], "TILL THE TANK SPILLS")
+    make(f"{src}/s_53.3.png", f"{dst}/thumb-1.jpg", [("HOW MANY", 150, W), ("TILL IT BREAKS?", 112, A)], "EVERY HIT SPLITS A BALL")
+    make(f"{src}/s_54.05.png", f"{dst}/thumb-2.jpg", [("3× FULL.", 160, W), ("IT BREAKS.", 150, A)], "3,084 BALLS · FROM 1")
+    make(f"{src}/s_16.png", f"{dst}/thumb-3.jpg", [("1 CONCRETE", 140, W), ("WEDGE = 2", 150, A)], "TILL THE TANK BREAKS")
 else:
     make(f"{src}/s_33.png", f"{dst}/thumb-1.jpg", [("EVERY SWING", 140, W), ("SPLITS A BALL", 116, A)], "1 BALL → 1,212")
     make(f"{src}/s_52.png", f"{dst}/thumb-2.jpg", [("UNTIL IT", 150, W), ("OVERFLOWS", 150, A)], "AT 945 BALLS")

@@ -13,4 +13,5 @@ rare stray that bounces out early is not overflow). Splitting stops 7.5 s after 
 - Sound: `node source/make_events.cjs rod source/events.json` → `python3 source/ball_sound.py source/events.json source/score.wav`.
 - swing-film is the same engine in bell mode: its `sim.js film.js film.html make_events.cjs ball_sound.py` are COPIES of these
   (the render job checks out only the film's own folder): change them here, then copy them over.
+v3 (owner 2026-12-17: a concrete wedge on the bar's end, "when a ball comes in there it breaks into two, until it overlaps 3 times; then the entire structure is finished, including the circle"): the tank is closed; any touch on the bar/wedge splits once the tank is full (measured: free space < 0.4 %, 1,028 balls at 41.3 s); contacts soften so they squeeze in; at 3× the full count (3,084, 53.7 s) the ring, V floor, bar and wedge break and the balls pour down. v3 sim/film/sound are this film's own; swing-film keeps the v2 copies.
 All assets our own (fonts: kit Archivo / JetBrains Mono, OFL; Inter for thumbnails, OFL).
