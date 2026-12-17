@@ -43,7 +43,7 @@ jobs:
           sudo apt-get install -y ffmpeg >/dev/null
           cd segs/all; N=${{ steps.p.outputs.frames }}; at=0
           for f in $(ls seg_*.mp4 | sort); do
-            a=$(( 10#$(basename $f .mp4 | cut -c5-) )); n=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 $f)
+            a=$(( 10#$(basename $f .mp4 | cut -c5-) )); n=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 $f | tr -dc 0-9)
             [ "$a" -eq "$at" ] || { echo "gap/overlap at $f: expected start $at"; exit 1; }; at=$(( a + n ))
           done
           [ "$at" -eq "$N" ] || { echo "frames $at != $N"; exit 1; }
