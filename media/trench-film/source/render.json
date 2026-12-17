@@ -1,1 +1,1 @@
-{"script": "trench.py", "fps": 35, "tail": 0.55, "rs": 0.741, "samples": 24, "shards": 20, "limit": 0}
+{"script": "trench.py", "fps": 24, "tail": 0.55, "rs": 0.741, "samples": 10, "shards": 20, "limit": 0, "balance": "cost.json"}

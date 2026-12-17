@@ -3,8 +3,11 @@
 #   git push origin HEAD:render-blender/trench-film        (Vercel ignores those branches)
 # The film's source/ must hold: trench-style script `<script> frames a b rs samples` (writes build/frames/%05d.png and
 # build/ov/%05d.json), comp.py (draws the overlays), fetch_assets.py, vo/lines.json, and render.json:
-#   {"script": "trench.py", "fps": 35, "tail": 0.55, "rs": 0.741, "samples": 24, "shards": 20, "limit": 0}
+#   {"script": "trench.py", "fps": 24, "tail": 0.55, "rs": 0.741, "samples": 10, "shards": 20, "limit": 0, "balance": "cost.json"}
+# (the script gets the fps as FILM_FPS)
 # (limit > 0 renders only the first `limit` frames: a quick test of the whole pipeline.)
+# Optional "balance": "cost.json" splits the frames into `shards` ranges of equal measured work (cost.json: "profile" =
+# [[t0, t1, seconds per frame], ...] from an earlier run), so no runner is left with all the heavy shots.
 # Optional "ranges": [[a, b], ...] renders only those frame ranges, one job each (re-render the slow parts of an earlier
 # run, split finer, then concat with that run's segments). Segments are named seg_<first frame>.mp4, so any mix sorts.
 # Jobs: assets (fetched once, shared as an artifact) -> render shards (frames, overlays, a near-lossless H.264 segment)
@@ -38,6 +41,14 @@ jobs:
           c = json.load(open(f"{src}/render.json")); d = json.load(open(f"{src}/vo/lines.json"))["duration"]
           n = round((d + c.get("tail", 0.5)) * c["fps"])
           if c.get("limit"): n = min(n, c["limit"])
+          if c.get("balance") and not c.get("ranges"):   # equal-work shards from a measured cost profile (s/frame by film time)
+              prof = json.load(open(f"{src}/{c['balance']}"))["profile"]; mean = sum(p[2] for p in prof) / len(prof)
+              w = [next((p[2] for p in prof if p[0] <= f / c["fps"] < p[1]), mean) for f in range(n)]
+              tot, k, acc, a, rg = sum(w), c["shards"], 0.0, 0, []
+              for f in range(n):
+                  acc += w[f]
+                  if acc >= tot * (len(rg) + 1) / k and len(rg) < k - 1: rg.append([a, f + 1]); a = f + 1
+              rg.append([a, n]); c["ranges"] = rg
           k = len(c["ranges"]) if c.get("ranges") else c["shards"]
           print(f"film={film}"); print(f"frames={n}"); print(f"shards={json.dumps(list(range(k)))}"); print(f"cfg={json.dumps(c)}")
           EOF
@@ -93,7 +104,7 @@ jobs:
           [ -n "$R" ] && { a=${R% *}; b=${R#* }; [ "$b" -le "$N" ] || b=$N; }
           echo "frames $a..$b of $N"
           [ "$b" -gt "$a" ] || exit 0
-          python "$(get script)" frames $a $b "$(get rs)" "$(get samples)" > render.log 2>&1 || { tail -n 40 render.log; exit 1; }
+          FILM_FPS=$FPS python "$(get script)" frames $a $b "$(get rs)" "$(get samples)" > render.log 2>&1 || { tail -n 40 render.log; exit 1; }
           grep -c "Saved:" render.log
           n=$(ls build/frames | wc -l); [ "$n" -eq $(( b - a )) ] || { echo "expected $(( b - a )) frames, got $n"; tail -n 40 render.log; exit 1; }
           python comp.py build/frames build/ov build/comp $a $b

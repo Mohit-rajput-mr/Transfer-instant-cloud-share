@@ -10,7 +10,7 @@ from mathutils import Vector, Matrix, Euler, noise
 ROOT = os.path.dirname(os.path.abspath(__file__))
 A = lambda *p: os.path.join(ROOT, "assets", *p)
 OUT = os.path.join(ROOT, "build"); os.makedirs(OUT, exist_ok=True)
-FPS = 35
+FPS = float(os.environ.get("FILM_FPS", 35))   # the render workflow sets it from render.json
 V = Vector
 rnd = random.Random(7)
 def clamp(x, a=0.0, b=1.0): return a if x < a else b if x > b else x
@@ -35,11 +35,12 @@ def reset():
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"
     sc.cycles.samples = 32; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.03
     sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"
+    sc.cycles.denoising_prefilter = "FAST"; sc.cycles.denoising_quality = "BALANCED"   # ~1 s a frame instead of ~4 s, same look at 800p
     sc.cycles.max_bounces = 6; sc.cycles.diffuse_bounces = 3; sc.cycles.glossy_bounces = 3; sc.cycles.transmission_bounces = 6
     sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False; sc.cycles.blur_glossy = 1.0
     sc.render.use_persistent_data = True
     sc.render.resolution_x, sc.render.resolution_y = 1080, 1920
-    sc.render.fps = FPS
+    sc.render.fps = int(FPS)
     sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.35
     sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGB"
     w = bpy.data.worlds.new("sky"); sc.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear()
@@ -1306,6 +1307,11 @@ def build():
     build_periscope(); build_cap(False); build_cap(True); add_clip_all()
     W_["cutset"] = [o for c in bpy.data.collections if c.name.startswith(("duck", "revet", "parapet", "parados", "props", "dugout", "sign")) for o in c.objects if o.type in ("MESH", "FONT")]
     staged = set(o for L_ in STAGE.values() for o, _ in L_); W_["static_cut"] = [o for o in W_["cutset"] if o not in staged]
+    # speed: frame_set() re-evaluates the viewport copy of every deformed body and every hair system, which the render never
+    # uses (Cycles evaluates its own render copy); the pose bones we read stay evaluated. Saves ~1.9 s a frame.
+    for o in bpy.data.objects:
+        for m in o.modifiers:
+            if m.type in ("ARMATURE", "PARTICLE_SYSTEM"): m.show_viewport = False
 def show(x, on):
     """Visibility of an object, a collection or a modifier (particle systems) in the render."""
     if isinstance(x, bpy.types.Collection): x.hide_render = not on
