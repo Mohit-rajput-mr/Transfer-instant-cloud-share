@@ -1,5 +1,6 @@
 # Submarine thumbnails (FILM_PROMPT §6): clean hero renders (thumbdbg/thumb.html: no subtitles, no HUD) + 3-6 big words + one pill + one pointer
 #   python3 thumbs/mkthumb.py <dir with a.png b.png c.png d.png> <out dir>
+# hero stills (PAGE=thumb.html RS=1, DBG="cam=px,py,pz,tx,ty,tz,fov" in the sub frame): a fr(s6,.6) 100,48,28,-4,-4,0,34 · b fr(s2,.7) 110,-14,36,-4,-1,0,36 · c fr(s21,.9) 29.7,2.7,-0.3,26.8,2.2,-2.0,40 · d T.pass 80,-95,60,-5,5,-4,50
 import sys
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance
 F = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"; FB = "/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf"
