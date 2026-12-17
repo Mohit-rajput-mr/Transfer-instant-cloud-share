@@ -1,0 +1,14 @@
+source/vo.log
+source/frames/
+*.mp4
+!preview/*.mp4
+source/dummy_lines.json
+preview/ai-chip.mp4
+source/extra.wav
+source/music.wav
+source/score.wav
+source/build/
+source/assets/
+source/__pycache__/
+source/*.log
+source/voices/

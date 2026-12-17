@@ -1,0 +1,1 @@
+../../ai-chip-film/source/build_audio.sh

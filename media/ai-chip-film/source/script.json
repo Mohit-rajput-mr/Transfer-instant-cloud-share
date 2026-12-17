@@ -1,0 +1,500 @@
+[
+ {
+  "key": "q_how",
+  "text": "Wait. How can a tiny chip, smaller than my fingernail, answer almost any question I ask?",
+  "emo": 1.15,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.35,
+  "short": true
+ },
+ {
+  "key": "a_tiny",
+  "text": "Inside it are billions of tiny switches. Each one is smaller than a germ, so small you need a microscope to see it.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_back",
+  "text": "To see why we made them so small, let's go back in time, before phones, and before AI.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_eniac",
+  "text": "In 1945, one computer filled a whole room, and weighed as much as twenty cars.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true,
+  "say": "In nineteen forty-five, one computer filled a whole room, and weighed as much as twenty cars."
+ },
+ {
+  "key": "a_tubes",
+  "text": "Inside were about eighteen thousand glass tubes, like big light bulbs, switching electricity on and off.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_hot",
+  "text": "They got hot, ate lots of power, and burned out often. Someone always had to fix them.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_want",
+  "text": "Scientists wanted computers smaller, faster, and cheaper. But first, they needed a better switch.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "q_switch",
+  "text": "But why does a computer need switches at all?",
+  "emo": 1.15,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.35,
+  "short": true
+ },
+ {
+  "key": "a_bulb",
+  "text": "Look at this light bulb. Off means zero. On means one. That's it. Just two choices.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_bit",
+  "text": "One bulb is called a bit. Put four bulbs in a row, and their on and off patterns can show numbers.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_count",
+  "text": "Zero is off, off, off, off. One is off, off, off, on. Two is off, off, on, off. Three is off, off, on, on.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_elec",
+  "text": "Now numbers can be stored as electricity!",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "q_add",
+  "text": "Okay. But how does it do two plus one?",
+  "emo": 1.15,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.35,
+  "short": false
+ },
+ {
+  "key": "a_conv",
+  "text": "First, the numbers become bulbs. Two is zero, zero, one, zero. One is zero, zero, zero, one.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_gates",
+  "text": "The signals flow into little circuits called logic gates. Each gate is just a few switches that follow one simple rule.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_rule",
+  "text": "This gate's rule: if exactly one input is on, light up. Column by column, the ones get added.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_three",
+  "text": "Out comes zero, zero, one, one. That's three! And the screen shows a three.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_noknow",
+  "text": "The computer doesn't know what three means. It just follows the switches.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_1947",
+  "text": "In 1947, three scientists at Bell Labs, John Bardeen, Walter Brattain, and William Shockley, made the first transistor.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true,
+  "say": "In nineteen forty-seven, three scientists at Bell Labs, John Bardeen, Walter Brattain, and William Shockley, made the first transistor."
+ },
+ {
+  "key": "a_trans",
+  "text": "A transistor is a switch with no moving parts. A tiny push of electricity on one wire turns the flow on or off in another.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_better",
+  "text": "It was smaller than a tube, used less power, and didn't burn out.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "q_many",
+  "text": "So how do you squeeze billions of them in there?",
+  "emo": 1.15,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.35,
+  "short": false
+ },
+ {
+  "key": "a_ic",
+  "text": "Around 1958, inventors had a big idea: build many transistors and their wires together, on one small piece of material.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false,
+  "say": "Around nineteen fifty-eight, inventors had a big idea: build many transistors and their wires together, on one small piece of material."
+ },
+ {
+  "key": "a_sand",
+  "text": "Today that material is silicon, made from sand. It's called an integrated circuit, or a chip.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_count2",
+  "text": "First a few, then thousands, then millions. Today, one big AI chip holds more than a hundred billion transistors.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "q_make",
+  "text": "But how do humans build something smaller than a germ? With really tiny hands?",
+  "emo": 1.15,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.35,
+  "short": true
+ },
+ {
+  "key": "a_print",
+  "text": "No hands! They print it with light. It's called photolithography.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_mask",
+  "text": "Light shines through a stencil of the circuit. Lenses shrink the picture onto a silicon wafer, coated with a light-sensitive goo.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_layers",
+  "text": "Where the light lands, the goo changes. They wash it, etch it, fill it with metal, and repeat, layer after layer.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_euv",
+  "text": "The newest machines use extreme ultraviolet light, a light our eyes can't see.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_nano",
+  "text": "A nanometre is one billionth of a metre. A human hair is about seventy thousand nanometres wide.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_germ",
+  "text": "A germ is about a thousand nanometres, and the smallest parts of a transistor are just a few. Hundreds of transistors could fit on one germ.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "q_whymany",
+  "text": "But two plus two is easy. Why do we need billions?",
+  "emo": 1.15,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.35,
+  "short": false
+ },
+ {
+  "key": "a_hard",
+  "text": "Because some questions are not easy. Finding a face in a photo, or understanding a sentence, takes billions and billions of tiny math steps.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_ai",
+  "text": "And that's where artificial intelligence comes in.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "q_france",
+  "text": "Hey AI, what is the capital of France?",
+  "emo": 1.15,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.35,
+  "short": true
+ },
+ {
+  "key": "a_tokens",
+  "text": "First, the AI chops your question into small pieces, called tokens.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_numbers",
+  "text": "Each token becomes a long list of numbers. The AI only works with numbers.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_net",
+  "text": "The numbers flow through a neural network: many layers of tiny math steps.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_learn",
+  "text": "While training, it read huge amounts of text and learned patterns, like France goes with Paris, and capital goes with city.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_params",
+  "text": "Everything it learned is stored as billions of numbers, called parameters.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_mult",
+  "text": "To answer, the chip multiplies and adds those numbers, again and again, billions of times.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_attn",
+  "text": "A part called attention works out which words matter most. Here, capital and France are the big clues.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_parallel",
+  "text": "An AI chip has thousands of little calculators working at the same time, like a whole school solving one giant worksheet together.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_dumb",
+  "text": "The transistors don't understand your question. They just switch on and off. But together, they do all that math.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_prob",
+  "text": "Then the AI gives every possible next word a score. Paris gets the highest score.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_next",
+  "text": "It picks one piece, then works out the next, and the next, building the answer piece by piece.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_paris",
+  "text": "The capital of France is Paris. All in less than a second.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "q_small",
+  "text": "So why make the switches so small?",
+  "emo": 1.15,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.35,
+  "short": true
+ },
+ {
+  "key": "a_small",
+  "text": "Smaller switches mean more of them fit on one chip. Electricity travels shorter paths, so each switch is faster and uses less energy.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_hard2",
+  "text": "But tiny is hard. Chips get hot, and electricity can leak. Engineers keep solving new problems.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_dc",
+  "text": "So companies fill huge buildings with AI chips, to train big AI models and answer millions of people at once.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_journey",
+  "text": "Think how far we came. From a room of hot glass tubes, to one transistor, to billions on a chip smaller than a stamp.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "a_know",
+  "text": "A transistor doesn't know what a word means. A chip doesn't understand anything.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
+ },
+ {
+  "key": "end",
+  "text": "But billions of tiny switches, plus clever math, can answer questions that once seemed impossible. That's how a switch became AI.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ }
+]
