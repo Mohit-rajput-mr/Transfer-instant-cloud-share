@@ -1,4 +1,4 @@
-# Mustang GT thumbnails with text (owner 2026-12-15): the hero frame + 3-6 big words (one accent word) + one small pill
+# Bugatti Chiron thumbnails with text (owner 2026-12-15): the hero frame + 3-6 big words (one accent word) + one small pill
 import sys
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance
 F = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"; FB = "/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf"
@@ -20,6 +20,7 @@ def make(src, out, lines, pill, top=False, shift=0):
     d.rounded_rectangle([x - 30, y - 14, x + w + 30, y + 60], 37, fill=(255, 179, 71)); d.text((x, y - 2), pill, font=f, fill=(12, 12, 14))
     im.convert("RGB").save(out, quality=90); print(out)
 W, A = (255, 255, 255), (255, 179, 71)
-make(f"{sys.argv[1]}/mgth/t1.png", f"{sys.argv[2]}/thumb-1.jpg", [("480 HP", 260, A), ("NO TURBO", 150, W)], "FORD MUSTANG GT · 5.0 V8")
-make(f"{sys.argv[1]}/mgth/t2.png", f"{sys.argv[2]}/thumb-2.jpg", [("THE BANG", 200, A), ("SLOWED DOWN", 130, W)], "SLOW MOTION · 1 OF 8")
-make(f"{sys.argv[1]}/mgth/t3.png", f"{sys.argv[2]}/thumb-3.jpg", [("8 PISTONS", 180, A), ("ONE BY ONE", 140, W)], "FORD COYOTE 5.0 V8")
+make(f"{sys.argv[1]}/bgth/t1.png", f"{sys.argv[2]}/thumb-1.jpg", [("16 CYLINDERS", 170, A), ("4 TURBOS", 190, W)], "BUGATTI CHIRON · W16")
+make(f"{sys.argv[1]}/bgth/t2.png", f"{sys.argv[2]}/thumb-2.jpg", [("THE BANG", 200, A), ("SLOWED DOWN", 130, W)], "SLOW MOTION · 1 OF 16")
+make(f"{sys.argv[1]}/bgth/t3.png", f"{sys.argv[2]}/thumb-3.jpg", [("4 TURBOS", 210, A), ("HEAR 3 + 4 KICK IN", 110, W)], "0–300 KM/H IN 13.1 s")
+make(f"{sys.argv[1]}/bgth/t5.png", f"{sys.argv[2]}/thumb-5.jpg", [("WHY IT'S", 150, W), ("A W16", 230, A)], "4 ROWS · ONE CRANKSHAFT")
