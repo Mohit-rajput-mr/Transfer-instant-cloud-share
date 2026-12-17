@@ -1,0 +1,186 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "q_why",
+   "text": "Wait. Why does my phone even need the internet? Can't it just play videos by itself?",
+   "dur": 3.454,
+   "at": 0.3
+  },
+  {
+   "key": "a_not",
+   "text": "Your phone doesn't have the video. The video lives on a big computer, far, far away.",
+   "dur": 6.158,
+   "at": 4.224
+  },
+  {
+   "key": "q_where",
+   "text": "Then where is this internet? I can't see it!",
+   "dur": 2.57,
+   "at": 10.802
+  },
+  {
+   "key": "a_radio",
+   "text": "Your phone talks to a tower with radio waves. They are a kind of light our eyes can't see.",
+   "dur": 5.606,
+   "at": 13.842
+  },
+  {
+   "key": "a_street",
+   "text": "The tower sends it under the street, as flashes of light inside thin glass threads.",
+   "dur": 5.354,
+   "at": 19.869
+  },
+  {
+   "key": "a_ocean",
+   "text": "Those threads even go under the ocean, inside cables as thick as a garden hose.",
+   "dur": 5.526,
+   "at": 25.642
+  },
+  {
+   "key": "a_fibre",
+   "text": "Each glass thread is as thin as a hair. Light zooms through it so fast, it could circle the Earth in a fifth of a second.",
+   "dur": 6.408,
+   "at": 31.589
+  },
+  {
+   "key": "q_fit",
+   "text": "Wait. How does a whole video fit through a hair?",
+   "dur": 1.998,
+   "at": 38.416
+  },
+  {
+   "key": "a_bits",
+   "text": "The video is turned into ones and zeros. Light on means one. Light off means zero.",
+   "dur": 6.15,
+   "at": 40.885
+  },
+  {
+   "key": "a_pack",
+   "text": "Then it's cut into tiny pieces called packets. Each one has an address, like a letter.",
+   "dur": 5.041,
+   "at": 47.455
+  },
+  {
+   "key": "a_route",
+   "text": "Machines called routers read each address and send the packet the right way, like a post office.",
+   "dur": 5.524,
+   "at": 52.916
+  },
+  {
+   "key": "a_glue",
+   "text": "Your phone puts all the pieces back together, in order. And the video plays!",
+   "dur": 4.249,
+   "at": 58.86
+  },
+  {
+   "key": "q_updown",
+   "text": "So what are download and upload?",
+   "dur": 2.178,
+   "at": 63.53
+  },
+  {
+   "key": "a_down",
+   "text": "Download means pieces coming to your phone. Upload means pieces going out from your phone.",
+   "dur": 5.936,
+   "at": 66.178
+  },
+  {
+   "key": "a_stream",
+   "text": "Watching a video means downloading tiny pieces, just before you need them.",
+   "dur": 4.372,
+   "at": 72.534
+  },
+  {
+   "key": "q_live",
+   "text": "Then how do I see a goal the second it happens?",
+   "dur": 2.475,
+   "at": 77.327
+  },
+  {
+   "key": "a_live",
+   "text": "The camera at the stadium uploads the game, piece by piece, as it happens.",
+   "dur": 4.155,
+   "at": 80.271
+  },
+  {
+   "key": "a_push",
+   "text": "When the goal goes in, a computer sends it to millions of phones at the same time.",
+   "dur": 4.436,
+   "at": 84.846
+  },
+  {
+   "key": "q_who",
+   "text": "But who made the internet? And why?",
+   "dur": 1.848,
+   "at": 89.703
+  },
+  {
+   "key": "a_1969",
+   "text": "In nineteen sixty-nine, scientists in America connected four computers, so they could share them.",
+   "dur": 5.223,
+   "at": 92.02
+  },
+  {
+   "key": "a_lo",
+   "text": "The first message was meant to say login. The computer crashed after two letters!",
+   "dur": 4.691,
+   "at": 97.664
+  },
+  {
+   "key": "a_rules",
+   "text": "Later, two scientists, Vint Cerf and Bob Kahn, wrote rules so every computer could talk the same way.",
+   "dur": 6.47,
+   "at": 102.775
+  },
+  {
+   "key": "a_web",
+   "text": "In nineteen eighty-nine, Tim Berners-Lee invented websites, and gave the idea to everyone for free.",
+   "dur": 6.3,
+   "at": 109.664
+  },
+  {
+   "key": "a_nobody",
+   "text": "Today, nobody owns the internet. It's thousands of networks, all helping each other.",
+   "dur": 5.553,
+   "at": 116.384
+  },
+  {
+   "key": "q_built",
+   "text": "Then why doesn't my phone come with internet already inside?",
+   "dur": 2.786,
+   "at": 122.357
+  },
+  {
+   "key": "a_radio2",
+   "text": "Your phone has a radio inside. But the towers, cables and ships cost lots of money to build.",
+   "dur": 6.078,
+   "at": 125.613
+  },
+  {
+   "key": "a_ticket",
+   "text": "A SIM card or Wi-Fi is your ticket to use them. You pay the companies that built them.",
+   "dur": 5.514,
+   "at": 132.11
+  },
+  {
+   "key": "q_need",
+   "text": "Okay. But why do we need the internet at all?",
+   "dur": 2.113,
+   "at": 138.044
+  },
+  {
+   "key": "a_need",
+   "text": "Because the things you want aren't on your phone. They're on other computers, all over the world.",
+   "dur": 5.594,
+   "at": 140.627
+  },
+  {
+   "key": "end",
+   "text": "The internet carries them to you as light, under the ocean, in less than a second.",
+   "dur": 4.534,
+   "at": 146.641
+  }
+ ],
+ "duration": 153.39
+}
