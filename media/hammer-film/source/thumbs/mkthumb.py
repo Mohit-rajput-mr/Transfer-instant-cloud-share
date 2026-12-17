@@ -22,7 +22,7 @@ if mode == "rod":
     make(f"{src}/s_31.png", f"{dst}/thumb-1.jpg", [("EVERY HIT", 150, W), ("SPLITS A BALL", 116, A)], "1 BALL → 1,629")
     make(f"{src}/s_44.5.png", f"{dst}/thumb-2.jpg", [("WHEN DOES IT", 120, W), ("OVERFLOW?", 150, A)], "AT 948 BALLS")
     make(f"{src}/s_16.png", f"{dst}/thumb-3.jpg", [("1 ARROW.", 150, W), ("EVERY HIT = 2", 126, A)], "TILL THE TANK SPILLS")
-else:
-    make(f"{src}/s_38.78.png", f"{dst}/thumb-1.jpg", [("HOW MANY", 150, W), ("TILL IT BREAKS?", 112, A)], "EVERY BANG SPLITS A BALL")
-    make(f"{src}/s_39.88.png", f"{dst}/thumb-2.jpg", [("3× FULL.", 160, W), ("IT BREAKS.", 150, A)], "3,360 BALLS · FROM 1")
-    make(f"{src}/s_20.03.png", f"{dst}/thumb-3.jpg", [("EVERY BANG", 140, W), ("SPLITS A BALL", 116, A)], "1 → 2 → 4 → 8 …")
+else:   # hammer
+    make(f"{src}/s_22.9.png", f"{dst}/thumb-1.jpg", [("HOW MANY", 150, W), ("TILL IT BREAKS?", 112, A)], "EVERY HIT SPLITS A BALL")
+    make(f"{src}/s_23.55.png", f"{dst}/thumb-2.jpg", [("2× FULL.", 160, W), ("IT BREAKS.", 150, A)], "3,696 BALLS · FROM 1")
+    make(f"{src}/s_20.6.png", f"{dst}/thumb-3.jpg", [("ONE HAMMER.", 130, W), ("EVERY HIT = 2", 126, A)], "1 BALL → 3,696")

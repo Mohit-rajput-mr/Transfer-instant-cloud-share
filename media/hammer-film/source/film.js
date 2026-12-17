@@ -1,3 +1,5 @@
+// hammer-film: a steel hammer hangs from the top of the tank and swings over a curved floor, slamming flush onto a wedge at each
+// end; every ball it hits splits in two (once per swing, no limit). From swing-film v2's picture:
 // swing-film v2: the paddle (owner's second reference) — from the overflow-film v4 picture. EVERY HIT SPLITS A BALL — the picture. A closed steel tank; a flat steel bar hangs from a block at
 // the top with a concrete wedge on its end (owner 2026-12-17: "a cement break in front of the bar, in that shape; when a ball
 // comes in there it breaks into two, until it overlaps 3 times; once done, the entire structure is finished, including the
@@ -14,7 +16,7 @@ const fmt = (n) => Math.round(n).toLocaleString("en-US");
 const hsh = (n) => { let a = (n * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 await Promise.all([document.fonts.load('800 60px "Archivo"'), document.fonts.load('600 30px "JB"')]);
 const THUMB = location.search.includes("thumb");
-const SIMOPT = { MODE: "paddle" };
+const SIMOPT = { MODE: "hammer" };
 
 // ---------------------------------------------------------------- balls
 const COLS = ["#ffffff", "#ff4f6d", "#ff7a2f", "#ffb020", "#e8f04a", "#7be04a", "#2ad18b", "#23c6d9", "#23a0ff", "#5a7cff", "#8a63ff", "#d04fff", "#ff4fb0"];
@@ -40,6 +42,53 @@ const tray = (() => { const s = document.createElement("canvas"); s.width = W; s
   const tg = q.createRadialGradient(CX, CY - 120, 40, CX, CY, R); tg.addColorStop(0, "#151b28"); tg.addColorStop(1, "#0a0d14"); q.fillStyle = tg; q.beginPath(); q.arc(CX, CY, R + 2, 0, TAU); q.fill(); return s; })();
 function floorLine(q, a) { if (a <= 0) return; q.save(); q.globalAlpha = a; const fg = q.createLinearGradient(0, FLOOR, 0, FLOOR + 40); fg.addColorStop(0, "#cfd5df"); fg.addColorStop(0.08, "#6b7380"); fg.addColorStop(1, "rgba(20,24,32,0)"); q.fillStyle = fg; q.fillRect(0, FLOOR, W, 40);
   for (const sg of [-1, 1]) { const fx = CX + sg * 170, y0 = CY + Math.sqrt((R + TW) ** 2 - 170 * 170) - 14; q.fillStyle = "#2a303a"; q.fillRect(fx - 26, y0, 52, FLOOR - y0); } q.restore(); }
+// hammer: the curved floor (a block filling the tank under the arc round the pivot) and the two wedges
+const HG = createSim(SIMOPT).p, HP0 = HG.P0, RFL = HG.RF, WGS = GEO.WG;
+const DD = R - HG.HP, cE = (DD * DD + RFL * RFL - R * R) / (2 * DD * RFL), sE = Math.sqrt(1 - cE * cE);
+const EP = (sg) => [HP0[0] + sg * RFL * sE, HP0[1] + RFL * cE];            // where the floor meets the wall
+const angP = (pt) => Math.atan2(pt[1] - HP0[1], pt[0] - HP0[0]), angC = (pt) => Math.atan2(pt[1] - CY, pt[0] - CX);
+function floorBlock(q) { const EL = EP(-1), ER = EP(1);
+  q.save(); q.beginPath(); q.arc(HP0[0], HP0[1], RFL, angP(EL), angP(ER), true); q.arc(CX, CY, R + 1, angC(ER), angC(EL), false); q.closePath();
+  const pg = q.createLinearGradient(0, EL[1], 0, CY + R); pg.addColorStop(0, "#3a414d"); pg.addColorStop(0.5, "#252b35"); pg.addColorStop(1, "#171b22"); q.fillStyle = pg; q.fill(); q.save(); q.clip();
+  q.strokeStyle = "rgba(255,255,255,0.05)"; q.lineWidth = 2; for (let r = RFL + 16; r < RFL + 260; r += 16) { q.beginPath(); q.arc(HP0[0], HP0[1], r, 0.3, Math.PI - 0.3); q.stroke(); }
+  q.font = '700 30px "JB"'; q.textAlign = "center"; q.fillStyle = "rgba(210,220,235,0.28)"; q.fillText("orbi.films", CX, CY + R - 52); q.restore();
+  q.strokeStyle = "#0e1117"; q.lineWidth = 12; q.beginPath(); q.arc(HP0[0], HP0[1], RFL, angP(EL), angP(ER), true); q.stroke();
+  const vg = q.createLinearGradient(0, EL[1], 0, HP0[1] + RFL); vg.addColorStop(0, "#8d96a5"); vg.addColorStop(1, "#e7ebf2"); q.strokeStyle = vg; q.lineWidth = 7; q.stroke(); q.restore(); }
+function wedgeH(q, Wd, flash) { const sg = Wd.sg, E = EP(sg);
+  q.save(); q.beginPath(); q.moveTo(Wd.F0[0], Wd.F0[1]); q.lineTo(Wd.F1[0], Wd.F1[1]); q.arc(HP0[0], HP0[1], RFL, angP(Wd.F1), angP(E), sg > 0);
+  q.arc(CX, CY, R + 1, angC(E), angC(Wd.W0), sg > 0); q.closePath();
+  q.save(); q.clip(); q.drawImage(conc, Math.min(Wd.F0[0], Wd.W0[0]) - 40, Wd.W0[1] - 10, 260, Wd.F1[1] - Wd.W0[1] + 40);
+  const sh = q.createLinearGradient(Wd.F0[0], 0, Wd.W0[0], 0); sh.addColorStop(0, "rgba(255,255,255,0.14)"); sh.addColorStop(1, "rgba(0,0,0,0.4)"); q.fillStyle = sh; q.fillRect(0, Wd.W0[1] - 10, W, Wd.F1[1] - Wd.W0[1] + 60);
+  if (flash > 0) { q.globalCompositeOperation = "lighter"; q.fillStyle = `rgba(255,225,170,${0.45 * flash})`; q.fillRect(0, Wd.W0[1] - 10, W, Wd.F1[1] - Wd.W0[1] + 60); }
+  q.restore(); q.strokeStyle = "rgba(25,22,18,0.95)"; q.lineWidth = 3; q.lineJoin = "round"; q.stroke();
+  // a steel strike plate along the face
+  q.lineCap = "round"; q.strokeStyle = "#e7ebf2"; q.lineWidth = 6; q.beginPath(); q.moveTo(Wd.F0[0], Wd.F0[1]); q.lineTo(Wd.F1[0], Wd.F1[1]); q.stroke();
+  q.strokeStyle = "rgba(255,176,32,0.9)"; q.lineWidth = 2; q.beginPath(); q.moveTo(Wd.F0[0] - sg * 5, Wd.F0[1] + 2); q.lineTo(Wd.F1[0] - sg * 5, Wd.F1[1]); q.stroke(); q.restore(); }
+// the hammer: rod from the pivot, a tapered steel head (a ring sector round the pivot) — drawn in its own frame (u across, v down)
+function hammer(q, ang, flash, cracks, part = 3) { const HR0 = HG.HR0, HR1 = HG.HR1, PH = HG.PHI, rw = HG.RW;
+  q.save(); q.translate(HP0[0], HP0[1]); q.rotate(-ang);
+  if (part & 1) { const sg = q.createLinearGradient(-rw, 0, rw, 0); sg.addColorStop(0, "#3c434e"); sg.addColorStop(0.2, "#aeb6c3"); sg.addColorStop(0.5, "#eef1f6"); sg.addColorStop(0.8, "#9aa3b2"); sg.addColorStop(1, "#3c434e");
+    q.fillStyle = sg; q.fillRect(-rw, 0, 2 * rw, HR0 + 4); q.strokeStyle = "rgba(15,18,24,0.9)"; q.lineWidth = 2; q.strokeRect(-rw, 0, 2 * rw, HR0 + 4);
+    for (let v = 110; v < HR0 - 20; v += 110) { q.fillStyle = "#596170"; q.fillRect(-rw - 2, v - 6, 2 * rw + 4, 12); }
+    if (cracks > 0) { q.strokeStyle = `rgba(30,24,20,${0.9 * cracks})`; q.lineWidth = 2; q.beginPath(); q.moveTo(-rw, HR0 * 0.55); q.lineTo(2, HR0 * 0.58); q.lineTo(rw, HR0 * 0.54); q.stroke(); } }
+  if (part & 2) { q.beginPath(); q.moveTo(-HR0 * Math.sin(PH), HR0 * Math.cos(PH)); q.arc(0, 0, HR1, Math.PI / 2 + PH, Math.PI / 2 - PH, true); q.lineTo(HR0 * Math.sin(PH), HR0 * Math.cos(PH)); q.closePath();
+    const hg = q.createLinearGradient(-HG.HW1, 0, HG.HW1, 0); hg.addColorStop(0, "#4a515d"); hg.addColorStop(0.18, "#c9d0db"); hg.addColorStop(0.5, "#f2f4f8"); hg.addColorStop(0.82, "#aab2bf"); hg.addColorStop(1, "#4a515d");
+    q.fillStyle = hg; q.fill(); q.save(); q.clip();
+    // hazard band near the striking edge, engraved grooves, the brand, two bolts
+    q.fillStyle = "#1c2028"; q.fillRect(-HG.HW1 - 4, HR1 - 30, 2 * HG.HW1 + 8, 18);
+    q.fillStyle = "#ffb020"; for (let u = -HG.HW1 - 30; u < HG.HW1 + 10; u += 22) { q.beginPath(); q.moveTo(u, HR1 - 12); q.lineTo(u + 11, HR1 - 12); q.lineTo(u + 22, HR1 - 30); q.lineTo(u + 11, HR1 - 30); q.closePath(); q.fill(); }
+    q.strokeStyle = "rgba(40,46,56,0.5)"; q.lineWidth = 3; for (let k = 0; k < 3; k++) { const v = HR0 + 22 + k * 16; q.beginPath(); q.moveTo(-v * HG.HW1 / HR1 * 0.7, v); q.lineTo(v * HG.HW1 / HR1 * 0.7, v); q.stroke(); }
+    q.font = '900 30px "Archivo"'; q.textAlign = "center"; q.fillStyle = "rgba(30,34,42,0.75)"; q.fillText("ORBI", 0, HR0 + 98);
+    for (const u of [-1, 1]) { q.fillStyle = "#3a414d"; q.beginPath(); q.arc(u * 34, HR0 + 18, 7, 0, TAU); q.fill(); q.fillStyle = "#d9dee6"; q.beginPath(); q.arc(u * 34, HR0 + 18, 3, 0, TAU); q.fill(); }
+    if (cracks > 0) { q.strokeStyle = `rgba(30,24,20,${0.9 * cracks})`; q.lineWidth = 2.5; q.beginPath(); q.moveTo(-50, HR0 + 30); q.lineTo(-10, HR0 + 70); q.lineTo(-22, HR0 + 110); q.lineTo(20, HR1 - 10); q.stroke(); }
+    if (flash > 0) { q.globalCompositeOperation = "lighter"; q.fillStyle = `rgba(255,225,170,${0.4 * flash})`; q.fillRect(-HG.HW1 - 10, HR0 - 10, 2 * HG.HW1 + 20, HR1 - HR0 + 20); }
+    q.restore(); q.strokeStyle = "rgba(15,18,24,0.95)"; q.lineWidth = 2.5; q.lineJoin = "round"; q.stroke(); }
+  q.restore(); }
+function hubH(q, dy = 0) { q.save(); q.translate(HP0[0], HP0[1] + dy);
+  q.fillStyle = "#2a303a"; q.fillRect(-30, -HG.HP - 16, 60, HG.HP + 4); q.strokeStyle = "#1a1e26"; q.lineWidth = 2; q.strokeRect(-30, -HG.HP - 16, 60, HG.HP + 4);
+  const r = HG.HUBR + 6, gr = q.createRadialGradient(-8, -10, 2, 0, 0, r); gr.addColorStop(0, "#eef1f6"); gr.addColorStop(0.6, "#8d96a5"); gr.addColorStop(1, "#3c434e");
+  q.fillStyle = gr; q.beginPath(); q.arc(0, 0, r, 0, TAU); q.fill(); q.strokeStyle = "#1a1e26"; q.lineWidth = 2.5; q.stroke();
+  q.fillStyle = "#2a303a"; q.beginPath(); q.arc(0, 0, 10, 0, TAU); q.fill(); q.fillStyle = "#d9dee6"; q.beginPath(); q.arc(0, 0, 4.5, 0, TAU); q.fill(); q.restore(); }
 // the V floor and the block under it (one piece: it drops out after the break)
 function vblock(q) {
   q.save(); q.beginPath(); q.moveTo(PL[0], PL[1]); q.lineTo(PA[0], PA[1]); q.lineTo(PR[0], PR[1]); q.arc(CX, CY, R + 1, Math.atan2(PR[1] - CY, PR[0] - CX), Math.atan2(PL[1] - CY, PL[0] - CX)); q.closePath();
@@ -95,7 +144,7 @@ function collar(q) { const y = CY - R - TW / 2; const cg = q.createLinearGradien
 
 // the paddle: a tapered steel blade on its hinge (P0), engraved across, a bolt near its end; f0..f1: the part of its length to
 // draw (all of it, or one piece after the break)
-const PG = createSim(SIMOPT).p, P0 = PG.P0, PD = PADDLE(PG), HUBR = PG.HUBR;
+const PG = createSim(Object.assign({}, SIMOPT, { MODE: "paddle" })).p, P0 = PG.P0, PD = PADDLE(PG), HUBR = PG.HUBR;
 function paddle(q, ang, flash, cracks, f0 = 0, f1 = 1) {
   const L = PG.PLEN, w = (f) => PG.PW0 + (PG.PW1 - PG.PW0) * f;
   q.save(); q.translate(P0[0], P0[1]); q.rotate(ang);
@@ -133,13 +182,13 @@ const WCH = (() => { const T = P.WW, Hh = WH, xs = [-T, -T * 0.45, 0, T * 0.45, 
   return out.map((pts) => { const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length; return { pts, vx: mx * 3 + (CR() - 0.5) * 120, up: 250 + 300 * CR(), w: (CR() - 0.5) * 7 }; }); })();
 
 // ---------------------------------------------------------------- the film
-let S = null, evI = 0; const recent = []; let lastHit = -9, lastSlam = -9;
-function reset() { S = createSim(SIMOPT); evI = 0; recent.length = 0; lastHit = -9; lastSlam = -9; }
+let S = null, evI = 0; const recent = []; let lastHit = -9, lastSlam = -9, lastSide = 0;
+function reset() { S = createSim(SIMOPT); evI = 0; recent.length = 0; lastHit = -9; lastSlam = -9; lastSide = 0; }
 reset();
 window.render = (t) => {
   if (t < S.t - 1e-6) reset();
   S.advance(Math.min(t, CRACK + FINALE));
-  for (; evI < S.ev.length; evI++) { const e = S.ev[evI]; if (e.k === "split" || e.k === "double") recent.push(e); if (e.k === "split") lastHit = e.t; if (e.k === "slam") lastSlam = e.t; }
+  for (; evI < S.ev.length; evI++) { const e = S.ev[evI]; if (e.k === "split" || e.k === "double") recent.push(e); if (e.k === "split") lastHit = e.t; if (e.k === "slam") { lastSlam = e.t; lastSide = e.side; } }
   while (recent.length && recent[0].t < t - 0.6) recent.shift();
   const fc = t - CRACK, ff = t - FULL, over = S.n / Math.max(1, FULL_N), strain = clamp((t - (CRACK - 3)) / 3);
   const sq = fc <= 0 && ff > 0 ? clamp((over - 1) / (P.CRACKX - 1)) : 0;
@@ -172,24 +221,26 @@ window.render = (t) => {
   g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
   const heat = Math.max(strain * strain, 0.6 * sq);
   if (fc <= 0) {
-    vblock(g); steel(g, CX, CY, 0, TAU, heat);
+    floorBlock(g); { const ds = t - lastSlam, wf = ds >= 0 && ds < 0.2 ? (1 - ds / 0.2) : 0; for (const Wd of WGS) wedgeH(g, Wd, Wd.sg === lastSide ? wf : 0); } steel(g, CX, CY, 0, TAU, heat);
     { g.save(); g.globalCompositeOperation = "lighter"; const a = 0.4 + 0.05 * t; g.strokeStyle = "rgba(255,255,255,0.09)"; g.lineWidth = 6; g.beginPath(); g.arc(CX, CY, R + 9, a, a + 0.8); g.stroke(); g.restore(); }
     // hairline cracks creeping across the ring in the last seconds
     if (strain > 0.35) { g.save(); g.strokeStyle = `rgba(255,236,190,${0.9 * clamp((strain - 0.35) / 0.3)})`; g.lineWidth = 2; g.shadowColor = "rgba(255,140,40,0.9)"; g.shadowBlur = 10;
       for (const c of CRL) { const u = clamp((strain - 0.35 - c.delay * 0.5) / 0.4); if (u <= 0) continue; g.beginPath();
         for (let m = 0; m < c.pts.length; m++) { const [f, a] = c.pts[m]; if (f > u) break; const r = R + f * TW; const X = CX + r * Math.cos(a), Y = CY + r * Math.sin(a); if (m) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke(); }
       g.restore(); }
-    paddle(g, S.ang, flash, clamp((strain - 0.3) / 0.5)); hub(g);
+    hammer(g, S.ang, flash, clamp((strain - 0.3) / 0.5)); hubH(g);
   } else {
     const tt = fc, G = 1500;
     // the V block drops straight down
-    g.save(); g.translate(0, 0.5 * G * tt * tt + 60 * tt); vblock(g); g.restore();
+    g.save(); g.translate(0, 0.5 * G * tt * tt + 60 * tt); floorBlock(g); g.restore();
+    for (const Wd of WGS) { const mx = (Wd.F0[0] + Wd.W0[0]) / 2, my = (Wd.F0[1] + Wd.F1[1]) / 2; g.save(); g.translate(mx + Wd.sg * 260 * tt, my - 220 * tt + 0.5 * G * tt * tt); g.rotate(Wd.sg * 2.2 * tt); g.translate(-mx, -my); wedgeH(g, Wd, 0); g.restore(); }
     for (const s of SHARDS) { const dx = Math.cos(s.am) * s.v * tt, dy = Math.sin(s.am) * s.v * tt - s.up * tt + 0.5 * G * tt * tt;
       g.save(); g.translate(CX + dx, CY + dy); g.rotate(s.w * tt); g.translate(-CX, -CY); steel(g, CX, CY, s.a0 + 0.012, s.a1 - 0.012, clamp(1 - tt / 1.5)); g.restore(); }
     // the paddle breaks in three and flies; the hub drops with the V block
-    for (const pc of PPC) { const fm = (pc.f0 + pc.f1) / 2, mx = P0[0] + Math.sin(ANGC) * PG.PLEN * fm, my = P0[1] - Math.cos(ANGC) * PG.PLEN * fm;
-      g.save(); g.translate(mx + pc.vx * tt, my - pc.up * tt + 0.5 * G * tt * tt); g.rotate(pc.w * tt); g.translate(-mx, -my); paddle(g, ANGC, 0, 1, pc.f0, pc.f1); g.restore(); }
-    hub(g, 0.5 * G * tt * tt + 60 * tt);
+    // the hammer: the rod and the head part and fly; the hub drops
+    [[1, -180, 380, -4], [2, 260, 300, 5]].forEach(([part, vx, up, w], k) => { const v = part === 1 ? HG.HR0 * 0.5 : (HG.HR0 + HG.HR1) / 2, mx = HP0[0] + Math.sin(ANGC) * v, my = HP0[1] + Math.cos(ANGC) * v;
+      g.save(); g.translate(mx + vx * tt, my - up * tt + 0.5 * G * tt * tt); g.rotate(w * tt); g.translate(-mx, -my); hammer(g, ANGC, 0, 1, part); g.restore(); });
+    hubH(g, 0.5 * G * tt * tt + 60 * tt);
     if (fc < 0.5) { g.globalCompositeOperation = "lighter"; g.globalAlpha = (1 - fc / 0.5) ** 2; const s = 900; g.drawImage(glowSpr, CX - s, CY - s, 2 * s, 2 * s); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
   }
   const st = { t, n: S.n, crack: CRACK };
@@ -212,7 +263,7 @@ window.render = (t) => {
     if (ff > 0) text(g, over.toFixed(2) + "×", W - 90, y0 + 104, 116, sq > 0.6 ? "#ff8a5a" : "#ffffff", "right", "Archivo", 900);
     else { let dd = 0, dpop = 0; for (const e of DBL) if (e.t <= t) { dd = e.d; dpop = clamp(1 - (t - e.t) / 0.35); }
       g.save(); g.translate(W - 90, y0 + 104); const dk = 1 + 0.15 * dpop; g.scale(dk, dk); text(g, String(dd), 0, 0, 116, dpop > 0 ? "#ffd25a" : "#ffffff", "right", "Archivo", 900); g.restore(); }
-    text(g, `every time ${CFG.hit} hits a ball, it splits in two`, CX, y0 + 200, 34, "#aeb8c8", "center", "Archivo", 600, clamp(1 - (t - 8) / 1));
+    text(g, `every ball ${CFG.hit} hits splits in two`, CX, y0 + 200, 34, "#aeb8c8", "center", "Archivo", 600, clamp(1 - (t - 8) / 1));
     text(g, ff > 0 ? `no room left — they squeeze in · it breaks at ${P.CRACKX}×` : "", CX, y0 + 200, 34, "#ff9a6a", "center", "Archivo", 700, clamp(ff / 0.4));
     g.restore(); }
   text(g, "@orbi.films", CX, CY - 40, 26, "#ffffff", "center", "JB", 600, 0.16 * clamp(1 - S.n / 400));
