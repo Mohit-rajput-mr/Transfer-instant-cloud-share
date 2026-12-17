@@ -1,7 +1,9 @@
 // jaws-film (owner 2026-12-17: "make another video, your own idea, with similar ball doubling"): mode "jaws" — two steel blades on one
 // hinge at the bottom of the V, like scissors. They clap shut in the middle, then swing open and slam flush onto both plates: two
 // bangs per cycle (the music's clap and kick). A ball caught between the closing blades, or between a blade and its plate, is
-// smashed in two. This is jaws-film's own copy of the engine (from swing-film v2).
+// smashed in two. Owner 2026-12-17: ONLY a bite splits — "only smash and double the balls caught inside the two jaws; one that
+// bounces off the jaws and goes outside is not doubled; the jaws try to bite the balls". (Hits and the plate side only push.)
+// This is jaws-film's own copy of the engine (from swing-film v2).
 // swing-film v2 (owner 2026-12-17, the second reference: a flat paddle hinged at the bottom of the V swings over and slams flush
 // onto one plate, then the other — "add some satisfying music which properly syncs with each bang"): mode "paddle" below; this is
 // swing-film's own copy of the overflow-film v4 engine.
@@ -53,7 +55,7 @@ export const P = {
  
   // the balls in the tank are kept lively: each one's energy (speed and height) eases toward E = GRAV·HREACH, i.e. on its own a
   // ball bounces up to HREACH px above the V's apex — below the opening, so nothing flies out: they only leave when it is full
-  HREACH: 560, HFULL: 420, VFLY: 1, NSWIRL: 24, NOKEEP: 70, VUP: 120, VSIDE: 260, SPILLMAX: 340, OVERIN: 0.85,   // (a stray ball that bounces out early is not "overflow": that needs the tank ≥ 85 % full)   // (spin is taken out from NSWIRL balls on: one ball's own path is all "spin" about the centre)
+  HREACH: 230, HFULL: 200, VFLY: 1, NSWIRL: 24, NOKEEP: 70, VUP: 120, VSIDE: 260, SPILLMAX: 340, OVERIN: 0.85,   // (a stray ball that bounces out early is not "overflow": that needs the tank ≥ 85 % full)   // (spin is taken out from NSWIRL balls on: one ball's own path is all "spin" about the centre)
   NFULL: 1080, KT: 0.02,   // … and lower as it fills (HFULL when NFULL balls are in): a full tank packs down instead of boiling over
   RW: 13,                     // the bar's half-width
   // bell: rocks ±BA rad with period BT about the pivot (the V apex); its outline in its own frame (y up = negative)
@@ -61,7 +63,8 @@ export const P = {
   // paddle: a tapered steel blade (half-width PW0 at the hinge, PW1 at the end, PLEN long) on a hinge above the V's apex; it lies
   // flush on a plate (GAPV off it), swings across in SWING s (speeding up: angle ∝ u²) and slams flush onto the other plate —
   // one bang every BEAT s (the music's beat), from PSTART s
-  PDX: 170, PDROP: 0.5, JDX: 30, PW0: 26, PW1: 70, PLEN: 340, BEAT: 0.75, SWING: 0.6, PSTART: 1.4, HUBX: 4,
+  PDX: 170, PDROP: 0.5, JDX: 30, GRIP: 8,   // (jaws: a caught ball counts as still in their grip within GRIP ball-radii of a blade's side as they shut)
+  PW0: 26, PW1: 70, PLEN: 395, BEAT: 0.65, SWING: 0.5, PSTART: 1.4, HUBX: 4,
   MODE: "rod",
 };
 const LN2 = 0.6931471805599453;
@@ -108,7 +111,7 @@ function csBig(u) { // u in [0, 2π): reduce to |a| ≤ π/4 by quadrant, then t
 export function createSim(opt = {}) {
   const p = Object.assign({}, P, opt), b = p.b, N = p.MAXB, R = p.R, CX = p.CX, CY = p.CY;
   const x = new Float64Array(N), y = new Float64Array(N), vx = new Float64Array(N), vy = new Float64Array(N), ox = new Float64Array(N), oy = new Float64Array(N);
-  const kx = new Float64Array(N), ky = new Float64Array(N), gen = new Int32Array(N), born = new Float64Array(N), last = new Float64Array(N), out = new Uint8Array(N), gone = new Uint8Array(N), hit = new Float64Array(N);
+  const caught = new Uint8Array(N), kx = new Float64Array(N), ky = new Float64Array(N), gen = new Int32Array(N), born = new Float64Array(N), last = new Float64Array(N), out = new Uint8Array(N), gone = new Uint8Array(N), hit = new Float64Array(N);
   const S = { p, n: 0, t: 0, step: 0, dbl: 0, splits: 0, tok: 2, over: -1, stop: -1, nout: 0, x, y, vx, vy, gen, born, last, out, gone, hit, ev: [], tip: p.YT0, tipv: 0, ang: 0, angv: 0, full: -1, fullN: -1, crack: -1, stiff: 1, holes: 1 };
   const CS = 2 * b + 0.5, GX0 = -40, GY0 = -200, GW = Math.ceil((p.W + 80) / CS), GH = Math.ceil((p.H + 400) / CS);
   const head = new Int32Array(GW * GH), next = new Int32Array(N);
@@ -162,8 +165,8 @@ export function createSim(opt = {}) {
     if (S.fullN > 0 && S.n >= p.CRACKX * S.fullN && S.crack < 0) { S.crack = S.t; S.stop = S.t; S.ev.push({ k: "crack", t: S.t, n: S.n });
       for (let k = 0; k < S.n; k++) { vx[k] += p.KICK * (x[k] - CX); vy[k] += p.KICK * (y[k] - CY); } } }
   // smashed under the wedge: out past its edge (along the plate, at a1), popping up and out; two halves if it may split
-  function smash(i, tx, ty, nx, ny, a1) {
-    const x0 = x[i], y0 = y[i], ok = canSplit(i), h = b + 3.5;
+  function smash(i, tx, ty, nx, ny, a1, nosplit) {
+    const x0 = x[i], y0 = y[i], ok = !nosplit && canSplit(i), h = b + 3.5;
     const put = (k, a, up) => { x[k] = PA[0] + tx * a + nx * h; y[k] = PA[1] + ty * a + ny * h; ox[k] = x[k]; oy[k] = y[k]; vx[k] = 0; vy[k] = 0;
       kx[k] = tx * p.VPOP + nx * up; ky[k] = ty * p.VPOP + ny * up; };
     put(i, a1, p.VPOP * 0.9);
@@ -172,8 +175,11 @@ export function createSim(opt = {}) {
     const j = add(x[i], y[i], 0, 0, g); put(j, a1 + 2 * b + 1, p.VPOP * 1.4); hit[j] = -1;
     S.splits++; S.ev.push({ k: "split", t: S.t, x: x0, y: y0, nx: -nx, ny: -ny, g, n: S.n, v: 300, sm: 1 }); counted(); }
   function smashUp(i) {                // jaws: out over the blades' ends, one each side, popping up
-    const x0 = x[i], y0 = y[i], ok = canSplit(i), ty = p.P0[1] - p.PLEN * S.cs[0] - b - 6;
-    const put = (k, sx) => { x[k] = p.P0[0] + sx * (b + 1); y[k] = ty; ox[k] = x[k]; oy[k] = y[k]; vx[k] = 0; vy[k] = 0; kx[k] = sx * p.VPOP * 0.8; ky[k] = -p.VPOP * 1.6; };
+    // (several bitten in one clap: laid side by side along the blades' ends, then a row higher, not all on one spot)
+    // (the first few of a clap pop out over the blades' ends, one each side; when many are bitten at once — a crowded tank — the
+    // rest split where they are, the halves pushed apart: stacking them all over the ends piled a column out of the tank)
+    const x0 = x[i], y0 = y[i], ok = canSplit(i), m = S.bitN++, few = m < 10, ty = few ? p.P0[1] - p.PLEN * S.cs[0] - b - 6 - ((m / 5) | 0) * 2.1 * b : y0, off = b + 1 + (m % 5) * 2.1 * b;
+    const put = (k, sx) => { x[k] = few ? p.P0[0] + sx * off : x0 + sx * b * 0.9; y[k] = ty; ox[k] = x[k]; oy[k] = y[k]; vx[k] = 0; vy[k] = 0; kx[k] = sx * p.VPOP * 0.8; ky[k] = -p.VPOP * 1.6; };
     const sx0 = x0 < p.P0[0] ? -1 : 1; put(i, sx0);
     if (!ok) return;
     S.tok -= 1; const g = gen[i] + 1; gen[i] = g; last[i] = S.t;
@@ -217,17 +223,17 @@ export function createSim(opt = {}) {
         const qx = x[i] - PA[0], qy = y[i] - PA[1], al = qx * tx + qy * ty, hV = qx * nx + qy * ny;
         if (al < a0 - b || al > a1) continue;
         const u = al < a0 ? 0 : (al - a0) / (a1 - a0), hf = h0 + (h1 - h0) * u; if (hV > hf) continue;
-        if (hf - 8 < 2 * b - 0.5) { smash(i, tx, ty, nx, ny, a1 + b + 3); S.tn = tn; S.cn = cn; return best; }
+        if (hf - 8 < 2 * b - 0.5) { smash(i, tx, ty, nx, ny, a1 + b + 3, true); S.tn = tn; S.cn = cn; return best; }   // (pushed out, NOT split: only a bite splits)
         if (sg * w > 0 && hV + b > hf - 6) { const m = sg * w * (al > 0 ? al : 0) * p.DT * p.KSQ / p.ITS; x[i] += tx * m; y[i] += ty * m; } }
       capsule(i, P0[0], P0[1], P0[0], P0[1], p.HUBR, 0, 0, p.EW, first);
       S.tn = tn; S.cn = cn;
       // between the blades: squeezed up along them while they shut; smashed when the gap there is thinner than a ball — the two
       // halves pop up out over the blades' ends and drop, one each side
-      if (S.crack < 0 && a < 0.6) { const [c, sn] = S.cs, dx = x[i] - P0[0], hh = P0[1] - y[i], ax = dx < 0 ? -dx : dx;
+      if (S.crack < 0 && (av < 0 || a < 0.6)) { const [c, sn] = S.cs, dx = x[i] - P0[0], hh = P0[1] - y[i], ax = dx < 0 ? -dx : dx;
         const along = hh * c + ax * sn, perp = ax * c - hh * sn;                // in the right blade's frame: perp < 0 = inside its inner face
-        if (hh > 0 && along > 0 && along < p.PLEN && perp < 0) {
-          if (along * sn < b + 5 - 0.5) { smashUp(i); return best; }            // (the gap there, across: 2·along·sin a)
-          if (av < 0 && -perp < b + 6) { const m = -av * along * p.DT * p.KSQ / p.ITS; y[i] -= m * c; x[i] += (dx < 0 ? -1 : 1) * m * sn; } } }
+        if (hh > 0 && along > 0 && along < p.PLEN && perp < 0) { if (av < 0) caught[i] = 1;                 // inside the jaws as they shut: caught
+          if (av < 0 && along * sn < b + 5 - 0.5 && canSplit(i)) { smashUp(i); return best; }   // (crushed at the bottom: the gap there, across, is 2·along·sin a)
+        } }
       return best; }
     if (p.MODE === "paddle") {
       const [c, s] = S.cs, w = S.angv, P0 = p.P0, PD = S.pad; let best = -1, tn = null, cn = null;
@@ -259,8 +265,12 @@ export function createSim(opt = {}) {
       const wx = -w * (y[i] - pyp), wy = w * (x[i] - pxp);
       const v = capsule(i, ax, ay, bx, by, 5, wx, wy, p.EH, first); if (v > best) best = v; }
     return best; }
+  function wallsV(i, first) { capsule(i, PL[0], PL[1], PA[0], PA[1], 3, 0, 0, p.EW, first); capsule(i, PA[0], PA[1], PR[0], PR[1], 3, 0, 0, p.EW, first); }
   function walls(i, first) {
     const dx = x[i] - CX, dy = y[i] - CY, d2 = dx * dx + dy * dy, ri = R - b, ro = R + p.TW + b;
+    // closed tank: nothing gets out through the wall, however hard the crowd is squeezed (jaws-film: the shutting jaws pushed
+    // balls right through the ring, the old spill counter stopped the splitting at 2,565)
+    if (!p.OPEN && d2 > ri * ri) { const d = Math.sqrt(d2); x[i] = CX + dx / d * ri; y[i] = CY + dy / d * ri; out[i] = 0; return wallsV(i, first); }
     if (d2 > ri * ri && d2 < ro * ro) { const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
       if (p.OPEN && -ny > p.GAP) { // in the opening: only the two lips stop it
         capsule(i, CX - LIPX, LIPY, CX - LIPX, LIPY, p.TW / 2, 0, 0, p.EW, first); capsule(i, CX + LIPX, LIPY, CX + LIPX, LIPY, p.TW / 2, 0, 0, p.EW, first); }
@@ -292,11 +302,16 @@ export function createSim(opt = {}) {
         if (s2 > p.VCAPB * p.VCAPB) { const f = p.VCAPB / Math.sqrt(s2); ux *= f; uy *= f; } vx[i] = ux; vy[i] = uy; }
       return; }
     if (p.MODE === "rod") { const [ty, tv] = rodTip(p, S.t); if (tv > 0 && ty >= p.YDN - 1e-9 && S.tipv > 0) S.ev.push({ k: "slam", t: S.t, v: S.tipv }); S.tip = ty; S.tipv = tv; }
-    else if (p.MODE === "jaws") { const [a, av] = jawsAng(p, S.t); if (av === 0 && S.angv !== 0) S.ev.push({ k: "slam", t: S.t, v: Math.abs(S.angv), clap: a < 0.01 ? 1 : 0 });
+    else if (p.MODE === "jaws") { const [a, av] = jawsAng(p, S.t); if (av === 0 && S.angv !== 0) S.ev.push({ k: "slam", t: S.t, v: Math.abs(S.angv), clap: a < 0.01 ? 1 : 0 }); if (av < 0 && S.angv >= 0) S.bitN = 0;
+      // the bite: as they shut, every ball still caught between them — it came inside while they closed and has not got away out
+      // over their ends or off their sides — is bitten in two. (One that bounced off and out is not.)
+      if (av === 0 && S.angv !== 0 && a < 0.01) { for (let i = 0; i < S.n; i++) { if (!caught[i]) continue; const dx = x[i] - p.P0[0], hh = p.P0[1] - y[i];
+          if (hh > 0 && hh < p.PLEN + 4 * b && (dx < 0 ? -dx : dx) < p.PW0 + (p.PW1 - p.PW0) * (hh / p.PLEN) + p.GRIP * b && canSplit(i)) smashUp(i); }
+        caught.fill(0); }
       S.ang = a; S.angv = av; S.cs = cs(a); S.csL = cs(-a); }
     else if (p.MODE === "paddle") { const [a, av] = paddleAng(p, S.t); if (av === 0 && S.angv !== 0) S.ev.push({ k: "slam", t: S.t, v: Math.abs(S.angv), side: a > 0 ? 1 : -1 }); S.ang = a; S.angv = av; S.cs = cs(a); }
     else { const [a, av] = bellAng(p, S.t); S.ang = a; S.angv = av; S.cs = cs(a); }
-    if (S.stop < 0) S.tok = Math.min(S.tok + S.n * LN2 / (S.fullN > 0 ? p.TDO : p.TD) * dt, Math.max(2, S.n * 0.04));
+    if (S.stop < 0) S.tok = Math.min(S.tok + S.n * LN2 / (S.fullN > 0 ? p.TDO : p.TD) * dt, p.MODE === "jaws" ? Math.max(4, S.n * 0.6) : Math.max(2, S.n * 0.04));
     if (!S.dropped && S.t >= (p.MODE === "rod" ? p.DROP : p.MODE === "paddle" || p.MODE === "jaws" ? p.PDROP : 0.4)) { S.dropped = true; add(p.MODE === "jaws" ? CX + p.JDX : p.MODE === "paddle" ? CX + p.PDX : p.MODE === "rod" ? CX + p.DX : CX + 40, p.MODE === "rod" || p.MODE === "paddle" || p.MODE === "jaws" ? p.DROPY : CY - R - 60, 0, 0, 0); S.ev.push({ k: "drop", t: S.t }); }
     { const f = Math.min(1, S.n / p.NFULL); S.hr = S.fullN > 0 ? p.HSQ : p.HFULL + (p.HREACH - p.HFULL) * (1 - f); }
     const n0 = S.n;
@@ -313,7 +328,7 @@ export function createSim(opt = {}) {
       const nn = S.n;
       for (let i = 0; i < nn; i++) { walls(i, first);
         const v = hitter(i, first);
-        if (first && i < n0 && (v >= p.VABS || (S.fullN > 0 && v >= 0))) { const [nx, ny] = v >= p.VABS ? S.cn : S.tn; hit[i] = S.t; split(i, nx, ny, Math.max(v, 60)); if (S.crack >= 0) return; } } }
+        if (first && i < n0 && p.MODE !== "jaws" && (v >= p.VABS || (S.fullN > 0 && v >= 0))) { const [nx, ny] = v >= p.VABS ? S.cn : S.tn; hit[i] = S.t; split(i, nx, ny, Math.max(v, 60)); if (S.crack >= 0) return; } } }
     // velocity = how far it really moved, plus the bounces; capped
     for (let i = 0; i < S.n; i++) { let ux = (x[i] - ox[i]) / dt + kx[i], uy = (y[i] - oy[i]) / dt + ky[i]; const s2 = ux * ux + uy * uy;
       if (s2 > p.VCAP * p.VCAP) { const f = p.VCAP / Math.sqrt(s2); ux *= f; uy *= f; }
@@ -330,7 +345,7 @@ export function createSim(opt = {}) {
       vx[i] = ux; vy[i] = uy;
       // out of the tank? (over the rim, outside the wall)
       // inside or outside the tank: by where it is (a ball that pops up out of the opening and falls back is inside again)
-      const dx = x[i] - CX, dy = y[i] - CY; out[i] = dx * dx + dy * dy > (R + p.TW * 0.5) * (R + p.TW * 0.5) ? 1 : 0;
+      const dx = x[i] - CX, dy = y[i] - CY; out[i] = p.OPEN && dx * dx + dy * dy > (R + p.TW * 0.5) * (R + p.TW * 0.5) ? 1 : 0;
       // a ball pushed out over the rim spills: it is squeezed out, not shot out (the push-apart of a packed tank released its
       // squeeze as speed and sprayed balls to the top of the screen) — it may rise and slide only slowly; falling is free
       if (out[i] && !gone[i]) { if (vy[i] < -p.VUP) vy[i] = -p.VUP; if (vx[i] > p.VSIDE) vx[i] = p.VSIDE; else if (vx[i] < -p.VSIDE) vx[i] = -p.VSIDE; }
@@ -363,7 +378,7 @@ export function createSim(opt = {}) {
       if (ok) free++; }
     return free / tot; }
   S.pad = PADDLE(p); if (p.MODE === "paddle") { S.ang = -p.AMAX; S.cs = cs(-p.AMAX); }
-  S.bl = BLADES(p); if (p.MODE === "jaws") { S.ang = p.AMAX; S.cs = cs(p.AMAX); S.csL = cs(-p.AMAX); }
+  S.bitN = 0; S.bl = BLADES(p); if (p.MODE === "jaws") { S.ang = p.AMAX; S.cs = cs(p.AMAX); S.csL = cs(-p.AMAX); }
   S.stepOnce = stepOnce;
   // the first ball: dropped in through the opening, a little off the middle (rod: beside the bar; bell: onto the bell)
   // the first ball sits in the bottom of the V, right under the bar (bell: dropped onto the bell)

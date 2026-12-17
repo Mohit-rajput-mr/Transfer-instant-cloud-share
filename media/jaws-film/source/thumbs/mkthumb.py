@@ -23,6 +23,6 @@ if mode == "rod":
     make(f"{src}/s_44.5.png", f"{dst}/thumb-2.jpg", [("WHEN DOES IT", 120, W), ("OVERFLOW?", 150, A)], "AT 948 BALLS")
     make(f"{src}/s_16.png", f"{dst}/thumb-3.jpg", [("1 ARROW.", 150, W), ("EVERY HIT = 2", 126, A)], "TILL THE TANK SPILLS")
 else:
-    make(f"{src}/s_36.53.png", f"{dst}/thumb-1.jpg", [("HOW MANY", 150, W), ("TILL IT BREAKS?", 112, A)], "EVERY CLAP SPLITS A BALL")
-    make(f"{src}/s_38.71.png", f"{dst}/thumb-2.jpg", [("3× FULL.", 160, W), ("IT BREAKS.", 150, A)], "3,150 BALLS · FROM 1")
-    make(f"{src}/s_20.03.png", f"{dst}/thumb-3.jpg", [("EVERY CLAP", 140, W), ("SPLITS A BALL", 116, A)], "1 → 2 → 4 → 8 …")
+    make(f"{src}/s_46.13.png", f"{dst}/thumb-1.jpg", [("HOW MANY", 150, W), ("TILL IT BREAKS?", 112, A)], "ONLY A BITE SPLITS A BALL")
+    make(f"{src}/s_47.65.png", f"{dst}/thumb-2.jpg", [("3× FULL.", 160, W), ("IT BREAKS.", 150, A)], "3,015 BALLS · FROM 1")
+    make(f"{src}/s_20.13.png", f"{dst}/thumb-3.jpg", [("EVERY BITE", 150, W), ("SPLITS A BALL", 116, A)], "1 → 2 → 4 → 8 …")
