@@ -80,6 +80,9 @@ views (not just the film camera) at the flip, the clicks, the glide and the end.
 - **Real counts at real scale:** ~950 saw wires 0.95 mm apart only show in a macro shot along the wires; a 1,000-wafer stack reads as a solid bar unless the end fans out like a deck of cards.
 - **Font glyphs:** archivo_800 has no "≈" or "→" (they render as boxes) — write "~" and words.
 - **Speed (free):** 24 fps, 10 samples, OIDN prefilter FAST + quality BALANCED, persistent data, 20 shards balanced by a measured cost profile (cost.json: seconds per frame every 10 s of film).
+- **One unbroken zoom across 7 orders of magnitude (chip → atoms), no cut:** put every scale in ONE station (1 m = 1 nm); the far scales are a single plane whose texture holds nested grids, each faded in by Camera Data → View Distance and out again once far bigger than the view (else its mortar becomes a black wall); interpolate log10(distance) with a monotone cubic through word-timed keys; set camera clip_end ≥ 30 × distance; continue the near-scale field a few tiles each way so the dive never sees its edge.
+- **Peeling layers with a section plane: remove whole layers above it, don't just make them clear.** Cycles stops after ~8 transparent surfaces and paints black; a clear shader is only for the one layer the plane cuts. Put the plane at ~40 % of the camera's height, not just below the camera.
+- **Explain a machine with the thing it carries:** the mask's pattern (a generated layout image) lights up, the same pattern rides the beam as camera-facing cards shrinking 4×, and lands as printed fields on the wafer's film under a scanning slit, counted ("chip 12 of 57").
 
 ### Pipeline film (2026-12-15)
 | Mistake | Rule / fix |

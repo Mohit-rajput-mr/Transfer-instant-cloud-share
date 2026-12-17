@@ -88,6 +88,11 @@ put(norm(lpf(rng.standard_normal(int(2.5 * SR)), 400)) * dec(2.5, 1.6), tm, 0.35
 put(noise(2.0, 2000, 9000) * env(int(2.0 * SR), 0.05, 0.6), tm + 0.05, 0.05)
 put((tone(880, 4.0) + 0.7 * tone(1318.5, 4.0) + 0.5 * tone(1760, 4.0)) * env(int(4.0 * SR), 0.3, 0.5) * (0.6 + 0.4 * tone(5.5, 4.0)), T["euv"], 0.015)   # EUV shimmer
 for t0 in (T["mirror"] + 0.3, T["mask"] + 0.4, T["mask"] + 2.6): put(tone(2093, 1.2) * dec(1.2, 3), t0, 0.03, rng.uniform(-0.4, 0.4))   # light bouncing: pings
+# the wafer printed field by field (chip.py: done = 2.5u + 55u^3 from T.mask+3.4 to h13): a soft stage click per field
+tq = T["mask"] + 3.4; uu = np.linspace(0, 1, 4000); dn = 2.5 * uu + 55 * uu ** 3
+for n in range(1, 57):
+    k = int(np.searchsorted(dn, n))
+    if k < len(uu): put(tone(2400, 0.02) * dec(0.02, 300) + 0.5 * tone(700, 0.02) * dec(0.02, 200), tq + uu[k] * (h13 - tq), 0.03, rng.uniform(-0.2, 0.2))
 
 # ---- nano: the exposure (a hum), the etch plasma (hiss), the repeat counter (step ticks), the switch (clicks), the bacterium (wet)
 put(tone(196, 2.5) * env(int(2.5 * SR), 0.3, 0.4) * 0.5, T["resist"] + 2.2, 0.06)
