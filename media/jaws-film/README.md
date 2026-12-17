@@ -12,5 +12,5 @@ full count (3,150, 38.4 s) the ring, V floor, blades and hinge break apart and t
   The bangs are the beat (80 bpm): open = kick + low clang + bass, shut = clap + bright clash — the film plays its own backbeat,
   in A minor (Am · F · C · G, one chord per 4 bangs); pad, arpeggio, hats and pickup kicks come in as the count grows; a riser
   into the break; Am after. Split tinks in A minor pentatonic.
-- Thumbnails: `python3 source/thumbs/mkthumb.py jaws STILLS_DIR OUT_DIR` (stills 37.03, 38.71, 20.03 with `?thumb`).
+- Thumbnails: `python3 source/thumbs/mkthumb.py jaws STILLS_DIR OUT_DIR` (stills 36.53, 38.71, 20.03 with `?thumb`).
 All assets our own (fonts: kit Archivo / JetBrains Mono, OFL; Inter for thumbnails, OFL).
