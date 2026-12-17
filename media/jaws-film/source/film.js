@@ -220,7 +220,7 @@ window.render = (t) => {
     if (ff > 0) text(g, over.toFixed(2) + "×", W - 90, y0 + 104, 116, sq > 0.6 ? "#ff8a5a" : "#ffffff", "right", "Archivo", 900);
     else { let dd = 0, dpop = 0; for (const e of DBL) if (e.t <= t) { dd = e.d; dpop = clamp(1 - (t - e.t) / 0.35); }
       g.save(); g.translate(W - 90, y0 + 104); const dk = 1 + 0.15 * dpop; g.scale(dk, dk); text(g, String(dd), 0, 0, 116, dpop > 0 ? "#ffd25a" : "#ffffff", "right", "Archivo", 900); g.restore(); }
-    text(g, "only a ball the jaws bite splits in two", CX, y0 + 200, 34, "#aeb8c8", "center", "Archivo", 600, clamp(1 - (t - 8) / 1));
+    text(g, "every ball the jaws bite splits in two", CX, y0 + 200, 34, "#aeb8c8", "center", "Archivo", 600, clamp(1 - (t - 8) / 1));
     text(g, ff > 0 ? `no room left — they squeeze in · it breaks at ${P.CRACKX}×` : "", CX, y0 + 200, 34, "#ff9a6a", "center", "Archivo", 700, clamp(ff / 0.4));
     g.restore(); }
   text(g, "@orbi.films", CX, CY - 40, 26, "#ffffff", "center", "JB", 600, 0.16 * clamp(1 - S.n / 400));

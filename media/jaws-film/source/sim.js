@@ -160,6 +160,9 @@ export function createSim(opt = {}) {
     kx[i] = bx - vx[i]; ky[i] = by - vy[i]; ox[j] = x[j]; oy[j] = y[j]; vx[j] = 0; vy[j] = 0; kx[j] = ax; ky[j] = ay; hit[j] = -1;
     S.splits++; S.ev.push({ k: "split", t: S.t, x: x0, y: y0, nx, ny, g, n: S.n, v });
     counted(); }
+  // jaws (owner 2026-12-17: "if 4 balls are smashed it should be 8, why only two?"): a bite has no split budget and no cooldown —
+  // every ball in it splits, once per bite (not a half that already split in this same bite)
+  function canBite(i) { return !(S.stop >= 0 || S.crack >= 0 || S.n >= p.MAXB || last[i] >= S.biteT); }
   function canSplit(i) { return !(S.stop >= 0 || S.crack >= 0 || S.n >= p.MAXB || S.t - last[i] < p.CD || S.tok < 1); }
   function counted() { while (S.n >= 2 * (1 << S.dbl)) { S.dbl++; S.ev.push({ k: "double", t: S.t, d: S.dbl, n: 1 << S.dbl }); }
     if (S.fullN > 0 && S.n >= p.CRACKX * S.fullN && S.crack < 0) { S.crack = S.t; S.stop = S.t; S.ev.push({ k: "crack", t: S.t, n: S.n });
@@ -178,12 +181,12 @@ export function createSim(opt = {}) {
     // (several bitten in one clap: laid side by side along the blades' ends, then a row higher, not all on one spot)
     // (the first few of a clap pop out over the blades' ends, one each side; when many are bitten at once — a crowded tank — the
     // rest split where they are, the halves pushed apart: stacking them all over the ends piled a column out of the tank)
-    const x0 = x[i], y0 = y[i], ok = canSplit(i), m = S.bitN++, few = m < 10, ty = few ? p.P0[1] - p.PLEN * S.cs[0] - b - 6 - ((m / 5) | 0) * 2.1 * b : y0, off = b + 1 + (m % 5) * 2.1 * b;
+    const x0 = x[i], y0 = y[i], ok = canBite(i), m = S.bitN++, few = m < 10, ty = few ? p.P0[1] - p.PLEN * S.cs[0] - b - 6 - ((m / 5) | 0) * 2.1 * b : y0, off = b + 1 + (m % 5) * 2.1 * b;
     const put = (k, sx) => { x[k] = few ? p.P0[0] + sx * off : x0 + sx * b * 0.9; y[k] = ty; ox[k] = x[k]; oy[k] = y[k]; vx[k] = 0; vy[k] = 0; kx[k] = sx * p.VPOP * 0.8; ky[k] = -p.VPOP * 1.6; };
     const sx0 = x0 < p.P0[0] ? -1 : 1; put(i, sx0);
     if (!ok) return;
-    S.tok -= 1; const g = gen[i] + 1; gen[i] = g; last[i] = S.t;
-    const j = add(x[i], y[i], 0, 0, g); put(j, -sx0); hit[j] = -1;
+    const g = gen[i] + 1; gen[i] = g; last[i] = S.t;
+    const j = add(x[i], y[i], 0, 0, g); put(j, -sx0); last[j] = S.t; hit[j] = -1;
     S.splits++; S.ev.push({ k: "split", t: S.t, x: x0, y: y0, nx: 0, ny: -1, g, n: S.n, v: 300, sm: 2 }); counted(); }
   function hitter(i, first) {
     if (p.MODE === "rod") {
@@ -232,7 +235,7 @@ export function createSim(opt = {}) {
       if (S.crack < 0 && (av < 0 || a < 0.6)) { const [c, sn] = S.cs, dx = x[i] - P0[0], hh = P0[1] - y[i], ax = dx < 0 ? -dx : dx;
         const along = hh * c + ax * sn, perp = ax * c - hh * sn;                // in the right blade's frame: perp < 0 = inside its inner face
         if (hh > 0 && along > 0 && along < p.PLEN && perp < 0) { if (av < 0) caught[i] = 1;                 // inside the jaws as they shut: caught
-          if (av < 0 && along * sn < b + 5 - 0.5 && canSplit(i)) { smashUp(i); return best; }   // (crushed at the bottom: the gap there, across, is 2·along·sin a)
+          if (av < 0 && along * sn < b + 5 - 0.5 && canBite(i)) { smashUp(i); return best; }   // (crushed at the bottom: the gap there, across, is 2·along·sin a)
         } }
       return best; }
     if (p.MODE === "paddle") {
@@ -302,11 +305,11 @@ export function createSim(opt = {}) {
         if (s2 > p.VCAPB * p.VCAPB) { const f = p.VCAPB / Math.sqrt(s2); ux *= f; uy *= f; } vx[i] = ux; vy[i] = uy; }
       return; }
     if (p.MODE === "rod") { const [ty, tv] = rodTip(p, S.t); if (tv > 0 && ty >= p.YDN - 1e-9 && S.tipv > 0) S.ev.push({ k: "slam", t: S.t, v: S.tipv }); S.tip = ty; S.tipv = tv; }
-    else if (p.MODE === "jaws") { const [a, av] = jawsAng(p, S.t); if (av === 0 && S.angv !== 0) S.ev.push({ k: "slam", t: S.t, v: Math.abs(S.angv), clap: a < 0.01 ? 1 : 0 }); if (av < 0 && S.angv >= 0) S.bitN = 0;
+    else if (p.MODE === "jaws") { const [a, av] = jawsAng(p, S.t); if (av === 0 && S.angv !== 0) S.ev.push({ k: "slam", t: S.t, v: Math.abs(S.angv), clap: a < 0.01 ? 1 : 0 }); if (av < 0 && S.angv >= 0) { S.bitN = 0; S.biteT = S.t; }
       // the bite: as they shut, every ball still caught between them — it came inside while they closed and has not got away out
       // over their ends or off their sides — is bitten in two. (One that bounced off and out is not.)
       if (av === 0 && S.angv !== 0 && a < 0.01) { for (let i = 0; i < S.n; i++) { if (!caught[i]) continue; const dx = x[i] - p.P0[0], hh = p.P0[1] - y[i];
-          if (hh > 0 && hh < p.PLEN + 4 * b && (dx < 0 ? -dx : dx) < p.PW0 + (p.PW1 - p.PW0) * (hh / p.PLEN) + p.GRIP * b && canSplit(i)) smashUp(i); }
+          if (hh > 0 && hh < p.PLEN + 4 * b && (dx < 0 ? -dx : dx) < p.PW0 + (p.PW1 - p.PW0) * (hh / p.PLEN) + p.GRIP * b && canBite(i)) smashUp(i); }
         caught.fill(0); }
       S.ang = a; S.angv = av; S.cs = cs(a); S.csL = cs(-a); }
     else if (p.MODE === "paddle") { const [a, av] = paddleAng(p, S.t); if (av === 0 && S.angv !== 0) S.ev.push({ k: "slam", t: S.t, v: Math.abs(S.angv), side: a > 0 ? 1 : -1 }); S.ang = a; S.angv = av; S.cs = cs(a); }
@@ -378,7 +381,7 @@ export function createSim(opt = {}) {
       if (ok) free++; }
     return free / tot; }
   S.pad = PADDLE(p); if (p.MODE === "paddle") { S.ang = -p.AMAX; S.cs = cs(-p.AMAX); }
-  S.bitN = 0; S.bl = BLADES(p); if (p.MODE === "jaws") { S.ang = p.AMAX; S.cs = cs(p.AMAX); S.csL = cs(-p.AMAX); }
+  S.bitN = 0; S.biteT = -1; S.bl = BLADES(p); if (p.MODE === "jaws") { S.ang = p.AMAX; S.cs = cs(p.AMAX); S.csL = cs(-p.AMAX); }
   S.stepOnce = stepOnce;
   // the first ball: dropped in through the opening, a little off the middle (rod: beside the bar; bell: onto the bell)
   // the first ball sits in the bottom of the V, right under the bar (bell: dropped onto the bell)
