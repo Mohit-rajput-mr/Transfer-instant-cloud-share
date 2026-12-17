@@ -72,6 +72,15 @@ views (not just the film camera) at the flip, the clicks, the glide and the end.
 - **A camera next to rain** sees one drop as a stick across the frame → skip drops within 1 m of the lens.
 - **Render on GitHub runners** when there is no GPU: `.github/workflows/render-blender.yml` + `source/render.json` (try `limit: 8, shards: 2` first, ~10 min end to end); 800×1422 at 24 samples ≈ 25–55 s a frame on a 4-core runner.
 
+### Blender / chip film (2026-12-17)
+- **Sand is separate rounded grains, never a smooth lump.** The owner saw particle-hair grains overlap into a "liquid": pack real pebbles by dart-throwing (no overlaps, mixed sizes, honey/clear/rose/milky quartz colours, a few dark) and check a close still.
+- **AgX turns bright saturated emission pastel** (molten metal went salmon, a red laser pink): keep the set dark so the glow can stay at strength ~1–2, make molten metal a dark mirror + orange emission, draw beams/plasma with a soft edge (Layer Weight falloff), not a hard glowing cylinder or disc.
+- **A mirror only reads as a mirror if it reflects something.** Wafers, dies and dies-in-progress rendered black: add a softbox with bright strips that only reflections see (visible_camera off), aimed from the real camera position.
+- **Check what an object is buried in.** The dies sat 0.04 mm inside the wafer and never showed; spin a tilted object about its own axis (rotation order ZXY), not the world's.
+- **Real counts at real scale:** ~950 saw wires 0.95 mm apart only show in a macro shot along the wires; a 1,000-wafer stack reads as a solid bar unless the end fans out like a deck of cards.
+- **Font glyphs:** archivo_800 has no "≈" or "→" (they render as boxes) — write "~" and words.
+- **Speed (free):** 24 fps, 10 samples, OIDN prefilter FAST + quality BALANCED, persistent data, 20 shards balanced by a measured cost profile (cost.json: seconds per frame every 10 s of film).
+
 ### Pipeline film (2026-12-15)
 | Mistake | Rule / fix |
 |---|---|

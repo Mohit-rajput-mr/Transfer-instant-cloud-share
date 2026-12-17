@@ -1746,6 +1746,8 @@ def state(t):
     h17 = E["dies"] + 0.6
     if t < h17:
         show_only("pkg"); world(studio=1.0, light=0.5)
+        for o in bpy.data.collections["pkg"].objects:
+            if o.name.startswith(("k_sweep", "k_key", "k_rim", "k_top", "k_softbox")): o.hide_render = False   # the end hides them; state(t) stays pure
         saw = ease(t, T["dies"] + 1.6, T["dies"] + 3.4); lift = ease(t, T["dies"] + 3.4, T["dies"] + 4.0); pk = ease(t, T["dies"] + 4.2, T["dies"] + 5.0); lid = ease(t, E["dies"] - 0.6, h17 - 0.1)
         package_state(t, saw, lift, pk, lid)
         if pk <= 0: p, g, fv = path(t, [(h16, K + V((0.02, -0.06, 0.05)), K + V((0, 0, 0)), 30), (T["dies"] + 1.4, K + V((0.08, -0.32, 0.3)), K, 40), (T["dies"] + 4.0, K + V((0.05, -0.26, 0.22)), K, 38)])
