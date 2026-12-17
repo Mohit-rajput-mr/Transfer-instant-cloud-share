@@ -1,0 +1,258 @@
+[
+ {
+  "key": "open",
+  "text": "This handful of sand can become the chip that runs artificial intelligence.",
+  "emo": 0.9,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.5
+ },
+ {
+  "key": "quartz",
+  "text": "Sand is mostly quartz: silicon atoms locked together with oxygen.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.6
+ },
+ {
+  "key": "furnace",
+  "text": "In a furnace at about two thousand degrees, carbon tears the oxygen away.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.5
+ },
+ {
+  "key": "pure",
+  "text": "Then the silicon is cleaned again and again, until only one atom in a billion is something else.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3
+ },
+ {
+  "key": "melt",
+  "text": "It is melted at over fourteen hundred degrees, and a tiny seed crystal touches the surface.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3
+ },
+ {
+  "key": "pull",
+  "text": "Slowly turning, the seed is pulled up for more than a day, and every atom lines up behind it.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.6
+ },
+ {
+  "key": "ingot",
+  "text": "The result is one single crystal, as tall as a person.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.5
+ },
+ {
+  "key": "slice",
+  "text": "A diamond wire slices it into wafers less than a millimetre thick, polished like mirrors.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.6
+ },
+ {
+  "key": "fab",
+  "text": "The wafers travel through a chip factory cleaner than any operating room.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.2
+ },
+ {
+  "key": "dust",
+  "text": "Here, one speck of dust would cover hundreds of transistors.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.4
+ },
+ {
+  "key": "asml",
+  "text": "The hardest step is drawing the circuit, and only one company in the world builds the machine for it: ASML.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.2
+ },
+ {
+  "key": "bus",
+  "text": "It is as big as a bus, and costs hundreds of millions of dollars.",
+  "emo": 0.9,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.4
+ },
+ {
+  "key": "tin",
+  "text": "Inside, tiny drops of molten tin fall, fifty thousand every second.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.4
+ },
+ {
+  "key": "laser",
+  "text": "A laser hits each drop twice: first to flatten it, then to blast it into plasma, hotter than the surface of the Sun.",
+  "emo": 1.0,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.6
+ },
+ {
+  "key": "euv",
+  "text": "The plasma gives off extreme ultraviolet light, just thirteen and a half nanometres long.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.4
+ },
+ {
+  "key": "vacuum",
+  "text": "Even air swallows this light, so it travels in a vacuum, steered only by mirrors.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3
+ },
+ {
+  "key": "mirror",
+  "text": "Blown up to the size of Germany, the biggest bump on these mirrors would be a tenth of a millimetre.",
+  "emo": 0.9,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.5
+ },
+ {
+  "key": "mask",
+  "text": "The light bounces off a mask holding the chip's pattern, and lands on the wafer four times smaller.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.4
+ },
+ {
+  "key": "resist",
+  "text": "The wafer wears a light-sensitive film. Where the light hits, the film is washed away.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3
+ },
+ {
+  "key": "etch",
+  "text": "Then a glowing gas eats into the silicon, but only where it is uncovered.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.4
+ },
+ {
+  "key": "repeat",
+  "text": "Coat, expose, etch, fill. Again and again, hundreds of times, for about three months.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.5
+ },
+ {
+  "key": "switch",
+  "text": "What it builds is a transistor: a tiny switch. Voltage on the gate lets the current flow.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.4
+ },
+ {
+  "key": "gaa",
+  "text": "In the newest chips, the gate wraps all the way around thin sheets of silicon, only a few nanometres thick.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.4
+ },
+ {
+  "key": "germ",
+  "text": "How small is that? A single bacterium could sit on top of hundreds of them.",
+  "emo": 0.95,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.5
+ },
+ {
+  "key": "count",
+  "text": "One AI chip holds about eighty billion transistors: ten for every person on Earth.",
+  "emo": 0.9,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.5
+ },
+ {
+  "key": "wires",
+  "text": "Above them, more than a dozen layers of copper wiring link them all, like roads stacked in the sky.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.5
+ },
+ {
+  "key": "dies",
+  "text": "Each wafer carries dozens of chips. They are tested, cut out, and packed beside towers of stacked memory.",
+  "emo": 0.75,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.6
+ },
+ {
+  "key": "think",
+  "text": "But how does a pile of switches think? It doesn't. It does maths.",
+  "emo": 0.95,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.5
+ },
+ {
+  "key": "adds",
+  "text": "Switches make ones and zeros. A few switches can add. Many adders can multiply.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.5
+ },
+ {
+  "key": "matrix",
+  "text": "An AI is mostly one job: multiplying huge grids of numbers, and adding up the results.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.5
+ },
+ {
+  "key": "speed",
+  "text": "This chip does around a thousand trillion of those operations, every second.",
+  "emo": 0.95,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.6
+ },
+ {
+  "key": "end",
+  "text": "Thousands of chips like it answer you right now, and every one of them started as a handful of sand.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.0
+ }
+]

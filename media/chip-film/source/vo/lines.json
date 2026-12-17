@@ -1,0 +1,198 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "open",
+   "text": "This handful of sand can become the chip that runs artificial intelligence.",
+   "dur": 4.718,
+   "at": 0.3
+  },
+  {
+   "key": "quartz",
+   "text": "Sand is mostly quartz: silicon atoms locked together with oxygen.",
+   "dur": 4.671,
+   "at": 5.638
+  },
+  {
+   "key": "furnace",
+   "text": "In a furnace at about two thousand degrees, carbon tears the oxygen away.",
+   "dur": 4.713,
+   "at": 11.029
+  },
+  {
+   "key": "pure",
+   "text": "Then the silicon is cleaned again and again, until only one atom in a billion is something else.",
+   "dur": 5.822,
+   "at": 16.361
+  },
+  {
+   "key": "melt",
+   "text": "It is melted at over fourteen hundred degrees, and a tiny seed crystal touches the surface.",
+   "dur": 5.972,
+   "at": 22.603
+  },
+  {
+   "key": "pull",
+   "text": "Slowly turning, the seed is pulled up for more than a day, and every atom lines up behind it.",
+   "dur": 5.463,
+   "at": 28.995
+  },
+  {
+   "key": "ingot",
+   "text": "The result is one single crystal, as tall as a person.",
+   "dur": 4.306,
+   "at": 35.178
+  },
+  {
+   "key": "slice",
+   "text": "A diamond wire slices it into wafers less than a millimetre thick, polished like mirrors.",
+   "dur": 6.65,
+   "at": 40.105
+  },
+  {
+   "key": "fab",
+   "text": "The wafers travel through a chip factory cleaner than any operating room.",
+   "dur": 4.027,
+   "at": 47.475
+  },
+  {
+   "key": "dust",
+   "text": "Here, one speck of dust would cover hundreds of transistors.",
+   "dur": 3.514,
+   "at": 51.822
+  },
+  {
+   "key": "asml",
+   "text": "The hardest step is drawing the circuit, and only one company in the world builds the machine for it: ASML.",
+   "dur": 7.023,
+   "at": 55.856
+  },
+  {
+   "key": "bus",
+   "text": "It is as big as a bus, and costs hundreds of millions of dollars.",
+   "dur": 4.181,
+   "at": 63.199
+  },
+  {
+   "key": "tin",
+   "text": "Inside, tiny drops of molten tin fall, fifty thousand every second.",
+   "dur": 5.456,
+   "at": 67.9
+  },
+  {
+   "key": "laser",
+   "text": "A laser hits each drop twice: first to flatten it, then to blast it into plasma, hotter than the surface of the Sun.",
+   "dur": 6.862,
+   "at": 73.876
+  },
+  {
+   "key": "euv",
+   "text": "The plasma gives off extreme ultraviolet light, just thirteen and a half nanometres long.",
+   "dur": 5.885,
+   "at": 81.458
+  },
+  {
+   "key": "vacuum",
+   "text": "Even air swallows this light, so it travels in a vacuum, steered only by mirrors.",
+   "dur": 5.341,
+   "at": 87.863
+  },
+  {
+   "key": "mirror",
+   "text": "Blown up to the size of Germany, the biggest bump on these mirrors would be a tenth of a millimetre.",
+   "dur": 5.388,
+   "at": 93.624
+  },
+  {
+   "key": "mask",
+   "text": "The light bounces off a mask holding the chip's pattern, and lands on the wafer four times smaller.",
+   "dur": 6.26,
+   "at": 99.632
+  },
+  {
+   "key": "resist",
+   "text": "The wafer wears a light-sensitive film. Where the light hits, the film is washed away.",
+   "dur": 6.082,
+   "at": 106.412
+  },
+  {
+   "key": "etch",
+   "text": "Then a glowing gas eats into the silicon, but only where it is uncovered.",
+   "dur": 4.934,
+   "at": 112.915
+  },
+  {
+   "key": "repeat",
+   "text": "Coat, expose, etch, fill. Again and again, hundreds of times, for about three months.",
+   "dur": 6.964,
+   "at": 118.368
+  },
+  {
+   "key": "switch",
+   "text": "What it builds is a transistor: a tiny switch. Voltage on the gate lets the current flow.",
+   "dur": 5.965,
+   "at": 125.953
+  },
+  {
+   "key": "gaa",
+   "text": "In the newest chips, the gate wraps all the way around thin sheets of silicon, only a few nanometres thick.",
+   "dur": 6.613,
+   "at": 132.438
+  },
+  {
+   "key": "germ",
+   "text": "How small is that? A single bacterium could sit on top of hundreds of them.",
+   "dur": 5.097,
+   "at": 139.57
+  },
+  {
+   "key": "count",
+   "text": "One AI chip holds about eighty billion transistors: ten for every person on Earth.",
+   "dur": 5.674,
+   "at": 145.288
+  },
+  {
+   "key": "wires",
+   "text": "Above them, more than a dozen layers of copper wiring link them all, like roads stacked in the sky.",
+   "dur": 6.587,
+   "at": 151.581
+  },
+  {
+   "key": "dies",
+   "text": "Each wafer carries dozens of chips. They are tested, cut out, and packed beside towers of stacked memory.",
+   "dur": 6.868,
+   "at": 158.788
+  },
+  {
+   "key": "think",
+   "text": "But how does a pile of switches think? It doesn't. It does maths.",
+   "dur": 4.556,
+   "at": 166.377
+  },
+  {
+   "key": "adds",
+   "text": "Switches make ones and zeros. A few switches can add. Many adders can multiply.",
+   "dur": 5.457,
+   "at": 171.552
+  },
+  {
+   "key": "matrix",
+   "text": "An AI is mostly one job: multiplying huge grids of numbers, and adding up the results.",
+   "dur": 5.891,
+   "at": 177.63
+  },
+  {
+   "key": "speed",
+   "text": "This chip does around a thousand trillion of those operations, every second.",
+   "dur": 5.435,
+   "at": 184.141
+  },
+  {
+   "key": "end",
+   "text": "Thousands of chips like it answer you right now, and every one of them started as a handful of sand.",
+   "dur": 6.273,
+   "at": 190.296
+  }
+ ],
+ "duration": 198.49
+}
