@@ -1,4 +1,7 @@
-// EVERY HIT SPLITS A BALL — our own deterministic gravity sim, shared by two films (owner 2026-12-17: "two videos: one the arrow
+// EVERY HIT SPLITS A BALL — v3 (owner 2026-12-17: a concrete wedge on the end of the bar, the balls split on it "until it
+// overlaps 3 times; once it's done the entire structure is finished, including the circle"). From v3 this file is overflow-film's
+// own (swing-film keeps its own copy of the v2 engine). Below: the v2 notes, still true for the filling part.
+// Our own deterministic gravity sim, first written for two films (owner 2026-12-17: "two videos: one the arrow
 // comes from up to down, the other is an inverted bell"):
 //   mode "rod"  (overflow-film): a flat steel bar slides down from a block at the top of the tank to the bottom of its V floor
 //   mode "bell" (swing-film):    an upside-down bell on a pivot at the bottom rocks side to side through the balls
@@ -23,13 +26,18 @@ export const P = {
   TD: 2.6,                         // the count may at most double every TD s (a budget of splits per second = n·ln2/TD)
   CA: 0.93937271284737889, SA: 0.34289780745545134,   // cos / sin of 0.35 rad: the halves part by ±20°
   FLOOR: 1300, VCAP: 1500,
-  TOV: 7.5, NEND: 3200,              // after the first ball spills out: splitting goes on TOV s (or to NEND balls), then it settles
-  MAXB: 3400,
+  // v3: the tank is closed (no opening); a concrete wedge hangs on the bar (top edge WW px each side of the bar, point WH px
+  // below); once the tank is measured full every ball touching the bar or wedge splits (paced: the count may grow ×2 per TDO s),
+  // contacts soften so the crowd squeezes into itself, and at CRACKX × the full count the whole tank breaks apart
+  OPEN: false, WW: 150, WH: 160, FULLHOLE: 0.004, TDO: 8, SOFT: 0.25, CRACKX: 3, HSQ: 260, SQDAMP: 0.9, VSQ: 260,
+  KICK: 1.0, ITP: 4, VCAPB: 1300, FLOORB: 1912,   // (after the break: the balls pour down to the bottom edge of the screen)
+  TOV: 7.5, NEND: 1e9,              // after the first ball spills out: splitting goes on TOV s (or to NEND balls), then it settles
+  MAXB: 3800,
   // rod: the bar slides down from the cap (tip from YT0 to YT1 in TDN s, from ROD0 s), then hangs there; the first ball is
   // dropped in through the opening at DROP s
-  TDN: 1.3, STAB0: 1e9, AMP: 320, PER: 1.5, BLKY: 362, YT0: 420, YT1: 1080,   // (the bar stops 74 px above the V: balls pass under it, both halves fill. Down to the floor it sealed
+  TDN: 1.3, STAB0: 1e9, AMP: 320, PER: 1.5, BLKY: 362, YT0: 520, YT1: 830,   // (the bar stops 74 px above the V: balls pass under it, both halves fill. Down to the floor it sealed
   //  the tank in two and every ball stayed on the side the first one fell into; ending 12 px above it wedged balls)
-  ROD0: 0.2, DROP: 1.7, DX: 24,   // (DX: where the first ball drops in, px right of the bar; picked from a scan for a lively start)
+  ROD0: 0.2, DROP: 1.7, DX: 24, DROPY: 520,   // (DX: where the first ball drops in, px right of the bar; picked from a scan for a lively start)
  
   // the balls in the tank are kept lively: each one's energy (speed and height) eases toward E = GRAV·HREACH, i.e. on its own a
   // ball bounces up to HREACH px above the V's apex — below the opening, so nothing flies out: they only leave when it is full
@@ -64,7 +72,7 @@ export function createSim(opt = {}) {
   const p = Object.assign({}, P, opt), b = p.b, N = p.MAXB, R = p.R, CX = p.CX, CY = p.CY;
   const x = new Float64Array(N), y = new Float64Array(N), vx = new Float64Array(N), vy = new Float64Array(N), ox = new Float64Array(N), oy = new Float64Array(N);
   const kx = new Float64Array(N), ky = new Float64Array(N), gen = new Int32Array(N), born = new Float64Array(N), last = new Float64Array(N), out = new Uint8Array(N), gone = new Uint8Array(N), hit = new Float64Array(N);
-  const S = { p, n: 0, t: 0, step: 0, dbl: 0, splits: 0, tok: 2, over: -1, stop: -1, nout: 0, x, y, vx, vy, gen, born, last, out, gone, hit, ev: [], tip: p.YT0, tipv: 0, ang: 0, angv: 0 };
+  const S = { p, n: 0, t: 0, step: 0, dbl: 0, splits: 0, tok: 2, over: -1, stop: -1, nout: 0, x, y, vx, vy, gen, born, last, out, gone, hit, ev: [], tip: p.YT0, tipv: 0, ang: 0, angv: 0, full: -1, fullN: -1, crack: -1, stiff: 1, holes: 1 };
   const CS = 2 * b + 0.5, GX0 = -40, GY0 = -200, GW = Math.ceil((p.W + 80) / CS), GH = Math.ceil((p.H + 400) / CS);
   const head = new Int32Array(GW * GH), next = new Int32Array(N);
   const cell = (xx, yy) => { const i = Math.min(GW - 1, Math.max(0, Math.floor((xx - GX0) / CS))), j = Math.min(GH - 1, Math.max(0, Math.floor((yy - GY0) / CS))); return j * GW + i; };
@@ -82,7 +90,7 @@ export function createSim(opt = {}) {
     const qx = ax + ex * u, qy = ay + ey * u, dx = x[i] - qx, dy = y[i] - qy, d2 = dx * dx + dy * dy, rr = r + b;
     if (d2 >= rr * rr) return -1;
     let nx, ny; if (d2 > 1e-12) { const d = Math.sqrt(d2); nx = dx / d; ny = dy / d; } else { const L = Math.sqrt(L2); nx = -ey / L; ny = ex / L; }
-    const d = Math.sqrt(d2); x[i] += nx * (rr - d); y[i] += ny * (rr - d);
+    const d = Math.sqrt(d2); x[i] += nx * (rr - d); y[i] += ny * (rr - d); S.tn = [nx, ny];
     if (!first) return 0;
     const vn = (vx[i] - wx) * nx + (vy[i] - wy) * ny;           // the ball's speed into the wall, before this step (relative)
     if (vn >= 0) return 0;
@@ -90,7 +98,7 @@ export function createSim(opt = {}) {
     S.cn = [nx, ny]; return -vn; }
   // a split: ball i was just hit (normal nx, ny); after the bounce its velocity is (ux, uy). Two halves part by ±20°.
   function split(i, nx, ny, v) {
-    if (S.stop >= 0 || S.n >= p.MAXB || S.t - last[i] < p.CD || S.tok < 1) return;
+    if (S.stop >= 0 || S.crack >= 0 || S.n >= p.MAXB || S.t - last[i] < p.CD || S.tok < 1) return;
     S.tok -= 1;
     const ux = vx[i] + kx[i], uy = vy[i] + ky[i];   // (not used for direction when slow: then it leaves along the normal)
     const sp = Math.sqrt(ux * ux + uy * uy), wx = sp > 1 ? ux : nx * v, wy = sp > 1 ? uy : ny * v;
@@ -103,13 +111,19 @@ export function createSim(opt = {}) {
     kx[i] = bx - vx[i]; ky[i] = by - vy[i]; ox[j] = x[j]; oy[j] = y[j]; vx[j] = 0; vy[j] = 0; kx[j] = ax; ky[j] = ay; hit[j] = -1;
     S.splits++; S.ev.push({ k: "split", t: S.t, x: x0, y: y0, nx, ny, g, n: S.n, v });
     while (S.n >= 2 * (1 << S.dbl)) { S.dbl++; S.ev.push({ k: "double", t: S.t, d: S.dbl, n: 1 << S.dbl }); }
-    if (S.n >= p.NEND && S.stop < 0) { S.stop = S.t; S.ev.push({ k: "stop", t: S.t, n: S.n }); } }
+    if (S.fullN > 0 && S.n >= p.CRACKX * S.fullN && S.crack < 0) { S.crack = S.t; S.stop = S.t; S.ev.push({ k: "crack", t: S.t, n: S.n });
+      // it breaks: everything flies outward from the middle of the tank
+      for (let k = 0; k < S.n; k++) { vx[k] += p.KICK * (x[k] - CX); vy[k] += p.KICK * (y[k] - CY); } } }
   function hitter(i, first) {
     if (p.MODE === "rod") {
       const tip = S.tip, w = S.tipv, top = -120;
       // a plain flat steel bar (owner 2026-12-17: "it should not look like the arrow"; the reference has a flat bar from the cap
       // to the floor): its sides are flat, its bottom end rounded off (hidden by the foot drawn there); moves only straight down
-      return capsule(i, CX, top, CX, tip - p.RW, p.RW, 0, w, p.EH, first); }
+      // v3: the bar ends at the wedge's top edge; the wedge is a concrete triangle (its three edges, closed: nothing gets inside)
+      let best = capsule(i, CX, top, CX, tip, p.RW, 0, w, p.EH, first), tn = best >= 0 ? S.tn : null, cn = S.cn;
+      const L = [CX - p.WW, tip], Rr = [CX + p.WW, tip], A = [CX, tip + p.WH];
+      for (const [a, c] of [[L, Rr], [L, A], [Rr, A]]) { const v = capsule(i, a[0], a[1], c[0], c[1], 4, 0, w, p.EH, first); if (v >= 0 && v >= best) { best = v; tn = S.tn; cn = S.cn; } }
+      S.tn = tn; S.cn = cn; return best; }
     // bell: its outline rotated about the pivot (the V apex); the velocity of a point is ω × r
     const [c, s] = S.cs, w = S.angv, pxp = PA[0], pyp = PA[1] - 6; let best = -1;
     for (let k = 0; k < BELL.length; k++) { const A = BELL[k], B = BELL[(k + 1) % BELL.length];
@@ -121,7 +135,7 @@ export function createSim(opt = {}) {
   function walls(i, first) {
     const dx = x[i] - CX, dy = y[i] - CY, d2 = dx * dx + dy * dy, ri = R - b, ro = R + p.TW + b;
     if (d2 > ri * ri && d2 < ro * ro) { const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
-      if (-ny > p.GAP) { // in the opening: only the two lips stop it
+      if (p.OPEN && -ny > p.GAP) { // in the opening: only the two lips stop it
         capsule(i, CX - LIPX, LIPY, CX - LIPX, LIPY, p.TW / 2, 0, 0, p.EW, first); capsule(i, CX + LIPX, LIPY, CX + LIPX, LIPY, p.TW / 2, 0, 0, p.EW, first); }
       else if (!out[i]) { x[i] = CX + nx * ri; y[i] = CY + ny * ri; const vn = vx[i] * nx + vy[i] * ny; if (first && vn > p.VB) { kx[i] -= (1 + p.EW) * vn * nx * 0 + p.EW * vn * nx; ky[i] -= p.EW * vn * ny; } }
       else { x[i] = CX + nx * ro; y[i] = CY + ny * ro; const vn = vx[i] * nx + vy[i] * ny; if (first && vn < -p.VB) { kx[i] -= p.EW * vn * nx; ky[i] -= p.EW * vn * ny; } } }
@@ -135,16 +149,26 @@ export function createSim(opt = {}) {
       for (let dj = 0; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (dj === 0 && di < 0) continue; const cj2 = cj + dj, ci2 = ci + di; if (ci2 < 0 || ci2 >= GW || cj2 >= GH) continue;
         for (let k = head[cj2 * GW + ci2]; k >= 0; k = next[k]) { if (dj === 0 && di === 0 && k <= i) continue;
           const dx = x[k] - x[i], dy = y[k] - y[i], d2 = dx * dx + dy * dy, rs = 2 * b; if (d2 >= rs * rs || d2 === 0) continue;
-          const d = Math.sqrt(d2), ux = dx / d, uy = dy / d, pen = (rs - d) * 0.5;
+          const d = Math.sqrt(d2), ux = dx / d, uy = dy / d, pen = (rs - d) * 0.5 * S.stiff;
           if (first) { const rv = (vx[k] - vx[i]) * ux + (vy[k] - vy[i]) * uy; if (rv < -p.VB) { const q = -rv * p.EB * 0.5; kx[i] -= q * ux; ky[i] -= q * uy; kx[k] += q * ux; ky[k] += q * uy; } }
           x[i] -= ux * pen; y[i] -= uy * pen; x[k] += ux * pen; y[k] += uy * pen; } } } }
   function stepOnce() {
     const dt = p.DT; S.t += dt; S.step++; S.nl = 0;
+    if (S.crack >= 0) { // broken: no tank, no bar; gravity; they pour down and heap up on the floor (position-based, as split-film:
+      // a heap rests still instead of jittering; capped: the squeeze let go as speed would otherwise fling balls off at 9,000 px/s)
+      for (let i = 0; i < S.n; i++) { ox[i] = x[i]; oy[i] = y[i]; vy[i] += p.GRAV * dt; x[i] += vx[i] * dt; y[i] += vy[i] * dt; }
+      S.stiff = 1; let nl = 0;
+      for (let i = 0; i < S.n; i++) if (y[i] > p.FLOORB - b && vy[i] > 350 && nl < 4) { nl++; S.ev.push({ k: "land", t: S.t, x: x[i], v: vy[i] }); }
+      for (let it = 0; it < p.ITP; it++) { rebuild(); pairs(false);
+        for (let i = 0; i < S.n; i++) { if (x[i] < b) x[i] = b + 0.6 * (i & 1); else if (x[i] > p.W - b) x[i] = p.W - b - 0.6 * (i & 1); if (y[i] > p.FLOORB - b) { y[i] = p.FLOORB - b; x[i] = ox[i] + (x[i] - ox[i]) * 0.8; } } }
+      for (let i = 0; i < S.n; i++) { let ux = (x[i] - ox[i]) / dt, uy = (y[i] - oy[i]) / dt; const s2 = ux * ux + uy * uy;
+        if (s2 > p.VCAPB * p.VCAPB) { const f = p.VCAPB / Math.sqrt(s2); ux *= f; uy *= f; } vx[i] = ux; vy[i] = uy; }
+      return; }
     if (p.MODE === "rod") { const [ty, tv] = rodTip(p, S.t); S.tip = ty; S.tipv = tv; }
     else { const [a, av] = bellAng(p, S.t); S.ang = a; S.angv = av; S.cs = cs(a); }
-    if (S.stop < 0) S.tok = Math.min(S.tok + S.n * LN2 / p.TD * dt, Math.max(2, S.n * 0.04));
-    if (!S.dropped && S.t >= (p.MODE === "rod" ? p.DROP : 0.4)) { S.dropped = true; add(p.MODE === "rod" ? CX + p.DX : CX + 40, CY - R - 60, 0, 0, 0); S.ev.push({ k: "drop", t: S.t }); }
-    { const f = Math.min(1, S.n / p.NFULL); S.hr = p.HFULL + (p.HREACH - p.HFULL) * (1 - f); }
+    if (S.stop < 0) S.tok = Math.min(S.tok + S.n * LN2 / (S.fullN > 0 ? p.TDO : p.TD) * dt, Math.max(2, S.n * 0.04));
+    if (!S.dropped && S.t >= (p.MODE === "rod" ? p.DROP : 0.4)) { S.dropped = true; add(p.MODE === "rod" ? CX + p.DX : CX + 40, p.MODE === "rod" ? p.DROPY : CY - R - 60, 0, 0, 0); S.ev.push({ k: "drop", t: S.t }); }
+    { const f = Math.min(1, S.n / p.NFULL); S.hr = S.fullN > 0 ? p.HSQ : p.HFULL + (p.HREACH - p.HFULL) * (1 - f); }
     const n0 = S.n;
     // no swirl: a crowd that is kept lively but loses energy in its jostling drifts into one big rigid spin (measured: the heap
     // climbed one wall to the top while the other side emptied). Real balls lose that spin to the tank, so the net rotation of
@@ -159,13 +183,16 @@ export function createSim(opt = {}) {
       const nn = S.n;
       for (let i = 0; i < nn; i++) { walls(i, first);
         const v = hitter(i, first);
-        if (first && v >= p.VABS && i < n0) { const [nx, ny] = S.cn; hit[i] = S.t; split(i, nx, ny, v); } } }
+        if (first && i < n0 && (v >= p.VABS || (S.fullN > 0 && v >= 0))) { const [nx, ny] = v >= p.VABS ? S.cn : S.tn; hit[i] = S.t; split(i, nx, ny, Math.max(v, 60)); if (S.crack >= 0) return; } } }
     // velocity = how far it really moved, plus the bounces; capped
     for (let i = 0; i < S.n; i++) { let ux = (x[i] - ox[i]) / dt + kx[i], uy = (y[i] - oy[i]) / dt + ky[i]; const s2 = ux * ux + uy * uy;
       if (s2 > p.VCAP * p.VCAP) { const f = p.VCAP / Math.sqrt(s2); ux *= f; uy *= f; }
+      // overfull: a jammed crowd, not a boiling one — no keeping-lively, no bounces, and what the squeeze pushes around is damped
+      // (measured without this: the soft, overlapping crowd boiled at > 1,000 px/s)
+      if (S.fullN > 0) { const q = p.SQDAMP; ux = (ux - kx[i]) * q; uy = (uy - ky[i]) * q; const s3 = ux * ux + uy * uy; if (s3 > p.VSQ * p.VSQ) { const f = p.VSQ / Math.sqrt(s3); ux *= f; uy *= f; } }
       // keep it lively — but only a ball that is flying (≥ VFLY px/s), and by at most KT of its speed a step: a ball at rest in
       // the heap is left at rest (boosting a jammed ball by its tiny speed blew the heap up into one-sided towers)
-      if (!out[i] && S.stop < 0 && y[i] > GEO_TOP) { const s2b = ux * ux + uy * uy; if (s2b > p.VFLY * p.VFLY) { const want = 2 * p.GRAV * (S.hr - (PA[1] - y[i])), w2 = want > 400 ? want : 400;
+      if (!out[i] && S.stop < 0 && S.fullN < 0 && y[i] > GEO_TOP) { const s2b = ux * ux + uy * uy; if (s2b > p.VFLY * p.VFLY) { const want = 2 * p.GRAV * (S.hr - (PA[1] - y[i])), w2 = want > 400 ? want : 400;
         let f = 1 + p.KT * (Math.sqrt(w2 / s2b) - 1); f = f > 1 + p.KT ? 1 + p.KT : f; ux *= f; uy *= f; } }
       vx[i] = ux; vy[i] = uy;
       // out of the tank? (over the rim, outside the wall)
@@ -177,7 +204,23 @@ export function createSim(opt = {}) {
       // spilled: outside and below the rim — it has gone over the edge and pours down the outside
       if (out[i] && !gone[i] && y[i] > LIPY + 30) { gone[i] = 1; S.nout++; if (S.over < 0 && S.n - S.nout >= p.OVERIN * p.NFULL) { S.over = S.t; S.ev.push({ k: "over", t: S.t, n: S.n }); } S.ev.push({ k: "spill", t: S.t, x: x[i] }); } }
     if (S.over >= 0 && S.stop < 0 && (S.t > S.over + p.TOV || S.nout >= p.SPILLMAX)) { S.stop = S.t; S.ev.push({ k: "stop", t: S.t, n: S.n }); }
+    // is the tank full? measured, not assumed: every 4 px of the space a ball's centre can reach (inside the wall, above the V,
+    // clear of the bar and wedge), is there room for one more ball without touching another?
+    if (S.fullN < 0 && S.n >= 0.75 * p.NFULL && S.step % 24 === 0) { rebuild(); S.holes = holes(); if (S.holes < p.FULLHOLE) { S.fullN = S.n; S.full = S.t; S.ev.push({ k: "full", t: S.t, n: S.n }); } }
+    // overfull: the contacts soften as the count climbs, so the squeezed crowd settles into overlap instead of fighting every step
+    S.stiff = S.fullN < 0 ? 1 : 1 - (1 - p.SOFT) * Math.min(1, (S.n - S.fullN) / (0.4 * S.fullN));
   }
+  function holes() { const G = 4, ri = R - b; let free = 0, tot = 0; const tip = S.tip, vs = (PA[1] - PL[1]) / (PA[0] - PL[0]);
+    for (let yy = CY - ri; yy <= PA[1]; yy += G) for (let xx = CX - ri; xx <= CX + ri; xx += G) {
+      const ax = xx - CX, ay = yy - CY; if (ax * ax + ay * ay > ri * ri) continue;
+      const vy0 = PA[1] - (b + 3) * 1.1 + Math.abs(xx - CX) * vs * -1; if (yy > vy0) continue;                       // below the V
+      if (Math.abs(xx - CX) < p.RW + b && yy < tip) continue;                                                       // the bar
+      if (yy > tip - b && yy < tip + p.WH + b && Math.abs(xx - CX) < (p.WW + b) * (1 - (yy - tip) / (p.WH + b)) + b) continue;   // the wedge
+      tot++; const c = cell(xx, yy), ci = c % GW, cj = (c / GW) | 0; let ok = true;
+      for (let dj = -1; dj <= 1 && ok; dj++) for (let di = -1; di <= 1 && ok; di++) { const cj2 = cj + dj, ci2 = ci + di; if (ci2 < 0 || cj2 < 0 || ci2 >= GW || cj2 >= GH) continue;
+        for (let k = head[cj2 * GW + ci2]; k >= 0; k = next[k]) { const qx = x[k] - xx, qy = y[k] - yy; if (qx * qx + qy * qy < 4 * b * b) { ok = false; break; } } }
+      if (ok) free++; }
+    return free / tot; }
   S.stepOnce = stepOnce;
   // the first ball: dropped in through the opening, a little off the middle (rod: beside the bar; bell: onto the bell)
   // the first ball sits in the bottom of the V, right under the bar (bell: dropped onto the bell)

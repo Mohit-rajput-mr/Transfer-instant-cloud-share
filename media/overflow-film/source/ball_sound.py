@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""EVERY HIT SPLITS A BALL — the sound (shared by overflow-film and swing-film), every hit placed from the sim's own event log
+"""EVERY HIT SPLITS A BALL — the sound (overflow-film v3: its own copy; swing-film keeps the v2 one), every hit placed from the sim's own event log
 (make_events.cjs) on its frame. Our own synthesis, nothing sampled.
   start — rod: the bar slides down from its block (a servo whir, a clunk as it locks); bell: the bell's pivot starts to rock
   drop  — the first ball drops in: a glass plink
   split — the bar / bell hits a ball and it splits: a bright glass "tink"; its note is set by how high in the tank it happened
           (two octaves of a pentatonic scale, low at the bottom), panned to the place
   bell  — (bell mode) each swing: a soft low "whomp" as it turns at each end
-  over  — no room left: a low swell under the pour; every ball that spills over the rim clicks on the steel, every hard landing
-          on the floor clicks louder
-  end   — the answer: a warm chord
+  strain — v3: from "no room left" to the break: a low groan that swells as they squeeze in; the steel creaks at the end
+  crack  — v3: the tank breaks: a snap, a low boom, the steel ringing, concrete crumbling; then the balls pour down (a glass
+           rattle, hard landings click louder)
+  end    — the answer: a warm chord
 usage: python3 ball_sound.py events.json score.wav"""
 import json, sys
 import numpy as np
@@ -16,7 +17,7 @@ from scipy import signal
 from scipy.io import wavfile
 FS = 48000
 ev_path, out_path = sys.argv[1], sys.argv[2]
-D = json.load(open(ev_path)); EV = D["ev"]; MODE = D["mode"]; OVER = D["over"]; STOP = D["stop"]; DUR = D["end"]
+D = json.load(open(ev_path)); EV = D["ev"]; MODE = D["mode"]; OVER = D["over"]; STOP = D["stop"]; CRACK = D.get("crack", -1); DUR = D["end"]
 NS = int(DUR * FS) + FS; L = np.zeros(NS); R = np.zeros(NS); rng = np.random.default_rng(1024)
 t_ = lambda n: np.arange(n) / FS
 def bp(x, lo, hi, o=2): return signal.sosfilt(signal.butter(o, [lo, hi], "bandpass", fs=FS, output="sos"), x)
@@ -58,27 +59,41 @@ if MODE == "bell":
     n = int(0.5 * FS); tt = t_(n); wm = lp(rng.standard_normal(n), 220, 3) * np.exp(-tt / 0.12) * 4 + np.sin(2 * np.pi * 70 * tt) * np.exp(-tt / 0.15)
     wm /= np.max(np.abs(wm)); BT = 1.8; tb = BT / 4; k = 0
     while tb < STOP + 0.2: place(wm, tb, 0.22, 0.4 if k % 2 == 0 else -0.4); tb += BT / 2; k += 1
-# overflow: a low swell under the pour, every spill a click on the steel rim, hard landings louder
-if OVER > 0:
-    GL = STOP - OVER + 1.5; n = int(GL * FS); tt = t_(n); u = np.clip(tt / (STOP - OVER), 0, 1)
-    sw = lp(rng.standard_normal(n), 160, 4) * 5 + np.sin(2 * np.pi * np.cumsum(55 + 25 * u) / FS) * 0.5
-    place(sw * np.clip(tt / 0.6, 0, 1) * (0.4 + 0.6 * u) * np.exp(-np.maximum(tt - (STOP - OVER), 0) / 0.5), OVER, 0.35)
-    spl = [e for e in EV if e["k"] == "spill"]; spd = dens([e["t"] for e in spl])
-    CK = [click(1800 + 120 * k, 300 + k, 0.04) for k in range(10)]
-    for i, (e, d) in enumerate(zip(spl, spd)): place(CK[i % 10], e["t"], 0.12 * min(1.0, (5.0 / max(d, 1e-6)) ** 0.5), pan(e["x"]))
+# v3 strain: from "no room left" to the break, a groan that swells as they squeeze in, and creaks at the end
+if CRACK > 0:
+    FULL = next(e["t"] for e in EV if e["k"] == "full"); GL = CRACK - FULL
+    n = int((GL + 0.2) * FS); tt = t_(n); u = np.clip(tt / GL, 0, 1)
+    groan = lp(rng.standard_normal(n), 140, 4) * 6 + np.sin(2 * np.pi * np.cumsum(40 + 18 * u + 3 * np.sin(2 * np.pi * 2.3 * tt)) / FS) * 0.6
+    place(groan * (0.15 + 0.85 * u ** 2) * np.clip(tt / 1.0, 0, 1) * np.exp(-np.maximum(tt - GL, 0) / 0.03), FULL, 0.5)
+    for j, dt in enumerate([2.4, 1.7, 1.1, 0.7, 0.4, 0.15]):          # (film.js: hairline cracks creep in over the last ~2 s)
+        m = int(0.25 * FS); ts = t_(m); f0 = 900 + 260 * j
+        cr = bp(rng.standard_normal(m), f0, f0 * 1.6) * np.exp(-ts / 0.05) * (1 + 0.6 * np.sin(2 * np.pi * 37 * ts))
+        place(cr / np.max(np.abs(cr)), CRACK - dt, 0.18 + 0.05 * j, (j % 3 - 1) * 0.5)
+    # the break: snap + boom + the steel ringing + concrete crumbling
+    n = int(3.5 * FS); tt = t_(n)
+    snap = hp(rng.standard_normal(n), 1500) * np.exp(-tt / 0.03) + bp(rng.standard_normal(n), 300, 3000) * np.exp(-tt / 0.12) * 0.6
+    boom = np.sin(2 * np.pi * np.cumsum(42 + 60 * np.exp(-tt / 0.06)) / FS) * np.exp(-tt / 0.7)
+    ring = sum(np.sin(2 * np.pi * f * tt + k) * np.exp(-tt / (0.9 - 0.1 * k)) for k, f in enumerate([523.0, 1187.0, 1873.0, 2671.0])) / 4
+    crum = bp(rng.standard_normal(n), 150, 1800) * np.exp(-tt / 0.35) * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 13 * tt)))
+    place(snap / np.max(np.abs(snap)), CRACK, 0.9); place(boom, CRACK, 0.9); place(ring, CRACK + 0.01, 0.25, -0.3); place(crum / np.max(np.abs(crum)), CRACK + 0.02, 0.3, 0.2)
+    # the pour: glass rattle — many tiny clicks, densest as they hit the heap, thinning as it settles
+    CK = [click(2200 + 140 * k, 300 + k, 0.03) for k in range(12)]; tt0 = 0.25
+    while tt0 < 5.0:
+        rate = 900 * np.exp(-max(tt0 - 1.0, 0) / 0.8) * min(1.0, tt0 / 0.6)
+        place(CK[rng.integers(12)], CRACK + tt0, 0.05 * float(rng.uniform(0.5, 1.0)), float(rng.uniform(-0.8, 0.8))); tt0 += float(rng.exponential(1.0 / max(rate, 4)))
 lands = [e for e in EV if e["k"] == "land"]; ld = dens([e["t"] for e in lands])
-for i, (e, d) in enumerate(zip(lands, ld)): place(click(1100 + 6 * (i % 40), 700 + i), e["t"], 0.2 * min(1.0, (6.0 / max(d, 1e-6)) ** 0.5), pan(e["x"]))
-# the answer: a chord as OVERFLOW comes up (film.js: at stop + 0.6 s)
-n = int(4.0 * FS); tt = t_(n)
+for i, (e, d) in enumerate(zip(lands, ld)): place(click(1100 + 6 * (i % 40), 700 + i), e["t"], 0.16 * min(1.0, (6.0 / max(d, 1e-6)) ** 0.5), pan(e["x"]))
+# the answer: a chord as the final count comes up (film.js: at crack + 1.2 s)
+n = int(4.6 * FS); tt = t_(n)
 chord = sum(np.sin(2 * np.pi * f * tt + k) for k, f in enumerate([146.83, 220.0, 293.66, 369.99, 440.0, 587.33])) / 6
-chord *= np.clip(tt / 0.3, 0, 1) * np.exp(-np.maximum(tt - 1.6, 0) / 1.2); place(lp(chord, 2600), STOP + 0.6, 0.4)
+chord *= np.clip(tt / 0.3, 0, 1) * np.exp(-np.maximum(tt - 1.8, 0) / 1.3); place(lp(chord, 2600), CRACK + 1.2, 0.4)
 bed = lp(rng.standard_normal(NS), 300) * 0.012; L += bed; R += bed
 def reverb(x):
     n = int(1.2 * FS); ir = rng.standard_normal(n) * np.exp(-t_(n) / 0.25); ir = lp(ir, 6000); ir /= np.sqrt(np.sum(ir ** 2)); return signal.fftconvolve(x, ir)[:len(x)]
 L = L + 0.2 * reverb(L); R = R + 0.2 * reverb(R); L = hp(L, 30); R = hp(R, 30)
 st = np.stack([L, R], 1)[: int(DUR * FS)]
 fade = np.ones(len(st)); k = int(0.8 * FS); fade[-k:] = np.linspace(1, 0, k) ** 2; st *= fade[:, None]
-body = st[int(2 * FS): int(STOP * FS)]; st *= 0.15 / np.sqrt(np.mean(body ** 2)); st = 0.95 * np.tanh(st / 0.95)
+body = st[int(2 * FS): int(CRACK * FS)]; st *= 0.15 / np.sqrt(np.mean(body ** 2)); st = 0.95 * np.tanh(st / 0.95)
 wavfile.write(out_path, FS, (st * 32767).astype(np.int16))
 def seg(a, b): x = st[int(a * FS): int(b * FS)].mean(1); return round(20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9), 1)
-print("wrote", out_path, round(len(st) / FS, 2), "s | dB 0-10", seg(0, 10), "| 10-25", seg(10, 25), "| 25-over", seg(25, OVER), "| over-stop", seg(OVER, STOP), "| end", seg(STOP, DUR))
+print("wrote", out_path, round(len(st) / FS, 2), "s | dB 0-10", seg(0, 10), "| 10-25", seg(10, 25), "| 25-crack", seg(25, CRACK), "| crack+0-2", seg(CRACK, CRACK + 2), "| end", seg(CRACK + 2, DUR))
