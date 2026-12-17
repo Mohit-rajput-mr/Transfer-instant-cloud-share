@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How did humans build a tiny chip that can make AI think? — preview</title>
+<meta name="claude:search" content="A preview player for two cuts of a film rendered in Blender, explained so a child can follow: how humans built tiny chips that make AI think. A 5:45 landscape YouTube cut and a 2:35 portrait cut for TikTok and Reels. ENIAC's room of glass tubes, light bulbs counting in binary, a logic-gate adder doing 2 + 1, the 1947 transistor, the integrated circuit, photolithography, a zoom from a hair to a germ to one transistor, and how an AI chip answers 'What is the capital of France?' with tokens, numbers, a neural network, multiply-add, attention, thousands of cores and next-word scores. Each video downloads whole first with a progress bar, then plays. Six thumbnails to download.">
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--ink:#f2f4f7;--dim:#9aa4ae;--acc:#ffd34d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;display:grid;place-items:start center;padding:16px}
+main{width:min(100%,960px);display:grid;gap:12px}
+h1{font-size:20px;line-height:1.2;margin:0;font-weight:700}
+p{margin:0;color:var(--dim);font-size:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{background:#ffffff1f;color:var(--ink)}.tabs button[aria-selected=true]{background:var(--acc);color:#1a1402}
+.frame{position:relative;width:100%;margin:auto;border-radius:16px;overflow:hidden;background:#000 center/cover no-repeat}
+.frame.land{aspect-ratio:16/9}.frame.port{aspect-ratio:9/16;width:min(100%,420px);max-height:82vh}
+video{width:100%;height:100%;display:block;background:#000}
+.load{position:absolute;inset:auto 0 0 0;padding:18px;background:linear-gradient(transparent,#000c)}
+.bar{height:8px;border-radius:4px;background:#ffffff26;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.load span{display:block;margin-top:8px;font-size:14px}
+button{font:600 16px system-ui;padding:12px 18px;border-radius:12px;border:0;background:var(--acc);color:#1a1402;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h2{font-size:16px;margin:8px 0 0}
+.th{display:grid;gap:8px}.th.land{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.th.port{grid-template-columns:repeat(3,minmax(0,160px))}
+.th figure{margin:0;display:grid;gap:6px;align-content:start}.th img{width:100%;border-radius:10px;display:block}
+.dl{font:600 14px system-ui;padding:10px 4px;background:#ffffff1f;color:var(--ink);width:100%}#msg{min-height:1.5em}
+</style></head><body>
+<main>
+<h1>How Did Humans Build a Tiny Chip That Can Make AI Think?</h1>
+<div class="tabs" role="tablist">
+<button role="tab" id="t-land" aria-selected="true">YouTube · 16:9 · 5:45</button>
+<button role="tab" id="t-port" aria-selected="false">TikTok / Reels · 9:16 · 2:35</button>
+</div>
+<p id="info"></p>
+<div class="frame land" id="fr"><div class="load" id="ld"><div class="bar"><i id="bi"></i></div><span id="lt">Loading video…</span></div></div>
+<button id="vd" class="dl" hidden>Download this video (MP4)</button>
+<h2>Thumbnails</h2>
+<div class="th land" id="th"></div>
+<p id="msg" role="status"></p>
+</main>
+<script>
+{
+const CUT = {
+  land: { file: "ai-chip.mp4", name: "how-humans-built-ai-chips-youtube.mp4", poster: "yt-v1.jpg", info: "YouTube cut · 5:45 · 16:9 · 25 fps · rendered in Blender · assets credited in the README. The whole file loads first, then plays without buffering.",
+    th: [["yt-v1.jpg", "Billions of switches smaller than a germ: a germ lying on rows of transistors"], ["yt-v2.jpg", "1945: a whole room, today: one chip, a room of glowing tubes and a chip in a bubble"], ["yt-v3.jpg", "How AI thinks: on / off, a lit light bulb and an AI chip's lit cores"]] },
+  port: { file: "ai-chip-short.mp4", name: "how-humans-built-ai-chips-short.mp4", poster: "short-v1.jpg", info: "TikTok / Reels / Shorts cut · 2:35 · 9:16 · 25 fps. The whole file loads first, then plays without buffering.",
+    th: [["short-v1.jpg", "Billions of switches smaller than a germ"], ["short-v2.jpg", "1945: a whole room, today: one chip"], ["short-v3.jpg", "How AI thinks: on / off"]] },
+};
+const fr = document.getElementById("fr"), info = document.getElementById("info"), th = document.getElementById("th"), vd = document.getElementById("vd"), msg = document.getElementById("msg");
+const mb = (n) => (n / 1048576).toFixed(1) + " MB", vids = {}, blobs = {};
+let dl = null, cur = "land", ctrl = null;
+const why = (e) => ({ declined: "Download cancelled.", rate_limited: "One moment, then try again.", host_unavailable: "Open this page in a browser to save files." })[e && e.code] || "Couldn't save the file here.";
+async function save(name, data) { msg.textContent = ""; try { await dl.save({ filename: name, data }); msg.textContent = "Saved."; } catch (e) { msg.textContent = why(e); } }
+function show(k) {
+  cur = k; const c = CUT[k];
+  for (const t of ["land", "port"]) document.getElementById("t-" + t).setAttribute("aria-selected", t === k);
+  info.textContent = c.info; fr.className = "frame " + k; th.className = "th " + k; vd.hidden = true; msg.textContent = "";
+  th.innerHTML = ""; for (const [f, alt] of c.th) {
+    const fig = document.createElement("figure"), img = document.createElement("img"), b = document.createElement("button");
+    img.src = f; img.alt = "Thumbnail: " + alt; b.className = "dl"; b.textContent = "Download"; b.hidden = !dl;
+    b.onclick = async () => save("ai-chip-" + f, blobs[f] || (await (await fetch(f)).blob()));
+    if (dl) fetch(f).then((r) => r.blob()).then((x) => (blobs[f] = x)).catch(() => {});
+    fig.append(img, b); th.appendChild(fig);
+  }
+  load(k);
+}
+async function load(k) {
+  if (ctrl) ctrl.abort();
+  fr.innerHTML = '<div class="load" id="ld"><div class="bar"><i id="bi"></i></div><span id="lt">Loading video…</span></div>';
+  fr.style.backgroundImage = `url(${CUT[k].poster})`;
+  const bi = fr.querySelector("#bi"), lt = fr.querySelector("#lt"), ld = fr.querySelector("#ld");
+  const done = (blob) => {
+    if (cur !== k) return;
+    const v = document.createElement("video"); v.src = URL.createObjectURL(blob); v.controls = true; v.playsInline = true; v.preload = "auto"; v.poster = CUT[k].poster;
+    ld.remove(); fr.style.backgroundImage = "none"; fr.appendChild(v);
+    if (dl) { vd.hidden = false; vd.onclick = () => save(CUT[k].name, blob); }
+  };
+  if (vids[k]) return done(vids[k]);
+  ctrl = new AbortController();
+  try {
+    const r = await fetch(CUT[k].file, { signal: ctrl.signal }); if (!r.ok) throw new Error(r.status);
+    const total = +r.headers.get("content-length") || 30000000, rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done: d, value } = await rd.read(); if (d) break; parts.push(value); got += value.length; bi.style.width = Math.min(100, (got / total) * 100) + "%"; lt.textContent = `Loading ${mb(got)} of ${mb(total)}`; }
+    vids[k] = new Blob(parts, { type: "video/mp4" }); done(vids[k]);
+  } catch (e) {
+    if (e.name === "AbortError") return;
+    lt.textContent = "Couldn't load the video. "; const b = document.createElement("button"); b.textContent = "Try again"; b.onclick = () => load(k); lt.appendChild(b);
+  }
+}
+document.getElementById("t-land").onclick = () => show("land");
+document.getElementById("t-port").onclick = () => show("port");
+show(cur);
+(async () => {
+  dl = (await window.claude?.use?.("downloads")) || null; if (!dl) return;
+  for (const b of th.querySelectorAll(".dl")) b.hidden = false;
+  for (const [f] of CUT[cur].th) fetch(f).then((r) => r.blob()).then((x) => (blobs[f] = x)).catch(() => {});
+  if (vids[cur]) { const k = cur; vd.hidden = false; vd.onclick = () => save(CUT[k].name, vids[k]); }
+})();
+}
+</script>
+</body></html>
