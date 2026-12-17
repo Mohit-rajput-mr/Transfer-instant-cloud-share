@@ -1255,16 +1255,22 @@ OCN = V((0, -6000, 0)); OC = {}
 def sand_mat():
     m = bpy.data.materials.new("o_sand"); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; b = N["Principled BSDF"]
     tc = N.new("ShaderNodeTexCoord"); nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 3.0; nz.inputs["Detail"].default_value = 8
-    L.new(tc.outputs["Object"], nz.inputs["Vector"]); cr = N.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = (0.25, 0.22, 0.16, 1); cr.color_ramp.elements[1].color = (0.45, 0.4, 0.3, 1)
+    L.new(tc.outputs["Object"], nz.inputs["Vector"]); cr = N.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = (0.3, 0.24, 0.14, 1); cr.color_ramp.elements[1].color = (0.55, 0.46, 0.3, 1)
     L.new(nz.outputs["Fac"], cr.inputs["Fac"]); L.new(cr.outputs["Color"], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.95
     wv = N.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value = 1.6; wv.inputs["Distortion"].default_value = 6; wv.inputs["Detail"].default_value = 3; L.new(tc.outputs["Object"], wv.inputs["Vector"])
     nz2 = N.new("ShaderNodeTexNoise"); nz2.inputs["Scale"].default_value = 90; L.new(tc.outputs["Object"], nz2.inputs["Vector"])
     ad = N.new("ShaderNodeMath"); ad.operation = "ADD"; L.new(wv.outputs["Fac"], ad.inputs[0]); L.new(nz2.outputs["Fac"], ad.inputs[1])
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.35; bp.inputs["Distance"].default_value = 0.02; L.new(ad.outputs[0], bp.inputs["Height"]); L.new(bp.outputs["Normal"], b.inputs["Normal"])
     # caustics: bright moving net of light on the sand from the waves above (Voronoi edge, animated by W)
-    vo = N.new("ShaderNodeTexVoronoi"); vo.voronoi_dimensions = "4D"; vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 0.9; L.new(tc.outputs["Object"], vo.inputs["Vector"]); OC["caus"] = vo
-    mr = N.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = 0.0; mr.inputs["From Max"].default_value = 0.035; mr.inputs["To Min"].default_value = 0.35; mr.inputs["To Max"].default_value = 0.0
-    L.new(vo.outputs["Distance"], mr.inputs["Value"]); L.new(cr.outputs["Color"], b.inputs["Emission Color"]); L.new(mr.outputs[0], b.inputs["Emission Strength"])
+    # (the cell net is bent by noise and broken up, so it reads as rippling light, not cracked mud)
+    wn = N.new("ShaderNodeTexNoise"); wn.inputs["Scale"].default_value = 0.6; wn.inputs["Detail"].default_value = 2; L.new(tc.outputs["Object"], wn.inputs["Vector"])
+    wm_ = N.new("ShaderNodeVectorMath"); wm_.operation = "MULTIPLY_ADD"; wm_.inputs[1].default_value = (0.9, 0.9, 0.9); L.new(wn.outputs["Color"], wm_.inputs[0]); L.new(tc.outputs["Object"], wm_.inputs[2])
+    vo = N.new("ShaderNodeTexVoronoi"); vo.voronoi_dimensions = "4D"; vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 2.2; L.new(wm_.outputs[0], vo.inputs["Vector"]); OC["caus"] = vo
+    mr0 = N.new("ShaderNodeMapRange"); mr0.inputs["From Min"].default_value = 0.0; mr0.inputs["From Max"].default_value = 0.05; mr0.inputs["To Min"].default_value = 0.22; mr0.inputs["To Max"].default_value = 0.0
+    L.new(vo.outputs["Distance"], mr0.inputs["Value"])
+    bn = N.new("ShaderNodeTexNoise"); bn.inputs["Scale"].default_value = 0.35; L.new(tc.outputs["Object"], bn.inputs["Vector"])
+    mr = N.new("ShaderNodeMath"); mr.operation = "MULTIPLY"; L.new(mr0.outputs[0], mr.inputs[0]); L.new(bn.outputs["Fac"], mr.inputs[1])
+    L.new(cr.outputs["Color"], b.inputs["Emission Color"]); L.new(mr.outputs[0], b.inputs["Emission Strength"])
     return m
 def build_ocean():
     cl = coll("ocean"); O = OCN; g = random.Random(21)
