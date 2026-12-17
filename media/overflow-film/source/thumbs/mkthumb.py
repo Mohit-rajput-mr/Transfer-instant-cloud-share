@@ -19,7 +19,7 @@ def make(src, out, lines, pill, dy=230):
 W, A = (255, 255, 255), (255, 179, 71)
 mode, src, dst = sys.argv[1:4]
 if mode == "rod":
-    make(f"{src}/s_41.5.png", f"{dst}/thumb-1.jpg", [("HOW MANY", 150, W), ("TILL IT BREAKS?", 112, A)], "EVERY HIT SPLITS A BALL")
+    make(f"{src}/s_42.45.png", f"{dst}/thumb-1.jpg", [("HOW MANY", 150, W), ("TILL IT BREAKS?", 112, A)], "EVERY HIT SPLITS A BALL")
     make(f"{src}/s_42.95.png", f"{dst}/thumb-2.jpg", [("3× FULL.", 160, W), ("IT BREAKS.", 150, A)], "3,747 BALLS · FROM 1")
     make(f"{src}/s_15.png", f"{dst}/thumb-3.jpg", [("THE PRESS", 150, W), ("SMASHES 1 → 2", 120, A)], "TILL THE TANK BREAKS")
 else:

@@ -30,7 +30,7 @@ export const P = {
   // below); once the tank is measured full every ball touching the bar or wedge splits (paced: the count may grow ×2 per TDO s),
   // contacts soften so the crowd squeezes into itself, and at CRACKX × the full count the whole tank breaks apart
   OPEN: false, WW: 200, WH: 0,   // (WH is set from WW so the wedge's faces lie exactly along the V: see createSim)
-  FULLHOLE: 0.004, TDO: 8, SOFT: 0.25, CRACKX: 3, HSQ: 260, SQDAMP: 0.9, VSQ: 260,
+  FULLHOLE: 0.004, TDO: 8, SOFT: 0.25, CRACKX: 3, HSQ: 260, SQDAMP: 0.97, VSQ: 260, VSQF: 900,
   KICK: 1.0, ITP: 4, VCAPB: 1300, FLOORB: 1912,   // (after the break: the balls pour down to the bottom edge of the screen)
   TOV: 7.5, NEND: 1e9,              // after the first ball spills out: splitting goes on TOV s (or to NEND balls), then it settles
   MAXB: 3800,
@@ -226,7 +226,10 @@ export function createSim(opt = {}) {
       if (s2 > p.VCAP * p.VCAP) { const f = p.VCAP / Math.sqrt(s2); ux *= f; uy *= f; }
       // overfull: a jammed crowd, not a boiling one — no keeping-lively, no bounces, and what the squeeze pushes around is damped
       // (measured without this: the soft, overlapping crowd boiled at > 1,000 px/s)
-      if (S.fullN > 0) { const q = p.SQDAMP; ux = (ux - kx[i]) * q; uy = (uy - ky[i]) * q; const s3 = ux * ux + uy * uy; if (s3 > p.VSQ * p.VSQ) { const f = p.VSQ / Math.sqrt(s3); ux *= f; uy *= f; } }
+      if (S.fullN > 0) { const q = p.SQDAMP; ux = (ux - kx[i]) * q; uy = (uy - ky[i]) * q;
+        // (v4: falling is let through up to VSQF — with the press, a pocket opens under the wedge as it rises and the crowd must
+        // pour down into it; capped at VSQ it hung there as an empty hole)
+        const cap = uy > 0 ? p.VSQF : p.VSQ; const s3 = ux * ux + uy * uy; if (s3 > cap * cap) { const f = cap / Math.sqrt(s3); ux *= f; uy *= f; } }
       // keep it lively — but only a ball that is flying (≥ VFLY px/s), and by at most KT of its speed a step: a ball at rest in
       // the heap is left at rest (boosting a jammed ball by its tiny speed blew the heap up into one-sided towers)
       if (!out[i] && S.stop < 0 && S.fullN < 0 && y[i] > GEO_TOP) { const s2b = ux * ux + uy * uy; if (s2b > p.VFLY * p.VFLY) { const want = 2 * p.GRAV * (S.hr - (PA[1] - y[i])), w2 = want > 400 ? want : 400;
