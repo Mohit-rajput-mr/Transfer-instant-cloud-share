@@ -39,11 +39,11 @@ sub_y = None
 surf = noise(N, 6) * 0.5 + noise(N, 40) * 0.8
 swell = 0.6 + 0.4 * np.sin(2 * np.pi * 0.11 * t_all) * np.sin(2 * np.pi * 0.07 * t_all + 1)
 under0 = T["dive"] + 0.8
-place(surf * swell * np.clip((under0 - t_all) / 1.0, 0, 1) * 0.10, 0)                        # waves on the surface
+place(surf * swell * np.clip((under0 - t_all) / 1.0, 0, 1) * 0.16, 0)                        # waves on the surface
 deep = noise(N, 300) * 1.0 + noise(N, 90) * 0.4
 k_under = np.clip((t_all - T["dive"] - 0.3) / 1.2, 0, 1) * (1 - win(t_all, fr("s22", 0.62), end("s22") + 0.05, 0.25, 0.25))
 dark = win(t_all, T["dark"], T["up0"], 1.2, 1.5)
-place(deep * k_under * (0.9 - 0.55 * dark) * 0.35, 0)
+place(deep * k_under * (0.9 - 0.55 * dark) * 0.22, 0)
 place(surf * swell * win(t_all, fr("s22", 0.62), end("s22") + 0.05, 0.25, 0.25) * 0.12, 0)     # the mast camera hears the sea up top (wind + wash)
 
 # ---- the dive: vents open (a roar of escaping air), then sea floods in through the holes (rumble + bubbles)
@@ -78,8 +78,7 @@ for i in range(3):
 a0, a1 = T["fast"], T["slow"]; n = int((a1 - a0) * SR); cr = np.zeros(n)
 for i in rng.integers(0, n - 2000, int((a1 - a0) * 380)):
     tt = seg(rng.uniform(0.002, 0.006)); cr[i:i + len(tt)] += noise(len(tt), 1) * np.exp(-tt * 900) * rng.uniform(0.3, 1)
-tt = seg(a1 - a0); thr = np.sin(2 * np.pi * 22 * 3 * tt / (2 * np.pi) * 2 * np.pi / 1) * 0  # (placeholder kept silent)
-place(cr * env(n, 0.1, 0.2), a0, 0.5, -0.1); place(noise(n, 4) * env(n, 0.1, 0.2) * (0.6 + 0.4 * np.sin(2 * np.pi * 10.5 * tt)), a0, 0.07)   # 3 blades × 3.5 rev/s
+tt = seg(a1 - a0)[:n]; place(cr * env(n, 0.1, 0.2), a0, 0.5, -0.1); place(noise(n, 4) * env(n, 0.1, 0.2) * (0.6 + 0.4 * np.sin(2 * np.pi * 10.5 * tt)), a0, 0.07)   # 3 blades × 3.5 rev/s
 tt = seg(end("s18") - T["slow"] + 0.3); place(noise(len(tt), 120) * (0.7 + 0.3 * np.sin(2 * np.pi * 3.6 * tt)) * env(len(tt), 0.3, 0.6), T["slow"], 0.12)   # a slow soft thrum
 # ---- rubber mounts / tiles: a machine knock that dies before it gets out
 for i in range(3): tt = seg(0.5); place(np.sin(2 * np.pi * 90 * tt) * np.exp(-tt * (6 + 10 * i)), fr("s19", 0.1) + i * 0.9, 0.15)
