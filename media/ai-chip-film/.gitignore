@@ -12,3 +12,4 @@ source/assets/
 source/__pycache__/
 source/*.log
 source/voices/
+preview/ai-chip-short.mp4
