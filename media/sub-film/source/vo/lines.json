@@ -1,0 +1,156 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "h0",
+   "text": "How do you hide a ship longer than a football pitch, under the sea?",
+   "dur": 3.896,
+   "at": 0.35
+  },
+  {
+   "key": "s1",
+   "text": "On the surface she floats, because big tanks along her hull are full of air.",
+   "dur": 4.323,
+   "at": 4.65
+  },
+  {
+   "key": "s2",
+   "text": "To dive, vents on top open. Air rushes out, seawater floods in from below, and down she goes.",
+   "dur": 6.989,
+   "at": 9.22
+  },
+  {
+   "key": "s3",
+   "text": "To come back up, air stored at two hundred times normal pressure blows those tanks empty.",
+   "dur": 5.773,
+   "at": 16.56
+  },
+  {
+   "key": "s4",
+   "text": "Small trim tanks shift a few tonnes of water, so she can hover at any depth.",
+   "dur": 4.685,
+   "at": 22.58
+  },
+  {
+   "key": "s5",
+   "text": "But every ten metres down adds the weight of one more atmosphere.",
+   "dur": 3.853,
+   "at": 27.67
+  },
+  {
+   "key": "s6",
+   "text": "At three hundred metres, that's about three hundred tonnes on every square metre.",
+   "dur": 4.515,
+   "at": 31.72
+  },
+  {
+   "key": "s7",
+   "text": "So the crew lives inside a second hull: thick steel, braced by rings, like a barrel.",
+   "dur": 5.581,
+   "at": 36.53
+  },
+  {
+   "key": "s8",
+   "text": "The ballast tanks sit outside it, open to the sea, so they never fight that squeeze.",
+   "dur": 5.005,
+   "at": 42.32
+  },
+  {
+   "key": "s9",
+   "text": "Next, power. An engine needs air to burn fuel, and down here there is none.",
+   "dur": 5.581,
+   "at": 47.77
+  },
+  {
+   "key": "s10",
+   "text": "So she carries a nuclear reactor. Splitting uranium makes heat, without any air.",
+   "dur": 5.56,
+   "at": 53.55
+  },
+  {
+   "key": "s11",
+   "text": "That heat boils water into steam, and the steam spins turbines that turn the propeller.",
+   "dur": 5.347,
+   "at": 59.31
+  },
+  {
+   "key": "s12",
+   "text": "On the newest boats, one load of fuel lasts the submarine's whole life.",
+   "dur": 4.579,
+   "at": 64.86
+  },
+  {
+   "key": "s13",
+   "text": "To keep over a hundred people breathing, she makes fresh water from the sea, then splits it with electricity into hydrogen and oxygen.",
+   "dur": 7.395,
+   "at": 69.89
+  },
+  {
+   "key": "s14",
+   "text": "Oxygen goes into the air, hydrogen goes over the side, and scrubbers pull out the carbon dioxide.",
+   "dur": 6.307,
+   "at": 77.48
+  },
+  {
+   "key": "s15",
+   "text": "So the real limit on a patrol is food: about three months of it.",
+   "dur": 3.96,
+   "at": 83.99
+  },
+  {
+   "key": "s16",
+   "text": "But none of this matters if she can be heard. Sound travels more than four times faster in water than in air.",
+   "dur": 7.139,
+   "at": 88.4
+  },
+  {
+   "key": "s17",
+   "text": "A small propeller spinning fast tears the water into bubbles that burst with a crackle.",
+   "dur": 4.387,
+   "at": 95.79
+  },
+  {
+   "key": "s18",
+   "text": "So hers is huge, with seven curved blades turning slowly.",
+   "dur": 4.131,
+   "at": 100.37
+  },
+  {
+   "key": "s19",
+   "text": "Machines sit on rubber mounts, and rubber tiles on the hull soak up sound.",
+   "dur": 5.069,
+   "at": 104.71
+  },
+  {
+   "key": "s20",
+   "text": "Down here it's pitch dark, so she finds her way by listening.",
+   "dur": 3.619,
+   "at": 110.22
+  },
+  {
+   "key": "s21",
+   "text": "Hundreds of microphones in her nose, and a cable trailing far behind, hear a ship's propeller kilometres away.",
+   "dur": 6.499,
+   "at": 114.04
+  },
+  {
+   "key": "s22",
+   "text": "To look, she raises a thin mast. Old ones were tubes of mirrors. New ones are cameras.",
+   "dur": 5.731,
+   "at": 120.79
+  },
+  {
+   "key": "s23",
+   "text": "A warship passes right overhead, listening hard, and hears nothing but the sea.",
+   "dur": 4.877,
+   "at": 126.97
+  },
+  {
+   "key": "end",
+   "text": "That's a submarine: a ship built to disappear.",
+   "dur": 3.0,
+   "at": 132.35
+  }
+ ],
+ "duration": 137.75
+}
