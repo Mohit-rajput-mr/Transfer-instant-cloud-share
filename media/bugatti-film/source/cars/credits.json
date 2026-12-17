@@ -1,0 +1,10 @@
+{
+ "bugatti": {
+  "file": "cars/chiron.jpg",
+  "label": "FOUND IN",
+  "car": "Bugatti Chiron",
+  "author": "Andrew Basterfield",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Bugatti_Chiron_(36559710091).jpg (1280 px copy, cropped to the car)"
+ }
+}
