@@ -1090,6 +1090,7 @@ def build_fab():
     FA["mask"] = box("euv_mask", MK + V((0, 0, 0.02)), (0.15, 0.15, 0.0064), mask_m, cl); box("euv_rstage", MK + V((0, 0, 0.12)), (0.9, 0.6, 0.15), steel, cl)
     # the wafer on its stage (which races back and forth, scanning under the light)
     FA["wstage"] = box("euv_wstage", WF + V((0, 0, -0.12)), (0.9, 0.9, 0.2), steel, cl); FA["wafer"] = wafer_mesh("euv_wafer", 0.15, 0.000775, mirror_si(), cl); FA["wafer"].location = WF
+    FA["mk"] = MK; build_litho(cl, MK, MK.z + 0.02 - 0.0032)
     # beams: the laser (infrared, drawn red) and the EUV light (invisible: drawn purple)
     FA["beam_m"] = plasma_mat("euv_beam", (0.5, 0.15, 1.0)); FA["laser_m"] = plasma_mat("laser_beam", (1.0, 0.02, 0.01))
     FA["beams"] = []
@@ -1107,7 +1108,135 @@ def build_fab():
     # lights: the yellow ceiling does most of it; a soft fill
     area_light("c_fill", F_ + V((-6, -10, 6)), M + V((0, 0, 1.5)), 8, 800, (1.0, 0.85, 0.5), cl)
     FA["inner"] = area_light("euv_inner", M + V((-1.5, -1.2, 3.0)), M + V((-1.5, 0, 1.5)), 3, 0, (0.85, 0.9, 1.0), cl)
-def fab_state(t, xray, beams, laser, plasma, scan):
+# ---------------------------------------------------------------- the lithography explainer (owner 2026-12-17)
+FW, FH = 0.026, 0.033   # one exposure field on the wafer = one big chip, 26 x 33 mm
+def chip_pattern(w=520, h=660, seed=11):
+    """A made-up chip layout (1 = mirror that reflects, 0 = absorber): blocks of wires, memory arrays, pads, split
+    recursively like a real floor plan. Used on the mask, in the light, and printed on the wafer."""
+    import numpy as np
+    g = random.Random(seed); A = np.zeros((h, w), np.float32)
+    def fill(x0, y0, x1, y1, depth):
+        if depth < 4 and (x1 - x0) > 40 and (y1 - y0) > 40 and (depth < 2 or g.random() < 0.7):
+            if (x1 - x0) > (y1 - y0): c = int(g.uniform(0.3, 0.7) * (x1 - x0)) + x0; fill(x0, y0, c, y1, depth + 1); fill(c, y0, x1, y1, depth + 1)
+            else: c = int(g.uniform(0.3, 0.7) * (y1 - y0)) + y0; fill(x0, y0, x1, c, depth + 1); fill(x0, c, x1, y1, depth + 1)
+            return
+        x0 += 4; y0 += 4; x1 -= 4; y1 -= 4   # the gutter between blocks
+        if x1 <= x0 or y1 <= y0: return
+        k = g.random(); yy, xx = np.mgrid[0:y1 - y0, 0:x1 - x0]
+        if k < 0.35: pt = g.choice((4, 6, 8)); B = (yy % pt) < pt / 2          # wires along x
+        elif k < 0.6: pt = g.choice((4, 6, 8)); B = (xx % pt) < pt / 2         # wires along y
+        elif k < 0.85: pt = g.choice((6, 8)); B = ((xx % pt) < pt * 0.6) & ((yy % pt) < pt * 0.45)   # a memory array
+        else: B = ((xx // 10 + yy // 10) % 2) == 0                                 # big pads
+        A[y0:y1, x0:x1] = B
+    fill(0, 0, w, h, 0); A[:3, :] = A[-3:, :] = 1; A[:, :3] = A[:, -3:] = 1
+    im = bpy.data.images.new("chip_pattern", w, h, float_buffer=True); px = np.repeat(A.ravel(), 4); px[3::4] = 1.0
+    im.pixels.foreach_set(px); im.pack(); return im
+def pattern_node(N, L, im, vec):
+    t = N.new("ShaderNodeTexImage"); t.image = im; t.interpolation = "Closest"; t.extension = "CLIP"; L.new(vec, t.inputs["Vector"])
+    s = N.new("ShaderNodeSeparateColor"); L.new(t.outputs["Color"], s.inputs["Color"]); return s.outputs[0]
+def node_math(N, L):
+    def mth(op, a, b_=None, clamp=False):
+        n = N.new("ShaderNodeMath"); n.operation = op; n.use_clamp = clamp
+        for k, x in enumerate((a, b_)):
+            if x is None: continue
+            if isinstance(x, (int, float)): n.inputs[k].default_value = x
+            else: L.new(x, n.inputs[k])
+        return n.outputs[0]
+    return mth
+def litho_mats(im):
+    # mask face: dark absorber; the mirror parts glow purple where the EUV light hits them ('val')
+    m = bpy.data.materials.new("litho_mask"); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; b = N["Principled BSDF"]
+    tc = N.new("ShaderNodeTexCoord"); pc = pattern_node(N, L, im, tc.outputs["UV"])
+    mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs["A"].default_value = (0.02, 0.02, 0.025, 1); mx.inputs["B"].default_value = (0.55, 0.5, 0.7, 1)
+    L.new(pc, mx.inputs["Factor"]); L.new(mx.outputs["Result"], b.inputs["Base Color"]); b.inputs["Metallic"].default_value = 0.9; b.inputs["Roughness"].default_value = 0.15
+    v = N.new("ShaderNodeValue"); v.outputs[0].default_value = 0.0; m["val"] = v.name
+    mu = N.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(pc, mu.inputs[0]); L.new(v.outputs[0], mu.inputs[1])
+    b.inputs["Emission Color"].default_value = (0.55, 0.2, 1.0, 1); L.new(mu.outputs[0], b.inputs["Emission Strength"])
+    # a ghost: the pattern carried by the light (glowing where the mask reflected, nearly clear elsewhere)
+    gm = bpy.data.materials.new("litho_ghost"); gm.use_nodes = True; N = gm.node_tree.nodes; L = gm.node_tree.links; N.remove(N["Principled BSDF"])
+    tc = N.new("ShaderNodeTexCoord"); pc = pattern_node(N, L, im, tc.outputs["UV"]); mth = node_math(N, L)
+    v = N.new("ShaderNodeValue"); v.outputs[0].default_value = 0.0; gm["val"] = v.name
+    em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.75, 0.5, 1.0, 1); L.new(mth("MULTIPLY", pc, v.outputs[0]), em.inputs["Strength"])
+    tr = N.new("ShaderNodeBsdfTransparent"); mx = N.new("ShaderNodeMixShader"); L.new(mth("ADD", mth("MULTIPLY", pc, 0.3), 0.65), mx.inputs["Fac"])
+    L.new(tr.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], N["Material Output"].inputs["Surface"])
+    return m, gm
+def resist_mat(im, order):
+    """The light-sensitive film on the wafer: fields already printed show the chip's pattern (purple = exposed), the
+    current field is being swept by the bright slit, the rest are still plain film. 'done' = fields done (float)."""
+    import numpy as np
+    m = bpy.data.materials.new("litho_resist"); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; b = N["Principled BSDF"]; mth = node_math(N, L)
+    oi = bpy.data.images.new("field_order", 12, 10, float_buffer=True); px = np.full(12 * 10 * 4, -1.0, np.float32)
+    for (i, j), n in order.items(): q = ((j + 5) * 12 + (i + 6)) * 4; px[q:q + 4] = n
+    oi.pixels.foreach_set(px); oi.pack()
+    tc = N.new("ShaderNodeTexCoord"); sep = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["Object"], sep.inputs["Vector"])
+    fx = mth("ADD", mth("DIVIDE", sep.outputs["X"], FW), 0.5); fy = mth("ADD", mth("DIVIDE", sep.outputs["Y"], FH), 0.5)
+    cxy = N.new("ShaderNodeCombineXYZ"); L.new(mth("DIVIDE", mth("ADD", mth("FLOOR", fx), 6.5), 12.0), cxy.inputs[0]); L.new(mth("DIVIDE", mth("ADD", mth("FLOOR", fy), 5.5), 10.0), cxy.inputs[1])
+    idx = pattern_node(N, L, oi, cxy.outputs[0])
+    lx = mth("FRACT", fx); ly = mth("FRACT", fy); luv = N.new("ShaderNodeCombineXYZ"); L.new(lx, luv.inputs[0]); L.new(ly, luv.inputs[1])
+    pat = pattern_node(N, L, im, luv.outputs[0])
+    dn = N.new("ShaderNodeValue"); dn.outputs[0].default_value = 0.0; m["done"] = dn.name
+    sl = N.new("ShaderNodeValue"); sl.outputs[0].default_value = -1.0; m["slit"] = sl.name   # slit position 0..1 in the current field (-1 = none)
+    used = mth("GREATER_THAN", idx, -0.5); fd = mth("FLOOR", dn.outputs[0])
+    full = mth("MULTIPLY", used, mth("LESS_THAN", idx, mth("SUBTRACT", fd, 0.5)))
+    cur = mth("MULTIPLY", used, mth("LESS_THAN", mth("ABSOLUTE", mth("SUBTRACT", idx, fd)), 0.5))
+    part = mth("MULTIPLY", cur, mth("LESS_THAN", ly, sl.outputs[0]))
+    expo = mth("MULTIPLY", mth("MAXIMUM", full, part), pat)
+    mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs["A"].default_value = (0.7, 0.33, 0.05, 1); mx.inputs["B"].default_value = (0.12, 0.03, 0.25, 1)
+    L.new(expo, mx.inputs["Factor"]); L.new(mx.outputs["Result"], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.25
+    # the scribe lines between fields, the slit glow, a faint self-glow so the film reads inside the dark tool
+    edge = mth("MULTIPLY", used, mth("MAXIMUM", mth("GREATER_THAN", mth("ABSOLUTE", mth("SUBTRACT", lx, 0.5)), 0.485), mth("GREATER_THAN", mth("ABSOLUTE", mth("SUBTRACT", ly, 0.5)), 0.485)))
+    slit = mth("MULTIPLY", cur, mth("LESS_THAN", mth("ABSOLUTE", mth("SUBTRACT", ly, sl.outputs[0])), 0.05))
+    es = mth("ADD", mth("ADD", mth("MULTIPLY", slit, 9.0), mth("MULTIPLY", edge, 0.4)), mth("MULTIPLY", mth("SUBTRACT", 1.0, expo), 0.08))
+    ec = N.new("ShaderNodeMix"); ec.data_type = "RGBA"; ec.inputs["A"].default_value = (0.9, 0.45, 0.08, 1); ec.inputs["B"].default_value = (0.6, 0.3, 1.0, 1)
+    L.new(mth("MAXIMUM", slit, expo), ec.inputs["Factor"]); L.new(ec.outputs["Result"], b.inputs["Emission Color"]); L.new(es, b.inputs["Emission Strength"])
+    return m
+def build_litho(cl, MK, mask_z):
+    im = chip_pattern(); FA["pat"] = im; mm_, gm = litho_mats(im); FA["lmask_m"] = mm_; FA["ghost_m"] = gm
+    # the patterned area on the mask's underside (104 x 132 mm, facing down at the light)
+    hw, hh = 0.052, 0.066
+    o = mesh_obj("euv_mask_face", [(-hw, -hh, 0), (-hw, hh, 0), (hw, hh, 0), (hw, -hh, 0)], [(0, 1, 2, 3)], mm_, coll=cl)
+    o.data.uv_layers.new(); uv = o.data.uv_layers[0].data
+    for k, c in enumerate([(0, 0), (0, 1), (1, 1), (1, 0)]): uv[k].uv = c
+    o.location = V((MK.x, MK.y, mask_z - 0.0004)); FA["mask_face"] = o
+    # ghosts: the same pattern riding the beam (each a camera-facing card; unit size, scaled per frame)
+    FA["ghosts"] = []
+    for k in range(5):
+        g = mesh_obj("euv_ghost", [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)], [(0, 1, 2, 3)], gm, coll=cl)
+        g.data.uv_layers.new(); uv = g.data.uv_layers[0].data
+        for j, c in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]): uv[j].uv = c
+        g.visible_shadow = False; g.rotation_mode = "QUATERNION"; g.hide_render = True; FA["ghosts"].append(g)
+    # the fields on the wafer, printed row by row (snake order), only those wholly on the wafer
+    order = {}; n = 0
+    for j in range(-4, 5):
+        row = [i for i in range(-5, 6) if all(math.hypot((i + sx * 0.5) * FW, (j + sy * 0.5) * FH) < 0.146 for sx in (-1, 1) for sy in (-1, 1))]
+        for i in (row if (j + 4) % 2 == 0 else row[::-1]): order[(i, j)] = n; n += 1
+    FA["order"] = sorted(order, key=order.get); FA["nfields"] = n
+    FA["resist_m"] = resist_mat(im, order)
+    FA["resist"] = wafer_mesh("euv_resist", 0.1495, 0.00005, FA["resist_m"], cl, notch=False); FA["resist"].hide_render = True
+def litho_state(k_mask, ghost_u0, ghost_k, done, cam):
+    """k_mask: mask glow; ghosts at u0 + k/5 of the way mask -> wafer, ghost_k brightness; done: fields printed (float;
+    its fraction = the slit's sweep of the current field). Returns the wafer offset that puts the slit under the beam."""
+    mat_val(FA["lmask_m"], 4.0 * k_mask); mat_val(FA["ghost_m"], 6.0 * ghost_k)
+    pth = FA["path"]; P = pth[pth.index(FA["mk"]):]
+    seg = [(P[i + 1] - P[i]).length for i in range(len(P) - 1)]; tot = sum(seg)
+    for k, g in enumerate(FA["ghosts"]):
+        u = (ghost_u0 + k / 5.0) % 1.0; f = clamp(u / 0.06) * clamp((1 - u) / 0.12); g.hide_render = ghost_k <= 0 or f <= 0
+        s_ = u * tot; i = 0
+        while i < len(seg) - 1 and s_ > seg[i]: s_ -= seg[i]; i += 1
+        pos = P[i].lerp(P[i + 1], min(1.0, s_ / seg[i])); g.location = pos
+        sc = 2.4 * (1 - 0.75 * u) * f; g.scale = (0.104 * sc, 0.132 * sc, 1)   # 4x smaller by the time it lands
+        g.rotation_quaternion = V((0, 0, 1)).rotation_difference((cam - pos).normalized())
+    rm = FA["resist_m"]; n = FA["nfields"]; d = min(max(done, 0.0), n - 0.001); i = int(d); fr = d - i
+    set_node(rm, "done", d); sl = fr / 0.7 if fr < 0.7 else 1.0; set_node(rm, "slit", sl if done > 0 else -1.0)
+    FA["resist"].hide_render = False
+    # the stage: scans the current field under the fixed slit, then steps to the next field
+    fi, fj = FA["order"][i]; c0 = V((fi * FW, fj * FH, 0)); y_sl = c0.y - FH / 2 + sl * FH
+    if fr < 0.7: off = V((c0.x, y_sl, 0))
+    else:
+        ni, nj = FA["order"][min(i + 1, n - 1)]; c1 = V((ni * FW, nj * FH, 0)); u = sm((fr - 0.7) / 0.3)
+        off = V((c0.x, c0.y + FH / 2, 0)).lerp(V((c1.x, c1.y - FH / 2, 0)), u)
+    return off
+def fab_state(t, xray, beams, laser, plasma, scan, woff=None):
     for o in FA["hull"]:
         for ms in o.data.materials: mat_val(ms, 1 - 0.96 * xray)
     mat_val(FA["ffu_m"], 0.45 * (1 - 0.8 * xray))
@@ -1120,7 +1249,11 @@ def fab_state(t, xray, beams, laser, plasma, scan):
         z = 0.35 - ((t * 3.0 + k / 40) % 1.0) * 0.8
         if -0.45 < z < 0.35: P.append(FA["plasma_at"] + V((0, 0, z)))
     FA["drops"].set(P, None, [(0.004,) * 3] * len(P))
-    FA["wstage"].location.x = FA["path"][-1].x + 0.25 * math.sin(scan * 6.0); FA["wafer"].location.x = FA["wstage"].location.x
+    WF = FA["path"][-1]; FA["wstage"].location = WF + V((0.25 * math.sin(scan * 6.0), 0, -0.12)); FA["wafer"].location = WF + V((0.25 * math.sin(scan * 6.0), 0, 0))
+    if woff is not None: FA["wafer"].location = WF - woff; FA["wstage"].location = WF - woff + V((0, 0, -0.12))   # stepping field by field (litho)
+    FA["resist"].location = FA["wafer"].location + V((0, 0, 0.000775 / 2 + 0.00003)); FA["resist"].hide_render = True
+    for g in FA["ghosts"]: g.hide_render = True
+    mat_val(FA["lmask_m"], 0.0)
     P = []
     for k, ph in enumerate(FA["foup_ph"]):
         x = ((t * 1.2 + ph * 58) % 58) - 29; P.append(FAB + V((x, -3.0 if k % 2 else 6.0, 5.3)))
@@ -1176,6 +1309,78 @@ def drop_state(t, fall, pre, flat_k, main, plasma, rays):
 NANO = V((6000, -3000, 0))
 NA = {}
 GP, SP_, NG, NS = 50.0, 150.0, 40, 16   # gate pitch (x), sheet-stack pitch (y), gates, stacks
+def add_cut(m, mode):
+    """Make a material go clear in part of space (values set per frame): mode "z" = above a height (a section plane that
+    peels the wiring off above the diving camera); mode "ball" = inside a sphere (an x-ray bubble into the silicon)."""
+    N = m.node_tree.nodes; L = m.node_tree.links; out = N["Material Output"]; sh = out.inputs["Surface"].links[0].from_socket
+    geo = N.new("ShaderNodeNewGeometry"); tr = N.new("ShaderNodeBsdfTransparent"); mx = N.new("ShaderNodeMixShader")
+    if mode == "z":
+        sep = N.new("ShaderNodeSeparateXYZ"); L.new(geo.outputs["Position"], sep.inputs["Vector"])
+        v = N.new("ShaderNodeValue"); v.outputs[0].default_value = 1e9; m["clip"] = v.name
+        mr = N.new("ShaderNodeMapRange"); L.new(sep.outputs["Z"], mr.inputs["Value"]); L.new(v.outputs[0], mr.inputs["From Min"])
+        ad = N.new("ShaderNodeMath"); ad.operation = "ADD"; ad.inputs[1].default_value = 30.0; L.new(v.outputs[0], ad.inputs[0]); L.new(ad.outputs[0], mr.inputs["From Max"])
+        fac = mr.outputs[0]   # 0 below the plane (solid) -> 1 above (clear)
+    else:
+        c = N.new("ShaderNodeCombineXYZ"); vs = []
+        for i, ax in enumerate("XYZ"):
+            v = N.new("ShaderNodeValue"); v.outputs[0].default_value = 0.0; m["c" + ax] = v.name; L.new(v.outputs[0], c.inputs[i])
+        r = N.new("ShaderNodeValue"); r.outputs[0].default_value = 0.0; m["rad"] = r.name
+        dv = N.new("ShaderNodeVectorMath"); dv.operation = "DISTANCE"; L.new(geo.outputs["Position"], dv.inputs[0]); L.new(c.outputs[0], dv.inputs[1])
+        lt = N.new("ShaderNodeMath"); lt.operation = "LESS_THAN"; L.new(dv.outputs["Value"], lt.inputs[0]); L.new(r.outputs[0], lt.inputs[1])
+        fac = lt.outputs[0]
+    L.new(fac, mx.inputs["Fac"]); L.new(sh, mx.inputs[1]); L.new(tr.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], out.inputs["Surface"])
+def set_node(m, key, v):
+    if key in m: m.node_tree.nodes[m[key]].outputs[0].default_value = v
+def die_zoom_mat(hero, dc):
+    """The die's top as seen at any distance: 5 nested grids of circuit blocks (2 mm cores down to 0.4 um cell rows),
+    each shown only once the camera is close enough to resolve it, plus the thin-film rainbow. Object coords (nm) are
+    measured from the die centre; the window ('win', nm) is a round hole around the hero patch; 'alpha' fades it all."""
+    m = bpy.data.materials.new("n_diez"); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; b = N["Principled BSDF"]
+    tc = N.new("ShaderNodeTexCoord"); cam = N.new("ShaderNodeCameraData")
+    col = None; g = random.Random(3)
+    for k, S in enumerate((2.0e6, 4.0e5, 4.0e4, 4.0e3, 4.0e2)):
+        br = N.new("ShaderNodeTexBrick"); br.offset = 0.0 if k % 2 == 0 else 0.5; br.inputs["Scale"].default_value = 1.0 / S
+        br.inputs["Mortar Size"].default_value = 0.05 if k < 4 else 0.25; br.inputs["Brick Width"].default_value = 1.0; br.inputs["Row Height"].default_value = 0.8 if k != 4 else 0.25
+        c1 = [(0.9, 0.94, 1.0), (1.0, 0.92, 0.75), (0.8, 0.9, 1.0), (0.97, 0.97, 1.0), (1.0, 0.9, 0.75)][k]
+        br.inputs["Color1"].default_value = (*c1, 1); br.inputs["Color2"].default_value = (c1[0] * 0.8, c1[1] * 0.85, c1[2] * 0.95, 1)
+        br.inputs["Mortar"].default_value = (0.3, 0.29, 0.27, 1); L.new(tc.outputs["Object"], br.inputs["Vector"])
+        # visible once a block is > ~1/80 of the view height: w = clamp(S / (dist * 0.0125) - 0.5)
+        dv = N.new("ShaderNodeMath"); dv.operation = "DIVIDE"; dv.inputs[0].default_value = S / 0.0125; L.new(cam.outputs["View Distance"], dv.inputs[1])
+        w = N.new("ShaderNodeMath"); w.operation = "SUBTRACT"; w.use_clamp = True; w.inputs[1].default_value = 0.5; L.new(dv.outputs[0], w.inputs[0])
+        # ... and gone again once a block is > ~15x the view (its mortar would be a black wall across the frame)
+        q = N.new("ShaderNodeMath"); q.operation = "DIVIDE"; q.inputs[0].default_value = S / 15.0; L.new(cam.outputs["View Distance"], q.inputs[1])
+        w2 = N.new("ShaderNodeMath"); w2.operation = "SUBTRACT"; w2.use_clamp = True; w2.inputs[0].default_value = 2.0; L.new(q.outputs[0], w2.inputs[1])
+        w3 = N.new("ShaderNodeMath"); w3.operation = "MULTIPLY"; L.new(w.outputs[0], w3.inputs[0]); L.new(w2.outputs[0], w3.inputs[1]); w = w3
+        mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs["A"].default_value = (1, 1, 1, 1); L.new(w.outputs[0], mx.inputs["Factor"]); L.new(br.outputs["Color"], mx.inputs["B"])
+        if col is None: col = mx.outputs["Result"]
+        else:
+            mu = N.new("ShaderNodeMix"); mu.data_type = "RGBA"; mu.blend_type = "MULTIPLY"; mu.inputs["Factor"].default_value = 1.0
+            L.new(col, mu.inputs["A"]); L.new(mx.outputs["Result"], mu.inputs["B"]); col = mu.outputs["Result"]
+    tint = N.new("ShaderNodeMix"); tint.data_type = "RGBA"; tint.blend_type = "MULTIPLY"; tint.inputs["Factor"].default_value = 1.0
+    L.new(col, tint.inputs["A"]); tint.inputs["B"].default_value = (0.6, 0.62, 0.68, 1); col = tint.outputs["Result"]
+    L.new(col, b.inputs["Base Color"]); b.inputs["Metallic"].default_value = 0.55; b.inputs["Roughness"].default_value = 0.28
+    if "Thin Film Thickness" in b.inputs:
+        nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 1.5e-7; L.new(tc.outputs["Object"], nz.inputs["Vector"])
+        mr = N.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = 250; mr.inputs["To Max"].default_value = 650; L.new(nz.outputs["Fac"], mr.inputs["Value"]); L.new(mr.outputs[0], b.inputs["Thin Film Thickness"])
+    # opacity: alpha x (outside the window)
+    hx = N.new("ShaderNodeCombineXYZ"); hx.inputs[0].default_value = hero.x - dc.x; hx.inputs[1].default_value = hero.y - dc.y
+    ds = N.new("ShaderNodeVectorMath"); ds.operation = "DISTANCE"; sep = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["Object"], sep.inputs["Vector"])
+    cxy = N.new("ShaderNodeCombineXYZ"); L.new(sep.outputs["X"], cxy.inputs[0]); L.new(sep.outputs["Y"], cxy.inputs[1]); L.new(cxy.outputs[0], ds.inputs[0]); L.new(hx.outputs[0], ds.inputs[1])
+    win = N.new("ShaderNodeValue"); win.outputs[0].default_value = 0.0; m["win"] = win.name
+    gt = N.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; L.new(ds.outputs["Value"], gt.inputs[0]); L.new(win.outputs[0], gt.inputs[1])
+    al = N.new("ShaderNodeValue"); al.outputs[0].default_value = 1.0; m["alpha"] = al.name
+    mu = N.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(gt.outputs[0], mu.inputs[0]); L.new(al.outputs[0], mu.inputs[1])
+    tr = N.new("ShaderNodeBsdfTransparent"); mx = N.new("ShaderNodeMixShader"); L.new(mu.outputs[0], mx.inputs["Fac"]); L.new(tr.outputs[0], mx.inputs[1]); L.new(b.outputs[0], mx.inputs[2])
+    L.new(mx.outputs[0], N["Material Output"].inputs["Surface"])
+    # a glowing rim around the window so the cut reads as an x-ray lens
+    rim1 = N.new("ShaderNodeMath"); rim1.operation = "SUBTRACT"; L.new(ds.outputs["Value"], rim1.inputs[0]); L.new(win.outputs[0], rim1.inputs[1])
+    rim2 = N.new("ShaderNodeMath"); rim2.operation = "ABSOLUTE"; L.new(rim1.outputs[0], rim2.inputs[0])
+    rim3 = N.new("ShaderNodeMath"); rim3.operation = "LESS_THAN"; rim3.inputs[1].default_value = 40.0; L.new(rim2.outputs[0], rim3.inputs[0])
+    rim4 = N.new("ShaderNodeMath"); rim4.operation = "MULTIPLY"; L.new(rim3.outputs[0], rim4.inputs[0]); L.new(mu.outputs[0], rim4.inputs[1])
+    rim5 = N.new("ShaderNodeMath"); rim5.operation = "MULTIPLY"; rim5.inputs[1].default_value = 4.0; L.new(rim4.outputs[0], rim5.inputs[0])
+    em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.35, 0.75, 1.0, 1); L.new(rim5.outputs[0], em.inputs["Strength"])
+    ad = N.new("ShaderNodeAddShader"); L.new(mx.outputs[0], ad.inputs[0]); L.new(em.outputs[0], ad.inputs[1]); L.new(ad.outputs[0], N["Material Output"].inputs["Surface"])
+    return m
 def nano_mats():
     m = {}
     m["si"] = flat("n_si", (0.35, 0.37, 0.42), rough=0.35, metal=0.5)
@@ -1188,13 +1393,16 @@ def nano_mats():
     m["sd"] = flat("n_sd", (0.25, 0.45, 0.32), rough=0.35, metal=0.3)
     m["cu"] = flat("n_cu", (0.85, 0.45, 0.25), rough=0.2, metal=1.0)
     m["e"] = emit("n_electron", (0.25, 0.65, 1.0), 12.0)
+    add_cut(m["cu"], "z")
+    m["sheet"] = flat("n_sheet", (0.35, 0.37, 0.42), rough=0.35, metal=0.5); add_cut(m["sheet"], "ball")   # the nanosheets (x-ray bubble)
+    for k in ("gate", "sd"): add_cut(m[k], "ball")
     return m
 def device_obj(name, M_, cl):
     """One gate-all-around transistor (at origin): 3 silicon nanosheets (x = current direction) through a gate that wraps
     them (a band along y), source/drain blocks at both ends. Sizes in nm."""
     parts = []
     for k in range(3):   # the sheets: 30 nm wide, 5 nm thick, 10 nm apart
-        parts.append(box(name + "_sheet", (0, 0, 8 + k * 13), (GP * 0.98, 30, 5), M_["si"], cl))
+        parts.append(box(name + "_sheet", (0, 0, 8 + k * 13), (GP * 0.98, 30, 5), M_["sheet"], cl))
     g = box(name + "_gate", (0, 0, 22), (15, 50, 44), M_["gate"], cl)
     s_ = box(name + "_src", (-GP / 2 + 6, 0, 20), (12, 36, 40), M_["sd"], cl); parts.append(box(name + "_drn", (GP / 2 - 6, 0, 20), (12, 36, 40), M_["sd"], cl))
     # join into one mesh
@@ -1248,8 +1456,45 @@ def build_nano():
         src = box(f"n_w{lv}_src", (0, 0, 0), ((W_x, pitch * 0.5, th) if along_x else (pitch * 0.5, W_y, th)), M_["cu"], cl)
         inst = Inst(f"n_w{lv}", src, n, cl)
         pts = [N_ + (V((W_x / 2, (i + 0.5) * pitch, z)) if along_x else V(((i + 0.5) * pitch, W_y / 2, z))) for i in range(n)]
-        NA["wires"].append((inst, pts, z)); z += th * 2.2; pitch *= 1.28 if lv % 2 else 1.0; th *= 1.22
+        NA["wires"].append((inst, pts, z, th)); z += th * 2.2; pitch *= 1.28 if lv % 2 else 1.0; th *= 1.22
     NA["top"] = z
+    # the same wiring + transistor field continued 2 tiles each way, shown only in the unbroken zoom, so the dive never
+    # looks past the edge of the patch into the void
+    R = 2; X0, X1 = N_.x - R * W_x, N_.x + (R + 1) * W_x; Y0, Y1 = N_.y - R * W_y, N_.y + (R + 1) * W_y
+    NA["wiresS"] = []; z = 60.0; pitch = 40.0; th = 20.0
+    for lv in range(13):
+        along_x = lv % 2 == 0
+        n = int(((Y1 - Y0) if along_x else (X1 - X0)) / pitch)
+        src = box(f"n_wS{lv}_src", (0, 0, 0), (((X1 - X0), pitch * 0.5, th) if along_x else (pitch * 0.5, (Y1 - Y0), th)), M_["cu"], cl)
+        pts = [V(((X0 + X1) / 2, Y0 + (i + 0.5) * pitch, z)) if along_x else V((X0 + (i + 0.5) * pitch, (Y0 + Y1) / 2, z)) for i in range(n)]
+        NA["wiresS"].append((Inst(f"n_wS{lv}", src, n, cl), pts, z, th)); z += th * 2.2; pitch *= 1.28 if lv % 2 else 1.0; th *= 1.22
+    NA["devS_pts"] = [N_ + V((tx * W_x + i * GP + GP / 2, ty * W_y + j * SP_ + SP_ / 2, 0)) for tx in range(-R, R + 1) for ty in range(-R, R + 1)
+                      if (tx, ty) != (0, 0) for j in range(NS) for i in range(NG)]
+    NA["devS"] = Inst("n_devS", dev, len(NA["devS_pts"]), cl)
+    NA["baseS"] = box("n_baseS", V(((X0 + X1) / 2, (Y0 + Y1) / 2, N_.z - 60)), (X1 - X0, Y1 - Y0, 100), M_["si"], cl)
+    # ---- the whole die around this patch (26 x 33 mm = 26e6 x 33e6 nm), for the unbroken zoom from the chip down to one
+    # transistor: a plane whose texture holds every scale (blocks, sub-blocks, arrays, cell rows) and fades in by distance;
+    # an x-ray window around the patch opens as the camera dives. It casts no shadow (the sun still lights the patch).
+    hero = NA["hero_at"]; NA["dive_at"] = hero + V((-10.25, 0, 34.0))   # the top nanosheet, between the source and the gate
+    dc = hero + V((-0.22 * 26e6, 0.18 * 33e6, 0)); NA["die_c"] = V((dc.x, dc.y, z + 60))
+    pl = mesh_obj("n_die", [(-13e6, -16.5e6, 0), (13e6, -16.5e6, 0), (13e6, 16.5e6, 0), (-13e6, 16.5e6, 0)], [(0, 1, 2, 3)], die_zoom_mat(hero, dc), coll=cl)
+    pl.location = NA["die_c"]; pl.visible_shadow = False; NA["die"] = pl
+    # the one transistor, outlined
+    fr = emit("n_frame", (1.0, 0.82, 0.3), 6.0); NA["frame_m"] = fr; NA["frame"] = []
+    for (c, s3) in (((0, -27, 47), (56, 2.5, 2.5)), ((0, 27, 47), (56, 2.5, 2.5)), ((-27, 0, 47), (2.5, 56, 2.5)), ((27, 0, 47), (2.5, 56, 2.5))):
+        NA["frame"].append(box("n_frame", hero + V(c), s3, fr, cl))
+    # silicon atoms of the top sheet near the dive point (diamond lattice, a = 0.543 nm), shown inside the x-ray bubble
+    a = 0.543; basis = [(0, 0, 0), (0, .5, .5), (.5, 0, .5), (.5, .5, 0), (.25, .25, .25), (.25, .75, .75), (.75, .25, .75), (.75, .75, .25)]
+    da = NA["dive_at"]; P = []; Rb = 6.0
+    for i in range(-13, 13):
+        for j in range(-13, 13):
+            for k in range(-6, 6):
+                for b_ in basis:
+                    q = V(((i + b_[0]) * a, (j + b_[1]) * a, (k + b_[2]) * a)) + V((0, 0, -0.1))
+                    w = da + q
+                    if q.length < Rb and 31.5 <= w.z <= 36.5: P.append(w)
+    NA["atom_pts"] = P; asrc = sphere("n_atom_src", (0, 0, 0), 1.0, flat("n_atom", (0.55, 0.64, 0.8), rough=0.3), cl, 12, 6)
+    NA["atoms"] = Inst("n_atoms", asrc, len(P), cl)
     NA["sun"] = sun_light("n_key", (-0.5, -0.7, -0.9), 2.5, (1.0, 0.97, 0.92), cl, 8); sun_light("n_rim", (0.6, 0.8, -0.4), 1.2, (0.6, 0.75, 1.0), cl, 15)
 def nano_state(t, m):
     """m: expose 0..1 (light on the open stripes), dev 0..1 (develop: exposed resist washes away), etch 0..1, strip 0..1,
@@ -1293,7 +1538,23 @@ def nano_state(t, m):
     NA["bac"].location = N_ + V((NG * GP * 0.55, NS * SP_ * 0.5, 400 + (1 - sm(b)) * 2500)); NA["bac"].rotation_euler = (0, 0, 0.35)
     d = m.get("dust", 0); NA["dust"].hide_render = d <= 0; NA["dust"].location = N_ + V((NG * GP * 0.45, NS * SP_ * 0.45, 700 + (1 - sm(d)) * 3000))
     w = m.get("wires", 0); nl = len(NA["wires"])
-    for k, (inst, pts, z) in enumerate(NA["wires"]): inst.set(pts if w * nl > k else [])
+    clip = m.get("clip", 1e9); sur = m.get("surround", 0) > 0
+    # a layer wholly above the section plane is removed, not just made clear: Cycles stops after 8 clear surfaces (black)
+    for k, (inst, pts, z, th) in enumerate(NA["wires"]): inst.set(pts if (not sur and w * nl > k and z - th / 2 < clip + 30) else [])
+    for k, (inst, pts, z, th) in enumerate(NA["wiresS"]): inst.set(pts if (sur and w * nl > k and z - th / 2 < clip + 30) else [])
+    NA["devS"].set(NA["devS_pts"] if sur else []); NA["baseS"].hide_render = not sur; NA["base"].hide_render = sur
+    # the unbroken zoom: the die plane (opacity + window), the copper section plane, the hero frame, the x-ray bubble + atoms
+    die = m.get("die", 0); NA["die"].hide_render = die <= 0; dm = NA["die"].active_material
+    set_node(dm, "alpha", die); set_node(dm, "win", m.get("win", 0.0))
+    set_node(M_["cu"], "clip", m.get("clip", 1e9))
+    fk = m.get("frame", 0)
+    for o in NA["frame"]: o.hide_render = fk <= 0
+    mat_val(NA["frame_m"], 6.0 * fk)
+    rb = m.get("bubble", 0.0); da = NA["dive_at"]
+    for k in ("sheet", "gate", "sd"):
+        for ax, v in zip("XYZ", da): set_node(M_[k], "c" + ax, v)
+        set_node(M_[k], "rad", rb)
+    ak = clamp(rb / 6.0); NA["atoms"].set(NA["atom_pts"] if ak > 0 else [], None, [(0.105 * ak,) * 3] * (len(NA["atom_pts"]) if ak > 0 else 0))
 
 # ================================================================ STATION I: wafer, dies, the package (real scale, studio)
 PKG = V((0, -600, -400))
@@ -1461,6 +1722,7 @@ def look(p, g, fov=50):
     co = W_["cam"]; co.location = V(p); d = (V(g) - V(p)); dist = d.length; d.normalize()
     co.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); co.data.angle = math.radians(fov)
     co.data.clip_start = max(2e-6, min(0.05, dist * 0.02)) if dist < 50 else dist * 0.002
+    co.data.clip_end = max(60000.0, dist * 30.0)
 def build():
     W_.clear(); reset_core(); make_camera()
     build_beach(); build_sand_heap(); build_atoms(); build_furnace(); build_puller(); build_saw(); build_fab(); build_drop(); build_nano(); build_package(); build_math(); build_dc()
@@ -1516,6 +1778,41 @@ def lab(t, p, text, t0, t1, color="#ffffff"):
     if t0 <= t < t1: ov("label", p=list(p), text=text, t0=t0, t1=t1, color=color)
 def big(t, text, t0, t1, y=300, px=92, color="#ffffff", sub=None, x=540):
     if t0 <= t < t1: ov("counter", text=text, t0=t0, t1=t1, y=y, px=px, color=color, sub=sub, x=x)
+def mono(xs, ys, x):
+    """Monotone cubic through (xs, ys) (Fritsch-Carlson): a smooth curve with no overshoot and no stops at the keys."""
+    n = len(xs)
+    if x <= xs[0]: return ys[0]
+    if x >= xs[-1]: return ys[-1]
+    dl = [(ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]) for i in range(n - 1)]
+    m = [dl[0]] + [0.0 if dl[i - 1] * dl[i] <= 0 else 2 / (1 / dl[i - 1] + 1 / dl[i]) for i in range(1, n - 1)] + [dl[-1]]
+    m[0] = 0.0; m[-1] = 0.0
+    i = max(j for j in range(n - 1) if xs[j] <= x); h = xs[i + 1] - xs[i]; u = (x - xs[i]) / h
+    h00, h10, h01, h11 = 2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u, -2 * u ** 3 + 3 * u ** 2, u ** 3 - u ** 2
+    return h00 * ys[i] + h10 * h * m[i] + h01 * ys[i + 1] + h11 * h * m[i + 1]
+def zoom_cam(t, h15, T, E):
+    """The count + wires zoom: distance (log, monotone), target and view direction, all continuous with the germ shot."""
+    N_ = NANO; g0 = N_ + V((1100, 1200, 300)); d0v = (N_ + V((900, -2600, 3000))) - g0
+    tw = T["wires"]
+    xs = [h15, h15 + 1.2, T["count"] + 2.2, tw - 0.6, tw + 1.6, tw + 3.0, tw + 4.0, tw + 5.4, tw + 6.4, tw + 7.0]
+    ls = [math.log10(d0v.length), 5.3, 7.75, 7.35, 6.1, 4.6, 3.6, 2.35, 1.55, 1.0]
+    ld = mono(xs, ls, t); d = 10 ** ld
+    die_c = NA["die_c"]; da = NA["dive_at"]
+    out = t < T["count"] + 2.2   # pulling out: from the germ target to the die centre; diving: from the die centre to the atoms
+    # the target slides toward the die centre only as far as keeps the patch in frame (a third of the distance)
+    a_ = g0 if out else da; off = die_c - a_; g = a_ + off * min(1.0, 0.33 * d * (1.0 if out else sm(clamp((ld - 4.3) / 1.2))) / off.length)
+    D0 = V((0.0, -0.3, 1.0)).normalized(); Df = V((-0.15, -0.6, 0.79)).normalized()
+    if out: dirv = d0v.normalized().slerp(D0, sm(clamp((ld - math.log10(d0v.length)) / (7.0 - math.log10(d0v.length)))))
+    else: dirv = D0.slerp(Df, sm(clamp((5.0 - ld) / (5.0 - 1.0))))
+    return d, g, 40.0, dirv
+def zoom_scale(t, d, fv):
+    """A scale bar that always shows a round real length (1, 2 or 5 x 10^n) for the current zoom."""
+    vis = 2 * d * math.tan(math.radians(fv) / 2)   # nm across the frame height (1920 px)
+    want = vis * 200 / 1920; e = math.floor(math.log10(want)); nice = min((1, 2, 5, 10), key=lambda k: abs(math.log10(k * 10 ** e / want))) * 10 ** e
+    px = nice / vis * 1920
+    for unit, f in (("mm", 1e6), ("µm", 1e3), ("nm", 1.0)):
+        if nice >= f: txt = f"{nice / f:g} {unit}"; break
+    else: txt = f"{nice:g} nm"
+    ov("scale", px=px, text=txt, t0=t - 1, t1=t + 1, color="#ffffff")
 def state(t):
     OV.clear()
     T = {k: at(k) for k in [l["key"] for l in LINES]}; E = {k: end(k) for k in T}
@@ -1685,13 +1982,26 @@ def state(t):
         pth = FA["path"]
         p, g, fv = path(t, [(h12, FA["plasma_at"] + V((0.6, -2.0, 0.4)), FA["plasma_at"] + V((-0.2, 0, 0)), 45), (T["vacuum"] + 0.4, M + V((-2.6, -3.6, 1.9)), M + V((-1.8, 0, 1.6)), 55),
                             (T["mirror"], pth[4] + V((0.25, -1.1, 0.2)), pth[4], 40), (E["mirror"], pth[4] + V((0.15, -0.7, 0.1)), pth[4], 36),
-                            (T["mask"] + 0.3, pth[5] + V((0.5, -1.8, -0.2)), pth[5] + V((0.3, 0, -0.4)), 48), (h13, M + V((1.6, -3.2, 1.2)), pth[-1] + V((0, 0, 0.6)), 52)])
+                            (T["mask"] + 0.2, pth[5] + V((0.22, -0.5, -0.3)), pth[5] + V((0, 0, -0.01)), 40), (T["mask"] + 1.9, pth[5] + V((0.1, -0.3, -0.16)), pth[5], 34),
+                            (T["mask"] + 3.7, M + V((1.6, -2.6, 2.2)), M + V((1.4, 0, 2.0)), 50), (h13 - 0.2, pth[-1] + V((0.1, -0.32, 0.3)), pth[-1], 36)])
         look(p, g, fv); fill(t, h12, (190, 160, 255), 0.3)
+        # HOW THE LIGHT DRAWS THE CHIP (owner 2026-12-17): the mask's pattern lights up, rides the light through the mirrors
+        # shrinking 4x, and is printed on the wafer's film one chip-sized field at a time, a slit sweeping each field
+        if t > T["mask"] - 0.3:
+            tq = T["mask"] + 3.4; uq = clamp((t - tq) / (h13 - tq)); done = (2.5 * uq + 55.0 * uq ** 3) if t > tq else 0.0
+            off = litho_state(ease(t, T["mask"] - 0.2, T["mask"] + 0.6), (t - T["mask"]) * 0.35,
+                              ease(t, T["mask"] + 1.0, T["mask"] + 1.6) * (1 - ease(t, h13 - 1.6, h13 - 0.8)), done, p)
+            woff = V((-0.25 * math.sin(t * 6.0), 0, 0)).lerp(off, ease(t, T["mask"] + 2.4, T["mask"] + 3.2)); WF_ = pth[-1]
+            FA["wafer"].location = WF_ - woff; FA["wstage"].location = WF_ - woff + V((0, 0, -0.12)); FA["resist"].location = FA["wafer"].location + V((0, 0, 0.000775 / 2 + 0.00003))
+            mat_val(FA["beam_m"], 2.5 * (1 - 0.75 * ease(t, T["mask"] - 0.3, T["mask"] + 0.8) + 0.25 * ease(t, T["mask"] + 2.0, T["mask"] + 2.8)))
+            if t > T["mask"] + 4.5: big(t, f"chip {min(FA['nfields'], int(done) + 1)} of {FA['nfields']}", T["mask"] + 4.5, h13, y=300, px=70, color="#c9a2ff", sub="printed one at a time")
         lab(t, FA["path"][1], "Collector mirror", h12 + 0.2, T["vacuum"] - 0.1)
         big(t, "VACUUM", T["vacuum"] + 0.8, E["vacuum"] + 0.2, y=300, px=86, sub="air would absorb it")
         lab(t, pth[4], "Mirror", T["vacuum"] + 1.4, E["mirror"] + 0.2, "#c9a2ff")
         if T["mirror"] + 0.8 <= t < E["mirror"] + 0.3: ov("germany", t0=T["mirror"] + 0.8, t1=E["mirror"] + 0.3, text="biggest bump: 0.1 mm")
-        lab(t, pth[5], "Mask (the chip's pattern)", T["mask"] + 0.3, h13, "#ffd34d"); lab(t, pth[-1], "Wafer: pattern 4× smaller", T["mask"] + 2.2, h13, "#7ee0ff")
+        lab(t, pth[5] + V((0, 0, -0.005)), "Mask: the chip's pattern, 4× bigger", T["mask"] + 0.4, T["mask"] + 3.0, "#ffd34d")
+        lab(t, M + V((1.4, 0, 2.0)), "The pattern rides the light", T["mask"] + 2.4, T["mask"] + 4.3, "#c9a2ff")
+        lab(t, pth[-1], "Wafer: printed 4× smaller", T["mask"] + 3.8, h13, "#7ee0ff")
         fill(t, h13, (190, 160, 255), 0.3)
         return
     # ---------------- 7. nanometres: resist, etch, repeat, the transistor, the bacterium, the count, the wires
@@ -1731,14 +2041,22 @@ def state(t):
         return
     h16 = E["wires"] + 0.3
     if t < h16:
+        # ONE UNBROKEN ZOOM (owner 2026-12-17): out from the transistors to the whole chip (the count), then straight down
+        # through the die, its copper layers, to one transistor at the bottom and into its silicon atoms. No cut, no flash.
         show_only("nano"); world(dark=1.0, light=0.4, cam_rgb=(0.01, 0.012, 0.02), cam_mix=1)
-        nano_state(t, dict(devs=1, bac=1 - ease(t, h15, h15 + 1.0), wires=ease(t, T["wires"] + 0.2, E["wires"] - 0.4)))
-        top = NA["top"]
-        p, g, fv = path(t, [(h15, N_ + V((900, -2600, 3000)), N_ + V((1100, 1200, 300)), 45), (E["count"], N_ + V((600, -3400, 4200)), N_ + V((1000, 1200, 200)), 48),
-                            (h16, N_ + V((-600, -1400, top + 900)), N_ + V((900, 1000, top * 0.6)), 50)])
-        look(p, g, fv)
+        d, g, fv, dirv = zoom_cam(t, h15, T, E)
+        p = g + dirv * d; look(p, g, fv)
+        cz = p.z; wire_k = 1.0 if t > h15 + 0.8 else 0.0
+        nano_state(t, dict(devs=1, bac=1 - ease(t, h15, h15 + 0.6), wires=wire_k, die=clamp((math.log10(d) - 3.6) / 0.45), surround=1,
+                           win=1400.0 * clamp((4.6 - math.log10(d)) / 0.6), clip=(15.0 + 0.4 * (cz - 34.0) * clamp((math.log10(d) - 2.5) / 0.5)) if d < 6000 else 1e9,
+                           frame=clamp((3.3 - math.log10(d)) / 0.4) * clamp((math.log10(d) - 1.45) / 0.3), cut=clamp((2.2 - math.log10(d)) / 0.5),
+                           bubble=6.0 * clamp((1.75 - math.log10(d)) / 0.5)))
         cnt = int(80e9 * ease(t, T["count"], E["count"] - 0.3)); big(t, f"{cnt:,}", T["count"], E["count"] + 0.3, y=300, px=84, color="#7ee0ff", sub="transistors on one AI chip")
-        lab(t, N_ + V((1000, 600, top * 0.7)), "Copper wiring · 15+ layers", T["wires"] + 1.0, h16, "#ffb020")
+        zoom_scale(t, d, fv)
+        if 3e7 < d: lab(t, NA["die_c"] + V((9e6, -12e6, 0)), "One AI chip · 26 × 33 mm", h15, h16, "#ffd34d")
+        if 600 < d < 4000: lab(t, NA["hero_at"] + V((300, 300, NA["top"] * 0.55)), "Copper wiring · 15+ layers", T["wires"], h16, "#ffb020")
+        if 45 < d < 900: lab(t, NA["hero_at"] + V((0, -27, 50)), "ONE transistor", T["wires"], h16, "#ffd34d")
+        if d < 30: lab(t, NA["dive_at"] + V((0, 0, 2.2)), "Silicon atoms · 0.24 nm apart", T["wires"], h16 + 0.3, "#9fb6d6")
         fill(t, h16, (255, 190, 140), 0.3)
         return
     # ---------------- 8. wafer, dies, package; the maths; the data centre; back to the beach
