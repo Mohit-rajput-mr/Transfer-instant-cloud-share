@@ -621,11 +621,12 @@ def glow_mat(name, rgb, s, noise_s=0.0, scale=3.0):
 def mat_val(m, v):
     if m and "val" in m: m.node_tree.nodes[m["val"]].outputs[0].default_value = v
 BLINKS = []
-def add_blink(m, key="val", lo=0.1, rmin=0.35, rmax=1.4, duty=0.45):
+def add_blink(m, key="val", lo=0.1, rmin=0.35, rmax=1.4, duty=0.45, soft=0.05):
     """Every object / instance that uses m switches on and off on its OWN clock (owner 2026-12-18: 'each circuit glowing
     and turning off in random timing, not all at the same'): the strength from the Value node m[key] is multiplied by a
     pulse whose rate and phase come from Object Info Random (per object, and per instance for instanced copies).
-    lo = brightness while off. state(t) sets the clock of every such material."""
+    lo = brightness while off; soft = fade in/out as a fraction of the cycle (so a light never pops on in one frame).
+    state(t) sets the clock of every such material."""
     nt = m.node_tree; N = nt.nodes; L = nt.links; v = N[m[key]]
     def op(o, a, b=None, c=None):
         n = N.new("ShaderNodeMath"); n.operation = o
@@ -640,7 +641,7 @@ def add_blink(m, key="val", lo=0.1, rmin=0.35, rmax=1.4, duty=0.45):
         n.inputs["To Min"].default_value = 1.0 if inv else 0.0; n.inputs["To Max"].default_value = 0.0 if inv else 1.0; return n.outputs[0]
     r = N.new("ShaderNodeObjectInfo").outputs["Random"]; ck = N.new("ShaderNodeValue"); ck.outputs[0].default_value = 0.0; m["clock"] = ck.name
     x = op("FRACT", op("MULTIPLY_ADD", ck.outputs[0], op("MULTIPLY_ADD", r, rmax - rmin, rmin), op("MULTIPLY", r, 13.7)))
-    fac = op("MULTIPLY_ADD", op("MULTIPLY", ramp(x, 0.0, 0.05), ramp(x, duty - 0.05, duty, True)), 1.0 - lo, lo)
+    fac = op("MULTIPLY_ADD", op("MULTIPLY", ramp(x, 0.0, soft), ramp(x, duty - soft, duty, True)), 1.0 - lo, lo)
     for lk in [lk for lk in nt.links if lk.from_node == v]:
         dst = lk.to_socket; nt.links.remove(lk); L.new(op("MULTIPLY", v.outputs[0], fac), dst)
     BLINKS.append(m); return m
@@ -1425,7 +1426,7 @@ def nano_mats():
     m["gate"] = panel_mat("n_gate", (0.72, 0.58, 0.36), 0.28); bg = m["gate"].node_tree.nodes["Principled BSDF"]; bg.inputs["Metallic"].default_value = 0.95
     bg.inputs["Emission Color"].default_value = (1.0, 0.7, 0.25, 1)
     gv = m["gate"].node_tree.nodes.new("ShaderNodeValue"); gv.outputs[0].default_value = 0.0; m["gate"]["glow"] = gv.name
-    m["gate"].node_tree.links.new(gv.outputs[0], bg.inputs["Emission Strength"]); add_blink(m["gate"], "glow", lo=0.0, rmin=0.6, rmax=2.4, duty=0.4)
+    m["gate"].node_tree.links.new(gv.outputs[0], bg.inputs["Emission Strength"]); add_blink(m["gate"], "glow", lo=0.0, rmin=0.15, rmax=0.55, duty=0.5, soft=0.16)   # slow, soft: no strobe at 25 fps
     m["sd"] = flat("n_sd", (0.34, 0.37, 0.43), rough=0.3, metal=0.55)
     m["w"] = flat("n_w", (0.72, 0.73, 0.76), rough=0.25, metal=1.0)   # tungsten contacts
     m["cu"] = flat("n_cu", (0.85, 0.45, 0.25), rough=0.2, metal=1.0)
@@ -1685,7 +1686,7 @@ def nano_state(t, m):
             u = ((t * sp + ph) % 1.0) - 0.5; span_ = 1800 + 240 * k
             P.append(V(((hx.x + u * span_) if ax_ else q.x, q.y if ax_ else (hx.y + u * span_), z + th * 0.15))); S_.append((th * 0.42 * ewk,) * 3)
     NA["ew"].set(P, None, S_)
-    set_node(M_["gate"], "glow", 2.6 * m.get("blink", 1.0) + 1.5 * gate)
+    set_node(M_["gate"], "glow", 1.7 * m.get("blink", 1.0) + 1.5 * gate)
     NA["devS"].set(NA["devS_pts"] if sur else []); NA["baseS"].hide_render = not sur; NA["base"].hide_render = sur
     # the unbroken zoom: the die plane (opacity + window), the copper section plane, the hero frame, the x-ray bubble + atoms
     die = m.get("die", 0); NA["die"].hide_render = die <= 0; dm = NA["die"].active_material
