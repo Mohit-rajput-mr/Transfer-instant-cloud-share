@@ -16,7 +16,7 @@ sound and how it gets redder and glowier — I don't want that"):
 - breaks at 4× full; contacts soften to 0.12 (tighter).
 Measured: 1, 1, 2, 4, 8, 16, 29, 39, 53 …; full 1,765 at 32.1 s (free space < 0.4 %); 4× = 7,060 at 40.35 s.
 - Engine: `source/sim.js` — this film's own copy (from swing-film v2), mode "hammer". Deterministic, + − × ÷ sqrt + polynomial cos/sin.
-- Picture: `source/film.html` + `film.js` (2-D canvas). Rendered by the render-film workflow (release hammer-film-v3).
+- Picture: `source/film.html` + `film.js` (2-D canvas). Rendered by the render-film workflow (rendered locally 2026-12-18 — owner OK: GitHub runners were held 1.5 h by other renders; queued run hammer-film-v3 cancelled).
 - Sound + music: `node source/make_events.cjs hammer source/events.json` → `python3 source/ball_sound.py source/events.json source/score.wav`
   (the swing-film v2 score engine: every bang is a beat, 80 bpm, D · Bm · G · A; layers come in as the count grows).
 - Thumbnails: `python3 source/thumbs/mkthumb.py hammer STILLS_DIR OUT_DIR` (stills 40.0, 40.6, 20.15 with `?thumb`).
