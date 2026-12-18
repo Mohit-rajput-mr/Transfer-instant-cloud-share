@@ -23,6 +23,6 @@ if mode == "rod":
     make(f"{src}/s_44.5.png", f"{dst}/thumb-2.jpg", [("WHEN DOES IT", 120, W), ("OVERFLOW?", 150, A)], "AT 948 BALLS")
     make(f"{src}/s_16.png", f"{dst}/thumb-3.jpg", [("1 ARROW.", 150, W), ("EVERY HIT = 2", 126, A)], "TILL THE TANK SPILLS")
 else:   # hammer
-    make(f"{src}/s_30.9.png", f"{dst}/thumb-1.jpg", [("HOW MANY", 150, W), ("TILL IT BREAKS?", 112, A)], "ONLY A CRUSHED BALL SPLITS")
-    make(f"{src}/s_31.5.png", f"{dst}/thumb-2.jpg", [("2× FULL.", 160, W), ("IT BREAKS.", 150, A)], "2,352 BALLS · FROM 1")
-    make(f"{src}/s_14.03.png", f"{dst}/thumb-3.jpg", [("CRUSHED?", 150, W), ("IT BECOMES 2", 136, A)], "1 BALL → 2,352")
+    make(f"{src}/s_40.0.png", f"{dst}/thumb-1.jpg", [("HOW MANY", 150, W), ("TILL IT BREAKS?", 112, A)], "ONLY A CRUSHED BALL SPLITS")
+    make(f"{src}/s_40.6.png", f"{dst}/thumb-2.jpg", [("4× FULL.", 160, W), ("IT BREAKS.", 150, A)], "7,060 BALLS · FROM 1")
+    make(f"{src}/s_20.15.png", f"{dst}/thumb-3.jpg", [("CRUSHED?", 150, W), ("IT BECOMES 2", 136, A)], "1 BALL → 7,060")

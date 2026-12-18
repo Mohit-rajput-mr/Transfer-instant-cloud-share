@@ -106,7 +106,7 @@ for k, tb in enumerate(GRID):
 # riser into the break (last 4 beats): noise sweeping up + a rising tone
 RL = 4 * BEAT; n = int(RL * FS); tt = t_(n); u = tt / RL
 rs = bp(rng.standard_normal(n), 600, 7000) * u ** 2 + 0.3 * np.sin(2 * np.pi * np.cumsum(mf(62) * 2 ** (u * 2)) / FS) * u ** 2
-place(rs, CRACK - RL, 0.14)
+# (hammer v3, owner 2026-12-18: no sound before the break — no riser)
 # after the break: the D chord rings out with a slow arpeggio, fading
 for j in range(12):
     tb = CRACK + 1.2 + j * BEAT / 2; place(pluck(mf([62, 66, 69, 74][j % 4]), 0.5, 1.4), tb, 0.10 * (1 - j / 14))
@@ -127,11 +127,7 @@ if CRACK > 0:
     FULL = next(e["t"] for e in EV if e["k"] == "full"); GL = CRACK - FULL
     n = int((GL + 0.2) * FS); tt = t_(n); u = np.clip(tt / GL, 0, 1)
     groan = lp(rng.standard_normal(n), 140, 4) * 6 + np.sin(2 * np.pi * np.cumsum(40 + 18 * u + 3 * np.sin(2 * np.pi * 2.3 * tt)) / FS) * 0.6
-    place(groan * (0.15 + 0.85 * u ** 2) * np.clip(tt / 1.0, 0, 1) * np.exp(-np.maximum(tt - GL, 0) / 0.03), FULL, 0.5)
-    for j, dt in enumerate([2.4, 1.7, 1.1, 0.7, 0.4, 0.15]):          # (film.js: hairline cracks creep in over the last ~2 s)
-        m = int(0.25 * FS); ts = t_(m); f0 = 900 + 260 * j
-        cr = bp(rng.standard_normal(m), f0, f0 * 1.6) * np.exp(-ts / 0.05) * (1 + 0.6 * np.sin(2 * np.pi * 37 * ts))
-        place(cr / np.max(np.abs(cr)), CRACK - dt, 0.18 + 0.05 * j, (j % 3 - 1) * 0.5)
+    # (hammer v3, owner 2026-12-18: "I don't need any sound or animation before breaking" — no groan, no creaks; just the break)
     # the break: snap + boom + the steel ringing + concrete crumbling
     n = int(3.5 * FS); tt = t_(n)
     snap = hp(rng.standard_normal(n), 1500) * np.exp(-tt / 0.03) + bp(rng.standard_normal(n), 300, 3000) * np.exp(-tt / 0.12) * 0.6
