@@ -182,6 +182,10 @@ const WCH = (() => { const T = P.WW, Hh = WH, xs = [-T, -T * 0.45, 0, T * 0.45, 
   return out.map((pts) => { const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length; return { pts, vx: mx * 3 + (CR() - 0.5) * 120, up: 250 + 300 * CR(), w: (CR() - 0.5) * 7 }; }); })();
 
 // ---------------------------------------------------------------- the film
+const SQL = [];   // balls squeezed in the gap this frame
+// a squeezed ball: flattened across the gap to its width, spread along it (same area), drawn over the hammer and wedge so it shows
+function squashed(q, i) { const qz = Math.max(0.42, S.sq[i]), rr = P.b * 1.04, fa = S.sqs[i] > 0 ? -HG.THW : HG.THW;
+  q.save(); q.translate(S.x[i], S.y[i]); q.rotate(Math.PI / 2 + fa); q.scale(1 / qz, qz); q.drawImage(sprite[colOf(S.gen[i])], -rr, -rr, 2 * rr, 2 * rr); q.restore(); }
 let S = null, evI = 0; const recent = []; let lastHit = -9, lastSlam = -9, lastSide = 0;
 function reset() { S = createSim(SIMOPT); evI = 0; recent.length = 0; lastHit = -9; lastSlam = -9; lastSide = 0; }
 reset();
@@ -190,8 +194,8 @@ window.render = (t) => {
   S.advance(Math.min(t, CRACK + FINALE));
   for (; evI < S.ev.length; evI++) { const e = S.ev[evI]; if (e.k === "split" || e.k === "double") recent.push(e); if (e.k === "split") lastHit = e.t; if (e.k === "slam") { lastSlam = e.t; lastSide = e.side; } }
   while (recent.length && recent[0].t < t - 0.6) recent.shift();
-  const fc = t - CRACK, ff = t - FULL, over = S.n / Math.max(1, FULL_N), strain = clamp((t - (CRACK - 3)) / 3);
-  const sq = fc <= 0 && ff > 0 ? clamp((over - 1) / (P.CRACKX - 1)) : 0;
+  const fc = t - CRACK, ff = t - FULL, over = S.n / Math.max(1, FULL_N), strain = 0;   // (v3, owner 2026-12-18: nothing before the break — no strain, glow, red ring, cracks or shake)
+  const sq = 0;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
   g.drawImage(bg, 0, 0);
   // shake: the strain before the break, the jolt at it
@@ -204,8 +208,9 @@ window.render = (t) => {
   floorLine(g, fc > 0 ? 1 - clamp(fc / 0.5) : 1);
   const flash = clamp(1 - (t - lastHit) / 0.18) * (S.n < 300 ? 1 : 0.45);
   // balls (squeezed past full: the ones near the bar glow hot)
-  const NOW = S.t, b = P.b;
+  const NOW = S.t, b = P.b; SQL.length = 0;
   for (let i = 0; i < S.n; i++) { const age = NOW - S.born[i], k = age < 0.14 && S.gen[i] > 0 ? back(age / 0.14) : 1, rr = b * 1.04 * k; if (rr <= 0.2) continue;
+    if (S.sq[i] < 0.999) { SQL.push(i); continue; }   // v3: held in the closing gap — drawn after the hammer, flattened
     g.drawImage(sprite[colOf(S.gen[i])], S.x[i] - rr, S.y[i] - rr, 2 * rr, 2 * rr); }
   if (S.n < 64) { g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.45 * clamp((64 - S.n) / 48);
     for (let i = 0; i < S.n; i++) { const hr = b * 4.5; g.drawImage(tint[colOf(S.gen[i])], S.x[i] - hr, S.y[i] - hr, 2 * hr, 2 * hr); }
@@ -228,14 +233,14 @@ window.render = (t) => {
       for (const c of CRL) { const u = clamp((strain - 0.35 - c.delay * 0.5) / 0.4); if (u <= 0) continue; g.beginPath();
         for (let m = 0; m < c.pts.length; m++) { const [f, a] = c.pts[m]; if (f > u) break; const r = R + f * TW; const X = CX + r * Math.cos(a), Y = CY + r * Math.sin(a); if (m) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke(); }
       g.restore(); }
-    hammer(g, S.ang, flash, clamp((strain - 0.3) / 0.5)); hubH(g);
+    hammer(g, S.ang, flash, 0); hubH(g); for (const i of SQL) squashed(g, i);
   } else {
     const tt = fc, G = 1500;
     // the V block drops straight down
     g.save(); g.translate(0, 0.5 * G * tt * tt + 60 * tt); floorBlock(g); g.restore();
     for (const Wd of WGS) { const mx = (Wd.F0[0] + Wd.W0[0]) / 2, my = (Wd.F0[1] + Wd.F1[1]) / 2; g.save(); g.translate(mx + Wd.sg * 260 * tt, my - 220 * tt + 0.5 * G * tt * tt); g.rotate(Wd.sg * 2.2 * tt); g.translate(-mx, -my); wedgeH(g, Wd, 0); g.restore(); }
     for (const s of SHARDS) { const dx = Math.cos(s.am) * s.v * tt, dy = Math.sin(s.am) * s.v * tt - s.up * tt + 0.5 * G * tt * tt;
-      g.save(); g.translate(CX + dx, CY + dy); g.rotate(s.w * tt); g.translate(-CX, -CY); steel(g, CX, CY, s.a0 + 0.012, s.a1 - 0.012, clamp(1 - tt / 1.5)); g.restore(); }
+      g.save(); g.translate(CX + dx, CY + dy); g.rotate(s.w * tt); g.translate(-CX, -CY); steel(g, CX, CY, s.a0 + 0.012, s.a1 - 0.012, 0); g.restore(); }
     // the paddle breaks in three and flies; the hub drops with the V block
     // the hammer: the rod and the head part and fly; the hub drops
     [[1, -180, 380, -4], [2, 260, 300, 5]].forEach(([part, vx, up, w], k) => { const v = part === 1 ? HG.HR0 * 0.5 : (HG.HR0 + HG.HR1) / 2, mx = HP0[0] + Math.sin(ANGC) * v, my = HP0[1] + Math.cos(ANGC) * v;
@@ -259,12 +264,12 @@ window.render = (t) => {
     text(g, "BALLS", 90, y0, 28, "#8d98aa", "left", "JB", 600);
     let pop = 0; for (let j = recent.length - 1; j >= 0; j--) if (recent[j].k === "split") { pop = clamp(1 - (t - recent[j].t) / 0.2); break; }
     g.save(); g.translate(90, y0 + 104); const mk = 1 + (S.n < 256 ? 0.12 : 0.04) * pop; g.scale(mk, mk); g.shadowColor = "rgba(255,176,32,0.7)"; g.shadowBlur = 12 + 14 * pop; text(g, fmt(S.n), 0, 0, 116, "#ffb020", "left", "Archivo", 900); g.restore();
-    text(g, ff > 0 ? "× FULL" : "DOUBLINGS", W - 90, y0, 28, ff > 0 ? "#ff8a5a" : "#8d98aa", "right", "JB", 600);
-    if (ff > 0) text(g, over.toFixed(2) + "×", W - 90, y0 + 104, 116, sq > 0.6 ? "#ff8a5a" : "#ffffff", "right", "Archivo", 900);
+    text(g, ff > 0 ? "× FULL" : "DOUBLINGS", W - 90, y0, 28, "#8d98aa", "right", "JB", 600);
+    if (ff > 0) text(g, over.toFixed(2) + "×", W - 90, y0 + 104, 116, "#ffffff", "right", "Archivo", 900);
     else { let dd = 0, dpop = 0; for (const e of DBL) if (e.t <= t) { dd = e.d; dpop = clamp(1 - (t - e.t) / 0.35); }
       g.save(); g.translate(W - 90, y0 + 104); const dk = 1 + 0.15 * dpop; g.scale(dk, dk); text(g, String(dd), 0, 0, 116, dpop > 0 ? "#ffd25a" : "#ffffff", "right", "Archivo", 900); g.restore(); }
     text(g, `only a ball crushed against a wall splits in two`, CX, y0 + 200, 34, "#aeb8c8", "center", "Archivo", 600, clamp(1 - (t - 8) / 1));
-    text(g, ff > 0 ? `no room left — they squeeze in · it breaks at ${P.CRACKX}×` : "", CX, y0 + 200, 34, "#ff9a6a", "center", "Archivo", 700, clamp(ff / 0.4));
+    text(g, ff > 0 ? `no room left — they squeeze in · it breaks at ${P.CRACKX}×` : "", CX, y0 + 200, 34, "#aeb8c8", "center", "Archivo", 700, clamp(ff / 0.4));
     g.restore(); }
   text(g, "@orbi.films", CX, CY - 40, 26, "#ffffff", "center", "JB", 600, 0.16 * clamp(1 - S.n / 400));
   window.STATE = st;

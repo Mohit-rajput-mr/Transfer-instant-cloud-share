@@ -38,10 +38,10 @@ export const P = {
   // below); once the tank is measured full every ball touching the bar or wedge splits (paced: the count may grow ×2 per TDO s),
   // contacts soften so the crowd squeezes into itself, and at CRACKX × the full count the whole tank breaks apart
   OPEN: false, WW: 200, WH: 0,   // (WH is set from WW so the wedge's faces lie exactly along the V: see createSim)
-  FULLHOLE: 0.004, TDO: 8, SOFT: 0.25, CRACKX: 2, HSQ: 260, SQDAMP: 0.97, VSQ: 260, VSQF: 900,
+  FULLHOLE: 0.004, TDO: 8, SOFT: 0.12, CRACKX: 4, HSQ: 260, SQDAMP: 0.97, VSQ: 260, VSQF: 900,
   KICK: 1.0, ITP: 4, VCAPB: 1300, FLOORB: 1912,   // (after the break: the balls pour down to the bottom edge of the screen)
   TOV: 7.5, NEND: 1e9,              // after the first ball spills out: splitting goes on TOV s (or to NEND balls), then it settles
-  MAXB: 5200,
+  MAXB: 7600,
   // rod: the bar slides down from the cap (tip from YT0 to YT1 in TDN s, from ROD0 s), then hangs there; the first ball is
   // dropped in through the opening at DROP s
   TDN: 1.3, STAB0: 1e9, AMP: 320, PER: 1.5, BLKY: 362, YT0: 520, YT1: 830,
@@ -67,7 +67,7 @@ export const P = {
   // head is a ring sector (radii HR1 = RF − GAPF and HR0 = HR1 − HH, half-width HW1 at its bottom) on a rod; the wedges' faces
   // lie along the lines at ±THW rad from straight down, from WR0 = HR0 − WTOP out to the floor; their top edges rise WRISE px to
   // the wall. The head rests flush on a face (GAPV px off), swings across (angle ∝ u²) and slams onto the other one
-  HP: 34, HUBRH: 22, GRIPH: 6, RF: 620, GAPF: 7, HH: 150, HW1: 72, THW: 0.56, WTOP: 30, WRISE: 220, NARC: 6,
+  HP: 34, HUBRH: 22, GRIPH: 12, SW1: 0.5, SQZ: 0.2, SQD: 0.028, RF: 620, GAPF: 7, HH: 150, HW1: 72, THW: 0.56, WTOP: 30, WRISE: 220, NARC: 6,
   MODE: "rod",
 };
 const LN2 = 0.6931471805599453;
@@ -94,6 +94,14 @@ export function paddleAng(p, t) {     // angle (rad, + = leaning right) and rate
   const k = Math.floor((t - p.PSTART) / p.BEAT), ph = t - p.PSTART - k * p.BEAT, s0 = k % 2 === 0 ? -1 : 1;
   if (ph >= p.SWING) return [-s0 * A, 0];
   const u = ph / p.SWING; return [s0 * A - 2 * s0 * A * u * u, -2 * s0 * A * 2 * u / p.SWING]; }
+// hammer v3 (owner 2026-12-18: "I should see a ball getting squeezed"): swings across fast (angle ∝ u², SW1 s) to SQD rad short of
+// the wedge, then presses the rest slowly (SQZ s, slowing to a stop) — a caught ball is seen flattened before the slam crushes it
+export function hammerAng(p, t) {
+  const A = p.AMAX; if (t < p.PSTART) return [-A, 0];
+  const k = Math.floor((t - p.PSTART) / p.BEAT), ph = t - p.PSTART - k * p.BEAT, s0 = k % 2 === 0 ? -1 : 1, D = 2 * A - p.SQD;
+  if (ph >= p.SW1 + p.SQZ) return [-s0 * A, 0];
+  if (ph < p.SW1) { const u = ph / p.SW1; return [s0 * A - s0 * D * u * u, -s0 * 2 * D * u / p.SW1]; }
+  const v = (ph - p.SW1) / p.SQZ; return [s0 * A - s0 * (D + p.SQD * (1 - (1 - v) * (1 - v))), -s0 * p.SQD * 2 * (1 - v) / p.SQZ]; }
 export function bangTimes(p, t) { const out = []; for (let k = 0; ; k++) { const tb = p.PSTART + k * p.BEAT + p.SWING; if (tb > t) return out; out.push(tb); } }
 export const PADDLE = (p) => [[-p.PW0, 0], [-p.PW1, -p.PLEN], [p.PW1, -p.PLEN], [p.PW0, 0]];
 export function bellAng(p, t) {       // angle (rad, + = clockwise on screen) and rate: a sine sweep, made from the polynomial
@@ -106,8 +114,8 @@ function csBig(u) { // u in [0, 2π): reduce to |a| ≤ π/4 by quadrant, then t
 export function createSim(opt = {}) {
   const p = Object.assign({}, P, opt), b = p.b, N = p.MAXB, R = p.R, CX = p.CX, CY = p.CY;
   const x = new Float64Array(N), y = new Float64Array(N), vx = new Float64Array(N), vy = new Float64Array(N), ox = new Float64Array(N), oy = new Float64Array(N);
-  const caught = new Int8Array(N), kx = new Float64Array(N), ky = new Float64Array(N), gen = new Int32Array(N), born = new Float64Array(N), last = new Float64Array(N), out = new Uint8Array(N), gone = new Uint8Array(N), hit = new Float64Array(N);
-  const S = { p, n: 0, t: 0, step: 0, dbl: 0, splits: 0, tok: 2, over: -1, stop: -1, nout: 0, x, y, vx, vy, gen, born, last, out, gone, hit, ev: [], tip: p.YT0, tipv: 0, ang: 0, angv: 0, full: -1, fullN: -1, crack: -1, stiff: 1, holes: 1 };
+  const hold = new Int8Array(N), pin = new Uint8Array(N), caught = new Int8Array(N), sq = new Float32Array(N).fill(1), sqs = new Int8Array(N), kx = new Float64Array(N), ky = new Float64Array(N), gen = new Int32Array(N), born = new Float64Array(N), last = new Float64Array(N), out = new Uint8Array(N), gone = new Uint8Array(N), hit = new Float64Array(N);
+  const S = { sq, sqs, p, n: 0, t: 0, step: 0, dbl: 0, splits: 0, tok: 2, over: -1, stop: -1, nout: 0, x, y, vx, vy, gen, born, last, out, gone, hit, ev: [], tip: p.YT0, tipv: 0, ang: 0, angv: 0, full: -1, fullN: -1, crack: -1, stiff: 1, holes: 1 };
   const CS = 2 * b + 0.5, GX0 = -40, GY0 = -200, GW = Math.ceil((p.W + 80) / CS), GH = Math.ceil((p.H + 400) / CS);
   const head = new Int32Array(GW * GH), next = new Int32Array(N);
   const cell = (xx, yy) => { const i = Math.min(GW - 1, Math.max(0, Math.floor((xx - GX0) / CS))), j = Math.min(GH - 1, Math.max(0, Math.floor((yy - GY0) / CS))); return j * GW + i; };
@@ -186,12 +194,13 @@ export function createSim(opt = {}) {
     S.splits++; S.ev.push({ k: "split", t: S.t, x: x0, y: y0, nx: -nx, ny: -ny, g, n: S.n, v: 300, sm: 1 }); counted(); }
   // hammer: smashed between the head and wedge sg: out above the head, up along the wedge's face, popping up and away from it
   function smashH(i, sg) {
-    // v2 (owner 2026-12-18): crushed between the head and the wedge → split; the halves squirt out above the head, laid in rows
-    // either side of the rod (4 a row), shooting up along it and out to the sides
-    const P0 = p.P0, [c, sn] = S.cs, x0 = x[i], y0 = y[i], ok = canSmash(i), US = [-(p.RW + b + 1), p.RW + b + 1, -(p.RW + 3 * b + 3), p.RW + 3 * b + 3];
-    const put = (k, m) => { const r = ((m / 4) | 0) % 16, u = US[m % 4] + (((m / 64) | 0) % 2) * b * (m % 2 ? 1 : -1), v = p.HR0 - b - 4 - r * 2.1 * b;
-      x[k] = P0[0] + u * c + v * sn; y[k] = P0[1] - u * sn + v * c; ox[k] = x[k]; oy[k] = y[k]; vx[k] = 0; vy[k] = 0;
-      const su = u > 0 ? 1 : -1; kx[k] = -sn * p.VPOP * 1.4 + su * c * p.VPOP * 0.7; ky[k] = -c * p.VPOP * 1.4 - su * sn * p.VPOP * 0.7; };
+    // v3 (owner 2026-12-18: "if it crushes the ball on the left side, the split balls should come out of the other end" — the far
+    // bottom corner of the head): the halves squirt out under the head's far side at the floor, laid in a few rows up that side and
+    // outward, and shoot away along the floor
+    const P0 = p.P0, [c, sn] = S.cs, x0 = x[i], y0 = y[i], ok = canSmash(i), aw = -sg;
+    const put = (k, m) => { const r = m % 5, col = ((m / 5) | 0) % 8, v = p.HR1 - b - 1 - r * 2.1 * b, u = aw * (v * p.HW1 / p.HR1 + b + 4 + col * 2.1 * b);
+      x[k] = P0[0] + u * c + v * sn; y[k] = P0[1] - u * sn + v * c; ox[k] = x[k]; oy[k] = y[k]; vx[k] = 0; vy[k] = 0; S.sq[k] = 1;
+      kx[k] = aw * c * p.VPOP * 1.5 - sn * p.VPOP * 0.35; ky[k] = -aw * sn * p.VPOP * 1.5 - c * p.VPOP * 0.35; };
     const m = S.bitN; S.bitN += ok ? 2 : 1; put(i, m);
     if (!ok) return;
     const g = gen[i] + 1; gen[i] = g; last[i] = S.t;
@@ -221,6 +230,17 @@ export function createSim(opt = {}) {
       return best; }
     if (p.MODE === "hammer") {
       const w = S.angv, P0 = p.P0, HW = S.hw; let best = -1, tn = null, cn = null;
+      // v3 (owner 2026-12-18: "I should see a ball getting squeezed"): a ball touching both the closing head and the wedge is held in
+      // the gap — kept on its middle line, moving with it, flattened to the gap's width (sq = gap / ball width, drawn squashed) —
+      // until the slam crushes it. It is not pushed out by either face.
+      if (S.crack < 0 && w !== 0) { const sg = w > 0 ? 1 : -1, [cH, sH] = sg < 0 ? S.csL : S.csR, qx = x[i] - P0[0], qy = y[i] - P0[1];
+        const dh = sg * (qx * cH - qy * sH), al = qx * sH + qy * cH, dw = qy * p.sW - sg * qx * p.cW, gp = dh + dw;
+        // (and in the slow press every ball caught on this side and still in the grip is locked where it is: it cannot slip out)
+        if (S.press && caught[i] === sg && dw > -b && dh > -p.GRIPH * b && al > p.HR0 - p.GRIPH * b && al < p.HR1 + b) pin[i] = 1;
+        if (hold[i] === sg || (dh > -3 && dw > -3 && al > p.HR0 - 2 && al < p.HR1 + 2 && gp < 2 * b + 6)) { hold[i] = sg;   // (once held, held till the slam)
+          const m = (dh - dw) / 2, nx = -sg * p.cW, ny = p.sW; x[i] += nx * m; y[i] += ny * m;          // onto the middle of the gap
+          caught[i] = sg; S.sq[i] = Math.max(0.3, Math.min(1, gp / (2 * b))); S.sqs[i] = sg;
+          kx[i] = 0; ky[i] = 0; vx[i] = w * (y[i] - P0[1]) * 0.5; vy[i] = -w * (x[i] - P0[0]) * 0.5; return -1; } }
       const wx = w * (y[i] - P0[1]), wy = -w * (x[i] - P0[0]);          // the hammer's velocity at the ball (ω × r)
       for (let k = 0; k < HW.length; k++) { const A = HW[k], B = HW[(k + 1) % HW.length];
         const v = capsule(i, A[0], A[1], B[0], B[1], 5, wx, wy, p.EHW, first); if (v >= 0 && v >= best) { best = v; tn = S.tn; cn = S.cn; } }
@@ -238,7 +258,7 @@ export function createSim(opt = {}) {
           const al = qx * sH + qy * cH; if (al < p.HR0 - b || al > p.HR1 + b) continue;
           const dw = qy * p.sW - sg * qx * p.cW; if (dw < 0) continue;                    // still in front of the wedge's face
           if (sg * w > 0) caught[i] = sg;                                                  // in the closing gap: caught
-          if (dh + dw - 8 < 2 * b - 0.5) { smashH(i, sg); break; } } }   // (v2: no squeeze-out — a caught ball is not let slip out)
+        } }   // (v2: no squeeze-out — a caught ball is not let slip out; v3: it is crushed at the slam, held squeezed till then)
       return best; }
     if (p.MODE === "paddle") {
       const [c, s] = S.cs, w = S.angv, P0 = p.P0, PD = S.pad; let best = -1, tn = null, cn = null;
@@ -313,7 +333,8 @@ export function createSim(opt = {}) {
         if (s2 > p.VCAPB * p.VCAPB) { const f = p.VCAPB / Math.sqrt(s2); ux *= f; uy *= f; } vx[i] = ux; vy[i] = uy; }
       return; }
     if (p.MODE === "rod") { const [ty, tv] = rodTip(p, S.t); if (tv > 0 && ty >= p.YDN - 1e-9 && S.tipv > 0) S.ev.push({ k: "slam", t: S.t, v: S.tipv }); S.tip = ty; S.tipv = tv; }
-    else if (p.MODE === "hammer") { const [a, av] = paddleAng(p, S.t); if (av !== 0 && S.angv === 0) { S.strT = S.t; S.bitN = 0; caught.fill(0); }
+    else if (p.MODE === "hammer") { const [a, av] = hammerAng(p, S.t); pin.fill(0);
+      { const tt = S.t - p.PSTART, ph = tt - Math.floor(tt / p.BEAT) * p.BEAT; S.press = tt >= 0 && ph >= p.SW1 && ph < p.SW1 + p.SQZ; } if (av !== 0 && S.angv === 0) { S.strT = S.t; S.bitN = 0; caught.fill(0); hold.fill(0); }
       const slam = av === 0 && S.angv !== 0, side = a > 0 ? 1 : -1; if (slam) S.ev.push({ k: "slam", t: S.t, v: Math.abs(S.angv), side });
       S.ang = a; S.angv = av; hammerPose();
       // v2 (owner 2026-12-18: "only crush the balls under the concrete wall and the hammer; a ball that bounces off must not split;
@@ -323,7 +344,7 @@ export function createSim(opt = {}) {
         for (let i = 0; i < S.n; i++) { if (caught[i] !== side) continue; const qx = x[i] - P0[0], qy = y[i] - P0[1];
           const dh = side * (qx * cH - qy * sH), al = qx * sH + qy * cH, dw = qy * p.sW - side * qx * p.cW;
           if (dw > -b && dh > -p.GRIPH * b && al > p.HR0 - p.GRIPH * b && al < p.HR1 + b && canSmash(i)) smashH(i, side); }
-        caught.fill(0); } }
+        caught.fill(0); hold.fill(0); } }
     else if (p.MODE === "paddle") { const [a, av] = paddleAng(p, S.t); if (av === 0 && S.angv !== 0) S.ev.push({ k: "slam", t: S.t, v: Math.abs(S.angv), side: a > 0 ? 1 : -1 }); S.ang = a; S.angv = av; S.cs = cs(a); }
     else { const [a, av] = bellAng(p, S.t); S.ang = a; S.angv = av; S.cs = cs(a); }
     if (S.stop < 0) S.tok = Math.min(S.tok + S.n * LN2 / (S.fullN > 0 ? p.TDO : p.TD) * dt, Math.max(2, S.n * 0.04));
@@ -338,7 +359,7 @@ export function createSim(opt = {}) {
       const mx = CX, my = CY;
       let Lz = 0, I = 0; for (let i = 0; i < n0; i++) { if (!inh(i)) continue; const dx = x[i] - mx, dy = y[i] - my; Lz += dx * vy[i] - dy * vx[i]; I += dx * dx + dy * dy; }
       if (I > 0) { const w = Lz / I; for (let i = 0; i < n0; i++) { if (!inh(i)) continue; vx[i] += w * (y[i] - my); vy[i] -= w * (x[i] - mx); } } }
-    for (let i = 0; i < n0; i++) { ox[i] = x[i]; oy[i] = y[i]; kx[i] = 0; ky[i] = 0; vy[i] += p.GRAV * dt; x[i] += vx[i] * dt; y[i] += vy[i] * dt; }
+    for (let i = 0; i < n0; i++) { sq[i] = 1; ox[i] = x[i]; oy[i] = y[i]; kx[i] = 0; ky[i] = 0; vy[i] += p.GRAV * dt; x[i] += vx[i] * dt; y[i] += vy[i] * dt; }
     for (let it = 0; it < p.ITS; it++) { rebuild(); const first = it === 0; pairs(first);
       const nn = S.n;
       for (let i = 0; i < nn; i++) { walls(i, first);
@@ -357,6 +378,7 @@ export function createSim(opt = {}) {
       // the heap is left at rest (boosting a jammed ball by its tiny speed blew the heap up into one-sided towers)
       if (!out[i] && S.stop < 0 && S.fullN < 0 && y[i] > GEO_TOP) { const s2b = ux * ux + uy * uy; if (s2b > p.VFLY * p.VFLY) { const want = 2 * p.GRAV * (S.hr - (PA[1] - y[i])), w2 = want > 400 ? want : 400;
         let f = 1 + p.KT * (Math.sqrt(w2 / s2b) - 1); f = f > 1 + p.KT ? 1 + p.KT : f; ux *= f; uy *= f; } }
+      if (pin[i]) { ux = 0; uy = 0; }                         // hammer v3: caught in the press — held still
       vx[i] = ux; vy[i] = uy;
       // out of the tank? (over the rim, outside the wall)
       // inside or outside the tank: by where it is (a ball that pops up out of the opening and falls back is inside again)
