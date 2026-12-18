@@ -9,148 +9,148 @@
   },
   {
    "key": "a_tiny",
-   "text": "Inside it are billions of tiny switches. Each one is smaller than a germ, so small you need a microscope to see it.",
-   "dur": 6.961,
+   "text": "Inside it are billions of tiny switches. Let's zoom in, like a microscope, to see them.",
+   "dur": 5.523,
    "at": 5.137
+  },
+  {
+   "key": "a_dive",
+   "text": "Under the top are many layers of copper wires, stacked like the floors of a building. Deeper, and deeper, until at the very bottom, we find the switches.",
+   "dur": 8.485,
+   "at": 11.009
+  },
+  {
+   "key": "a_giant",
+   "text": "Each switch is so small that a germ looks like a giant next to them!",
+   "dur": 3.912,
+   "at": 19.844
   },
   {
    "key": "a_eniac",
    "text": "In 1945, one computer filled a whole room, and weighed as much as twenty cars.",
    "dur": 5.374,
-   "at": 12.448
+   "at": 24.106
   },
   {
    "key": "a_tubes",
    "text": "Inside were about eighteen thousand glass tubes, like big light bulbs, switching electricity on and off.",
    "dur": 5.95,
-   "at": 18.172
+   "at": 29.831
   },
   {
    "key": "q_switch",
    "text": "But why does a computer need switches at all?",
    "dur": 1.815,
-   "at": 24.472
+   "at": 36.131
   },
   {
    "key": "a_bulb",
    "text": "Look at this light bulb. Off means zero. On means one. That's it. Just two choices.",
    "dur": 5.857,
-   "at": 26.638
-  },
-  {
-   "key": "a_1947",
-   "text": "In 1947, three scientists at Bell Labs, John Bardeen, Walter Brattain, and William Shockley, made the first transistor.",
-   "dur": 8.274,
-   "at": 32.845
+   "at": 38.296
   },
   {
    "key": "a_trans",
    "text": "A transistor is a switch with no moving parts. A tiny push of electricity on one wire turns the flow on or off in another.",
    "dur": 9.244,
-   "at": 41.469
+   "at": 44.503
   },
   {
    "key": "a_count2",
    "text": "First a few, then thousands, then millions. Today, one big AI chip holds more than a hundred billion transistors.",
    "dur": 7.656,
-   "at": 51.063
+   "at": 54.097
   },
   {
    "key": "q_make",
    "text": "But how do humans build something smaller than a germ? With really tiny hands?",
    "dur": 3.852,
-   "at": 59.069
+   "at": 62.103
   },
   {
    "key": "a_print",
    "text": "No hands! They print it with light. It's called photolithography.",
    "dur": 4.252,
-   "at": 63.271
-  },
-  {
-   "key": "a_mask",
-   "text": "Light shines through a stencil of the circuit. Lenses shrink the picture onto a silicon wafer, coated with a light-sensitive goo.",
-   "dur": 7.676,
-   "at": 67.873
+   "at": 66.305
   },
   {
    "key": "a_nano",
    "text": "A nanometre is one billionth of a metre. A human hair is about seventy thousand nanometres wide.",
    "dur": 5.948,
-   "at": 75.899
+   "at": 70.907
   },
   {
    "key": "a_germ",
    "text": "A germ is about a thousand nanometres, and the smallest parts of a transistor are just a few. Hundreds of transistors could fit on one germ.",
    "dur": 8.114,
-   "at": 82.197
+   "at": 77.206
   },
   {
    "key": "q_france",
    "text": "Hey AI, what is the capital of France?",
    "dur": 2.839,
-   "at": 90.661
+   "at": 85.67
   },
   {
    "key": "a_tokens",
    "text": "First, the AI chops your question into small pieces, called tokens.",
    "dur": 4.294,
-   "at": 93.85
+   "at": 88.858
   },
   {
    "key": "a_numbers",
    "text": "Each token becomes a long list of numbers. The AI only works with numbers.",
    "dur": 4.464,
-   "at": 98.494
-  },
-  {
-   "key": "a_mult",
-   "text": "To answer, the chip multiplies and adds those numbers, again and again, billions of times.",
-   "dur": 5.619,
-   "at": 103.309
-  },
-  {
-   "key": "a_attn",
-   "text": "A part called attention works out which words matter most. Here, capital and France are the big clues.",
-   "dur": 6.384,
-   "at": 109.277
+   "at": 93.503
   },
   {
    "key": "a_parallel",
    "text": "An AI chip has thousands of little calculators working at the same time, like a whole school solving one giant worksheet together.",
    "dur": 8.135,
-   "at": 116.011
-  },
-  {
-   "key": "a_prob",
-   "text": "Then the AI gives every possible next word a score. Paris gets the highest score.",
-   "dur": 5.246,
-   "at": 124.495
+   "at": 98.317
   },
   {
    "key": "a_paris",
    "text": "The capital of France is Paris. All in less than a second.",
    "dur": 3.692,
-   "at": 130.091
+   "at": 106.802
+  },
+  {
+   "key": "q_where",
+   "text": "Wait. Did my little phone chip do all that thinking?",
+   "dur": 2.106,
+   "at": 110.844
+  },
+  {
+   "key": "a_server",
+   "text": "Usually, no! Big AI apps, like ChatGPT or Claude, are far too big for a phone. They run on huge computers called servers, in buildings called data centres.",
+   "dur": 10.761,
+   "at": 113.3
+  },
+  {
+   "key": "a_trip",
+   "text": "Your question flies through the internet to a data centre. There, the server's AI chips do all the thinking. Then the answer flies back to your phone.",
+   "dur": 9.526,
+   "at": 124.411
   },
   {
    "key": "q_small",
    "text": "So why make the switches so small?",
    "dur": 1.575,
-   "at": 134.133
+   "at": 134.287
   },
   {
    "key": "a_small",
    "text": "Smaller switches mean more of them fit on one chip. Electricity travels shorter paths, so each switch is faster and uses less energy.",
    "dur": 8.596,
-   "at": 136.059
+   "at": 136.212
   },
   {
    "key": "end",
    "text": "But billions of tiny switches, plus clever math, can answer questions that once seemed impossible. That's how a switch became AI.",
    "dur": 7.712,
-   "at": 145.005
+   "at": 145.158
   }
  ],
- "duration": 154.67
+ "duration": 154.82
 }

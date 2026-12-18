@@ -9,328 +9,358 @@
   },
   {
    "key": "a_tiny",
-   "text": "Inside it are billions of tiny switches. Each one is smaller than a germ, so small you need a microscope to see it.",
-   "dur": 7.217,
+   "text": "Inside it are billions of tiny switches. Let's zoom in, like a microscope, to see them.",
+   "dur": 5.73,
    "at": 5.433
+  },
+  {
+   "key": "a_dive",
+   "text": "Under the top are many layers of copper wires, stacked like the floors of a building. Deeper, and deeper, until at the very bottom, we find the switches.",
+   "dur": 8.796,
+   "at": 11.582
+  },
+  {
+   "key": "a_giant",
+   "text": "Each switch is so small that a germ looks like a giant next to them!",
+   "dur": 4.054,
+   "at": 20.798
   },
   {
    "key": "a_back",
    "text": "To see why we made them so small, let's go back in time, before phones, and before AI.",
    "dur": 5.862,
-   "at": 13.07
+   "at": 25.272
   },
   {
    "key": "a_eniac",
    "text": "In 1945, one computer filled a whole room, and weighed as much as twenty cars.",
    "dur": 5.574,
-   "at": 19.352
+   "at": 31.554
   },
   {
    "key": "a_tubes",
    "text": "Inside were about eighteen thousand glass tubes, like big light bulbs, switching electricity on and off.",
    "dur": 6.16,
-   "at": 25.345
+   "at": 37.547
   },
   {
    "key": "a_hot",
    "text": "They got hot, ate lots of power, and burned out often. Someone always had to fix them.",
    "dur": 5.343,
-   "at": 31.925
+   "at": 44.127
   },
   {
    "key": "a_want",
    "text": "Scientists wanted computers smaller, faster, and cheaper. But first, they needed a better switch.",
    "dur": 6.349,
-   "at": 37.688
+   "at": 49.89
   },
   {
    "key": "q_switch",
    "text": "But why does a computer need switches at all?",
    "dur": 1.889,
-   "at": 44.457
+   "at": 56.659
   },
   {
    "key": "a_bulb",
    "text": "Look at this light bulb. Off means zero. On means one. That's it. Just two choices.",
    "dur": 6.067,
-   "at": 46.816
+   "at": 59.018
   },
   {
    "key": "a_bit",
    "text": "One bulb is called a bit. Put four bulbs in a row, and their on and off patterns can show numbers.",
    "dur": 5.944,
-   "at": 53.303
+   "at": 65.505
   },
   {
    "key": "a_count",
    "text": "Zero is off, off, off, off. One is off, off, off, on. Two is off, off, on, off. Three is off, off, on, on.",
    "dur": 8.415,
-   "at": 59.666
+   "at": 71.868
   },
   {
    "key": "a_elec",
    "text": "Now numbers can be stored as electricity!",
    "dur": 2.941,
-   "at": 68.501
+   "at": 80.703
   },
   {
    "key": "q_add",
    "text": "Okay. But how does it do two plus one?",
    "dur": 2.29,
-   "at": 71.862
+   "at": 84.064
   },
   {
    "key": "a_conv",
    "text": "First, the numbers become bulbs. Two is zero, zero, one, zero. One is zero, zero, zero, one.",
    "dur": 8.5,
-   "at": 74.622
+   "at": 86.824
   },
   {
    "key": "a_gates",
    "text": "The signals flow into little circuits called logic gates. Each gate is just a few switches that follow one simple rule.",
    "dur": 7.928,
-   "at": 83.542
+   "at": 95.744
   },
   {
    "key": "a_rule",
    "text": "This gate's rule: if exactly one input is on, light up. Column by column, the ones get added.",
    "dur": 6.277,
-   "at": 91.89
+   "at": 104.092
   },
   {
    "key": "a_three",
    "text": "Out comes zero, zero, one, one. That's three! And the screen shows a three.",
    "dur": 5.0,
-   "at": 98.587
+   "at": 110.789
   },
   {
    "key": "a_noknow",
    "text": "The computer doesn't know what three means. It just follows the switches.",
    "dur": 4.158,
-   "at": 104.007
+   "at": 116.209
   },
   {
    "key": "a_1947",
    "text": "In 1947, three scientists at Bell Labs, John Bardeen, Walter Brattain, and William Shockley, made the first transistor.",
    "dur": 8.568,
-   "at": 108.585
+   "at": 120.787
   },
   {
    "key": "a_trans",
    "text": "A transistor is a switch with no moving parts. A tiny push of electricity on one wire turns the flow on or off in another.",
    "dur": 9.564,
-   "at": 117.573
+   "at": 129.775
   },
   {
    "key": "a_better",
    "text": "It was smaller than a tube, used less power, and didn't burn out.",
    "dur": 3.751,
-   "at": 127.556
+   "at": 139.758
   },
   {
    "key": "q_many",
    "text": "So how do you squeeze billions of them in there?",
    "dur": 2.111,
-   "at": 131.728
+   "at": 143.93
   },
   {
    "key": "a_ic",
    "text": "Around 1958, inventors had a big idea: build many transistors and their wires together, on one small piece of material.",
    "dur": 8.039,
-   "at": 134.308
+   "at": 146.51
   },
   {
    "key": "a_sand",
    "text": "Today that material is silicon, made from sand. It's called an integrated circuit, or a chip.",
    "dur": 6.994,
-   "at": 142.767
+   "at": 154.969
   },
   {
    "key": "a_count2",
    "text": "First a few, then thousands, then millions. Today, one big AI chip holds more than a hundred billion transistors.",
    "dur": 7.934,
-   "at": 150.181
+   "at": 162.383
   },
   {
    "key": "q_make",
    "text": "But how do humans build something smaller than a germ? With really tiny hands?",
    "dur": 3.991,
-   "at": 158.535
+   "at": 170.737
   },
   {
    "key": "a_print",
    "text": "No hands! They print it with light. It's called photolithography.",
    "dur": 4.404,
-   "at": 162.995
+   "at": 175.197
   },
   {
    "key": "a_mask",
    "text": "Light shines through a stencil of the circuit. Lenses shrink the picture onto a silicon wafer, coated with a light-sensitive goo.",
    "dur": 7.966,
-   "at": 167.819
+   "at": 180.021
   },
   {
    "key": "a_layers",
    "text": "Where the light lands, the goo changes. They wash it, etch it, fill it with metal, and repeat, layer after layer.",
    "dur": 6.561,
-   "at": 176.205
+   "at": 188.407
   },
   {
    "key": "a_euv",
    "text": "The newest machines use extreme ultraviolet light, a light our eyes can't see.",
    "dur": 5.453,
-   "at": 183.186
+   "at": 195.388
   },
   {
    "key": "a_nano",
    "text": "A nanometre is one billionth of a metre. A human hair is about seventy thousand nanometres wide.",
    "dur": 6.163,
-   "at": 189.059
+   "at": 201.261
   },
   {
    "key": "a_germ",
    "text": "A germ is about a thousand nanometres, and the smallest parts of a transistor are just a few. Hundreds of transistors could fit on one germ.",
    "dur": 8.419,
-   "at": 195.643
+   "at": 207.845
   },
   {
    "key": "q_whymany",
    "text": "But two plus two is easy. Why do we need billions?",
    "dur": 2.412,
-   "at": 204.482
+   "at": 216.684
   },
   {
    "key": "a_hard",
    "text": "Because some questions are not easy. Finding a face in a photo, or understanding a sentence, takes billions and billions of tiny math steps.",
    "dur": 8.574,
-   "at": 207.363
+   "at": 219.565
   },
   {
    "key": "a_ai",
    "text": "And that's where artificial intelligence comes in.",
    "dur": 2.535,
-   "at": 216.357
+   "at": 228.559
   },
   {
    "key": "q_france",
    "text": "Hey AI, what is the capital of France?",
    "dur": 2.944,
-   "at": 219.312
+   "at": 231.514
   },
   {
    "key": "a_tokens",
    "text": "First, the AI chops your question into small pieces, called tokens.",
    "dur": 4.452,
-   "at": 222.726
+   "at": 234.928
   },
   {
    "key": "a_numbers",
    "text": "Each token becomes a long list of numbers. The AI only works with numbers.",
    "dur": 4.627,
-   "at": 227.597
+   "at": 239.799
   },
   {
    "key": "a_net",
    "text": "The numbers flow through a neural network: many layers of tiny math steps.",
    "dur": 3.982,
-   "at": 232.645
+   "at": 244.847
   },
   {
    "key": "a_learn",
    "text": "While training, it read huge amounts of text and learned patterns, like France goes with Paris, and capital goes with city.",
    "dur": 7.213,
-   "at": 237.047
+   "at": 249.249
   },
   {
    "key": "a_params",
    "text": "Everything it learned is stored as billions of numbers, called parameters.",
    "dur": 4.468,
-   "at": 244.68
+   "at": 256.882
   },
   {
    "key": "a_mult",
    "text": "To answer, the chip multiplies and adds those numbers, again and again, billions of times.",
    "dur": 5.831,
-   "at": 249.568
+   "at": 261.77
   },
   {
    "key": "a_attn",
    "text": "A part called attention works out which words matter most. Here, capital and France are the big clues.",
    "dur": 6.621,
-   "at": 255.819
+   "at": 268.021
   },
   {
    "key": "a_parallel",
    "text": "An AI chip has thousands of little calculators working at the same time, like a whole school solving one giant worksheet together.",
    "dur": 8.435,
-   "at": 262.859
+   "at": 275.061
   },
   {
    "key": "a_dumb",
    "text": "The transistors don't understand your question. They just switch on and off. But together, they do all that math.",
    "dur": 6.568,
-   "at": 271.715
+   "at": 283.917
   },
   {
    "key": "a_prob",
    "text": "Then the AI gives every possible next word a score. Paris gets the highest score.",
    "dur": 5.433,
-   "at": 278.703
+   "at": 290.905
   },
   {
    "key": "a_next",
    "text": "It picks one piece, then works out the next, and the next, building the answer piece by piece.",
    "dur": 5.593,
-   "at": 284.556
+   "at": 296.758
   },
   {
    "key": "a_paris",
    "text": "The capital of France is Paris. All in less than a second.",
    "dur": 3.82,
-   "at": 290.568
+   "at": 302.77
+  },
+  {
+   "key": "q_where",
+   "text": "Wait. Did my little phone chip do all that thinking?",
+   "dur": 2.182,
+   "at": 307.011
+  },
+  {
+   "key": "a_server",
+   "text": "Usually, no! Big AI apps, like ChatGPT or Claude, are far too big for a phone. They run on huge computers called servers, in buildings called data centres.",
+   "dur": 11.166,
+   "at": 309.663
+  },
+  {
+   "key": "a_trip",
+   "text": "Your question flies through the internet to a data centre. There, the server's AI chips do all the thinking. Then the answer flies back to your phone.",
+   "dur": 9.873,
+   "at": 321.249
+  },
+  {
+   "key": "a_vs",
+   "text": "A phone chip is small, and sips power from a battery. A server is packed with big AI chips, all working together, doing trillions of calculations every second.",
+   "dur": 10.278,
+   "at": 331.542
   },
   {
    "key": "q_small",
    "text": "So why make the switches so small?",
    "dur": 1.636,
-   "at": 294.809
+   "at": 342.24
   },
   {
    "key": "a_small",
    "text": "Smaller switches mean more of them fit on one chip. Electricity travels shorter paths, so each switch is faster and uses less energy.",
    "dur": 8.897,
-   "at": 296.915
+   "at": 344.347
   },
   {
    "key": "a_hard2",
    "text": "But tiny is hard. Chips get hot, and electricity can leak. Engineers keep solving new problems.",
    "dur": 6.104,
-   "at": 306.232
-  },
-  {
-   "key": "a_dc",
-   "text": "So companies fill huge buildings with AI chips, to train big AI models and answer millions of people at once.",
-   "dur": 7.159,
-   "at": 312.756
+   "at": 353.663
   },
   {
    "key": "a_journey",
    "text": "Think how far we came. From a room of hot glass tubes, to one transistor, to billions on a chip smaller than a stamp.",
    "dur": 7.573,
-   "at": 320.335
+   "at": 360.188
   },
   {
    "key": "a_know",
    "text": "A transistor doesn't know what a word means. A chip doesn't understand anything.",
    "dur": 5.615,
-   "at": 328.328
+   "at": 368.18
   },
   {
    "key": "end",
    "text": "But billions of tiny switches, plus clever math, can answer questions that once seemed impossible. That's how a switch became AI.",
    "dur": 8.005,
-   "at": 334.363
+   "at": 374.215
   }
  ],
- "duration": 344.59
+ "duration": 384.44
 }

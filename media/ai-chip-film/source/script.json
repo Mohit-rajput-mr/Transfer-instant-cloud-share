@@ -10,7 +10,25 @@
  },
  {
   "key": "a_tiny",
-  "text": "Inside it are billions of tiny switches. Each one is smaller than a germ, so small you need a microscope to see it.",
+  "text": "Inside it are billions of tiny switches. Let's zoom in, like a microscope, to see them.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_dive",
+  "text": "Under the top are many layers of copper wires, stacked like the floors of a building. Deeper, and deeper, until at the very bottom, we find the switches.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_giant",
+  "text": "Each switch is so small that a germ looks like a giant next to them!",
   "emo": 0.8,
   "gap": 0.12,
   "voice": "voices/narr.wav",
@@ -169,7 +187,7 @@
   "gap": 0.12,
   "voice": "voices/narr.wav",
   "hold": 0.3,
-  "short": true,
+  "short": false,
   "say": "In nineteen forty-seven, three scientists at Bell Labs, John Bardeen, Walter Brattain, and William Shockley, made the first transistor."
  },
  {
@@ -252,7 +270,7 @@
   "gap": 0.12,
   "voice": "voices/narr.wav",
   "hold": 0.3,
-  "short": true
+  "short": false
  },
  {
   "key": "a_layers",
@@ -378,7 +396,7 @@
   "gap": 0.12,
   "voice": "voices/narr.wav",
   "hold": 0.3,
-  "short": true
+  "short": false
  },
  {
   "key": "a_attn",
@@ -387,7 +405,7 @@
   "gap": 0.12,
   "voice": "voices/narr.wav",
   "hold": 0.3,
-  "short": true
+  "short": false
  },
  {
   "key": "a_parallel",
@@ -414,7 +432,7 @@
   "gap": 0.12,
   "voice": "voices/narr.wav",
   "hold": 0.3,
-  "short": true
+  "short": false
  },
  {
   "key": "a_next",
@@ -433,6 +451,43 @@
   "voice": "voices/narr.wav",
   "hold": 0.3,
   "short": true
+ },
+ {
+  "key": "q_where",
+  "text": "Wait. Did my little phone chip do all that thinking?",
+  "emo": 1.15,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.35,
+  "short": true
+ },
+ {
+  "key": "a_server",
+  "text": "Usually, no! Big AI apps, like ChatGPT or Claude, are far too big for a phone. They run on huge computers called servers, in buildings called data centres.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true,
+  "say": "Usually, no! Big AI apps, like Chat G P T or Claude, are far too big for a phone. They run on huge computers called servers, in buildings called data centres."
+ },
+ {
+  "key": "a_trip",
+  "text": "Your question flies through the internet to a data centre. There, the server's AI chips do all the thinking. Then the answer flies back to your phone.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": true
+ },
+ {
+  "key": "a_vs",
+  "text": "A phone chip is small, and sips power from a battery. A server is packed with big AI chips, all working together, doing trillions of calculations every second.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.3,
+  "short": false
  },
  {
   "key": "q_small",
@@ -455,15 +510,6 @@
  {
   "key": "a_hard2",
   "text": "But tiny is hard. Chips get hot, and electricity can leak. Engineers keep solving new problems.",
-  "emo": 0.8,
-  "gap": 0.12,
-  "voice": "voices/narr.wav",
-  "hold": 0.3,
-  "short": false
- },
- {
-  "key": "a_dc",
-  "text": "So companies fill huge buildings with AI chips, to train big AI models and answer millions of people at once.",
   "emo": 0.8,
   "gap": 0.12,
   "voice": "voices/narr.wav",

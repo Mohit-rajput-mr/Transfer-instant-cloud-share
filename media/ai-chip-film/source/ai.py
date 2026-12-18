@@ -500,7 +500,7 @@ def atom_mat(name, rgb, rough=0.28, glow=0.0):
     return m
 
 # ================================================================ STATION B: atoms (1 m = 1 angstrom = 0.1 nm)
-ATOMS = V((0, 3000, 0))
+ATOMS = V((0, 0, 0))
 AT = {}
 def diamond_sites(nc):
     """Sites of a diamond-cubic lattice (silicon's crystal) in units of the cube edge, nc cells a side, centred on 0."""
@@ -595,7 +595,7 @@ def atoms_state(t, mode):
     AT["P"] = P
 
 # ================================================================ STATION C: the arc furnace (real scale): quartz + carbon -> silicon at ~2000 C
-FURN = V((3000, 0, 0))
+FURN = V((0, 0, 0))
 FU = {}
 def ring(name, c, r0, r1, th, mat, cl, seg=96):
     """A flat annulus (washer) of thickness th centred at c."""
@@ -620,6 +620,30 @@ def glow_mat(name, rgb, s, noise_s=0.0, scale=3.0):
     L.new(e.outputs[0], N["Material Output"].inputs["Surface"]); return m
 def mat_val(m, v):
     if m and "val" in m: m.node_tree.nodes[m["val"]].outputs[0].default_value = v
+BLINKS = []
+def add_blink(m, key="val", lo=0.1, rmin=0.35, rmax=1.4, duty=0.45):
+    """Every object / instance that uses m switches on and off on its OWN clock (owner 2026-12-18: 'each circuit glowing
+    and turning off in random timing, not all at the same'): the strength from the Value node m[key] is multiplied by a
+    pulse whose rate and phase come from Object Info Random (per object, and per instance for instanced copies).
+    lo = brightness while off. state(t) sets the clock of every such material."""
+    nt = m.node_tree; N = nt.nodes; L = nt.links; v = N[m[key]]
+    def op(o, a, b=None, c=None):
+        n = N.new("ShaderNodeMath"); n.operation = o
+        for i, x in enumerate((a, b, c)):
+            if x is None: continue
+            if isinstance(x, (int, float)): n.inputs[i].default_value = x
+            else: L.new(x, n.inputs[i])
+        return n.outputs[0]
+    def ramp(x, a, b, inv=False):
+        n = N.new("ShaderNodeMapRange"); n.interpolation_type = "SMOOTHSTEP"; L.new(x, n.inputs["Value"])
+        n.inputs["From Min"].default_value = a; n.inputs["From Max"].default_value = b
+        n.inputs["To Min"].default_value = 1.0 if inv else 0.0; n.inputs["To Max"].default_value = 0.0 if inv else 1.0; return n.outputs[0]
+    r = N.new("ShaderNodeObjectInfo").outputs["Random"]; ck = N.new("ShaderNodeValue"); ck.outputs[0].default_value = 0.0; m["clock"] = ck.name
+    x = op("FRACT", op("MULTIPLY_ADD", ck.outputs[0], op("MULTIPLY_ADD", r, rmax - rmin, rmin), op("MULTIPLY", r, 13.7)))
+    fac = op("MULTIPLY_ADD", op("MULTIPLY", ramp(x, 0.0, 0.05), ramp(x, duty - 0.05, duty, True)), 1.0 - lo, lo)
+    for lk in [lk for lk in nt.links if lk.from_node == v]:
+        dst = lk.to_socket; nt.links.remove(lk); L.new(op("MULTIPLY", v.outputs[0], fac), dst)
+    BLINKS.append(m); return m
 def lump_mesh(name, r, seed, cl, mat):
     """A broken lump (quartz rock or coal): angular, a few flat faces."""
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r); g = random.Random(seed)
@@ -722,7 +746,7 @@ def furnace_state(t):
     FU["sparks"].set(P, None, S)
 
 # ================================================================ STATION D: the crystal puller (Czochralski), real scale, cut open
-PULL = V((3000, 3000, 0))
+PULL = V((0, 0, 0))
 PU = {}
 def lathe(name, prof, mat, cl, seg=64, cut=None):
     """A solid of revolution about z from a profile [(r, z), ...] (bottom to top). cut=(a0, a1): only that arc (radians)."""
@@ -859,7 +883,7 @@ def puller_state(t, melt_k, seed_z, length, rot, hot):
     PU["cable"].rotation_mode = "XYZ"; PU["cable"].rotation_euler = (0, 0, 0)
 
 # ================================================================ STATION E: the diamond wire saw and a polished wafer (real scale)
-SAW = V((-3000, 0, 0))
+SAW = V((0, 0, 0))
 SA = {}
 def wafer_mesh(name, r, th, mat, cl, notch=True, seg=128):
     """A 300 mm wafer: a thin disc with rounded edge and the small orientation notch."""
@@ -966,7 +990,7 @@ def saw_state(t, cut, spread, hero_k, rot=0.0):
     else: SA["hero"].location = S_ + V((0, -1.0, -5))
 
 # ================================================================ STATION F: the fab (cleanroom, yellow light) and the EUV machine, real scale
-FAB = V((-3000, 3000, 0))
+FAB = V((0, 0, 0))
 FA = {}
 def panel_mat(name, rgb=(0.86, 0.87, 0.88), rough=0.35, seams=0.0):
     """Machine skin: painted panels (with panel seams every `seams` metres); an alpha value (x-ray) state() can lower so the inside shows."""
@@ -1266,7 +1290,7 @@ def fab_state(t, xray, beams, laser, plasma, scan, woff=None):
     FA["foups"].set(P)
 
 # ================================================================ STATION G: one tin drop, slow motion (1 m = 0.1 mm)
-DROP = V((0, -3000, 0))
+DROP = V((0, 0, 0))
 DR = {}
 def build_drop():
     cl = coll("drop"); D = DROP
@@ -1312,7 +1336,9 @@ def drop_state(t, fall, pre, flat_k, main, plasma, rays):
     DR["rays"].set(P, R_, S); mat_val(DR["ray_m"], 6 * min(1, rays * 3))
 
 # ================================================================ STATION H: the wafer surface, nanometres (1 m = 1 nm)
-NANO = V((6000, -3000, 0))
+# every station sits at the world origin (owner 2026-12-18: 'each frame is shaking'): only one station renders at a time
+# (show_only), and far from the origin 32-bit floats step in ~1 mm at 9 km, so mm-scale shots jittered frame to frame
+NANO = V((0, 0, 0))
 NA = {}
 GP, SP_, NG, NS = 50.0, 150.0, 40, 16   # gate pitch (x), sheet-stack pitch (y), gates, stacks
 def add_cut(m, mode):
@@ -1394,9 +1420,12 @@ def nano_mats():
     m["exposed"] = flat("n_exposed", (0.45, 0.2, 0.55), rough=0.3)
     m["hard"] = flat("n_hard", (0.1, 0.18, 0.4), rough=0.3)
     m["oxide"] = flat("n_oxide", (0.55, 0.75, 0.95), rough=0.1); b = m["oxide"].node_tree.nodes["Principled BSDF"]; b.inputs["Transmission Weight"].default_value = 0.8
-    m["gate"] = panel_mat("n_gate", (0.62, 0.58, 0.5), 0.25); bg = m["gate"].node_tree.nodes["Principled BSDF"]; bg.inputs["Metallic"].default_value = 0.9
-    bg.inputs["Emission Color"].default_value = (1.0, 0.7, 0.2, 1)
-    m["sd"] = flat("n_sd", (0.25, 0.45, 0.32), rough=0.35, metal=0.3)
+    m["gate"] = panel_mat("n_gate", (0.72, 0.58, 0.36), 0.28); bg = m["gate"].node_tree.nodes["Principled BSDF"]; bg.inputs["Metallic"].default_value = 0.95
+    bg.inputs["Emission Color"].default_value = (1.0, 0.7, 0.25, 1)
+    gv = m["gate"].node_tree.nodes.new("ShaderNodeValue"); gv.outputs[0].default_value = 0.0; m["gate"]["glow"] = gv.name
+    m["gate"].node_tree.links.new(gv.outputs[0], bg.inputs["Emission Strength"]); add_blink(m["gate"], "glow", lo=0.0, rmin=0.6, rmax=2.4, duty=0.4)
+    m["sd"] = flat("n_sd", (0.34, 0.37, 0.43), rough=0.3, metal=0.55)
+    m["w"] = flat("n_w", (0.72, 0.73, 0.76), rough=0.25, metal=1.0)   # tungsten contacts
     m["cu"] = flat("n_cu", (0.85, 0.45, 0.25), rough=0.2, metal=1.0)
     m["e"] = emit("n_electron", (0.25, 0.65, 1.0), 12.0)
     add_cut(m["cu"], "z")
@@ -1411,10 +1440,88 @@ def device_obj(name, M_, cl):
         parts.append(box(name + "_sheet", (0, 0, 8 + k * 13), (GP * 0.98, 30, 5), M_["sheet"], cl))
     g = box(name + "_gate", (0, 0, 22), (15, 50, 44), M_["gate"], cl)
     s_ = box(name + "_src", (-GP / 2 + 6, 0, 20), (12, 36, 40), M_["sd"], cl); parts.append(box(name + "_drn", (GP / 2 - 6, 0, 20), (12, 36, 40), M_["sd"], cl))
+    # tungsten contacts up to the first copper level: on the source, the drain and (off to one side) the gate
+    for (c, sz) in (((-GP / 2 + 6, 6, 45), (8, 8, 10)), ((GP / 2 - 6, -6, 45), (8, 8, 10)), ((0, 18, 47), (8, 8, 6))): parts.append(box(name + "_ct", c, sz, M_["w"], cl))
     # join into one mesh
     bpy.ops.object.select_all(action="DESELECT")
     for o in parts + [g, s_]: o.select_set(True)
     bpy.context.view_layer.objects.active = g; bpy.ops.object.join(); g.name = name; return g
+def bacterium(cl, L=2000.0, R=350.0, seed=5):
+    """A realistic rod bacterium (nm units, axis = x, centre at origin): capsule mesh with a gentle bend and lumps, a
+    wrinkled membrane shader, ~260 fimbriae and 6 helical flagella (children, so they move with it)."""
+    g = random.Random(seed); h = L / 2 - R; cap = math.pi * R / 2; tot = 2 * cap + 2 * h
+    M_, n = 96, 140   # segments around, rings along
+    def prof(a):   # arc length -> (x, r)
+        if a < cap: th = a / R; return -h - R * math.cos(th), R * math.sin(th)
+        if a < cap + 2 * h: return -h + (a - cap), R
+        th = (tot - a) / R; return h + R * math.cos(th), R * math.sin(th)
+    def surf(x, ph, r):
+        p = V((x, 0, 0)) + V((0, math.cos(ph), math.sin(ph))) * r
+        w = 1 + 0.035 * noise.noise(p / 420.0) + 0.012 * noise.noise(p / 110.0 + V((3, 1, 2)))
+        bend = 45.0 * (1 - (x / (L / 2)) ** 2)   # a slight banana bend
+        return V((x, p.y * w + bend, p.z * w * 0.97))
+    verts = [surf(-L / 2, 0, 0)]
+    for i in range(1, n):
+        x, r = prof(tot * i / n)
+        for j in range(M_): verts.append(surf(x, 2 * math.pi * j / M_, r))
+    verts.append(surf(L / 2, 0, 0)); last = len(verts) - 1
+    faces = [(0, 1 + (j + 1) % M_, 1 + j) for j in range(M_)]
+    for i in range(n - 2):
+        o0, o1 = 1 + i * M_, 1 + (i + 1) * M_
+        faces += [(o0 + j, o0 + (j + 1) % M_, o1 + (j + 1) % M_, o1 + j) for j in range(M_)]
+    o0 = 1 + (n - 2) * M_; faces += [(o0 + j, o0 + (j + 1) % M_, last) for j in range(M_)]
+    m = bpy.data.materials.new("n_bac"); m.use_nodes = True; N = m.node_tree.nodes; Lk = m.node_tree.links; b = N["Principled BSDF"]
+    tc = N.new("ShaderNodeTexCoord")
+    nz1 = N.new("ShaderNodeTexNoise"); nz1.inputs["Scale"].default_value = 1 / 260.0; nz1.inputs["Detail"].default_value = 4; Lk.new(tc.outputs["Object"], nz1.inputs["Vector"])
+    nz2 = N.new("ShaderNodeTexNoise"); nz2.inputs["Scale"].default_value = 1 / 45.0; nz2.inputs["Detail"].default_value = 6; nz2.inputs["Roughness"].default_value = 0.6; Lk.new(tc.outputs["Object"], nz2.inputs["Vector"])
+    vo = N.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 1 / 120.0; Lk.new(tc.outputs["Object"], vo.inputs["Vector"])
+    ramp = N.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color = (0.25, 0.36, 0.12, 1); ramp.color_ramp.elements[1].color = (0.62, 0.74, 0.36, 1)
+    Lk.new(nz1.outputs["Fac"], ramp.inputs["Fac"]); Lk.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    # wrinkles: fine noise + ridges along a cell-like net
+    ad = N.new("ShaderNodeMath"); ad.operation = "MULTIPLY_ADD"; ad.inputs[1].default_value = 0.6; Lk.new(vo.outputs["Distance"], ad.inputs[0]); Lk.new(nz2.outputs["Fac"], ad.inputs[2])
+    bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.55; bp.inputs["Distance"].default_value = 6.0
+    Lk.new(ad.outputs[0], bp.inputs["Height"]); Lk.new(bp.outputs["Normal"], b.inputs["Normal"]); Lk.new(bp.outputs["Normal"], b.inputs["Coat Normal"])
+    b.inputs["Subsurface Weight"].default_value = 1.0; b.inputs["Subsurface Radius"].default_value = (1.0, 0.75, 0.35); b.inputs["Subsurface Scale"].default_value = 140.0
+    b.inputs["Roughness"].default_value = 0.42; b.inputs["Coat Weight"].default_value = 0.45; b.inputs["Coat Roughness"].default_value = 0.12
+    b.inputs["Sheen Weight"].default_value = 0.35; b.inputs["Sheen Roughness"].default_value = 0.4; b.inputs["Sheen Tint"].default_value = (0.8, 0.95, 0.7, 1)
+    bac = mesh_obj("n_bac", verts, faces, m, smooth=True, coll=cl)
+    # fimbriae: short, thin, slightly curly hairs all over (not on the underside, which rests on the chip)
+    hm = flat("n_pili", (0.55, 0.68, 0.38), rough=0.5); hb = hm.node_tree.nodes["Principled BSDF"]; hb.inputs["Subsurface Weight"].default_value = 0.6; hb.inputs["Subsurface Scale"].default_value = 20.0
+    cu = bpy.data.curves.new("n_pili", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = 3.0; cu.bevel_resolution = 1; cu.materials.append(hm)
+    k = 0
+    while k < 260:
+        x, r = prof(g.uniform(0.04, 0.96) * tot); ph = g.uniform(0, 2 * math.pi)
+        if math.sin(ph) < -0.45: continue
+        p0 = surf(x, ph, r * 0.98); nrm = (surf(x, ph, r * 1.1) - p0).normalized()
+        tw = V((g.uniform(-1, 1), g.uniform(-1, 1), g.uniform(-1, 1))) * 0.45; ln = g.uniform(140, 360)
+        pts = []; d = (nrm + tw).normalized(); p = p0.copy()
+        for i in range(6):
+            pts.append(p.copy()); d = (d + V((g.uniform(-1, 1), g.uniform(-1, 1), g.uniform(-1, 1))) * 0.25 + V((0, 0, -0.08))).normalized(); p = p + d * ln / 5
+        if min(q.z for q in pts) < -R * 0.9: continue
+        sp = cu.splines.new("NURBS"); sp.points.add(len(pts) - 1); sp.order_u = 3; sp.use_endpoint_u = True; sp.resolution_u = 3
+        for q, c in zip(sp.points, pts): q.co = (*c, 1)
+        k += 1
+    pili = bpy.data.objects.new("n_pili", cu); cl.objects.link(pili)
+    # flagella: long helical filaments (helix ~0.4 um wide, ~2.3 um pitch, 20 nm thick) from the sides and back, lying loosely behind
+    fm = flat("n_flag", (0.5, 0.62, 0.34), rough=0.45); fb = fm.node_tree.nodes["Principled BSDF"]; fb.inputs["Subsurface Weight"].default_value = 0.5; fb.inputs["Subsurface Scale"].default_value = 30.0
+    cf = bpy.data.curves.new("n_flag", "CURVE"); cf.dimensions = "3D"; cf.bevel_depth = 10.0; cf.bevel_resolution = 2; cf.materials.append(fm)
+    for f in range(6):
+        a = g.uniform(0.02, 0.42) * tot; x, r = prof(a); ph = g.uniform(-0.2, math.pi + 0.2)
+        p0 = surf(x, ph, r * 0.98); out = (surf(x, ph, r * 1.1) - p0).normalized()
+        ax = (V((-1, 0, 0)) + V((0, out.y, 0)) * 0.9 + V((0, g.uniform(-0.4, 0.4), 0))).normalized()   # trails behind, fanning out
+        u1 = ax.cross(V((0, 0, 1))).normalized(); u2 = ax.cross(u1).normalized(); Lf = g.uniform(2200, 3200); ph0 = g.uniform(0, 6.3)
+        pts = [p0, p0 + out * 90]
+        base = p0 + out * 160
+        for i in range(1, 160):
+            s_ = Lf * i / 159; amp = 200 * min(1, s_ / 500); w = 2 * math.pi * s_ / 2300 + ph0
+            q = base + ax * s_ + (u1 * math.cos(w) + u2 * math.sin(w)) * amp
+            q.z = max(q.z - s_ * 0.2, -R + 90 + amp)   # sags down onto the chip, never through it
+            pts.append(q)
+        sp = cf.splines.new("NURBS"); sp.points.add(len(pts) - 1); sp.order_u = 3; sp.use_endpoint_u = True; sp.resolution_u = 2
+        for q, c in zip(sp.points, pts): q.co = (*c, 1)
+    flag = bpy.data.objects.new("n_flag", cf); cl.objects.link(flag)
+    for o in (pili, flag): o.parent = bac; o.matrix_parent_inverse = Matrix.Identity(4)
+    return bac
 def build_nano():
     cl = coll("nano"); N_ = NANO; M_ = nano_mats(); NA["m"] = M_
     W_x, W_y = NG * GP, NS * SP_
@@ -1439,19 +1546,9 @@ def build_nano():
     NA["hero_at"] = N_ + V((8 * GP + GP / 2, 4 * SP_ + SP_ / 2, 0))
     e_src = sphere("n_e_src", (0, 0, 0), 1.0, M_["e"], cl, 12, 6); NA["elec"] = Inst("n_elecs", e_src, 60, cl)
     NA["e_ph"] = [(g.random(), g.randrange(3), g.uniform(-11, 11)) for _ in range(60)]
-    # bacterium (E. coli: ~2 um x 0.7 um) and a dust speck, both drop onto the field at their moments
-    bac_m = bpy.data.materials.new("n_bac"); bac_m.use_nodes = True; b = bac_m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.45, 0.75, 0.35, 1); b.inputs["Subsurface Weight"].default_value = 1.0; b.inputs["Subsurface Scale"].default_value = 150.0; b.inputs["Roughness"].default_value = 0.45
-    bac = sphere("n_bac", (0, 0, 0), 1.0, bac_m, cl, 48, 24, (1000, 350, 350))
-    bm_ = bac.data
-    for v in bm_.vertices:   # a capsule: stretch the middle
-        if abs(v.co.x) < 0.98: pass
-    NA["bac"] = bac
-    fl_m = flat("n_flag", (0.35, 0.6, 0.3), rough=0.5); NA["flag"] = []
-    for k in range(6):
-        pts = [V((-900 - i * 140, (k - 2.5) * 90 + 60 * math.sin(i * 0.9 + k), 80 * math.sin(i * 0.7 + k * 1.3))) for i in range(14)]
-        for i in range(13): NA["flag"].append(cyl("n_flag", pts[i], pts[i + 1], 9, fl_m, cl, 6))
-    for o in NA["flag"]: o.parent = bac; o.matrix_parent_inverse = Matrix.Identity(4)
+    # bacterium (E. coli: a rod ~2 um x 0.7 um), modelled after electron-microscope photos: a slightly bent, lumpy capsule with a
+    # wrinkled wet membrane (translucent: subsurface), hundreds of short fimbriae (hair-like pili) and long helical flagella
+    bac = bacterium(cl); NA["bac"] = bac; NA["flag"] = list(bac.children)
     dust_m = flat("n_dust", (0.55, 0.5, 0.45), rough=0.8)
     dust = lump_mesh("n_dust", 1.0, 17, cl, dust_m); dust.scale = (1400, 1100, 700); NA["dust"] = dust
     # --- copper wiring above: layers of lines, alternating direction, getting thicker and wider apart toward the top
@@ -1474,6 +1571,31 @@ def build_nano():
         src = box(f"n_wS{lv}_src", (0, 0, 0), (((X1 - X0), pitch * 0.5, th) if along_x else (pitch * 0.5, (Y1 - Y0), th)), M_["cu"], cl)
         pts = [V(((X0 + X1) / 2, Y0 + (i + 0.5) * pitch, z)) if along_x else V((X0 + (i + 0.5) * pitch, (Y0 + Y1) / 2, z)) for i in range(n)]
         NA["wiresS"].append((Inst(f"n_wS{lv}", src, n, cl), pts, z, th)); z += th * 2.2; pitch *= 1.28 if lv % 2 else 1.0; th *= 1.22
+    # vias: short copper posts joining each level to the next, at ~7 % of the crossings (as in a real interconnect stack)
+    gv = random.Random(17); vsrc = box("n_via_src", (0, 0, 0), (1, 1, 1), M_["cu"], cl)
+    def vias(levels, tag):
+        out = []
+        for k in range(len(levels) - 1):
+            (_, pa, za, ta), (_, pb, zb, tb) = levels[k], levels[k + 1]
+            ax_ = pa[1].x == pa[0].x   # level k's lines run along x when their centres share x
+            P_ = []
+            for a_ in pa:
+                for b_ in pb:
+                    if gv.random() < 0.07: P_.append(V(((b_.x if ax_ else a_.x), (a_.y if ax_ else b_.y), (za + ta / 2 + zb - tb / 2) / 2)))
+            w_ = min(abs(pa[1].y - pa[0].y) if ax_ else abs(pa[1].x - pa[0].x), abs(pb[1].x - pb[0].x) if ax_ else abs(pb[1].y - pb[0].y)) * 0.5; h_ = (zb - tb / 2) - (za + ta / 2)
+            inst = Inst(f"n_via{tag}{k}", vsrc, len(P_), cl); out.append((inst, P_, [(w_, w_, h_)] * len(P_), zb, tb))
+        return out
+    NA["vias"] = vias(NA["wires"], "M"); NA["viasS"] = vias(NA["wiresS"], "S")
+    # electrons (glowing) gliding along the wires near the hero transistor: (level, line centre, axis, phase, speed)
+    em_e = emit("n_ew", (0.45, 0.85, 1.0), 30.0); esrc = sphere("n_ew_src", (0, 0, 0), 1.0, em_e, cl, 10, 5); NA["ew"] = Inst("n_ew", esrc, 900, cl)
+    hx = N_ + V((8 * GP + GP / 2, 4 * SP_ + SP_ / 2, 0)); ge = random.Random(23); NA["ew_ph"] = {}
+    for tag, levels in (("M", NA["wires"]), ("S", NA["wiresS"])):
+        L_ = []
+        for k, (_, pts, z, th) in enumerate(levels):
+            ax_ = pts[1].x == pts[0].x; near = [q for q in pts if abs((q.y - hx.y) if ax_ else (q.x - hx.x)) < 900 + 120 * k]
+            for q in ge.sample(near, min(len(near), 14)):
+                for _ in range(4): L_.append((k, q, ax_, ge.random(), ge.uniform(0.15, 0.45) * (1 if ge.random() < 0.5 else -1), th))
+        NA["ew_ph"][tag] = L_
     NA["devS_pts"] = [N_ + V((tx * W_x + i * GP + GP / 2, ty * W_y + j * SP_ + SP_ / 2, 0)) for tx in range(-R, R + 1) for ty in range(-R, R + 1)
                       if (tx, ty) != (0, 0) for j in range(NS) for i in range(NG)]
     NA["devS"] = Inst("n_devS", dev, len(NA["devS_pts"]), cl)
@@ -1530,7 +1652,7 @@ def nano_state(t, m):
     if dvs > 0:
         n = int(len(NA["dev_pts"]) * clamp(dvs * 1.0001)); NA["dev"].set(NA["dev_pts"][:n])
     else: NA["dev"].set([])
-    gate = m.get("gate", 0); bg = M_["gate"].node_tree.nodes["Principled BSDF"]; bg.inputs["Emission Strength"].default_value = 1.5 * gate
+    gate = m.get("gate", 0)
     mat_val(M_["gate"], 1 - 0.9 * m.get("cut", 0))
     # electrons: through the hero device's sheets (x direction) while the gate is on
     P = []
@@ -1548,6 +1670,20 @@ def nano_state(t, m):
     # a layer wholly above the section plane is removed, not just made clear: Cycles stops after 8 clear surfaces (black)
     for k, (inst, pts, z, th) in enumerate(NA["wires"]): inst.set(pts if (not sur and w * nl > k and z - th / 2 < clip + 30) else [])
     for k, (inst, pts, z, th) in enumerate(NA["wiresS"]): inst.set(pts if (sur and w * nl > k and z - th / 2 < clip + 30) else [])
+    for tag, vl in (("M", NA["vias"]), ("S", NA["viasS"])):
+        for k, (inst, P_, S_, zb, tb) in enumerate(vl):
+            on_ = (sur == (tag == "S")) and w * nl > k + 1 and zb - tb / 2 < clip + 30; inst.set(P_ if on_ else [], None, S_ if on_ else None)
+    P, S_ = [], []
+    ewk = m.get("ewire", 0.0)
+    if ewk > 0 and w > 0:
+        hx = NA["hero_at"]; tag = "S" if sur else "M"; lv = NA["wiresS" if sur else "wires"]
+        for (k, q, ax_, ph, sp, th) in NA["ew_ph"][tag]:
+            z = lv[k][2]
+            if not (w * nl > k and z - th / 2 < clip + 30): continue
+            u = ((t * sp + ph) % 1.0) - 0.5; span_ = 1800 + 240 * k
+            P.append(V(((hx.x + u * span_) if ax_ else q.x, q.y if ax_ else (hx.y + u * span_), z + th * 0.15))); S_.append((th * 0.42 * ewk,) * 3)
+    NA["ew"].set(P, None, S_)
+    set_node(M_["gate"], "glow", 2.6 * m.get("blink", 1.0) + 1.5 * gate)
     NA["devS"].set(NA["devS_pts"] if sur else []); NA["baseS"].hide_render = not sur; NA["base"].hide_render = sur
     # the unbroken zoom: the die plane (opacity + window), the copper section plane, the hero frame, the x-ray bubble + atoms
     die = m.get("die", 0); NA["die"].hide_render = die <= 0; dm = NA["die"].active_material
@@ -1563,7 +1699,7 @@ def nano_state(t, m):
     ak = clamp(rb / 6.0); NA["atoms"].set(NA["atom_pts"] if ak > 0 else [], None, [(0.105 * ak,) * 3] * (len(NA["atom_pts"]) if ak > 0 else 0))
 
 # ================================================================ STATION I: wafer, dies, the package (real scale, studio)
-PKG = V((0, -600, -400))
+PKG = V((0, 0, 0))
 PK = {}
 def die_mat(name="die"):
     """A finished die as the eye sees it: a mirror-like silicon with a fine grid of circuit blocks and a rainbow sheen
@@ -1625,6 +1761,9 @@ def build_package():
     area_light("k_top", P_ + V((0.0, -0.1, 0.8)), P_, 0.6, 30, (1, 1, 1), cl)
 def package_state(t, saw, lift, pkg, lid, pkg_at=None):
     P_ = PKG
+    if "soc" in PK:   # only the phone-vs-server shot shows the phone chip
+        for o in PK["soc"].children: o.hide_render = True
+    if "sand" in PK: PK["sand"].hide_render = False
     for k, o in enumerate(PK["dies"]): o.hide_render = False
     # the saw runs along the streets (x lines first): saw 0..1
     PK["blade"].hide_render = not (0 < saw < 1)
@@ -1643,7 +1782,7 @@ def package_state(t, saw, lift, pkg, lid, pkg_at=None):
     for o in PK["dies"]: o.hide_render = pkg >= 1
 
 # ================================================================ STATION J: how it "thinks" - switches, adders, a grid of multipliers
-MATH = V((-6000, 0, 0))
+MATH = V((0, 0, 0))
 MA = {}
 def build_math():
     cl = coll("math"); M_ = MATH; glow = obj_color_glow("m_glow"); MA["glow"] = glow
@@ -1684,7 +1823,7 @@ def math_state(t, A, B, show_sum, grid_k, flow):
     MA["pulses"].set(P, None, [(0.16,) * 3] * len(P)); MA["pulses2"].set(P2, None, [(0.16,) * 3] * len(P2))
 
 # ================================================================ STATION K: a data centre aisle (real scale)
-DC = V((-6000, 3000, 0))
+DC = V((0, 0, 0))
 DCH = {}
 def build_dc():
     cl = coll("dc"); D = DC; g = random.Random(41)
@@ -2083,9 +2222,18 @@ def hair_mat():
     m = bpy.data.materials.new("hair"); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; b = N["Principled BSDF"]
     b.inputs["Base Color"].default_value = (0.22, 0.13, 0.07, 1); b.inputs["Roughness"].default_value = 0.35; b.inputs["Coat Weight"].default_value = 0.4
     b.inputs["Subsurface Weight"].default_value = 0.3; b.inputs["Subsurface Radius"].default_value = (0.8, 0.4, 0.2); b.inputs["Subsurface Scale"].default_value = 2.0
-    tc = N.new("ShaderNodeTexCoord"); wv = N.new("ShaderNodeTexWave"); wv.wave_type = "BANDS"; wv.bands_direction = "X"; wv.inputs["Scale"].default_value = 0.012
-    wv.inputs["Distortion"].default_value = 3.0; wv.inputs["Detail"].default_value = 4; L.new(tc.outputs["Object"], wv.inputs["Vector"])
-    bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.5; L.new(wv.outputs["Fac"], bp.inputs["Height"]); L.new(bp.outputs["Normal"], b.inputs["Normal"])
+    # cuticle: overlapping scales across the hair (it runs along the object's local z), ~7 um apart, with ragged edges
+    tc = N.new("ShaderNodeTexCoord"); wv = N.new("ShaderNodeTexWave"); wv.wave_type = "BANDS"; wv.bands_direction = "Z"; wv.wave_profile = "SAW"
+    wv.inputs["Scale"].default_value = 4.5e-5; wv.inputs["Distortion"].default_value = 7.0; wv.inputs["Detail"].default_value = 3; wv.inputs["Detail Scale"].default_value = 1.5
+    L.new(tc.outputs["Object"], wv.inputs["Vector"])
+    nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 1 / 900.0; nz.inputs["Detail"].default_value = 5; L.new(tc.outputs["Object"], nz.inputs["Vector"])
+    mx = N.new("ShaderNodeMath"); mx.operation = "MULTIPLY_ADD"; mx.inputs[1].default_value = 0.15; L.new(nz.outputs["Fac"], mx.inputs[0]); L.new(wv.outputs["Fac"], mx.inputs[2])
+    bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 1.0; bp.inputs["Distance"].default_value = 2600.0; L.new(mx.outputs[0], bp.inputs["Height"]); L.new(bp.outputs["Normal"], b.inputs["Normal"])
+    cr = N.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = (0.14, 0.08, 0.04, 1); cr.color_ramp.elements[1].color = (0.3, 0.18, 0.09, 1)
+    # each scale is lighter at its free edge and darker where the next one covers it, so the cuticle reads in colour too
+    cm = N.new("ShaderNodeMath"); cm.operation = "MULTIPLY_ADD"; cm.inputs[1].default_value = 0.45; L.new(wv.outputs["Fac"], cm.inputs[0]); L.new(nz.outputs["Fac"], cm.inputs[2])
+    cs = N.new("ShaderNodeMath"); cs.operation = "SUBTRACT"; cs.inputs[1].default_value = 0.2; L.new(cm.outputs[0], cs.inputs[0])
+    L.new(cs.outputs[0], cr.inputs["Fac"]); L.new(cr.outputs["Color"], b.inputs["Base Color"])
     return m
 
 # ---------------------------------------------------------------- camera + overlay helpers (chip film)
@@ -2260,7 +2408,7 @@ def screen_images():
     return {k: pil_img("scr_" + k, v) for k, v in out.items()}
 
 # ================================================================ STATION L: 1945, a room-sized computer of glass tubes (real scale)
-ENI = V((3000, -6000, 0)); EN = {}
+ENI = V((0, 0, 0)); EN = {}
 def tube_src(cl):
     """One vacuum tube (~7 cm): black base, glass bulb, grey plate inside, an orange glowing heater. One mesh, 4 materials."""
     bm = bmesh.new(); mats = [flat("vt_base", (0.03, 0.025, 0.02), 0.5), thin_glass("vt_glass", (1.0, 0.45, 0.12)), flat("vt_plate", (0.35, 0.35, 0.37), 0.4, 0.8), val_emit("vt_heat", (1.0, 0.42, 0.08), 6.0)]
@@ -2283,7 +2431,9 @@ def tube_src(cl):
     add(lambda: cylz(0.0018, 0.022, 0.05, 8), 3)
     me = bpy.data.meshes.new("vtube"); bm.to_mesh(me); bm.free()
     for m in mats: me.materials.append(m)
-    o = bpy.data.objects.new("vtube", me); cl.objects.link(o); EN["heat_m"] = mats[3]; EN["glass_m"] = mats[1]; return o
+    o = bpy.data.objects.new("vtube", me); cl.objects.link(o); EN["heat_m"] = mats[3]; EN["glass_m"] = mats[1]
+    for m_ in (mats[3], mats[1]): add_blink(m_, lo=0.12, rmin=0.25, rmax=1.1, duty=0.55)   # same random per tube: heater + glass glow together
+    return o
 def build_eniac():
     cl = coll("eniac"); E_ = ENI; g = random.Random(45)
     conc = pbr("en_floor", "concrete_floor_worn_001", 3.0, tint=(0.7, 0.68, 0.64)); plaster = pbr("en_wall", "plastered_wall_04", 2.5, tint=(0.78, 0.76, 0.7))
@@ -2295,7 +2445,7 @@ def build_eniac():
         area_light("en_l", E_ + V((k * 2.6, 0, 3.4)), E_ + V((k * 2.6, 0, 0)), 1.6, 260, (1.0, 0.92, 0.82), cl)
     # the U of panels: 16 along the back wall, 12 down each side (ENIAC: 40 panels, 2.4 m tall, ~24 m of them)
     pm = flat("en_panel", (0.1, 0.1, 0.11), 0.45, 0.4); pm2 = flat("en_frame", (0.22, 0.22, 0.23), 0.4, 0.6); knob = flat("en_knob", (0.85, 0.85, 0.8), 0.3, 0.2)
-    neon = val_emit("en_neon", (1.0, 0.35, 0.1), 4.0); EN["neon"] = neon
+    neon = val_emit("en_neon", (1.0, 0.35, 0.1), 4.0); EN["neon"] = neon; add_blink(neon, lo=0.04, rmin=0.8, rmax=3.0, duty=0.5)
     slots = []
     for i in range(16): slots.append((E_ + V((-9.0 + 0.6 * (i + 0.5) + 0.2, 6.3, 0)), 0.0))
     for i in range(12):
@@ -2347,7 +2497,7 @@ def eniac_state(t, dead=0.0, swap=0.0):
     lift = math.sin(math.pi * clamp(swap)) * 0.09; EN["hero"].location = EN["tube_pts"][EN["hero_i"]] + V((0, 0, lift))
 
 # ================================================================ STATION M: light bulbs that count in binary (a workbench, real scale)
-BUL = V((9000, 0, 0)); BU = {}
+BUL = V((0, 0, 0)); BU = {}
 def bulb_obj(name, c, cl):
     """A 40 W style bulb on a porcelain socket: glass, filament (glows), brass screw base. Returns its lamp material."""
     sock = flat("bu_sock", (0.92, 0.9, 0.86), 0.25); brass = flat("bu_brass", (0.85, 0.65, 0.3), 0.3, 1.0)
@@ -2412,7 +2562,7 @@ def bulbs_state(bits, ks=None):
         d = BU["digit"][i]; d.data.body = "1" if k > 0.5 else "0"; d.data.materials[0] = BU["on_m"] if k > 0.5 else BU["off_m"]
 
 # ================================================================ STATION N: 2 + 1 on a board of logic gates (real scale, 1 m board)
-ADD = V((9000, 3000, 0)); AD = {}
+ADD = V((0, 0, 0)); AD = {}
 def seg7(name, c, s, cl):
     """A 7-segment digit (segment materials returned a..g), facing -y, height s."""
     w, h, th = s * 0.5, s * 0.5, s * 0.09; segs = {"a": ((0, h), True), "g": ((0, 0), True), "d": ((0, -h), True), "b": ((w / 2, h / 2), False), "c": ((w / 2, -h / 2), False), "f": ((-w / 2, h / 2), False), "e": ((-w / 2, -h / 2), False)}
@@ -2492,7 +2642,7 @@ def adder_state(t, A_=2, B_=1, ins=0.0, flow=0.0, out=0.0, digit=0.0, xray=0.0, 
     for k, m in AD["seg"].items(): mat_val(m, 0.9 if k in on_seg else 0.0)
 
 # ================================================================ STATION O: Bell Labs, December 1947 - the first transistor (real scale)
-BEN = V((9000, -3000, 0)); BE = {}
+BEN = V((0, 0, 0)); BE = {}
 def build_bench():
     cl = coll("bench"); B_ = BEN
     wood = pbr("be_top", "laminate_floor_02", 0.8, tint=(0.55, 0.42, 0.3)); box("be_table", B_ + V((0, 0.2, -0.03)), (2.4, 1.2, 0.06), wood, cl)
@@ -2557,7 +2707,7 @@ def bench_state(t, flow=0.0, ic=0.0):
     BE["el"].set(P, None, [(flow,) * 3] * len(P))
 
 # ================================================================ STATION P: inside the AI (a dark studio; 1 unit = 1 m, things float)
-AIS = V((12000, 0, 0)); AI = {}
+AIS = V((0, 0, 0)); AI = {}
 QTOK = ["What", "is", "the", "capital", "of", "France", "?"]
 ATOK = ["The", "capital", "of", "France", "is", "Paris", "."]
 CAND = [("Paris", 0.92), ("Lyon", 0.03), ("Marseille", 0.02), ("Nice", 0.01), ("France", 0.01), ("London", 0.005)]
@@ -2690,6 +2840,12 @@ def build_extra():
     NA["hair"] = cyl("n_hair", NA["hair_at"] + V((0, -600000, 0)), NA["hair_at"] + V((0, 600000, 0)), 35000, hm, cl, 64)
     # pkg: a small heap of sand beside the wafer (silicon comes from sand)
     cl = bpy.data.collections["pkg"]; K = PKG
+    # a phone's chip (~15 x 15 mm, black, its memory stacked on top) beside the server chip, for the size comparison
+    sa = K + V((0.062, -0.004, 0.0)); PK["soc_at"] = sa
+    soc = [box("k_soc", sa + V((0, 0, 0.0004)), (0.015, 0.015, 0.0008), flat("k_soc_sub", (0.04, 0.12, 0.06), rough=0.5), cl),
+           box("k_soc_top", sa + V((0, 0, 0.0012)), (0.0135, 0.0135, 0.0008), flat("k_soc_m", (0.006, 0.006, 0.008), rough=0.22), cl)]
+    PK["soc"] = bpy.data.objects.new("k_soc_root", None); cl.objects.link(PK["soc"])
+    for o in soc: o.parent = PK["soc"]
     sand = pbr("k_sand", "coast_sand_01", 0.05, tint=(0.95, 0.88, 0.75))
     c0 = K + V((-0.2, 0.06, 0))
     def hf(x, y): r2 = ((x - c0.x) ** 2 + (y - c0.y) ** 2) / 0.05 ** 2; return c0.z + 0.035 * math.exp(-r2) - 0.0005
@@ -2755,9 +2911,30 @@ def group(first):
     def deco(fn): GROUPS.append((first, fn)); return fn
     return deco
 
+def zoom_x(m):
+    """A magnification shown as a round number: x1, x3, x40, x2,500, x110,000 (two significant figures, never 0)."""
+    if m < 10: return max(1, int(round(m)))
+    k = 10 ** (int(math.log10(m)) - 1); return int(round(m / k) * k)
+def open_zoom(t, ts):
+    """THE OPENING ZOOM (owner 2026-12-18): one unbroken microscope zoom from the whole chip down through its copper levels
+    to one transistor, then back out as a germ lands on the field. Returns distance (log, monotone pieces), target, fov, view dir."""
+    hn = NA["hero_at"] + V((0, 0, 20)); g0 = NANO + V((1100, 1200, 300)); d0v = V((-200, -3800, 2700))
+    tg, tg2 = KT("a_giant") + 0.2, KT("a_giant") + 2.6
+    xs = [ts, KE("a_tiny"), FR("a_dive", 0.3), FR("a_dive", 0.62), KE("a_dive") - 0.15, tg, tg2, max(tg2 + 0.5, KT("a_eniac"))]
+    ls = [7.75, 6.75, 4.9, 3.55, 2.5, 2.5, math.log10(d0v.length * 0.98), math.log10(d0v.length * 1.08)]
+    ld = mono(xs, ls, t); d = 10 ** ld
+    D0 = V((0.0, -0.3, 1.0)).normalized(); Df = V((-0.15, -0.6, 0.79)).normalized()
+    if t < tg:
+        die_c = NA["die_c"]; off = die_c - hn
+        g = hn + off * min(1.0, 0.33 * d * sm(clamp((ld - 4.3) / 1.2)) / off.length)
+        dirv = D0.slerp(Df, sm(clamp((5.0 - ld) / 2.6)))
+    else:
+        u = ease(t, tg, tg2); g = hn.lerp(g0, u); dirv = Df.slerp(d0v.normalized(), u)
+    return d, g, 40.0, dirv, ld
+
 @group("q_how")
 def g_open(t, s0, s1):
-    ph = HAND["phone_at"]; ts = WW("a_tiny", "Each", frac=0.45)
+    ph = HAND["phone_at"]; ts = WW("a_tiny", "Let", frac=0.45)
     if t < ts:
         xr = ease(t, KT("a_tiny"), KT("a_tiny") + 0.9)
         city(t, screen="ask" if t < KE("q_how") - 0.4 else "ask2", xray=xr)
@@ -2772,17 +2949,32 @@ def g_open(t, s0, s1):
             p1, g1 = phone_pg(0.3); p2 = soc + (p1 - g1).normalized() * 0.07
             look_up(p1.lerp(p2, u), g1.lerp(soc, u), lerp(34, 30, u), HAND["frame"][1])
             lab(t, soc, "the chip", KT("a_tiny") + 0.8, ts, "#ffd34d")
-            BIG(t, "smaller than a fingernail", KT("a_tiny") + 1.2, ts, px=60)
+            BIG(t, "billions of switches inside", KT("a_tiny") + 1.0, ts, px=60)
         fill(t, ts, (235, 245, 255), 0.35)
         return
-    # inside the chip: transistors with a germ on top of them
-    N_ = NANO; show_only("nano"); world(dark=1.0, light=0.4, cam_rgb=(0.01, 0.012, 0.02), cam_mix=1)
-    nano_state(t, dict(devs=1, bac=ease(t, ts + 0.3, ts + 1.5))); NA["hair"].hide_render = True
-    g = N_ + V((1100, 1200, 300)); d1 = V((-200, -3800, 2700)); u = ease(t, ts, s1)
-    look(g + d1 * lerp(0.75, 1.05, u), g, PD(45))
-    fill(t, ts, (235, 245, 255), 0.35)
-    lab(t, N_ + V((300, 300, 40)), "billions of tiny switches", ts + 0.4, s1, "#7ee0ff")
-    lab(t, NA["bac"].location + V((0, 0, 360)), "a germ", ts + 1.6, s1, "#9be07e")
+    # under the microscope: the whole chip -> its blocks -> copper levels (peeled away from the top as we go down) ->
+    # one transistor; then up again while a germ lands on the field of switches. No cut.
+    show_only("nano"); world(dark=1.0, light=0.4, cam_rgb=(0.01, 0.012, 0.02), cam_mix=1)
+    d, g, fv, dirv, ld = open_zoom(t, ts); p = g + dirv * d; look(p, g, fv); cz = p.z
+    tg = KT("a_giant") + 0.2
+    clip = (15.0 + 0.4 * (cz - 34.0) * clamp((ld - 2.5) / 0.5)) if d < 6000 else 1e9
+    if t >= tg: clip = 15.0   # back up: the wiring stays peeled, the germ lies on the switches themselves
+    nano_state(t, dict(devs=1, bac=ease(t, tg + 0.3, tg + 1.4), wires=1.0, die=clamp((ld - 3.6) / 0.45) if t < tg else 0.0, surround=1,
+                       win=1400.0 * clamp((4.6 - ld) / 0.6), clip=clip, frame=clamp((3.3 - ld) / 0.4) * (1 - ease(t, tg, tg + 0.6)), cut=0, bubble=0,
+                       ewire=clamp((4.1 - ld) / 0.4), blink=1.0))
+    NA["hair"].hide_render = True
+    fill(t, ts, (235, 245, 255), 0.35); zoom_scale(t, d, fv)
+    if t < tg: BIG(t, f"zoom  x{zoom_x(10 ** (7.75 - ld)):,}", ts + 0.3, tg, px=60, color="#7ee0ff")
+    if d > 2e7: lab(t, NA["die_c"] + V((9e6, -12e6, 0)), "the chip", ts + 0.4, FR("a_dive", 0.2), "#ffd34d")
+    if 6e4 < d < 2e6: lab(t, NA["die_c"].lerp(NA["hero_at"], 0.5) + V((0, 0, 3000)), "blocks of circuits", KE("a_tiny") - 0.4, FR("a_dive", 0.45), "#9fb6d6")
+    if 600 < d < 6000 and t < tg: lab(t, NA["hero_at"] + V((300, 300, NA["top"] * 0.45)), "copper wires: layer on layer", FR("a_dive", 0.3), tg, "#ffb020")
+    nlv = sum(1 for (_, _, z, th) in NA["wires"] if z - th / 2 < clip + 30) if d < 6000 else len(NA["wires"])
+    if FR("a_dive", 0.25) < t < KE("a_dive") - 0.3: BIG(t, f"layer {max(1, nlv)}", FR("a_dive", 0.25), KE("a_dive") - 0.3, px=72, color="#ffb020", sub="going down", y=TOP + 110)
+    if d < 1200 and t < tg + 0.4: lab(t, NA["hero_at"] + V((0, -27, 50)), "ONE switch (a transistor)", KE("a_dive") - 1.2, tg + 0.4, "#ffd34d")
+    if t >= tg:
+        lab(t, NANO + V((300, 300, 40)), "billions of tiny switches", tg + 0.3, s1, "#7ee0ff")
+        lab(t, NA["bac"].location + V((0, 0, 360)), "a germ", tg + 1.2, s1, "#9be07e")
+        BIG(t, "a germ looks like a GIANT!", FR("a_giant", 0.45), KT("a_back") + 1.4, px=64, color="#9be07e")
     BIG(t, "1945", KT("a_back") + 1.6, s1, px=110, color="#ffd34d", sub="back in time")
     fill(t, s1, (255, 214, 150), 0.4)
 
@@ -3177,10 +3369,67 @@ def g_ai(t, s0, s1):
     BIG(t, "less than 1 second", FR("a_paris", 0.55), s1, px=72, color="#8dff9c")
     fill(t, s1, (20, 30, 60), 0.35)
 
+@group("q_where")
+def g_where(t, s0, s1):
+    """Owner 2026-12-18: big AI apps don't think on the phone's chip: the question goes over the internet to a data centre,
+    the servers' AI chips do the thinking, the answer comes back."""
+    soc = PL(0.012, 0.045, 0.002); tsv = WW("a_server", "They", frac=0.5)
+    if t < tsv:   # his phone with the answer; x-ray: its small chip
+        city(t, screen="fr2", xray=ease(t, s0 + 0.6, s0 + 1.4))
+        u = ease(t, s0, tsv); p1, g1 = phone_pg(0.3); p2 = soc + (p1 - g1).normalized() * 0.16
+        look_up(p1.lerp(p2, u), g1.lerp(soc, u), lerp(34, 32, u), HAND["frame"][1])
+        lab(t, soc, "the phone's chip", s0 + 1.0, tsv, "#ffd34d")
+        BIG(t, "did THIS do all the thinking?", s0 + 0.2, KT("a_server") + 0.6, px=56, color="#ffd34d")
+        BIG(t, "usually NO!", KT("a_server") + 0.6, tsv, px=84, color="#ff8a4d", sub="big AI is far too big for a phone")
+        fill(t, s0, (20, 30, 60), 0.35); fill(t, tsv, (20, 30, 60), 0.3)
+        return
+    t1, t2 = WW("a_trip", "There", frac=0.4), WW("a_trip", "Then", frac=0.75)
+    if t < KT("a_trip"):   # the data centre: rows of servers
+        show_only("dc"); world(dark=1.0, light=0.2, cam_rgb=(0.01, 0.012, 0.02), cam_mix=1); dc_state(t); Dd = DC
+        p, g, fv = path(t, [(tsv, Dd + V((0.2, -16, 1.6)), Dd + V((0, 0, 1.4)), 50), (KT("a_trip"), Dd + V((0.1, -6.0, 1.55)), Dd + V((-1.0, -2.0, 1.4)), 48)])
+        look(p, g, fv); fill(t, tsv, (20, 30, 60), 0.3)
+        lab(t, Dd + V((-1.0, -4.3, 1.9)), "a server", tsv + 1.2, KT("a_trip"), "#7ee0ff")
+        BIG(t, "a data centre", tsv + 0.3, KT("a_trip"), px=70, color="#7ee0ff", sub="a building full of servers")
+        fill(t, KT("a_trip"), (20, 30, 60), 0.3)
+        return
+    if t < t1 or t2 <= t < KT("a_vs"):   # over his shoulder: radio waves to the tower and light down its cable (out), or back to the phone
+        out = t < t1; C = CITY
+        city(t, screen="ask2" if out else "fr2", up=1.0 if out else 0.0, down=0.0 if out else 1.0, pulses=1.0, radio=1.0)
+        if out:
+            u = ease(t, KT("a_trip"), t1); p = C + V((0.45, 9.45, 7.9)).lerp(V((0.2, 8.9, 8.05)), u); g = HAND["phone_at"].lerp(CI["ant_face"], ease(u, 0.0, 0.6))
+            look(p, g, lerp(44, 56, u)); fill(t, KT("a_trip"), (20, 30, 60), 0.3)
+            lab(t, CI["ant_face"], "cell tower", KT("a_trip") + 1.0, t1, "#9fb6d6"); lab(t, CI["cable_pts"][2], "light in glass cables", KT("a_trip") + 1.8, t1, "#7ee0ff")
+            BIG(t, "your question flies out", KT("a_trip") + 0.2, t1, px=64, color="#7ee0ff", sub="through the internet")
+            fill(t, t1, (20, 30, 60), 0.3)
+        else:
+            u = ease(t, t2, KT("a_vs") - 0.2); p0 = C + V((0.2, 8.9, 8.05)); p1, g1 = phone_pg(0.3)
+            look_up(p0.lerp(p1, u), CI["ant_face"].lerp(g1, ease(u, 0.0, 0.8)), lerp(56, 34, u), V((0, 0, 1)).lerp(HAND["frame"][1], ease(u, 0.5, 1.0)))
+            fill(t, t2, (20, 30, 60), 0.3)
+            BIG(t, "the answer flies back", t2 + 0.2, KT("a_vs"), px=64, color="#8dff9c", sub="Paris!")
+            fill(t, KT("a_vs"), (20, 30, 60), 0.3)
+        return
+    if t < KT("a_vs"):   # in the server: its AI chips do the thinking (the rack lights race)
+        show_only("dc"); world(dark=1.0, light=0.2, cam_rgb=(0.01, 0.012, 0.02), cam_mix=1); dc_state(t * 4.0); Dd = DC
+        u = ease(t, t1, t2); look(Dd + V((0.35, -5.4 + 0.5 * u, 1.45)), Dd + V((-1.05, -3.6 + 0.3 * u, 1.3)), lerp(44, 38, u))
+        fill(t, t1, (20, 30, 60), 0.3); fill(t, t2, (20, 30, 60), 0.3)
+        BIG(t, "the thinking happens HERE", t1 + 0.2, t2, px=64, color="#ffd34d", sub="in the server's AI chips")
+        return
+    # phone chip vs a server's AI chip, side by side at real size
+    K = PKG; show_only("pkg"); world(studio=1.0, light=0.5); package_state(t, 1, 1, 1, 1)
+    for o in PK["soc"].children: o.hide_render = False
+    PK["sand"].hide_render = True
+    u = ease(t, KT("a_vs"), s1); look(K + V((0.045, -0.13 + 0.02 * u, 0.1)), K + V((0.03, 0.0, 0.003)), PD(40))
+    fill(t, KT("a_vs"), (20, 30, 60), 0.3)
+    lab(t, PK["soc_at"] + V((0, 0, 0.002)), "phone chip", KT("a_vs") + 0.5, s1, "#ffd34d")
+    lab(t, K + V((-0.02, 0.01, 0.007)), "a server's AI chip", WW("a_vs", "server", frac=0.45) - 0.4, s1, "#7ee0ff")
+    BIG(t, "small · on a battery", KT("a_vs") + 0.3, WW("a_vs", "server", frac=0.45) - 0.4, px=60, color="#ffd34d")
+    BIG(t, "trillions of calculations / second", WW("a_vs", "server", frac=0.45) - 0.4, s1, px=56, color="#7ee0ff", sub="thousands of chips working together")
+    fill(t, s1, (20, 30, 60), 0.35)
+
 @group("q_small")
 def g_small(t, s0, s1):
     C_ = AI["cmp"]; show_only("ai"); world(dark=1.0, light=0.25, cam_rgb=(0.006, 0.008, 0.016), cam_mix=1); ai_hide()
-    if t < KT("a_dc"):
+    if True:
         hot = ease(t, KT("a_hard2") + 0.3, KT("a_hard2") + 1.4) if "a_hard2" in PRESENT else 0.0
         AI["heat"].hide_render = hot <= 0; mat_val(AI["heat_m"], 1.5 * hot)
         P = []
@@ -3198,17 +3447,12 @@ def g_small(t, s0, s1):
         AI["leak"].set(Q, None, [(hot,) * 3] * len(Q))
         look_up(C_ + V((0, -3.0, PD(12.5) if LAND else 21)), C_, 46, V((0, 1, 0)))
         fill(t, s0, (20, 30, 60), 0.35)
-        lab(t, L0 + V((0, 3.0, 0.2)), "big switches", s0 + 0.4, KT("a_dc"), "#ffb070"); lab(t, R0 + V((0, 3.0, 0.2)), "small switches", s0 + 0.6, KT("a_dc"), "#7ee0ff")
+        lab(t, L0 + V((0, 3.0, 0.2)), "big switches", s0 + 0.4, s1, "#ffb070"); lab(t, R0 + V((0, 3.0, 0.2)), "small switches", s0 + 0.6, s1, "#7ee0ff")
         BIG(t, "16  vs  256 in the same space", KT("a_small") + 0.3, FR("a_small", 0.55), px=64, color="#7ee0ff")
         BIG(t, "shorter trips: faster, less energy", FR("a_small", 0.55), KT("a_hard2"), px=60, color="#8dff9c")
-        BIG(t, "but: hot + leaky!", KT("a_hard2") + 0.6, KT("a_dc"), px=80, color="#ff8a4d", sub="engineers keep solving it")
-        fill(t, KT("a_dc"), (20, 30, 60), 0.35)
+        BIG(t, "but: hot + leaky!", KT("a_hard2") + 0.6, s1, px=80, color="#ff8a4d", sub="engineers keep solving it")
+        fill(t, s1, (20, 30, 60), 0.35)
         return
-    show_only("dc"); world(dark=1.0, light=0.2, cam_rgb=(0.01, 0.012, 0.02), cam_mix=1); dc_state(t); Dd = DC
-    p, g, fv = path(t, [(KT("a_dc"), Dd + V((0.2, -16, 1.6)), Dd + V((0, 0, 1.4)), 50), (s1, Dd + V((0.0, -9.5, 1.55)), Dd + V((-1.0, -8.0, 1.5)), 46)])
-    look(p, g, fv); fill(t, KT("a_dc"), (20, 30, 60), 0.35)
-    BIG(t, "buildings full of AI chips", KT("a_dc") + 0.3, s1, px=64, color="#7ee0ff", sub="answering millions of people at once")
-    fill(t, s1, (255, 214, 150), 0.35)
 
 @group("a_journey")
 def g_end(t, s0, s1):
@@ -3243,6 +3487,7 @@ def g_end(t, s0, s1):
 
 def state(t):
     OV.clear()
+    for m_ in BLINKS: m_.node_tree.nodes[m_["clock"]].outputs[0].default_value = t
     PH["sim"].location = (0.0715 / 2 - 0.009, 0.0, 0.0); city_state(t)
     if "hair" in NA: NA["hair"].hide_render = True
     starts = [(0.0 if i == 0 else KT(k), fn) for i, (k, fn) in enumerate(GROUPS)]
@@ -3252,6 +3497,10 @@ def state(t):
     # skip zero-length groups (all lines cut)
     s0 = starts[idx][0]; s1 = starts[idx + 1][0] if idx + 1 < len(starts) else DUR
     starts[idx][1](t, s0, s1)
+    # a soft glow around whatever shines (comp.py): the gates and electrons, the tubes, the bulbs, the server lights
+    for n_, s_ in (("nano", 0.75), ("eniac", 0.6), ("bulbs", 0.4), ("dc", 0.45), ("city", 0.25)):
+        c_ = bpy.data.collections.get(n_)
+        if c_ and not c_.hide_render: ov("bloom", s=s_, t0=t - 1, t1=t + 1)
 
 def dump_ov(t, path_):
     from bpy_extras.object_utils import world_to_camera_view

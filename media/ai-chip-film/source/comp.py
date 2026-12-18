@@ -168,8 +168,20 @@ def draw(t, items, W, H):
     if cap: p.caption(cap)
     return p.out()
 
+def bloom(im, s):
+    """A soft glow around the brightest parts (glowing gates, electrons, tubes): blurred highlights added back on top."""
+    from PIL import ImageChops, ImageFilter
+    m = im.convert("L").point(lambda v: 0 if v < 170 else min(255, (v - 170) * 3))
+    hi = Image.composite(im, Image.new("RGB", im.size), m); w, h = im.size; out = im
+    for f, r, k in ((4, 3, 0.9), (10, 4, 0.7)):
+        b = hi.resize((max(1, w // f), max(1, h // f)), Image.BILINEAR).filter(ImageFilter.GaussianBlur(r)).resize((w, h), Image.BILINEAR)
+        out = ImageChops.add(out, b.point(lambda v: int(v * k * s)))
+    return out
 def comp_one(png, js, outp):
-    im = Image.open(png).convert("RGB"); d = json.load(open(js)); ov = draw(d["t"], d["ov"], im.width, im.height)
+    im = Image.open(png).convert("RGB"); d = json.load(open(js))
+    bl = max([it.get("s", 0.0) for it in d["ov"] if it["k"] == "bloom"] + [0.0])
+    if bl > 0: im = bloom(im, bl)
+    ov = draw(d["t"], d["ov"], im.width, im.height)
     im.paste(ov, (0, 0), ov); im.save(outp)
 if __name__ == "__main__":
     if sys.argv[1] == "--still": comp_one(sys.argv[2], sys.argv[3], sys.argv[4])

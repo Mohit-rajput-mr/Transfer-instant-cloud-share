@@ -14,7 +14,7 @@ def no_brand():
         if o.name.startswith(("r_poster", "dc_screen", "txt_OrbiTran", "c_scr")): o.hide_render = True
 def at(k, u): return C.FR(k, u)
 # 1. a germ lying on a field of transistors
-C.state(at("a_tiny", 0.7)); no_brand()
+C.state(at("a_giant", 0.8)); no_brand()
 N_ = C.NANO; g = N_ + V((1100, 1200, 300)); d1 = V((-200, -3800, 2700)); C.look(g + d1 * (0.62 if C.LAND else 0.8), g + V((0, 0, -120)), 45); render("germ")
 # 2. the ENIAC room, tubes glowing
 C.state(at("a_eniac", 0.3)); no_brand(); E_ = C.ENI
