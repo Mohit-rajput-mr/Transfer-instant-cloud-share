@@ -24,24 +24,26 @@ def shade(im, top=True, h=760):
     m = Image.new("L", im.size, 0); m.paste(g.point(lambda v: int(v * 0.72)), (0, 0 if top else 1920 - h))
     im.paste(Image.new("RGB", im.size, (0, 0, 0)), (0, 0), m)
 
-# v1 (question with a person): his phone, the live game - "WHY DOES MY PHONE NEED INTERNET?"
-im = load("phone"); shade(im); d = ImageDraw.Draw(im)
-words(d, [("WHY DOES MY", WHT, 132), ("PHONE NEED", WHT, 132), ("INTERNET?", YEL, 150)], 90)
-arrow(d, (930, 560), (760, 900))
-im.save(os.path.join(OUTD, "thumb-v1.jpg"), quality=92)
+def main():
+    # v1 (question with a person): his phone, the live game - "WHY DOES MY PHONE NEED INTERNET?"
+    im = load("phone"); shade(im); d = ImageDraw.Draw(im)
+    words(d, [("WHY DOES MY", WHT, 132), ("PHONE NEED", WHT, 132), ("INTERNET?", YEL, 150)], 90)
+    arrow(d, (930, 560), (760, 900))
+    im.save(os.path.join(OUTD, "thumb-v1.jpg"), quality=92)
 
-# v2 (reveal): the internet is a cable under the ocean - the cut end, glass threads glowing, in a zoom bubble
-im = load("seafloor"); shade(im); d = ImageDraw.Draw(im)
-words(d, [("THE INTERNET IS", WHT, 116), ("UNDER THE", WHT, 128), ("OCEAN!", YEL, 170)], 80)
-bub = pop(Image.open(os.path.join(B, "thumb_cable.png")).convert("RGB")).resize((700, 700), Image.LANCZOS)
-mask = Image.new("L", (700, 700), 0); ImageDraw.Draw(mask).ellipse([0, 0, 699, 699], fill=255)
-cx, cy = 560, 1290; im.paste(bub, (cx - 350, cy - 350), mask)
-d.ellipse([cx - 356, cy - 356, cx + 356, cy + 356], outline=(0, 0, 0), width=22); d.ellipse([cx - 350, cy - 350, cx + 350, cy + 350], outline=YEL, width=12)
-im.save(os.path.join(OUTD, "thumb-v2.jpg"), quality=92)
+    # v2 (reveal): the internet is a cable under the ocean - the cut end, glass threads glowing, in a zoom bubble
+    im = load("seafloor"); shade(im); d = ImageDraw.Draw(im)
+    words(d, [("THE INTERNET IS", WHT, 116), ("UNDER THE", WHT, 128), ("OCEAN!", YEL, 170)], 80)
+    bub = pop(Image.open(os.path.join(B, "thumb_cable.png")).convert("RGB")).resize((700, 700), Image.LANCZOS)
+    mask = Image.new("L", (700, 700), 0); ImageDraw.Draw(mask).ellipse([0, 0, 699, 699], fill=255)
+    cx, cy = 560, 1290; im.paste(bub, (cx - 350, cy - 350), mask)
+    d.ellipse([cx - 356, cy - 356, cx + 356, cy + 356], outline=(0, 0, 0), width=22); d.ellipse([cx - 350, cy - 350, cx + 350, cy + 350], outline=YEL, width=12)
+    im.save(os.path.join(OUTD, "thumb-v2.jpg"), quality=92)
 
-# v3 (before -> after): a whole video through a hair? - the glass thread, light flashes = 1s and 0s
-im = load("fibre"); shade(im, h=820); d = ImageDraw.Draw(im)
-words(d, [("A WHOLE VIDEO", WHT, 124), ("THROUGH A", WHT, 124), ("HAIR?!", YEL, 176)], 80)
-arrow(d, (160, 700), (430, 980), CYA)
-im.save(os.path.join(OUTD, "thumb-v3.jpg"), quality=92)
-print("thumbnails done")
+    # v3 (before -> after): a whole video through a hair? - the glass thread, light flashes = 1s and 0s
+    im = load("fibre"); shade(im, h=820); d = ImageDraw.Draw(im)
+    words(d, [("A WHOLE VIDEO", WHT, 124), ("THROUGH A", WHT, 124), ("HAIR?!", YEL, 176)], 80)
+    arrow(d, (160, 700), (430, 980), CYA)
+    im.save(os.path.join(OUTD, "thumb-v3.jpg"), quality=92)
+    print("thumbnails done")
+if __name__ == "__main__": main()
