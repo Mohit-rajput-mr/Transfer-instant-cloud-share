@@ -33,6 +33,7 @@ h2{font-size:16px;margin:8px 0 0}
 <p id="info"></p>
 <div class="frame land" id="fr"><div class="load" id="ld"><div class="bar"><i id="bi"></i></div><span id="lt">Loading video…</span></div></div>
 <button id="vd" class="dl" hidden>Download this video (MP4)</button>
+<button id="hd" class="dl" hidden>Download full quality · 810p (1440×810) · 181 MB</button>
 <h2>Thumbnails</h2>
 <div class="th land" id="th"></div>
 <p id="msg" role="status"></p>
@@ -45,6 +46,8 @@ const CUT = {
   port: { file: "ai-chip-short.mp4", name: "how-humans-built-ai-chips-short.mp4", poster: "short-v1.jpg", info: "TikTok / Reels / Shorts cut · 2:35 · 9:16 · 25 fps. The whole file loads first, then plays without buffering.",
     th: [["short-v1.jpg", "Billions of switches smaller than a germ"], ["short-v2.jpg", "1945: a whole room, today: one chip"], ["short-v3.jpg", "How AI thinks: on / off"]] },
 };
+const HD = { name: "how-humans-built-ai-chips-youtube-810p.mp4", parts: ["hd/p00.mp4", "hd/p01.mp4", "hd/p02.mp4", "hd/p03.mp4", "hd/p04.mp4", "hd/p05.mp4", "hd/p06.mp4"], size: 190114022 };
+const hd = document.getElementById("hd");
 const fr = document.getElementById("fr"), info = document.getElementById("info"), th = document.getElementById("th"), vd = document.getElementById("vd"), msg = document.getElementById("msg");
 const mb = (n) => (n / 1048576).toFixed(1) + " MB", vids = {}, blobs = {};
 let dl = null, cur = "land", ctrl = null;
@@ -53,6 +56,7 @@ async function save(name, data) { msg.textContent = ""; try { await dl.save({ fi
 function show(k) {
   cur = k; const c = CUT[k];
   for (const t of ["land", "port"]) document.getElementById("t-" + t).setAttribute("aria-selected", t === k);
+  hd.hidden = !(dl && k === "land");
   info.textContent = c.info; fr.className = "frame " + k; th.className = "th " + k; vd.hidden = true; msg.textContent = "";
   th.innerHTML = ""; for (const [f, alt] of c.th) {
     const fig = document.createElement("figure"), img = document.createElement("img"), b = document.createElement("button");
@@ -86,12 +90,28 @@ async function load(k) {
     lt.textContent = "Couldn't load the video. "; const b = document.createElement("button"); b.textContent = "Try again"; b.onclick = () => load(k); lt.appendChild(b);
   }
 }
+// full quality: stored as parts (each file here is capped), joined back into one MP4 in the browser, then saved
+let hdBlob = null;
+hd.onclick = async () => {
+  if (hdBlob) return save(HD.name, hdBlob);
+  hd.disabled = true; const parts = []; let got = 0;
+  try {
+    for (const [i, f] of HD.parts.entries()) {
+      const r = await fetch(f); if (!r.ok) throw new Error(r.status);
+      const rd = r.body.getReader();
+      for (;;) { const { done: d, value } = await rd.read(); if (d) break; parts.push(value); got += value.length; hd.textContent = `Preparing 810p · ${mb(got)} of ${mb(HD.size)}`; }
+    }
+    hdBlob = new Blob(parts, { type: "video/mp4" }); hd.textContent = "Download full quality · 810p (1440×810) · 181 MB"; hd.disabled = false;
+    await save(HD.name, hdBlob);
+  } catch (e) { hd.disabled = false; hd.textContent = "Download full quality · 810p (1440×810) · 181 MB"; msg.textContent = "Couldn't load the full-quality file. Try again."; }
+};
 document.getElementById("t-land").onclick = () => show("land");
 document.getElementById("t-port").onclick = () => show("port");
 show(cur);
 (async () => {
   dl = (await window.claude?.use?.("downloads")) || null; if (!dl) return;
   for (const b of th.querySelectorAll(".dl")) b.hidden = false;
+  hd.hidden = cur !== "land";
   for (const [f] of CUT[cur].th) fetch(f).then((r) => r.blob()).then((x) => (blobs[f] = x)).catch(() => {});
   if (vids[cur]) { const k = cur; vd.hidden = false; vd.onclick = () => save(CUT[k].name, vids[k]); }
 })();
