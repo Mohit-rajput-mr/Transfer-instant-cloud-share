@@ -39,13 +39,41 @@ def square(a, name):
     im = Image.open(os.path.join(B, f"thumb_{a}_{name}.png")).convert("RGB"); W, H = im.size; s = min(W, H)
     return pop(im.crop(((W - s) // 2, (H - s) // 2, (W - s) // 2 + s, (H - s) // 2 + s)))
 
+def devices(d, x0, y, s, col=WHT):
+    """Phone, laptop, car, game pad: simple white pictograms with a black edge (the devices every chip ends up in)."""
+    def R(b, r, w=0): d.rounded_rectangle(b, r, fill=(0, 0, 0) if w else None, outline=(0, 0, 0), width=w)
+    x = x0
+    # phone
+    d.rounded_rectangle([x - 8, y - 8, x + 0.5 * s + 8, y + s + 8], int(0.12 * s), fill=(0, 0, 0)); d.rounded_rectangle([x, y, x + 0.5 * s, y + s], int(0.1 * s), fill=col)
+    d.rounded_rectangle([x + 0.06 * s, y + 0.1 * s, x + 0.44 * s, y + 0.86 * s], int(0.04 * s), fill=(40, 60, 90)); x += 0.75 * s
+    # laptop
+    d.rounded_rectangle([x + 0.1 * s - 8, y + 0.1 * s - 8, x + 1.1 * s + 8, y + 0.75 * s + 8], 10, fill=(0, 0, 0)); d.rounded_rectangle([x + 0.1 * s, y + 0.1 * s, x + 1.1 * s, y + 0.75 * s], 8, fill=col)
+    d.rectangle([x + 0.17 * s, y + 0.17 * s, x + 1.03 * s, y + 0.68 * s], fill=(40, 60, 90))
+    d.polygon([(x - 8, y + 1.0 * s + 8), (x + 0.1 * s - 8, y + 0.78 * s - 8), (x + 1.1 * s + 8, y + 0.78 * s - 8), (x + 1.2 * s + 8, y + 1.0 * s + 8)], fill=(0, 0, 0))
+    d.polygon([(x, y + 1.0 * s), (x + 0.1 * s, y + 0.8 * s), (x + 1.1 * s, y + 0.8 * s), (x + 1.2 * s, y + 1.0 * s)], fill=col); x += 1.45 * s
+    # car
+    body = [(x, y + 0.85 * s), (x, y + 0.55 * s), (x + 0.25 * s, y + 0.5 * s), (x + 0.45 * s, y + 0.25 * s), (x + 1.0 * s, y + 0.25 * s), (x + 1.2 * s, y + 0.5 * s), (x + 1.4 * s, y + 0.55 * s), (x + 1.4 * s, y + 0.85 * s)]
+    d.polygon(body, fill=col, outline=(0, 0, 0), width=8)
+    d.polygon([(x + 0.5 * s, y + 0.32 * s), (x + 0.95 * s, y + 0.32 * s), (x + 1.08 * s, y + 0.5 * s), (x + 0.36 * s, y + 0.5 * s)], fill=(40, 60, 90))
+    for cx in (x + 0.32 * s, x + 1.08 * s): d.ellipse([cx - 0.17 * s, y + 0.68 * s, cx + 0.17 * s, y + 1.02 * s], fill=(20, 20, 20), outline=(0, 0, 0), width=6); d.ellipse([cx - 0.07 * s, y + 0.78 * s, cx + 0.07 * s, y + 0.92 * s], fill=col)
+    x += 1.65 * s
+    # game pad
+    d.rounded_rectangle([x - 8, y + 0.3 * s - 8, x + 1.1 * s + 8, y + 0.9 * s + 8], int(0.3 * s), fill=(0, 0, 0)); d.rounded_rectangle([x, y + 0.3 * s, x + 1.1 * s, y + 0.9 * s], int(0.28 * s), fill=col)
+    d.rectangle([x + 0.2 * s, y + 0.55 * s, x + 0.42 * s, y + 0.63 * s], fill=(40, 60, 90)); d.rectangle([x + 0.27 * s, y + 0.48 * s, x + 0.35 * s, y + 0.7 * s], fill=(40, 60, 90))
+    for (a, b_) in ((0.78, 0.5), (0.9, 0.62)): d.ellipse([x + a * s - 0.05 * s, y + b_ * s - 0.05 * s, x + a * s + 0.05 * s, y + b_ * s + 0.05 * s], fill=(255, 90, 90))
+    return x + 1.1 * s
+
 # ---------------- YouTube (1920x1080)
 L = (1920, 1080)
 im = load("land", "plasma", L); shade(im, "left", 0.8, 0.55); d = ImageDraw.Draw(im)        # v1: laser hits tin
 words(d, [("LASER HITS TIN", WHT, 120), ("220,000 °C", YEL, 170), ("TO MAKE CHIPS?!", WHT, 110)], 60, 900, 130)
 bubble(im, d, square("land", "wafer"), (1640, 820), 220, CYA); im.save(os.path.join(OUTD, "yt-v1.jpg"), quality=92)
-im = load("land", "machine", L); shade(im, "top", 0.8, 0.5); d = ImageDraw.Draw(im)        # v2: the $200M machine
-words(d, [("$200 MILLION MACHINE", YEL, 130), ("ONLY ONE COMPANY ON EARTH MAKES IT", WHT, 80), ("WHO?", (255, 90, 90), 150)], 60, 1860, 50)
+im = load("land", "inside", L); shade(im, "left", 0.9, 0.62); d = ImageDraw.Draw(im)       # v2: the $200M machine that makes every chip
+words(d, [("$200 MILLION", YEL, 140), ("MACHINE", YEL, 140), ("MAKES THE CHIPS", WHT, 92), ("IN ALL YOUR DEVICES", WHT, 92), ("WHO MAKES IT?", (255, 90, 90), 110)], 50, 1000, 40, align="l")
+bubble(im, d, square("land", "wafer"), (1560, 320), 250, YEL)
+words(d, [("COMPUTER CHIPS", YEL, 64)], 1290, 1830, 600)
+words(d, [("FOR EVERY", WHT, 54)], 1290, 1830, 720)
+devices(d, 1170, 830, 118)
 im.save(os.path.join(OUTD, "yt-v2.jpg"), quality=92)
 im = load("land", "copper", L); shade(im, "left", 0.85, 0.6); d = ImageDraw.Draw(im)       # v3: how light draws chips
 words(d, [("HOW LIGHT", WHT, 150), ("DRAWS", WHT, 150), ("CHIPS", YEL, 190)], 60, 900, 140)
@@ -56,8 +84,11 @@ P = (1080, 1920)
 im = load("port", "plasma", P); shade(im, "top", 0.8, 0.45); d = ImageDraw.Draw(im)
 words(d, [("LASER HITS TIN", WHT, 120), ("220,000 °C", YEL, 160)], 40, 1040, 90)
 bubble(im, d, square("port", "wafer"), (540, 1500), 300, CYA); im.save(os.path.join(OUTD, "short-v1.jpg"), quality=92)
-im = load("port", "machine", P); shade(im, "top", 0.8, 0.45); d = ImageDraw.Draw(im)
-words(d, [("$200 MILLION", YEL, 140), ("MACHINE", YEL, 140), ("ONLY ONE COMPANY", WHT, 90), ("ON EARTH MAKES IT", WHT, 90), ("WHO?", (255, 90, 90), 170)], 40, 1040, 90)
+im = load("port", "inside", P); shade(im, "top", 0.9, 0.55); d = ImageDraw.Draw(im)
+words(d, [("$200 MILLION", YEL, 140), ("MACHINE", YEL, 140), ("MAKES THE CHIPS", WHT, 92), ("IN ALL YOUR DEVICES", WHT, 80), ("WHO MAKES IT?", (255, 90, 90), 110)], 40, 1040, 60)
+bubble(im, d, square("port", "wafer"), (540, 1150), 230, YEL)
+words(d, [("COMPUTER CHIPS FOR EVERY", YEL, 60)], 40, 1040, 1420)
+devices(d, 95, 1560, 140)
 im.save(os.path.join(OUTD, "short-v2.jpg"), quality=92)
 im = load("port", "copper", P); shade(im, "top", 0.85, 0.5); d = ImageDraw.Draw(im)
 words(d, [("HOW LIGHT", WHT, 150), ("DRAWS CHIPS", YEL, 150)], 40, 1040, 90)

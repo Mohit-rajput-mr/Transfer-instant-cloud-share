@@ -21,4 +21,9 @@ shot("drops", tp - 0.3, (V((-30, -95, 18)), V((0, 0, C.HT["drop"].location.z)), 
 shot("machine", C.FR("a_machine", 0.5))
 shot("wafer", C.FR("a_scan", 0.6))
 shot("copper", C.FR("a_floors", 0.3))
+shot("inside", C.FR("a_count", 0.8))
+if not ONLY or "chip" in ONLY.split(","):
+    C.state(0.5); C.show_only("pkg"); C.world(studio=1.0, light=0.5); C.package_state(0.5, 1.0, 1.0, 1.0, 1.0); no_brand(); K = C.PKG
+    C.look(K + V((0.05, -0.11, 0.09)), K + V((0, 0, 0.002)), 36); C.render_to(os.path.join(C.OUT, f"thumb_{A}_chip.png"), 1.0, 48)
+shot("mirror", C.FR("a_layers", 0.6))
 print("thumbs rendered", A)
