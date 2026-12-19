@@ -45,7 +45,7 @@ im = load("land", "plasma", L); shade(im, "left", 0.8, 0.55); d = ImageDraw.Draw
 words(d, [("LASER HITS TIN", WHT, 120), ("220,000 °C", YEL, 170), ("TO MAKE CHIPS?!", WHT, 110)], 60, 900, 130)
 bubble(im, d, square("land", "wafer"), (1640, 820), 220, CYA); im.save(os.path.join(OUTD, "yt-v1.jpg"), quality=92)
 im = load("land", "machine", L); shade(im, "top", 0.8, 0.5); d = ImageDraw.Draw(im)        # v2: the $200M machine
-words(d, [("$200,000,000 MACHINE", YEL, 120), ("ONLY ONE COMPANY MAKES IT", WHT, 90)], 60, 1860, 60)
+words(d, [("$200 MILLION MACHINE", YEL, 130), ("ONLY ONE COMPANY ON EARTH MAKES IT", WHT, 80), ("WHO?", (255, 90, 90), 150)], 60, 1860, 50)
 im.save(os.path.join(OUTD, "yt-v2.jpg"), quality=92)
 im = load("land", "copper", L); shade(im, "left", 0.85, 0.6); d = ImageDraw.Draw(im)       # v3: how light draws chips
 words(d, [("HOW LIGHT", WHT, 150), ("DRAWS", WHT, 150), ("CHIPS", YEL, 190)], 60, 900, 140)
@@ -57,7 +57,7 @@ im = load("port", "plasma", P); shade(im, "top", 0.8, 0.45); d = ImageDraw.Draw(
 words(d, [("LASER HITS TIN", WHT, 120), ("220,000 °C", YEL, 160)], 40, 1040, 90)
 bubble(im, d, square("port", "wafer"), (540, 1500), 300, CYA); im.save(os.path.join(OUTD, "short-v1.jpg"), quality=92)
 im = load("port", "machine", P); shade(im, "top", 0.8, 0.45); d = ImageDraw.Draw(im)
-words(d, [("$200,000,000", YEL, 140), ("MACHINE", WHT, 140), ("ONLY ONE COMPANY", WHT, 90)], 40, 1040, 90)
+words(d, [("$200 MILLION", YEL, 140), ("MACHINE", YEL, 140), ("ONLY ONE COMPANY", WHT, 90), ("ON EARTH MAKES IT", WHT, 90), ("WHO?", (255, 90, 90), 170)], 40, 1040, 90)
 im.save(os.path.join(OUTD, "short-v2.jpg"), quality=92)
 im = load("port", "copper", P); shade(im, "top", 0.85, 0.5); d = ImageDraw.Draw(im)
 words(d, [("HOW LIGHT", WHT, 150), ("DRAWS CHIPS", YEL, 150)], 40, 1040, 90)
