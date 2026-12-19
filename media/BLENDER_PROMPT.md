@@ -4,6 +4,10 @@ Give this file to any AI that makes a video for this project. It is the method b
 ("How Did Humans Build a Tiny Chip That Can Make AI Think?", 6:25 landscape + 2:35 portrait), which the owner approved:
 "the quality I liked everything". It lists the exact tools, settings, speed-ups, and every mistake made, with its fix.
 
+**Where the code is:** film sources (`media/<film>/source/`, the template `media/ai-chip-film/source/`) live on the film
+branch `claude/vigilant-franklin-aubsyh`, not the live site branch: `git fetch origin claude/vigilant-franklin-aubsyh` and work
+from it (or a new film branch made from it). The render workflow `.github/workflows/render-blender.yml` and `media/kit/` are on both.
+
 **Prompt to paste into the other AI:**
 > Read `CLAUDE.md`, `FLEET_SYNC.md`, then `media/BLENDER_PROMPT.md` (this file), then `media/FILM_PROMPT.md`.
 > Make the film in Blender (bpy 5.3.1, Cycles CPU) exactly the way BLENDER_PROMPT.md says: copy the structure of
