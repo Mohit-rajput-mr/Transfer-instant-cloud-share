@@ -1,0 +1,120 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "q_hook",
+   "text": "Wait. This chip has billions of tiny switches and wires. Who can draw lines that small?",
+   "dur": 3.713,
+   "at": 0.3
+  },
+  {
+   "key": "a_machine",
+   "text": "One machine can. It's made by only one company in the world, ASML, in the Netherlands. It's as big as a bus, and costs about two hundred million dollars.",
+   "dur": 10.605,
+   "at": 4.313
+  },
+  {
+   "key": "a_euv",
+   "text": "This machine uses light with waves far shorter still: extreme ultraviolet, just thirteen and a half nanometres long. That's about thirty times shorter than violet light.",
+   "dur": 11.09,
+   "at": 15.268
+  },
+  {
+   "key": "a_air",
+   "text": "But there's a problem. Almost everything swallows this light. Air swallows it. Glass swallows it. So the inside of the machine is a vacuum, with all the air pumped out, and instead of glass lenses, it uses mirrors.",
+   "dur": 12.484,
+   "at": 26.708
+  },
+  {
+   "key": "a_tin",
+   "text": "You make it from tin. Tin is a soft, silvery metal. It's the shiny coating inside many food cans, and it's in the solder that holds your phone's parts together.",
+   "dur": 8.712,
+   "at": 39.542
+  },
+  {
+   "key": "a_drops",
+   "text": "The melted tin shoots out of a tiny nozzle as droplets, each about thirty micrometres wide, thinner than a hair. Fifty thousand of them, every second.",
+   "dur": 9.473,
+   "at": 48.604
+  },
+  {
+   "key": "a_hit",
+   "text": "Every droplet gets hit twice. A first, gentle pulse squashes it flat, like a pancake. Then the main pulse turns the pancake into plasma: a glowing cloud of about two hundred and twenty thousand degrees. That's about forty times hotter than the surface of the Sun!",
+   "dur": 15.453,
+   "at": 58.427
+  },
+  {
+   "key": "a_coll",
+   "text": "With a big curved mirror called the collector, about as wide as a car tyre. Like a satellite dish, it catches the light and sends it to one point.",
+   "dur": 8.284,
+   "at": 74.23
+  },
+  {
+   "key": "a_layers",
+   "text": "A normal mirror can't. These mirrors are made of about forty pairs of super thin layers, molybdenum and silicon, stacked like a pile of pancakes. Each pair is about seven nanometres thick: half the wavelength.",
+   "dur": 12.421,
+   "at": 82.865
+  },
+  {
+   "key": "a_mask",
+   "text": "On a mask. The mask is a mirror too, with the chip's pattern drawn on it in a dark metal that swallows light. Where the mirror is bare, light bounces off. Where the dark metal is, there's a shadow.",
+   "dur": 10.863,
+   "at": 95.636
+  },
+  {
+   "key": "a_coat",
+   "text": "Not quite! First, the wafer gets a coat of a special liquid called photoresist. A few drops land in the middle, and the wafer spins thousands of times a minute.",
+   "dur": 9.398,
+   "at": 106.849
+  },
+  {
+   "key": "a_expose",
+   "text": "Where the light hits the film, it doesn't burn it. It changes it. The light frees tiny bits of acid inside.",
+   "dur": 5.715,
+   "at": 116.598
+  },
+  {
+   "key": "a_develop",
+   "text": "Then a liquid called developer washes over it. The parts the light touched wash away. The parts in shadow stay. Now the film is a stencil, with the chip's lines cut into it.",
+   "dur": 11.104,
+   "at": 122.663
+  },
+  {
+   "key": "a_etch",
+   "text": "No. The film is only a stencil. Under it is a layer of glass-like insulator. A hot glowing gas called plasma blasts down through the openings and digs trenches, while the film protects everything else.",
+   "dur": 13.052,
+   "at": 134.117
+  },
+  {
+   "key": "a_plate",
+   "text": "Then the wafer goes into a blue bath of copper dissolved in liquid. Electricity pulls the copper onto the wafer, and it grows up from the bottom of every trench until they're full.",
+   "dur": 10.808,
+   "at": 147.519
+  },
+  {
+   "key": "a_cmp",
+   "text": "There's too much copper on top, so the wafer is polished flat, like sanding wood, until copper is left only inside the trenches. Those are the wires.",
+   "dur": 8.892,
+   "at": 158.677
+  },
+  {
+   "key": "a_carry",
+   "text": "The copper doesn't make them. It carries them. At the very bottom of the chip are billions of tiny switches called transistors.",
+   "dur": 7.449,
+   "at": 167.918
+  },
+  {
+   "key": "a_volt",
+   "text": "When a wire carries a small push of electricity, less than one volt, the chip reads it as a one. When the wire has no push, it's a zero.",
+   "dur": 7.774,
+   "at": 175.717
+  },
+  {
+   "key": "a_end",
+   "text": "And it all starts with a drop of tin, a powerful laser, and the most precise mirrors on Earth.",
+   "dur": 6.004,
+   "at": 183.841
+  }
+ ],
+ "duration": 191.8
+}

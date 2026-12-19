@@ -2751,6 +2751,7 @@ def build_wave():
     area_light("w_pkey", V((-2, -3, 3)), V((0, 0, 0)), 3, 900, (1, 0.97, 0.92), cl)
     softbox("w_psb", V((0, 2.5, 2.0)), (6, 0.1, 2.0), 1.5, cl)
 def wave_state(t, ripple=0.0, t0=0.0, rays=None, crayon=0.0, pen=0.0):
+    WV["hair"].hide_render = True   # only the nanometre shot shows it (it un-hides it after this call)
     me = WV["pond"].data; v0 = WV["pond_v0"]
     if ripple > 0:
         import numpy as np
@@ -3039,7 +3040,7 @@ def vessel_state(t, drops=1.0, laser=0.0, plasma=0.0, cone=0.0, h2=0.0, dbr=0.0,
     VE["plasma"].hide_render = plasma <= 0; f = 0.6 + 0.4 * abs(math.sin(t * 47)); mat_val(VE["plasma_m"], 80 * plasma * f); VE["plasma"].scale = (1 + plasma,) * 3
     VE["pl_light"].data.energy = 60 * plasma * f
     for o in (VE["cone1"], VE["cone2"]): o.hide_render = cone <= 0
-    mat_val(VE["cone_m"], 1.6 * cone)
+    mat_val(VE["cone_m"], 0.6 * cone)
     P, R_, S = [], [], []
     if h2 > 0:
         for (r_, a, ph) in VE["h2_ph"]:
@@ -3051,6 +3052,74 @@ def vessel_state(t, drops=1.0, laser=0.0, plasma=0.0, cone=0.0, h2=0.0, dbr=0.0,
         for (d, ph) in VE["dbr_ph"]:
             u = (t * 0.5 + ph) % 1.0; p = PF + d * (0.02 + 0.25 * u) + V((u * u * 0.9, 0, 0)); P.append(p)
     VE["dbr"].set(P, None, [(0.0025,) * 3] * len(P))
+
+# ================================================================ STATION hit: one tin droplet hit by the laser, real-looking (1 unit = 1 micrometre)
+HT = {}
+def vol_glow(name, rgb, power=3.0):
+    """A soft glowing cloud: volume emission strongest at the centre, fading to nothing at the sphere's edge."""
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; L = nt.links; N.remove(N["Principled BSDF"])
+    tc = N.new("ShaderNodeTexCoord"); gr = N.new("ShaderNodeTexGradient"); gr.gradient_type = "SPHERICAL"; L.new(tc.outputs["Object"], gr.inputs["Vector"])
+    pw = N.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = power; L.new(gr.outputs["Fac"], pw.inputs[0])
+    val = N.new("ShaderNodeValue"); val.outputs[0].default_value = 0.0; m["val"] = val.name
+    mu = N.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(pw.outputs[0], mu.inputs[0]); L.new(val.outputs[0], mu.inputs[1])
+    ve = N.new("ShaderNodeEmission"); ve.inputs["Color"].default_value = (*rgb, 1); L.new(mu.outputs[0], ve.inputs["Strength"])
+    L.new(ve.outputs[0], N["Material Output"].inputs["Volume"]); return m
+def rim_glow(name, rgb):
+    """A thin expanding shell: glows only at its edge (where we look along its surface), clear in the middle."""
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; L = nt.links; N.remove(N["Principled BSDF"])
+    lw = N.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.15
+    pw = N.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 3.0; L.new(lw.outputs["Facing"], pw.inputs[0])
+    val = N.new("ShaderNodeValue"); val.outputs[0].default_value = 0.0; m["val"] = val.name
+    mu = N.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(pw.outputs[0], mu.inputs[0]); L.new(val.outputs[0], mu.inputs[1])
+    e = N.new("ShaderNodeEmission"); e.inputs["Color"].default_value = (*rgb, 1); L.new(mu.outputs[0], e.inputs["Strength"])
+    tr = N.new("ShaderNodeBsdfTransparent"); ad = N.new("ShaderNodeAddShader"); L.new(e.outputs[0], ad.inputs[0]); L.new(tr.outputs[0], ad.inputs[1])
+    L.new(ad.outputs[0], N["Material Output"].inputs["Surface"]); return m
+def build_hit():
+    cl = coll("hit"); g = random.Random(71)
+    tin = flat("h_tin", (0.86, 0.87, 0.9), rough=0.04, metal=1.0)
+    HT["drop"] = sphere("h_drop", V((0, 0, 0)), 15.0, tin, cl, 64, 32)
+    # the droplet generator's nozzle far above (only its tip shows at the top of wide frames), and the next drop on its way
+    st = steel_mat("h_noz", (0.55, 0.55, 0.58), 0.22)
+    cyl("h_noz", V((0, 0, 900)), V((0, 0, 620)), 60.0, st, cl, 48, r1=8.0)
+    HT["next"] = sphere("h_next", V((0, 0, 560)), 15.0, tin, cl, 48, 24)
+    # laser pulses come in from -x (infrared: really invisible, drawn faint red)
+    HT["pre_m"] = beam_mat("h_pre", (1.0, 0.12, 0.05), 0.0, 0.12); HT["pre"] = cyl("h_pre", V((-3000, 0, 0)), V((-14, 0, 0)), 9.0, HT["pre_m"], cl, 32)
+    HT["main_m"] = beam_mat("h_main", (1.0, 0.1, 0.04), 0.0, 0.12); HT["main"] = cyl("h_main", V((-3000, 0, 0)), V((-10, 0, 0)), 16.0, HT["main_m"], cl, 32, r1=9.0)
+    # the plasma: a tiny white-hot core inside a soft lilac glow, an expanding shell, and hot tin specks thrown off
+    HT["core_m"] = glow_mat("h_core", (0.92, 0.88, 1.0), 0.0); HT["core"] = sphere("h_core", V((0, 0, 0)), 1.0, HT["core_m"], cl, 32, 16)
+    HT["halo_m"] = vol_glow("h_halo", (0.62, 0.45, 1.0), 4.0); HT["halo"] = sphere("h_halo", V((0, 0, 0)), 1.0, HT["halo_m"], cl, 48, 24)
+    HT["shell_m"] = rim_glow("h_shell", (0.75, 0.62, 1.0)); HT["shell"] = sphere("h_shell", V((0, 0, 0)), 1.0, HT["shell_m"], cl, 64, 32)
+    HT["sp_m"] = glow_mat("h_spk", (1.0, 0.55, 0.22), 0.0); sp = sphere("h_spk_src", (0, 0, 0), 1.0, HT["sp_m"], cl, 8, 4); HT["spk"] = Inst("h_spk", sp, 360, cl)
+    ph = []
+    for _ in range(360):
+        d = V((g.gauss(0.6, 0.6), g.gauss(0, 1), g.gauss(0, 1))).normalized()   # thrown mostly away from the laser (+x)
+        ph.append((d, g.uniform(150, 650), g.uniform(0.6, 2.4)))
+    HT["spk_ph"] = ph
+    HT["light"] = point_light("h_light", V((0, 0, 0)), 0, (0.85, 0.8, 1.0), cl, 2.0)
+    # dim surroundings: a far chamber wall picks up the flash
+    sun_light("h_key", (0.3, 0.8, -0.5), 2.5, (0.9, 0.94, 1.0), cl, 8); sun_light("h_rim", (-0.7, -0.5, -0.3), 4.0, (0.6, 0.72, 1.0), cl, 6)
+    hm = flat("h_hair", (0.32, 0.2, 0.12), rough=0.45); HT["hair"] = cyl("h_hair", V((170, 60, -1500)), V((150, 60, 1500)), 35.0, hm, cl, 48); HT["hair"].hide_render = True
+    wall = flat("h_wall", (0.012, 0.013, 0.016), rough=0.6, metal=0.0); bx("h_wall", -30000, 30000, 2500, 2550, -30000, 30000, wall, cl)
+def hit_state(t, dz=0.0, pre=0.0, flatk=0.0, main=0.0, plasma=0.0, age=-1.0, nxt=0.0):
+    d = HT["drop"]; d.hide_render = plasma > 0.6 and age > 0.05
+    w = 1 + 2.2 * flatk; th = 1 - 0.75 * flatk; d.scale = (th, w, w); d.location = V((5 * flatk, 0, dz))
+    HT["next"].location = V((0, 0, 560 - 520 * nxt)); HT["next"].hide_render = nxt <= 0
+    HT["pre"].hide_render = pre <= 0; mat_val(HT["pre_m"], 1.0 * pre)
+    HT["main"].hide_render = main <= 0; mat_val(HT["main_m"], 1.1 * main)
+    on = plasma > 0
+    for k in ("core", "halo", "shell"): HT[k].hide_render = not on
+    fl = 0.85 + 0.15 * abs(math.sin(t * 53))
+    if on:
+        HT["core"].scale = (5 + 9 * plasma,) * 3; mat_val(HT["core_m"], 60 * plasma * fl)
+        HT["halo"].scale = (70 + 130 * plasma,) * 3; mat_val(HT["halo_m"], 0.022 * plasma * fl)
+        r = 40 + 700 * clamp(age / 1.2) if age >= 0 else 40; HT["shell"].scale = (r,) * 3; mat_val(HT["shell_m"], 1.6 * plasma * (1 - clamp(age / 1.2)))
+    HT["light"].data.energy = 2e6 * plasma * fl
+    P, S = [], []
+    if age >= 0:
+        for (dv, sp, life) in HT["spk_ph"]:
+            if age > life: continue
+            u = age / life; P.append(dv * sp * (1 - math.exp(-3 * age)) + V((0, 0, -40 * age * age))); S.append((1.5 * (1 - u) + 0.3,) * 3)
+    HT["spk"].set(P, None, S); mat_val(HT["sp_m"], 30 * clamp(1.4 - age) if age >= 0 else 0)
 
 # ================================================================ STATION ml: a multilayer mirror, cut (1 unit = 1 nm)
 MLS = V((0, 0, 0)); ML = {}
@@ -3322,7 +3391,7 @@ def build_drop_extra():
     cl = coll("drop"); DR["hair"] = cyl("d_hair", DROP + V((1.1, 0.4, -6)), DROP + V((1.1, 0.4, 14)), 0.35, hair_mat(), cl, 64)
     DR["sun_m"] = plasma_mat("d_sun", (1.0, 0.6, 0.2))
 
-STN = ["fab", "drop", "nano", "pkg", "xs", "bit", "wave", "air", "tin", "atom", "laser", "vessel", "ml", "zm", "mask", "coat", "bath", "cmp", "cont"]
+STN = ["fab", "drop", "nano", "pkg", "xs", "bit", "wave", "air", "tin", "atom", "laser", "vessel", "ml", "zm", "mask", "coat", "bath", "cmp", "cont", "hit"]
 def show_only(*names):
     for n in STN:
         c = bpy.data.collections.get(n)
@@ -3332,7 +3401,7 @@ def build():
     sc = bpy.context.scene; sc.cycles.transparent_max_bounces = 32
     build_fab(); build_drop(); build_drop_extra(); build_nano(); build_package()
     build_xs(); build_bit(); build_wave(); build_air(); build_tin(); build_atom(); build_laser(); build_vessel(); build_ml(); build_zm(); build_mask()
-    build_coat(); build_bath(); build_cmp(); build_cont()
+    build_coat(); build_bath(); build_cmp(); build_cont(); build_hit()
     F_ = FAB; text3d("OrbiTransfer", F_ + V((-10.0, -10.48, 1.62)), (math.radians(90), 0, 0), 0.22, emit("c_scr_t", (1.0, 1.0, 1.0), 3.0), coll("fab"), font=FONT)
     box("c_scr", F_ + V((-10.0, -10.47, 1.62)), (1.3, 0.01, 0.42), emit("c_scr", (0.08, 0.25, 0.55), 1.0), coll("fab"))
     for o in bpy.data.objects:
@@ -3371,15 +3440,15 @@ def cut(t, tc, rgb=PURPLE): fill(t, tc, rgb, 0.3)
 @group("q_hook")
 def g_hook(t, s0, s1):
     show_only("pkg"); world(studio=1.0, light=0.5); package_state(t, 0, 0, 0, 0)
-    P_ = PKG; cam(t, [(s0, P_ + V((-0.05, -0.34, 0.2)), P_ + V((0.0, 0.0, 0.0)), 34), (s1, P_ + V((0.01, -0.16, 0.07)), P_ + V((0.01, -0.02, 0.0)), 30)])
+    P_ = PKG; cam(t, [(s0, P_ + V((0.3, -0.24, 0.11)), P_ + V((-0.02, 0.02, 0.0)), 28), (s1, P_ + V((0.12, -0.1, 0.025)), P_ + V((-0.01, 0.01, 0.0)), 24)])
     BIG(t, "billions of switches + wires", FR("q_hook", 0.25), s1, px=70, color="#ffd34d", sub="on every chip of this wafer")
     cut(t, s1, GOLD)
 @group("a_machine")
 def g_machine(t, s0, s1):
     show_only("fab"); world(studio=1.0, light=0.12); fab_state(t, 0, 0, 0, 0, 0)
-    M = FA["M"]; cam(t, [(s0, M + V((-7.0, -9.6, 1.9)), M + V((-1.0, 0, 1.6)), 52), (FR("a_machine", 0.55), M + V((-4.5, -9.4, 2.4)), M + V((0.5, 0, 1.7)), 52), (s1, M + V((2.5, -9.0, 3.2)), M + V((0.8, 0, 1.8)), 54)])
+    M = FA["M"]; cam(t, [(s0, M + V((6.5, -7.5, 0.6)), M + V((0.5, 0, 2.0)), 58), (FR("a_machine", 0.55), M + V((3.5, -8.6, 1.2)), M + V((-0.5, 0, 2.0)), 56), (s1, M + V((-1.5, -9.2, 4.2)), M + V((-0.5, 0, 1.4)), 54)])
     cut(t, s0, GOLD)
-    BIG(t, "one machine", s0 + 0.2, FR("a_machine", 0.35), px=84, color="#ffd34d", sub="an EUV lithography scanner")
+    BIG(t, "one machine", s0 + 0.2, WW("a_machine", "only", frac=0.25) - 0.05, px=84, color="#ffd34d", sub="an EUV lithography scanner")
     BIG(t, "only one maker: ASML", WW("a_machine", "only", frac=0.25), WW("a_machine", "big", frac=0.62), px=74, color="#ffffff", sub="the Netherlands")
     BIG(t, "as big as a bus", WW("a_machine", "big", frac=0.62), WW("a_machine", "costs", frac=0.8), px=74, color="#7ee0ff", sub="and it weighs about 180 tonnes")
     BIG(t, "about $200,000,000", WW("a_machine", "costs", frac=0.8), s1, px=78, color="#ffd34d")
@@ -3395,19 +3464,19 @@ def g_ship(t, s0, s1):
 # ---------------------------------------------------------------- 2. drawing with light: waves, colours, EUV
 @group("a_pen")
 def g_pen(t, s0, s1):
-    show_only("wave"); world(studio=1.0, light=0.35)
+    show_only("wave"); world(studio=1.0, light=0.22)
     tc0, tc1 = FR("a_pen", 0.25), FR("a_pen", 0.62); tp0 = FR("a_pen", 0.66)
     wave_state(t, crayon=clamp((t - tc0) / (tc1 - tc0)), pen=clamp((t - tp0) / max(0.1, s1 - tp0 + 1.2)))
-    P0 = WV["P0"]; cam(t, [(s0, P0 + V((-0.05, -0.27, 0.26)), P0 + V((-0.02, 0, 0)), 34), (tc1, P0 + V((-0.08, -0.22, 0.2)), P0 + V((-0.05, 0, 0)), 30), (s1, P0 + V((0.04, -0.16, 0.14)), P0 + V((0.05, 0, 0)), 26)])
+    P0 = WV["P0"]; cam(t, [(s0, P0 + V((-0.05, -0.27, 0.26)), P0 + V((-0.02, 0, 0)), 34), (tc1, P0 + V((-0.08, -0.22, 0.2)), P0 + V((-0.05, 0, 0)), 30), (s1, P0 + V((0.04, -0.2, 0.18)), P0 + V((0.05, 0, 0)), 28)])
     cut(t, s0, GOLD)
     BIG(t, "drawing with light", s0 + 0.2, tc0, px=80, color="#ffd34d")
     lab(t, P0 + V((-0.04, -0.07, 0.01)), "fat crayon: no tiny details", tc0 + 0.3, tc1 + 0.6, "#ff8a7a")
     lab(t, P0 + V((0.06, -0.07, 0.01)), "thinnest pen: tiny details", tp0 + 0.3, s1 + 3, "#7ee0ff")
 @group("q_light")
 def g_qlight(t, s0, s1):
-    show_only("wave"); world(studio=1.0, light=0.35); tp0 = FR("a_pen", 0.66)
+    show_only("wave"); world(studio=1.0, light=0.22); tp0 = FR("a_pen", 0.66)
     wave_state(t, crayon=1.0, pen=clamp((t - tp0) / max(0.1, s0 - tp0 + 1.2)))
-    P0 = WV["P0"]; cam(t, [(s0, P0 + V((0.04, -0.16, 0.14)), P0 + V((0.05, 0, 0)), 26), (s1, P0 + V((0.06, -0.12, 0.1)), P0 + V((0.06, 0, 0)), 22)])
+    P0 = WV["P0"]; cam(t, [(s0, P0 + V((0.04, -0.2, 0.18)), P0 + V((0.05, 0, 0)), 28), (s1, P0 + V((0.06, -0.16, 0.14)), P0 + V((0.06, 0, 0)), 25)])
     lab(t, P0 + V((0.06, -0.07, 0.01)), "thinnest pen: tiny details", s0, s1, "#7ee0ff")
     cut(t, s1, CYAN)
 RAYZ = {"red": 9.0, "green": 6.0, "blue": 3.0, "violet": 0.0, "uv": -3.0, "euv": -5.5}
@@ -3448,7 +3517,7 @@ def g_euv(t, s0, s1):
 def g_nm(t, s0, s1):
     show_only("wave"); world(dark=1.0, light=0.0); rays_place()
     hair = WV["hair"]; hair.location = V((0, 100 + 380, -5.5 - 352)); hair.scale = (350, 350, 40); hair.rotation_mode = "QUATERNION"; hair.rotation_quaternion = V((0, 0, 1)).rotation_difference(V((1, 0, 0)))
-    wave_state(t, rays={"euv": 1.0})
+    wave_state(t, rays={"euv": 1.0}); hair.hide_render = False
     th = WW("a_nm", "human", frac=0.5)
     d = 10 ** mono([s0, th, s1], [math.log10(1.2), math.log10(30), math.log10(2600)], t)
     g = V((-12.6, 100, -5.5)).lerp(V((-12.6, 100, -300)), clamp((math.log10(d) - 1.5) / 1.9))
@@ -3499,13 +3568,13 @@ def g_melt(t, s0, s1):
     cut(t, s1, PURPLE)
 @group("a_drops")
 def g_drops(t, s0, s1):
-    show_only("drop"); world(studio=1.0, light=0.5, cam_rgb=(0.006, 0.006, 0.012), cam_mix=1, cam_light=1.0)
-    D = DROP; fall = 4 - ((t * 2.0) % 1.0) * 4.0
-    drop_state(t, fall, 0, 0, 0, 0, 0); DR["hair"].hide_render = False
-    cam(t, [(s0, D + V((-1.0, -6.0, 2.5)), D + V((0.5, 0, 2.5)), 40), (s1, D + V((-0.6, -4.2, 1.2)), D + V((0.5, 0, 1.2)), 38)])
+    show_only("hit"); world(studio=1.0, light=0.35, cam_rgb=(0.004, 0.004, 0.008), cam_mix=1, cam_light=1.0); HT["hair"].hide_render = False
+    u = (t * 1.6) % 1.0; hit_state(t, 700 - u * 1400, nxt=0.0)
+    HT["next"].hide_render = False; HT["next"].location = V((0, 0, 700 - ((u + 0.5) % 1.0) * 1400))
+    cam(t, [(s0, V((-250, -1300, 250)), V((60, 0, 200)), 40), (s1, V((-150, -800, 60)), V((60, 0, 0)), 36)])
     cut(t, s0, PURPLE)
-    lab(t, D + V((0, 0, 9)), "tin drops: 30 micrometres", FR("a_drops", 0.25), s1, "#e8e8f0")
-    lab(t, D + V((1.1, 0.4, 6)), "a human hair: 70 micrometres", FR("a_drops", 0.45), s1, "#ffd34d")
+    lab(t, V((0, 0, 120)), "tin drops: 30 micrometres", FR("a_drops", 0.25), s1, "#e8e8f0")
+    lab(t, V((160, 60, 300)), "a human hair: 70 micrometres", FR("a_drops", 0.45), s1, "#ffd34d")
     BIG(t, "50,000 drops a second", WW("a_drops", "Fifty", frac=0.75), s1, px=76, color="#ffffff")
     cut(t, s1, PURPLE)
 @group("q_whytin")
@@ -3564,15 +3633,19 @@ def g_whyco2(t, s0, s1):
 # ---------------------------------------------------------------- 5. the hit, the source, the collector
 @group("a_hit")
 def g_hit(t, s0, s1):
-    show_only("drop"); world(studio=1.0, light=0.5, cam_rgb=(0.006, 0.006, 0.012), cam_mix=1, cam_light=1.0); DR["hair"].hide_render = True
-    D = DROP; tp = WW("a_hit", "first", frac=0.3); tm = WW("a_hit", "main", frac=0.55)
-    fall = 4 * (1 - clamp((t - s0) / max(0.1, tp - s0))) if t < tp else 0.0
-    drop_state(t, fall, clamp(1 - abs(t - tp) / 0.25), ease(t, tp, tp + 0.6), clamp(1 - abs(t - tm) / 0.25), ease(t, tm, tm + 0.5), ease(t, tm + 0.3, tm + 1.2))
-    cam(t, [(s0, D + V((-0.6, -2.8, 0.8)), D + V((0, 0, 0.6)), 34), (tp + 0.8, D + V((-1.1, -2.4, 0.3)), D, 32), (tm, D + V((-1.0, -3.2, 0.3)), D, 34), (s1, D + V((-3, -12, 1.5)), D, 45)])
+    show_only("hit"); world(studio=1.0, light=0.35, cam_rgb=(0.004, 0.004, 0.008), cam_mix=1, cam_light=1.0); HT["hair"].hide_render = True
+    tp = WW("a_hit", "first", frac=0.3); tm = WW("a_hit", "main", frac=0.55)
+    dz = 110 * (1 - ease(t, s0, tp - 0.1))
+    pl = ease(t, tm, tm + 0.15) * (1 - 0.45 * clamp((t - tm - 0.6) / 3.0))
+    hit_state(t, dz, clamp(1 - abs(t - tp) / 0.18), ease(t, tp, tp + 0.9), clamp(1 - abs(t - tm) / 0.18), pl, t - tm if t >= tm else -1.0)
+    cam(t, [(s0, V((-160, -460, 90)), V((0, 0, 40)), 30), (tp, V((-120, -380, 50)), V((0, 0, 0)), 28), (tm - 0.05, V((-60, -330, 40)), V((0, 0, 0)), 30),
+            (tm + 1.2, V((-260, -1100, 220)), V((40, 0, 0)), 36), (s1, V((-420, -1700, 300)), V((80, 0, 0)), 38)])
     cut(t, s0, PURPLE)
-    lab(t, D + V((0, 0, 0.45)), "squashed flat: a pancake", tp + 0.4, tm - 0.1, "#ffffff")
-    lab(t, D + V((-6, 0, 0.3)), "laser pulses (infrared)", tp - 0.2, tm + 0.4, "#ff8a7a")
-    BIG(t, "about 220,000 °C", tm + 0.3, s1, px=88, color="#e6d0ff", sub="about 40 x hotter than the Sun's surface")
+    lab(t, V((0, 0, 60)), "a tin droplet, 30 micrometres", s0 + 0.4, tp - 0.1, "#e8e8f0")
+    lab(t, V((-200, 0, 30)), "1st pulse (infrared, invisible)", tp - 0.1, tp + 0.9, "#ff8a7a")
+    lab(t, V((0, 0, 70)), "squashed flat: a pancake", tp + 0.5, tm - 0.1, "#ffffff")
+    lab(t, V((-260, 0, 90)), "main pulse", tm - 0.1, tm + 0.6, "#ff8a7a")
+    BIG(t, "about 220,000 °C", tm + 0.4, s1, px=88, color="#e6d0ff", sub="about 40 x hotter than the Sun's surface")
 @group("a_waste")
 def g_waste(t, s0, s1):
     show_only("vessel"); world(dark=1.0, light=0.0)
@@ -3584,9 +3657,9 @@ def g_waste(t, s0, s1):
     lab(t, VE["PF"] + V((0.9, 0, 0.25)), "hydrogen sweeps tin away", WW("a_waste", "hydrogen", frac=0.65), s1, "#a8f0ff")
 @group("q_catch")
 def g_qcatch(t, s0, s1):
-    show_only("drop"); world(studio=1.0, light=0.5, cam_rgb=(0.006, 0.006, 0.012), cam_mix=1, cam_light=1.0); DR["hair"].hide_render = True
-    D = DROP; drop_state(t, 0, 0, 1, 0, 1.0, 1.0)
-    cam(t, [(s0, D + V((-3, -12, 1.5)), D, 45), (s1, D + V((-4, -15, 2)), D, 48)])
+    show_only("hit"); world(studio=1.0, light=0.35, cam_rgb=(0.004, 0.004, 0.008), cam_mix=1, cam_light=1.0); HT["hair"].hide_render = True
+    hit_state(t, 0, 0, 1, 0, 0.8, (t - s0) % 0.9)
+    cam(t, [(s0, V((-300, -1400, 200)), V((60, 0, 0)), 38), (s1, V((-500, -2200, 320)), V((60, 0, 0)), 42)])
     cut(t, s0, PURPLE)
     BIG(t, "light flies everywhere", s0 + 0.2, s1, px=70, color="#c9a2ff")
     cut(t, s1, PURPLE)
@@ -3862,7 +3935,7 @@ def g_floors(t, s0, s1):
     show_only("nano"); world(dark=1.0, light=0.4, cam_rgb=(0.01, 0.012, 0.02), cam_mix=1)
     nano_state(t, dict(devs=1.0, wires=1.0, surround=1.0, ewire=0.6))
     N_ = NANO; c = N_ + V((NG * GP * 0.5, NS * SP_ * 0.5, 300))
-    cam(t, [(s0, c + V((-500, -1400, 900)), c, 40), (s1, c + V((-2600, -5200, 3400)), c + V((0, 0, 500)), 42)])
+    cam(t, [(s0, c + V((-3400, -4600, 4200)), c + V((0, 0, 500)), 40), (s1, c + V((-1900, -3100, 2400)), c + V((0, 0, 400)), 38)])
     cut(t, s0, PURPLE)
     BIG(t, "more than a dozen floors", s0 + 0.2, WW("a_floors", "Only", frac=0.6), px=72, color="#ff9a5a", sub="like highways stacked up")
     BIG(t, "EUV: only the tiniest floors", WW("a_floors", "Only", frac=0.6), s1, px=66, color="#c9a2ff")
@@ -3881,7 +3954,7 @@ def g_carry(t, s0, s1):
     show_only("nano"); world(dark=1.0, light=0.4, cam_rgb=(0.01, 0.012, 0.02), cam_mix=1)
     clipz = lerp(2000, 40, ease(t, s0, FR("a_carry", 0.6)))
     nano_state(t, dict(devs=1.0, wires=1.0, clip=clipz, ewire=0.8))
-    h = NA["hero_at"]; cam(t, [(s0, h + V((-500, -900, 700)), h + V((150, 150, 60)), 42), (s1, h + V((-220, -360, 240)), h + V((60, 60, 20)), 42)])
+    h = NA["hero_at"]; cam(t, [(s0, h + V((700, -700, 900)), h + V((100, 100, 60)), 42), (s1, h + V((320, -260, 200)), h + V((40, 40, 20)), 42)])
     cut(t, s0, CYAN)
     BIG(t, "copper carries them", s0 + 0.2, WW("a_carry", "At", frac=0.5), px=72, color="#ff9a5a")
     BIG(t, "transistors: billions of switches", WW("a_carry", "At", frac=0.5), s1, px=64, color="#ffd34d")
@@ -3915,10 +3988,10 @@ def g_switch(t, s0, s1):
 def g_end(t, s0, s1):
     te = FR("a_end", 0.55)
     if t < te:
-        show_only("drop"); world(studio=1.0, light=0.5, cam_rgb=(0.006, 0.006, 0.012), cam_mix=1, cam_light=1.0); DR["hair"].hide_render = True
-        D = DROP; tp = s0 + 0.5; tm = s0 + 1.2
-        drop_state(t, 4 * (1 - clamp((t - s0) / 0.5)) if t < tp else 0.0, clamp(1 - abs(t - tp) / 0.25), ease(t, tp, tp + 0.4), clamp(1 - abs(t - tm) / 0.25), ease(t, tm, tm + 0.4), ease(t, tm + 0.2, tm + 1.0))
-        cam(t, [(s0, D + V((-0.8, -3.0, 0.5)), D, 34), (te, D + V((-2.0, -8.0, 1.0)), D, 40)])
+        show_only("hit"); world(studio=1.0, light=0.35, cam_rgb=(0.004, 0.004, 0.008), cam_mix=1, cam_light=1.0); HT["hair"].hide_render = True
+        tp = s0 + 0.5; tm = s0 + 1.3
+        hit_state(t, 200 * (1 - ease(t, s0, tp - 0.05)), clamp(1 - abs(t - tp) / 0.15), ease(t, tp, tp + 0.6), clamp(1 - abs(t - tm) / 0.15), ease(t, tm, tm + 0.12), t - tm if t >= tm else -1.0)
+        cam(t, [(s0, V((-100, -360, 50)), V((0, 0, 0)), 30), (te, V((-350, -1500, 250)), V((60, 0, 0)), 38)])
         cut(t, s0, PURPLE); cut(t, te, GOLD)
         return
     show_only("fab"); world(studio=1.0, light=0.12); fab_state(t, 0, 0, 0, 0, 0)
@@ -3934,9 +4007,10 @@ def state(t):
         if t >= s: idx = i
     s0 = starts[idx][0]; s1 = starts[idx + 1][0] if idx + 1 < len(starts) else DUR
     starts[idx][1](t, s0, s1)
-    for n_, s_ in (("nano", 0.7), ("xs", 0.45), ("bit", 0.6), ("drop", 0.5), ("vessel", 0.6), ("atom", 0.6), ("laser", 0.5), ("wave", 0.5), ("ml", 0.4), ("mask", 0.4), ("air", 0.5)):
+    for n_, s_ in (("nano", 0.7), ("xs", 0.45), ("bit", 0.6), ("drop", 0.5), ("vessel", 0.6), ("atom", 0.6), ("laser", 0.5), ("wave", 0.5), ("ml", 0.4), ("mask", 0.4), ("air", 0.5), ("hit", 0.6)):
         c_ = bpy.data.collections.get(n_)
-        if c_ and not c_.hide_render: ov("bloom", s=s_, t0=t - 1, t1=t + 1)
+        lit = W_["world"]["dark"].inputs["Factor"].default_value < 0.5 and n_ == "wave"   # bright paper / pond: no bloom (it washes out)
+        if c_ and not c_.hide_render and not lit: ov("bloom", s=s_, t0=t - 1, t1=t + 1)
 
 def dump_ov(t, path_):
     from bpy_extras.object_utils import world_to_camera_view

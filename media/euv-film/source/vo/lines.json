@@ -4,345 +4,345 @@
   {
    "key": "q_hook",
    "text": "Wait. This chip has billions of tiny switches and wires. Who can draw lines that small?",
-   "dur": 5.818,
+   "dur": 3.87,
    "at": 0.3
   },
   {
    "key": "a_machine",
    "text": "One machine can. It's made by only one company in the world, ASML, in the Netherlands. It's as big as a bus, and costs about two hundred million dollars.",
-   "dur": 10.545,
-   "at": 6.438
+   "dur": 11.004,
+   "at": 4.49
   },
   {
    "key": "a_ship",
    "text": "It's so big that it travels in about forty shipping containers, on three cargo planes.",
-   "dur": 5.455,
-   "at": 17.403
+   "dur": 5.137,
+   "at": 15.914
   },
   {
    "key": "a_pen",
    "text": "Its job is to draw with light. Think of a fat crayon. It can't draw tiny details. For tiny details, you need the thinnest pen there is.",
-   "dur": 9.818,
-   "at": 23.278
+   "dur": 8.928,
+   "at": 21.471
   },
   {
    "key": "q_light",
    "text": "So what's the thinnest pen made of light?",
-   "dur": 2.909,
-   "at": 33.516
+   "dur": 1.496,
+   "at": 30.819
   },
   {
    "key": "a_waves",
    "text": "Light moves in waves, like ripples on a pond. The distance from one wave top to the next is called its wavelength.",
-   "dur": 8.0,
-   "at": 36.745
+   "dur": 7.296,
+   "at": 32.636
   },
   {
    "key": "a_colors",
    "text": "Red light has long waves. Blue light has shorter ones. Past violet, the waves get too short for our eyes to see. That's ultraviolet, the light that gives you a sunburn.",
-   "dur": 11.273,
-   "at": 45.165
+   "dur": 10.672,
+   "at": 40.352
   },
   {
    "key": "a_euv",
    "text": "This machine uses light with waves far shorter still: extreme ultraviolet, just thirteen and a half nanometres long. That's about thirty times shorter than violet light.",
-   "dur": 9.455,
-   "at": 56.858
+   "dur": 11.489,
+   "at": 51.445
   },
   {
    "key": "a_nm",
    "text": "A nanometre is one billionth of a metre. A human hair is about seventy thousand nanometres wide.",
-   "dur": 6.182,
-   "at": 66.733
+   "dur": 6.563,
+   "at": 63.354
   },
   {
    "key": "a_air",
    "text": "But there's a problem. Almost everything swallows this light. Air swallows it. Glass swallows it. So the inside of the machine is a vacuum, with all the air pumped out, and instead of glass lenses, it uses mirrors.",
-   "dur": 13.818,
-   "at": 73.335
+   "dur": 12.949,
+   "at": 70.337
   },
   {
    "key": "q_make",
    "text": "But where do you even get light like that?",
-   "dur": 3.273,
-   "at": 87.573
+   "dur": 1.707,
+   "at": 83.706
   },
   {
    "key": "a_tin",
    "text": "You make it from tin. Tin is a soft, silvery metal. It's the shiny coating inside many food cans, and it's in the solder that holds your phone's parts together.",
-   "dur": 10.909,
-   "at": 91.166
+   "dur": 9.049,
+   "at": 85.733
   },
   {
    "key": "a_melt",
-   "text": "Tin melts at two hundred and thirty-two degrees Celsius, only a bit hotter than an oven baking cookies.",
-   "dur": 6.545,
-   "at": 102.495
+   "text": "It melts at two hundred and thirty-two degrees Celsius, only a bit hotter than an oven baking cookies.",
+   "dur": 6.398,
+   "at": 95.201
   },
   {
    "key": "a_drops",
    "text": "The melted tin shoots out of a tiny nozzle as droplets, each about thirty micrometres wide, thinner than a hair. Fifty thousand of them, every second.",
-   "dur": 9.455,
-   "at": 109.46
+   "dur": 9.824,
+   "at": 102.02
   },
   {
    "key": "q_whytin",
    "text": "Why tin? Why not gold, or iron?",
-   "dur": 2.545,
-   "at": 119.335
+   "dur": 1.861,
+   "at": 112.264
   },
   {
    "key": "a_whytin",
    "text": "Because hot tin glows at exactly the right colour. Each tin atom has fifty electrons. Heat rips about ten of them away. The electrons that stay get kicked around, and every time one settles down, it gives out a flash of this light: thirteen and a half nanometres.",
-   "dur": 17.455,
-   "at": 122.2
+   "dur": 15.587,
+   "at": 114.446
   },
   {
    "key": "q_laser",
    "text": "And how do you make tin that hot?",
-   "dur": 2.909,
-   "at": 140.075
+   "dur": 1.259,
+   "at": 130.453
   },
   {
    "key": "a_laser",
    "text": "With a laser. A carbon dioxide laser, using the same gas you breathe out. It shines invisible infrared light.",
-   "dur": 6.909,
-   "at": 143.304
+   "dur": 7.336,
+   "at": 132.032
   },
   {
    "key": "a_amp",
    "text": "A small laser pulse goes through five big amplifiers, and gets more than ten thousand times stronger, until it's more than twenty thousand watts.",
-   "dur": 8.727,
-   "at": 150.633
+   "dur": 8.634,
+   "at": 139.788
   },
   {
    "key": "a_whyco2",
    "text": "Why this laser? Because it can be made powerful enough to fire fifty thousand times a second, and tin turns its infrared light into extreme ultraviolet better than with most other lasers.",
-   "dur": 11.636,
-   "at": 159.78
+   "dur": 11.616,
+   "at": 148.841
   },
   {
    "key": "a_hit",
    "text": "Every droplet gets hit twice. A first, gentle pulse squashes it flat, like a pancake. Then the main pulse turns the pancake into plasma: a glowing cloud of about two hundred and twenty thousand degrees. That's about forty times hotter than the surface of the Sun!",
-   "dur": 16.727,
-   "at": 171.836
+   "dur": 16.017,
+   "at": 160.878
   },
   {
    "key": "a_waste",
    "text": "Only about five percent of the laser's energy becomes useful light. The rest turns into heat, so water cools the machine, and hydrogen gas sweeps the leftover tin away.",
-   "dur": 10.545,
-   "at": 188.983
+   "dur": 10.555,
+   "at": 177.314
   },
   {
    "key": "q_catch",
    "text": "But the light flies out in every direction. How do you catch it?",
-   "dur": 4.727,
-   "at": 199.948
+   "dur": 2.968,
+   "at": 188.29
   },
   {
    "key": "a_coll",
    "text": "With a big curved mirror called the collector, about as wide as a car tyre. Like a satellite dish, it catches the light and sends it to one point.",
-   "dur": 10.545,
-   "at": 204.995
+   "dur": 8.594,
+   "at": 191.578
   },
   {
    "key": "q_mirror",
    "text": "Hold on. You said almost everything swallows this light. How can a mirror reflect it?",
-   "dur": 5.455,
-   "at": 215.96
+   "dur": 3.826,
+   "at": 200.592
   },
   {
    "key": "a_layers",
    "text": "A normal mirror can't. These mirrors are made of about forty pairs of super thin layers, molybdenum and silicon, stacked like a pile of pancakes. Each pair is about seven nanometres thick: half the wavelength.",
-   "dur": 12.727,
-   "at": 221.735
+   "dur": 12.907,
+   "at": 204.738
   },
   {
    "key": "a_choir",
    "text": "Each layer reflects only a tiny bit. But because the spacing matches the wave, all those tiny reflections line up, top to top, and add up into one strong reflection. Like many quiet voices singing together.",
-   "dur": 13.091,
-   "at": 234.882
+   "dur": 12.394,
+   "at": 218.065
   },
   {
    "key": "a_lost",
    "text": "Even so, each mirror reflects only about seventy percent. The other thirty percent is swallowed and turns into heat. And other colours, like leftover laser light, get filtered out.",
-   "dur": 10.545,
-   "at": 248.393
+   "dur": 10.394,
+   "at": 230.879
   },
   {
    "key": "a_smooth",
    "text": "These are the most precise mirrors in the world, made by Zeiss in Germany. If one were as big as all of Germany, its tallest bump would be just a tenth of a millimetre.",
-   "dur": 12.364,
-   "at": 259.358
+   "dur": 9.61,
+   "at": 241.694
   },
   {
    "key": "a_count",
    "text": "On its way, the light bounces off about ten mirrors. Seventy percent of seventy percent, again and again, so only a few percent of the light reaches the chip.",
-   "dur": 10.545,
-   "at": 272.142
+   "dur": 9.68,
+   "at": 251.724
   },
   {
    "key": "q_draw",
    "text": "So where is the drawing of the chip?",
-   "dur": 2.909,
-   "at": 283.107
+   "dur": 1.46,
+   "at": 261.824
   },
   {
    "key": "a_mask",
    "text": "On a mask. The mask is a mirror too, with the chip's pattern drawn on it in a dark metal that swallows light. Where the mirror is bare, light bounces off. Where the dark metal is, there's a shadow.",
-   "dur": 14.182,
-   "at": 286.336
+   "dur": 11.263,
+   "at": 263.604
   },
   {
    "key": "a_shrink",
    "text": "The drawing on the mask is four times bigger than on the chip. The mirrors shrink it four times, like a magnifying glass in reverse.",
-   "dur": 9.091,
-   "at": 300.938
+   "dur": 7.637,
+   "at": 275.287
   },
   {
    "key": "a_scan",
    "text": "The mask and the wafer glide past a thin slit of light, in opposite directions, then jump to the next chip. About two hundred and twenty wafers every hour.",
-   "dur": 10.545,
-   "at": 310.449
+   "dur": 9.679,
+   "at": 283.344
   },
   {
    "key": "q_wafer",
    "text": "What's a wafer?",
-   "dur": 1.091,
-   "at": 321.414
+   "dur": 0.852,
+   "at": 293.442
   },
   {
    "key": "a_wafer",
    "text": "A thin, perfectly flat disc of pure silicon, thirty centimetres across. Silicon is made from sand. Hundreds of chips are printed on one wafer.",
-   "dur": 8.727,
-   "at": 322.825
+   "dur": 9.232,
+   "at": 294.615
   },
   {
    "key": "q_burn",
    "text": "And how does light draw on it? Does it burn it?",
-   "dur": 4.0,
-   "at": 331.972
+   "dur": 1.853,
+   "at": 304.267
   },
   {
    "key": "a_coat",
    "text": "Not quite! First, the wafer gets a coat of a special liquid called photoresist. A few drops land in the middle, and the wafer spins thousands of times a minute.",
-   "dur": 10.909,
-   "at": 336.292
+   "dur": 9.734,
+   "at": 306.44
   },
   {
    "key": "a_spread",
    "text": "The liquid spreads into a film about fifty nanometres thin. That's more than a thousand times thinner than a hair. Then it's baked, like a cake, into a smooth, dry film.",
-   "dur": 11.273,
-   "at": 347.621
+   "dur": 11.565,
+   "at": 316.594
   },
   {
    "key": "a_expose",
    "text": "Where the light hits the film, it doesn't burn it. It changes it. The light frees tiny bits of acid inside.",
-   "dur": 7.636,
-   "at": 359.314
+   "dur": 5.926,
+   "at": 328.579
   },
   {
    "key": "a_peb",
    "text": "The wafer is baked again, and the acid changes the film around it, so those parts can dissolve.",
-   "dur": 6.545,
-   "at": 367.37
+   "dur": 5.647,
+   "at": 334.925
   },
   {
    "key": "a_develop",
    "text": "Then a liquid called developer washes over it. The parts the light touched wash away. The parts in shadow stay. Now the film is a stencil, with the chip's lines cut into it.",
-   "dur": 12.0,
-   "at": 374.335
+   "dur": 11.514,
+   "at": 340.992
   },
   {
    "key": "q_lines",
    "text": "So the wires are made of photoresist?",
-   "dur": 2.545,
-   "at": 386.755
+   "dur": 1.6,
+   "at": 352.925
   },
   {
    "key": "a_etch",
    "text": "No. The film is only a stencil. Under it is a layer of glass-like insulator. A hot glowing gas called plasma blasts down through the openings and digs trenches, while the film protects everything else.",
-   "dur": 12.727,
-   "at": 389.62
+   "dur": 13.531,
+   "at": 354.845
   },
   {
    "key": "a_strip",
    "text": "Then the leftover film is cleaned off. Now there are empty trenches, exactly where the wires should go.",
    "dur": 6.545,
-   "at": 402.767
+   "at": 368.796
   },
   {
    "key": "q_fill",
    "text": "Empty trenches? What fills them?",
-   "dur": 1.818,
-   "at": 409.732
+   "dur": 1.747,
+   "at": 375.761
   },
   {
    "key": "a_barrier",
    "text": "Copper! But copper would leak into the silicon and spoil it. So first, a super thin wall of tantalum lines every trench, like plastic wrap in a lunchbox.",
-   "dur": 10.182,
-   "at": 411.87
+   "dur": 9.535,
+   "at": 377.828
   },
   {
    "key": "a_plate",
    "text": "Then the wafer goes into a blue bath of copper dissolved in liquid. Electricity pulls the copper onto the wafer, and it grows up from the bottom of every trench until they're full.",
-   "dur": 12.0,
-   "at": 422.472
+   "dur": 11.205,
+   "at": 387.783
   },
   {
    "key": "a_cmp",
    "text": "There's too much copper on top, so the wafer is polished flat, like sanding wood, until copper is left only inside the trenches. Those are the wires.",
-   "dur": 9.818,
-   "at": 434.892
+   "dur": 9.221,
+   "at": 399.408
   },
   {
    "key": "q_two",
    "text": "And the second layer?",
-   "dur": 1.455,
-   "at": 445.13
+   "dur": 0.997,
+   "at": 409.05
   },
   {
    "key": "a_two",
    "text": "A new layer of insulator goes on top, and it all happens again: coat, print, wash, dig, fill, polish. This time with holes going down too, so the wires on one floor connect to the floor below.",
-   "dur": 13.455,
-   "at": 446.905
+   "dur": 13.575,
+   "at": 410.366
   },
   {
    "key": "a_floors",
    "text": "A modern chip has more than a dozen floors of copper wires, like a city of highways stacked on top of each other. Only the tiniest floors need extreme ultraviolet light.",
-   "dur": 11.273,
-   "at": 460.78
+   "dur": 10.748,
+   "at": 424.362
   },
   {
    "key": "q_bits",
    "text": "But how do copper wires make zeros and ones?",
-   "dur": 3.273,
-   "at": 472.473
+   "dur": 2.349,
+   "at": 435.529
   },
   {
    "key": "a_carry",
    "text": "The copper doesn't make them. It carries them. At the very bottom of the chip are billions of tiny switches called transistors.",
-   "dur": 8.0,
-   "at": 476.066
+   "dur": 7.717,
+   "at": 438.198
   },
   {
    "key": "a_volt",
    "text": "When a wire carries a small push of electricity, less than one volt, the chip reads it as a one. When the wire has no push, it's a zero.",
-   "dur": 10.545,
-   "at": 484.486
+   "dur": 8.063,
+   "at": 446.336
   },
   {
    "key": "a_switch",
    "text": "A one on a transistor's gate switches it on, and lets electricity flow into the next wire, so that wire becomes a one too. Billions of switches, passing ones and zeros along copper roads, billions of times a second.",
-   "dur": 14.182,
-   "at": 495.451
+   "dur": 13.272,
+   "at": 454.818
   },
   {
    "key": "a_end",
    "text": "And it all starts with a drop of tin, a powerful laser, and the most precise mirrors on Earth.",
-   "dur": 6.909,
-   "at": 510.053
+   "dur": 6.23,
+   "at": 468.511
   }
  ],
- "duration": 519.18
+ "duration": 476.96
 }
