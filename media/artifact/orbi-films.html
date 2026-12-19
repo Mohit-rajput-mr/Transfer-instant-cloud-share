@@ -27,16 +27,21 @@ h2{font:800 clamp(30px,3.6vw,42px)/1.05 "Sofia Sans Condensed",sans-serif;letter
 .alt{display:inline-block;margin-left:14px;color:var(--ink)}
 .status{color:var(--mute);font-size:14px;min-height:22px;margin-top:10px}
 ul{padding-left:18px;margin:20px 0 0;color:var(--ink)}li{margin-bottom:6px}
+.film.wide{grid-template-columns:1fr}.film.wide .screen{aspect-ratio:16/9;max-width:none}
 @media(max-width:700px){.film{grid-template-columns:1fr}.screen{max-width:420px;margin:0 auto;width:100%}}
 </style>
 <div class="band">
   <h1>Orbi Films</h1>
-  <p class="lead">Every finished film, ready to watch and save to your phone (1080 × 1920).</p>
+  <p class="lead">Every finished film, ready to watch and save to your phone (full 1080p).</p>
   <div id="list"></div>
 </div>
 <script>
 {
 const FILMS = [
+  { id: "euv", wide: true, title: "The $200 million machine that makes every chip (ASML EUV)", date: "19 Dec 2026", len: "7:58", file: "OrbiTransfer-euv-asml-16x9.mp4", size: "132 MB",
+    poster: "/_blob/13d6388f80df455b868a75ee9dc5c419",
+    parts: ["/_blob/f3b148954a7b445a1ecd9ddba966faf5", "/_blob/5748308161d37fa516136dd4ddf904f8", "/_blob/0a00762bec49c6d9f86fb2dd9c9fd255", "/_blob/5dc711158f3df208bee443930f66901d", "/_blob/537aad768bcf996eff83374c2771a153"], total: 132040450,
+    notes: ["Long YouTube cut (16:9): how one machine draws the patterns for the chips in phones, laptops and cars", "Tin drops hit twice by a laser, 50,000 times a second, become plasma that glows with 13.5 nm EUV light", "Mirrors in a vacuum, mask, scan; resist is spin-coated and light changes it (doesn't burn it)", "Develop, etch trenches, copper fills them, polish, stack layers; copper carries 0 and 1 as voltage"] },
   { id: "truck2", title: "The truck that finally started (reel replica)", date: "9 Dec 2026", len: "0:16", file: "OrbiTransfer-truck-started-v7-9x16.mp4", size: "3 MB",
     poster: "/_blob/3e20013269dbeb8f11720e2d7ac95933",
     parts: ["/_blob/06068ec4d90137c9b5a9542cbc737bd4"], total: 2770032,
@@ -64,9 +69,9 @@ const FILMS = [
 ];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
-document.getElementById("list").innerHTML = FILMS.map((f) => `<section class="film">
+document.getElementById("list").innerHTML = FILMS.map((f) => `<section class="film${f.wide ? " wide" : ""}">
   <div class="screen" id="sc-${esc(f.id)}"><img class="poster" src="${esc(f.poster)}" alt=""><button class="play" data-play="${esc(f.id)}" aria-label="Play">▶</button></div>
-  <div><h2>${esc(f.title)}</h2><p class="meta">${esc(f.date)} · ${esc(f.len)} · 9:16 · ${esc(f.size)}</p>
+  <div><h2>${esc(f.title)}</h2><p class="meta">${esc(f.date)} · ${esc(f.len)} · ${f.wide ? "16:9" : "9:16"} · ${esc(f.size)}</p>
   <button class="btn" data-id="${esc(f.id)}">⬇ Save to phone</button>
   <div class="status" id="st-${esc(f.id)}"></div>
   <div class="help">${isIOS ? "<b>iPhone:</b> after saving, open the <b>Files</b> app → Downloads → tap the video → Share → <b>Save Video</b>. It then appears in Photos, ready to upload." : "<b>Android:</b> the saved video goes to Downloads and shows up in your Gallery / Google Photos, ready to upload. <b>iPhone:</b> Files app → Downloads → Share → Save Video."}</div>
