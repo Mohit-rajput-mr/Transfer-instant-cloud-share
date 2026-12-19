@@ -2679,8 +2679,8 @@ def build_bit():
     BI["w_out"] = bx("b_wout", 14, 24, -340, -1, 70, 90, BI["out"], cl)
     e = sphere("b_e_src", (0, 0, 0), 1.0, emit("b_e", (0.45, 0.85, 1.0), 25.0), cl, 10, 5); BI["e"] = Inst("b_e", e, 120, cl)
     g = random.Random(9); BI["e_ph"] = [(g.random(), g.randrange(3), g.uniform(-11, 11)) for _ in range(120)]
-    softbox("b_sb", V((0, -500, 400)), (600, 10, 200), 3.0, cl)
-    sun_light("b_key", (0.4, 0.7, -0.6), 3.0, (1.0, 0.97, 0.92), cl, 10); sun_light("b_rim", (-0.6, -0.3, -0.5), 1.2, (0.6, 0.75, 1.0), cl, 20)
+    softbox("b_sb", V((0, -500, 400)), (600, 10, 200), 1.4, cl)
+    sun_light("b_key", (0.4, 0.7, -0.6), 1.8, (1.0, 0.97, 0.92), cl, 10); sun_light("b_rim", (-0.6, -0.3, -0.5), 1.2, (0.6, 0.75, 1.0), cl, 20)
     area_light("b_fill", V((-200, -500, 300)), V((0, 0, 40)), 300, 3e5, (0.9, 0.95, 1.0), cl)
 def bit_state(t, vdd=1.0, inp=0.0, gate=0.0, out=0.0, flow=0.0):
     for m_, v in ((BI["vdd"], vdd), (BI["in"], inp), (BI["out"], out)): mat_val(m_, 3.0 * sm(clamp(v * 3)))
