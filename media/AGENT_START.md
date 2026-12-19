@@ -14,6 +14,8 @@ Every rule below comes from one of those rejections.
 1. `CLAUDE.md` (root): project rules. **Answer the owner SHORT: main points only, one line each.**
 2. `FLEET_SYNC.md`: the handover and the "Defect log" (newest first). Read the latest film entries.
 3. `media/FILM_PROMPT.md`: the film standard + every mistake made so far, with its fix. **It wins over the playbook.**
+3b. **Blender film? `media/BLENDER_PROMPT.md`**: bpy 5.3.1 + 20-shard GitHub Actions render, exact settings (25 fps, 1440×810,
+   10 samples), speed-ups, partial re-render, delivery limits, every mistake + fix. Template: `media/ai-chip-film/source/`.
 4. `media/VIDEO_PLAYBOOK.md`: house style, voice, tools, true claims, "REALISM + CONTINUOUS ZOOM".
 5. The newest finished film as a working template (copy its structure, not its story):
    - `media/interchange-film/source/`: a city scene, traffic, a seated driver with IK hands on a wheel, era build sweeps,
