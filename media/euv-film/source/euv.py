@@ -3447,7 +3447,7 @@ def g_euv(t, s0, s1):
 @group("a_nm")
 def g_nm(t, s0, s1):
     show_only("wave"); world(dark=1.0, light=0.0); rays_place()
-    hair = WV["hair"]; hair.location = V((0, 100, -5.5 - 352)); hair.scale = (350, 350, 40); hair.rotation_mode = "QUATERNION"; hair.rotation_quaternion = V((0, 0, 1)).rotation_difference(V((1, 0, 0)))
+    hair = WV["hair"]; hair.location = V((0, 100 + 380, -5.5 - 352)); hair.scale = (350, 350, 40); hair.rotation_mode = "QUATERNION"; hair.rotation_quaternion = V((0, 0, 1)).rotation_difference(V((1, 0, 0)))
     wave_state(t, rays={"euv": 1.0})
     th = WW("a_nm", "human", frac=0.5)
     d = 10 ** mono([s0, th, s1], [math.log10(1.2), math.log10(30), math.log10(2600)], t)
