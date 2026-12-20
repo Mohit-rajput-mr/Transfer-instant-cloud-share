@@ -21,7 +21,7 @@ h1{font:800 clamp(36px,5vw,52px)/1.05 "Sofia Sans Condensed",sans-serif;letter-s
 h2{font:800 clamp(30px,3.6vw,42px)/1.05 "Sofia Sans Condensed",sans-serif;letter-spacing:-.02em;margin:0 0 8px}
 .meta{color:var(--mute);margin:0 0 18px}
 .btn{display:inline-flex;align-items:center;gap:10px;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:14px 22px;font:600 17px "Instrument Sans",sans-serif;cursor:pointer;min-height:48px;text-decoration:none}
-.btn:hover{filter:brightness(1.08)}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}.btn[disabled]{opacity:.6;cursor:wait}
+.btn:hover{filter:brightness(1.08)}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}.btn[disabled]{opacity:.6;cursor:wait}.btn2{background:transparent;color:var(--ink);border:1px solid var(--line);margin:10px 0 0 0}
 .poster{width:100%;height:100%;object-fit:cover;display:block}.play{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:34px;cursor:pointer}.screen{position:relative}
 .help{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:15px;color:var(--mute)}.help b{color:var(--ink)}
 .alt{display:inline-block;margin-left:14px;color:var(--ink)}
@@ -41,10 +41,12 @@ const FILMS = [
   { id: "euvshort", title: "The $200 million chip machine (Short)", date: "19 Dec 2026", len: "3:12", file: "OrbiTransfer-euv-asml-9x16.mp4", size: "45 MB",
     poster: "/_blob/9ef4ab99e779da35613796eed50261f1",
     parts: ["/_blob/eeeb4c564bcec70c55f74ac9c1b43e1b", "/_blob/3f3836f7a3314fbaee8d446ef6ea0e01"], total: 44543566,
+    small: { file: "OrbiTransfer-euv-asml-9x16-720p.mp4", size: "21 MB", parts: ["/_blob/04b706de0b70dc92e0c1276842f251d6"], total: 20817837 },
     notes: ["Short cut (9:16) of the EUV film for Shorts / Reels / TikTok", "Tin drop → plasma → mirrors → wafer → copper → 0 and 1, in 3 minutes"] },
   { id: "euv", wide: true, title: "The $200 million machine that makes every chip (ASML EUV)", date: "19 Dec 2026", len: "7:58", file: "OrbiTransfer-euv-asml-16x9.mp4", size: "132 MB",
     poster: "/_blob/13d6388f80df455b868a75ee9dc5c419",
     parts: ["/_blob/f3b148954a7b445a1ecd9ddba966faf5", "/_blob/5748308161d37fa516136dd4ddf904f8", "/_blob/0a00762bec49c6d9f86fb2dd9c9fd255", "/_blob/5dc711158f3df208bee443930f66901d", "/_blob/537aad768bcf996eff83374c2771a153"], total: 132040450,
+    small: { file: "OrbiTransfer-euv-asml-16x9-720p.mp4", size: "53 MB", parts: ["/_blob/ddc97d23aabbaa6cae6bdfe66b17a811", "/_blob/c14057528a0d0858254c0d6f63d9a68e"], total: 53282070 },
     notes: ["Long YouTube cut (16:9): how one machine draws the patterns for the chips in phones, laptops and cars", "Tin drops hit twice by a laser, 50,000 times a second, become plasma that glows with 13.5 nm EUV light", "Mirrors in a vacuum, mask, scan; resist is spin-coated and light changes it (doesn't burn it)", "Develop, etch trenches, copper fills them, polish, stack layers; copper carries 0 and 1 as voltage"] },
   { id: "truck2", title: "The truck that finally started (reel replica)", date: "9 Dec 2026", len: "0:16", file: "OrbiTransfer-truck-started-v7-9x16.mp4", size: "3 MB",
     poster: "/_blob/3e20013269dbeb8f11720e2d7ac95933",
@@ -76,12 +78,12 @@ const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 document.getElementById("list").innerHTML = FILMS.map((f) => `<section class="film${f.wide ? " wide" : ""}">
   <div class="screen" id="sc-${esc(f.id)}"><img class="poster" src="${esc(f.poster)}" alt=""><button class="play" data-play="${esc(f.id)}" aria-label="Play">▶</button></div>
   <div><h2>${esc(f.title)}</h2><p class="meta">${esc(f.date)} · ${esc(f.len)} · ${f.wide ? "16:9" : "9:16"} · ${esc(f.size)}</p>
-  <button class="btn" data-id="${esc(f.id)}">⬇ Save to phone</button>
+  <button class="btn" data-id="${esc(f.id)}"${f.small ? ' data-small="1"' : ""}>⬇ Save to phone${f.small ? ` (${esc(f.small.size)}, 720p)` : ""}</button>${f.small ? `<button class="btn btn2" data-id="${esc(f.id)}">⬇ Full 1080p (${esc(f.size)})</button>` : ""}
   <div class="status" id="st-${esc(f.id)}"></div>
   <div class="help">${isIOS ? "<b>iPhone:</b> after saving, open the <b>Files</b> app → Downloads → tap the video → Share → <b>Save Video</b>. It then appears in Photos, ready to upload." : "<b>Android:</b> the saved video goes to Downloads and shows up in your Gallery / Google Photos, ready to upload. <b>iPhone:</b> Files app → Downloads → Share → Save Video."}</div>
   <ul>${f.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div></section>`).join("");
 const cache = {};
-async function getBlob(f, st) {   // the file is stored in parts (32 MB limit each); join them back into the exact original MP4
+async function getBlob(f, st) {   // f may be a film or its smaller 720p copy (f.small, given its own id)   // the file is stored in parts (32 MB limit each); join them back into the exact original MP4
   if (cache[f.id]) return cache[f.id];
   const chunks = []; let got = 0;
   for (const u of f.parts) { const r = await fetch(u); if (!r.ok || !r.body) throw new Error("fetch");
@@ -92,16 +94,17 @@ let dl = null;
 window.claude?.use?.("downloads").then((d) => { dl = d; }).catch(() => {});
 document.getElementById("list").addEventListener("click", async (e) => {
   const pb = e.target.closest("button[data-play]");
-  if (pb) { const f = FILMS.find((x) => x.id === pb.dataset.play), st = document.getElementById("st-" + f.id); pb.disabled = true;
+  if (pb) { const film = FILMS.find((x) => x.id === pb.dataset.play), f = film.small ? { ...film.small, id: film.id + "-720" } : film, st = document.getElementById("st-" + film.id); pb.disabled = true;
     try { const b = await getBlob(f, st); st.textContent = ""; const v = document.createElement("video"); v.controls = true; v.playsInline = true; v.src = URL.createObjectURL(b);
-      const sc = document.getElementById("sc-" + f.id); sc.innerHTML = ""; sc.appendChild(v); v.play().catch(() => {}); } catch { st.textContent = "Couldn't load the video. Check the connection and try again."; pb.disabled = false; }
+      const sc = document.getElementById("sc-" + film.id); sc.innerHTML = ""; sc.appendChild(v); v.play().catch(() => {}); } catch { st.textContent = "Couldn't load the video. Check the connection and try again."; pb.disabled = false; }
     return; }
   const b = e.target.closest("button[data-id]"); if (!b) return;
-  const f = FILMS.find((x) => x.id === b.dataset.id), st = document.getElementById("st-" + f.id);
+  const film = FILMS.find((x) => x.id === b.dataset.id), st = document.getElementById("st-" + film.id);
+  const f = b.dataset.small ? { ...film.small, id: film.id + "-720" } : film;
   if (!dl) { st.textContent = "Saving isn't available in this view. Open this page in the Claude app or a browser."; return; }
   b.disabled = true;
   try { const blob = await getBlob(f, st); st.textContent = "Confirm the save…"; await dl.save({ filename: f.file, data: blob }); st.textContent = "Saved ✓ — see the note below to find it."; }
-  catch (err) { st.textContent = err && err.code === "declined" ? "Save cancelled." : err && err.code === "host_unavailable" ? "This app can't save files. Open the page in your phone's browser instead." : "Couldn't save here. Try again, or open the page in a browser."; }
+  catch (err) { st.textContent = err && err.code === "declined" ? "Save cancelled." : err && err.code === "host_unavailable" ? "This app can't save files. Open the page in your phone's browser instead." : err && err.code === "too_large" ? "Too big for this app — try the smaller 720p button." : `Couldn't save here (${err && (err.code || err.message) || "error"}). Try the smaller 720p button, or open the page in a browser.`; }
   b.disabled = false;
 });
 }
