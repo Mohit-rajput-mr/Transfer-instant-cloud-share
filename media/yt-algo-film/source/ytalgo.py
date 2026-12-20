@@ -2818,10 +2818,11 @@ def g_intro(t, s0, s1):
     fn = dict(GROUPS)[key]; tt = FR(key, u) + (t - hero - i * span_) * 0.8
     k_i = [k for k, _ in GROUPS].index(key); nk = GROUPS[k_i + 1][0] if k_i + 1 < len(GROUPS) else None
     fn(tt, KT(key), KT(nk) if nk else DUR)
-    OV.clear(); cut(t, hero + i * span_, (255, 255, 255))
+    OV.clear(); tc = hero + i * span_; a_ = clamp(1 - abs(t - tc) / 0.07)   # a quick white blink per cut (0.07 s), never a white-out
+    if a_ > 0: ov("fill", rgb=[255, 255, 255], alpha=0.6 * sm(a_), t0=tc - 9, t1=tc + 9)
     # the title stays up through the whole trailer (the first 5 s read like the thumbnail); each cut gets its caption lower down
     BIG(t, "HOW YOUTUBE PICKS", 0, e + 0.3, px=96, color="#ffd34d", y=TOP); BIG(t, "WHAT YOU WATCH", 0, e + 0.3, px=96, y=TOP + (118 if LAND else 108))
-    BIG(t, cap, hero + i * span_ + 0.05, hero + (i + 1) * span_, px=70, color="#ffffff", y=int(BH * (0.6 if LAND else 0.56)))
+    BIG(t, cap, hero + i * span_ - 0.27, hero + (i + 1) * span_ + 0.27, px=70, color="#ffffff", y=int(BH * (0.6 if LAND else 0.56)))
 
 # ---------------------------------------------------------------- 1. the hook: ten videos, out of millions
 @group("q_hook")
