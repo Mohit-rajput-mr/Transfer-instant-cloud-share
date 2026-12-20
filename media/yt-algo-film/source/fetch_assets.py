@@ -1,0 +1,1 @@
+../../euv-film/source/fetch_assets.py
