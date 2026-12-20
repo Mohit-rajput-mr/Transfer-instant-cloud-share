@@ -1,1 +1,1 @@
-{"script":"ytalgo.py","fps":25,"tail":0.55,"rs":0.75,"samples":10,"shards":20,"limit":0,"aspect":"land"}
+{"script": "ytalgo.py", "fps": 25, "tail": 0.55, "rs": 0.75, "samples": 10, "shards": 20, "limit": 0, "aspect": "land", "ranges": [[0, 12], [12, 24], [24, 36], [36, 48], [48, 60], [60, 72], [72, 84], [84, 96], [96, 108], [108, 120]]}
