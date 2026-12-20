@@ -25,7 +25,7 @@ h2{font:800 clamp(30px,3.6vw,42px)/1.05 "Sofia Sans Condensed",sans-serif;letter
 .poster{width:100%;height:100%;object-fit:cover;display:block}.play{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:34px;cursor:pointer}.screen{position:relative}
 .help{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:15px;color:var(--mute)}.help b{color:var(--ink)}
 .alt{display:inline-block;margin-left:14px;color:var(--ink)}
-.status{color:var(--mute);font-size:14px;min-height:22px;margin-top:10px}
+.direct{font-size:15px;color:var(--mute);margin:6px 0 0}.direct a{color:var(--acc);font-weight:600}.status{color:var(--mute);font-size:14px;min-height:22px;margin-top:10px}
 ul{padding-left:18px;margin:20px 0 0;color:var(--ink)}li{margin-bottom:6px}
 .film.wide{grid-template-columns:1fr}.film.wide .screen{aspect-ratio:16/9;max-width:none}
 @media(max-width:700px){.film{grid-template-columns:1fr}.screen{max-width:420px;margin:0 auto;width:100%}}
@@ -46,7 +46,7 @@ const FILMS = [
   { id: "euv", wide: true, title: "The $200 million machine that makes every chip (ASML EUV)", date: "19 Dec 2026", len: "7:58", file: "OrbiTransfer-euv-asml-16x9.mp4", size: "132 MB",
     poster: "/_blob/13d6388f80df455b868a75ee9dc5c419",
     parts: ["/_blob/f3b148954a7b445a1ecd9ddba966faf5", "/_blob/5748308161d37fa516136dd4ddf904f8", "/_blob/0a00762bec49c6d9f86fb2dd9c9fd255", "/_blob/5dc711158f3df208bee443930f66901d", "/_blob/537aad768bcf996eff83374c2771a153"], total: 132040450,
-    small: { file: "OrbiTransfer-euv-asml-16x9-720p.mp4", size: "53 MB", parts: ["/_blob/ddc97d23aabbaa6cae6bdfe66b17a811", "/_blob/c14057528a0d0858254c0d6f63d9a68e"], total: 53282070 },
+    small: { file: "OrbiTransfer-euv-asml-16x9-720p.mp4", size: "28 MB", parts: ["/_blob/bdfb818515d9ddbf610d08bf90c4df91"], total: 28236688 },
     notes: ["Long YouTube cut (16:9): how one machine draws the patterns for the chips in phones, laptops and cars", "Tin drops hit twice by a laser, 50,000 times a second, become plasma that glows with 13.5 nm EUV light", "Mirrors in a vacuum, mask, scan; resist is spin-coated and light changes it (doesn't burn it)", "Develop, etch trenches, copper fills them, polish, stack layers; copper carries 0 and 1 as voltage"] },
   { id: "truck2", title: "The truck that finally started (reel replica)", date: "9 Dec 2026", len: "0:16", file: "OrbiTransfer-truck-started-v7-9x16.mp4", size: "3 MB",
     poster: "/_blob/3e20013269dbeb8f11720e2d7ac95933",
@@ -79,7 +79,7 @@ document.getElementById("list").innerHTML = FILMS.map((f) => `<section class="fi
   <div class="screen" id="sc-${esc(f.id)}"><img class="poster" src="${esc(f.poster)}" alt=""><button class="play" data-play="${esc(f.id)}" aria-label="Play">▶</button></div>
   <div><h2>${esc(f.title)}</h2><p class="meta">${esc(f.date)} · ${esc(f.len)} · ${f.wide ? "16:9" : "9:16"} · ${esc(f.size)}</p>
   <button class="btn" data-id="${esc(f.id)}"${f.small ? ' data-small="1"' : ""}>⬇ Save to phone${f.small ? ` (${esc(f.small.size)}, 720p)` : ""}</button>${f.small ? `<button class="btn btn2" data-id="${esc(f.id)}">⬇ Full 1080p (${esc(f.size)})</button>` : ""}
-  <div class="status" id="st-${esc(f.id)}"></div>
+  <div class="status" id="st-${esc(f.id)}"></div>${f.small && f.small.parts.length === 1 ? `<p class="direct">Button not working? <a href="${esc(f.small.parts[0])}" target="_blank" rel="noopener" download="${esc(f.small.file)}">Open the video file</a> — then <b>iPhone:</b> Share → Save Video · <b>Android:</b> ⋮ → Download.</p>` : ""}
   <div class="help">${isIOS ? "<b>iPhone:</b> after saving, open the <b>Files</b> app → Downloads → tap the video → Share → <b>Save Video</b>. It then appears in Photos, ready to upload." : "<b>Android:</b> the saved video goes to Downloads and shows up in your Gallery / Google Photos, ready to upload. <b>iPhone:</b> Files app → Downloads → Share → Save Video."}</div>
   <ul>${f.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div></section>`).join("");
 const cache = {};
