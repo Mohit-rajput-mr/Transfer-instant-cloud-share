@@ -1,0 +1,190 @@
+# Draws the overlays onto rendered frames: captions from the voice (vo/words.json + vo/lines.json, house style: Archivo 800,
+# white, black stroke, 1-3 words per chunk at y~1190) and the labels / bars / arrows / lines that trench.py projected for
+# each frame (build/ov/<frame>.json, coordinates in a 1080x1920 portrait or 1920x1080 landscape frame, z = depth). Drawn at 2x and scaled down (smooth edges).
+#   python3 comp.py <frames dir> <ov dir> <out dir> <first> <last+1> [fps]    -> <out>/<frame>.png
+#   python3 comp.py --still <png> <json> <out.png>
+import json, math, os, re, sys
+from PIL import Image, ImageDraw, ImageFont
+HERE = os.path.dirname(os.path.abspath(__file__))
+F800 = os.path.join(HERE, "fonts", "archivo_800.ttf"); F75 = os.path.join(HERE, "fonts", "archivo_800_75.ttf")
+LINES = json.load(open(os.path.join(HERE, "vo", "lines.json")))["lines"]; WORDS = json.load(open(os.path.join(HERE, "vo", "words.json")))
+
+def chunks():
+    """1-3 word caption chunks, broken at punctuation, each shown from its first word to the next chunk (or its end + 0.25 s)."""
+    out = []
+    for ln in LINES:
+        ws = [(w, ln["at"] + a, ln["at"] + b) for (w, a, b) in WORDS[ln["key"]]]
+        cur = []
+        for i, w in enumerate(ws):
+            cur.append(w)
+            if len(cur) == 3 or re.search(r"[,.?!;:]$", w[0]) or (len(cur) == 2 and i + 1 < len(ws) and len(ws[i + 1][0]) > 8):
+                out.append(cur); cur = []
+        if cur: out.append(cur)
+    res = []
+    for i, c in enumerate(out):
+        t0 = c[0][1]; t1 = c[-1][2] + 0.25
+        if i + 1 < len(out): t1 = min(max(t1, c[-1][2]), out[i + 1][0][1]) if out[i + 1][0][1] - c[-1][2] < 0.6 else t1
+        res.append((t0, t1, " ".join(w for (w, _, _) in c)))
+    return res
+CH = chunks()
+def hexc(h, a=255): h = h.lstrip("#"); return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
+
+class Painter:
+    def __init__(self, W, H):
+        self.W, self.H = W, H; self.BW, self.BH = (1920, 1080) if W > H else (1080, 1920); self.k = 2 * W / self.BW   # frame px per base px, at 2x
+        self.CY = 930 if W > H else 1400   # caption line (portrait: below the subject, above the apps' own buttons)
+        self.img = Image.new("RGBA", (2 * W, 2 * H), (0, 0, 0, 0)); self.d = ImageDraw.Draw(self.img)
+        self.fonts = {}; self.boxes = []
+    def font(self, path, px):
+        key = (path, int(px))
+        if key not in self.fonts: self.fonts[key] = ImageFont.truetype(path, int(px))
+        return self.fonts[key]
+    def P(self, q): return (q[0] * self.k, q[1] * self.k)
+    def on(self, q, m=30): return q[2] > 0 and m < q[0] < self.BW - m and m < q[1] < self.BH - m
+    def line(self, a, b, col, w, dash=None, phase=0.0):
+        if a[2] <= 0 or b[2] <= 0: return
+        A, B = self.P(a), self.P(b); w = int(w * self.k)
+        if not dash: self.d.line([A, B], fill=col, width=w); return
+        L = math.dist(A, B); on_, off = dash[0] * self.k, dash[1] * self.k; s = -((phase * self.k) % (on_ + off))
+        while s < L:
+            s0, s1 = max(0, s), min(L, s + on_)
+            if s1 > s0: self.d.line([(A[0] + (B[0] - A[0]) * s0 / L, A[1] + (B[1] - A[1]) * s0 / L), (A[0] + (B[0] - A[0]) * s1 / L, A[1] + (B[1] - A[1]) * s1 / L)], fill=col, width=w)
+            s += on_ + off
+    def head(self, a, b, col, size=34):
+        A, B = self.P(a), self.P(b); ang = math.atan2(B[1] - A[1], B[0] - A[0]); s = size * self.k
+        pts = [B, (B[0] - s * math.cos(ang - 0.45), B[1] - s * math.sin(ang - 0.45)), (B[0] - s * math.cos(ang + 0.45), B[1] - s * math.sin(ang + 0.45))]
+        self.d.polygon(pts, fill=col)
+    def tag(self, x, y, text, col, alpha, px=46, anchor="lb"):
+        f = self.font(F800, px * self.k); bb = self.d.textbbox((0, 0), text, font=f); tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        pad = 18 * self.k; w, h = tw + 2 * pad, th + 2 * pad * 0.9
+        X = x if anchor[0] == "l" else x - w; Y = y - h if anchor[1] == "b" else y
+        X = min(max(X, 24 * self.k), self.img.width - w - 24 * self.k); Y = min(max(Y, 24 * self.k), self.img.height - h - 24 * self.k)
+        for _ in range(8):   # keep clear of tags already placed: step down below any one it would overlap
+            hit = [b_ for b_ in self.boxes if X < b_[2] and b_[0] < X + w and Y < b_[3] and b_[1] < Y + h]
+            if not hit: break
+            Y = max(b_[3] for b_ in hit) + 10 * self.k
+        self.boxes.append((X, Y, X + w, Y + h))
+        self.d.rounded_rectangle([X, Y, X + w, Y + h], radius=14 * self.k, fill=(12, 12, 14, int(200 * alpha)))
+        self.d.rounded_rectangle([X, Y, X + 8 * self.k, Y + h], radius=4 * self.k, fill=col[:3] + (int(255 * alpha),))
+        self.d.text((X + pad + 4 * self.k - bb[0], Y + pad * 0.9 - bb[1]), text, font=f, fill=(255, 255, 255, int(255 * alpha)))
+        return X, Y, w, h
+    def caption(self, text):
+        f = self.font(F800, 70 * self.k); bb = self.d.textbbox((0, 0), text, font=f, stroke_width=int(4 * self.k))
+        tw = bb[2] - bb[0]; x = (self.img.width - tw) / 2 - bb[0]; y = self.CY * self.k - (bb[3] - bb[1]) / 2 - bb[1]
+        self.d.text((x, y), text, font=f, fill=(255, 255, 255, 255), stroke_width=int(4 * self.k), stroke_fill=(0, 0, 0, 255))
+    def out(self): return self.img.resize((self.W, self.H), Image.LANCZOS)
+
+def fitpx(p, text, px, margin=70):
+    """The largest size <= px at which text fits the frame's width (less a margin each side)."""
+    while px > 20:
+        bb = p.d.textbbox((0, 0), text, font=p.font(F800, px * p.k), stroke_width=int(5 * p.k))
+        if bb[2] - bb[0] <= (p.BW - 2 * margin) * p.k: break
+        px -= 2
+    return px
+def fade(t, t0, t1, f=0.3): return max(0.0, min(1.0, (t - t0) / f, (t1 - t) / f))
+def draw(t, items, W, H):
+    p = Painter(W, H); edge = {"l": 0, "r": 0}
+    cap = next((text for (t0, t1, text) in CH if t0 <= t < t1), None)
+    if cap:   # labels keep clear of the caption
+        f = p.font(F800, 70 * p.k); bb = p.d.textbbox((0, 0), cap, font=f, stroke_width=int(4 * p.k)); tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        p.boxes.append(((p.img.width - tw) / 2 - 20 * p.k, p.CY * p.k - th / 2 - 20 * p.k, (p.img.width + tw) / 2 + 20 * p.k, p.CY * p.k + th / 2 + 20 * p.k))
+    for it in items:   # big numbers first claim their space, so labels keep clear of them
+        if it["k"] == "counter":
+            f = p.font(F800, fitpx(p, it["text"], it.get("px", 92)) * p.k); bb = p.d.textbbox((0, 0), it["text"], font=f); tw, th = bb[2] - bb[0], bb[3] - bb[1]
+            x = it.get("x", p.BW / 2) * p.k; y = it.get("y", 300) * p.k; p.boxes.append((x - tw / 2 - 20 * p.k, y - 20 * p.k, x + tw / 2 + 20 * p.k, y + th + (90 if it.get("sub") else 30) * p.k))
+    for it in sorted(items, key=lambda i: 0 if i["k"] == "fill" else 1):
+        k = it["k"]; col = hexc(it.get("color", "#ffffff")); al = fade(t, it["t0"], it["t1"]); ca = col[:3] + (int(255 * al),)
+        if al <= 0: continue
+        if k == "label":
+            q = it["p2"]
+            if p.on(q):
+                X, Y = p.P(q); r = 9 * p.k
+                p.d.ellipse([X - r, Y - r, X + r, Y + r], fill=ca, outline=(0, 0, 0, int(200 * al)), width=int(2 * p.k))
+                ty = Y - 90 * p.k; tx = X + 40 * p.k
+                TX, TY, tw_, th_ = p.tag(tx, ty + 30 * p.k, it["text"], col, al)   # (moved clear of others if it had to be)
+                p.d.line([(X, Y), (TX, TY + th_ / 2)], fill=ca, width=int(4 * p.k))
+            else:   # off frame: a tag at the nearest side edge with a chevron pointing toward its place
+                side = "l" if q[0] < p.BW / 2 or q[2] <= 0 else "r"; y = p.BH * 0.4 + 110 * edge[side]; edge[side] += 1
+                X, Y, w, h = p.tag((62 if side == "l" else p.BW - 62) * p.k, y * p.k, it["text"], col, al, anchor="lt" if side == "l" else "rt")
+                s_ = 16 * p.k; cy = Y + h / 2; ex = X - 12 * p.k if side == "l" else X + w + 12 * p.k; dx = -1 if side == "l" else 1
+                p.d.polygon([(ex + dx * s_, cy), (ex, cy - s_), (ex, cy + s_)], fill=(255, 255, 255, int(255 * al)))
+        elif k == "bar":
+            a, b = it["a2"], it["b2"]; p.line(a, b, ca, 6)
+            for e in (a, b):
+                if e[2] > 0: E = p.P(e); p.d.line([(E[0] - 22 * p.k, E[1]), (E[0] + 22 * p.k, E[1])], fill=ca, width=int(6 * p.k))
+            ya, yb = sorted([min(max(a[1], 60), p.BH - 60), min(max(b[1], 60), p.BH - 60)]); xm = (a[0] + b[0]) / 2
+            if yb - ya > 20: p.tag((xm + 40) * p.k, ((ya + yb) / 2 + 30) * p.k, it["text"], col, al)
+        elif k == "flow":
+            pts = it["pts2"]
+            for a, b in zip(pts, pts[1:]): p.line(a, b, hexc("#5ec8ff", int(255 * al)), 8, dash=(26, 18), phase=-t * 90)
+            if len(pts) > 1: p.head(pts[-2], pts[-1], hexc("#5ec8ff", int(255 * al)))
+        elif k == "arrow":
+            a, b = it["a2"], it["b2"]; u = min(1.0, (t - it["t0"]) / 0.45); bb_ = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, b[2]]
+            p.line(a, bb_, ca, 10); p.head(a, bb_, ca, 44)
+            if it.get("text"):
+                tx = min(max(bb_[0] + (a[0] - bb_[0]) * 0.35, 120), p.BW - 120); ty = min(max(bb_[1] - 40, 140), p.BH - 120)
+                p.tag(tx * p.k, ty * p.k, it["text"], col, al)
+        elif k == "sight":
+            a, b = it["a2"], it["b2"]; p.line(a, b, ca, 6, dash=(22, 14), phase=-t * 140)
+            if it.get("stop") and b[2] > 0:
+                B = p.P(b); s = 22 * p.k
+                p.d.line([(B[0] - s, B[1] - s), (B[0] + s, B[1] + s)], fill=ca, width=int(8 * p.k)); p.d.line([(B[0] - s, B[1] + s), (B[0] + s, B[1] - s)], fill=ca, width=int(8 * p.k))
+        elif k == "straight":
+            a, b = it["a2"], it["b2"]; p.line(a, b, hexc("#ffd34d", int(230 * al)), 8, dash=(30, 16))
+            s0, s1 = it.get("sweep", (0, 0))
+            if s0 <= t < s1 and a[2] > 0 and b[2] > 0:
+                u = (t - s0) / (s1 - s0); X = a[0] + (b[0] - a[0]) * u; Y = a[1] + (b[1] - a[1]) * u; R = 26 * p.k; C = p.P((X, Y, 1))
+                p.d.ellipse([C[0] - R, C[1] - R, C[0] + R, C[1] + R], fill=hexc("#ff5a4d", int(255 * al)))
+        elif k == "traverse":
+            for r in it["rects2"]:
+                if all(q[2] > 0 for q in r):
+                    pts = [p.P(q) for q in r]; p.d.polygon(pts, fill=hexc("#ffd34d", int(110 * al)), outline=hexc("#ffd34d", int(255 * al)), width=int(5 * p.k))
+        elif k == "fill":   # a full-frame colour: the bright "fly-through" at a change of scale
+            p.d.rectangle([0, 0, p.img.width, p.img.height], fill=tuple(it["rgb"]) + (int(255 * it["alpha"]),))
+        elif k == "counter":   # big number (or text) at a place on screen, e.g. a temperature or a count
+            txt = it["text"]; px = fitpx(p, txt, it.get("px", 92)); f = p.font(F800, px * p.k)
+            bb = p.d.textbbox((0, 0), txt, font=f, stroke_width=int(5 * p.k)); tw = bb[2] - bb[0]
+            x = it.get("x", p.BW / 2) * p.k - tw / 2 - bb[0]; y = it.get("y", 300) * p.k - bb[1]
+            p.d.text((x, y), txt, font=f, fill=hexc(it.get("color", "#ffffff"), int(255 * al)), stroke_width=int(5 * p.k), stroke_fill=(0, 0, 0, int(220 * al)))
+            if it.get("sub"):
+                f2 = p.font(F800, 40 * p.k); bb2 = p.d.textbbox((0, 0), it["sub"], font=f2, stroke_width=int(3 * p.k))
+                p.d.text((it.get("x", p.BW / 2) * p.k - (bb2[2] - bb2[0]) / 2 - bb2[0], y + (bb[3] - bb[1]) + 26 * p.k), it["sub"], font=f2, fill=(255, 255, 255, int(255 * al)), stroke_width=int(3 * p.k), stroke_fill=(0, 0, 0, int(220 * al)))
+        elif k == "scale":   # a screen-space scale bar: a line `px` long with its real length
+            x0, y0, L_ = it.get("x", 120), it.get("y", p.BH - 220), it["px"]
+            p.d.line([(x0 * p.k, y0 * p.k), ((x0 + L_) * p.k, y0 * p.k)], fill=ca, width=int(8 * p.k))
+            for e in (x0, x0 + L_): p.d.line([(e * p.k, (y0 - 18) * p.k), (e * p.k, (y0 + 18) * p.k)], fill=ca, width=int(8 * p.k))
+            p.tag(x0 * p.k, (y0 - 30) * p.k, it["text"], col, al)
+        elif k == "germany":   # the outline of Germany (approx.), filling the frame, with a pin for the 0.1 mm bump
+            pts = [(6.1, 51.9), (6.8, 52.2), (7.0, 53.3), (8.0, 53.6), (8.6, 54.9), (9.9, 54.8), (11.1, 54.0), (12.5, 54.4), (14.1, 53.9), (14.4, 53.1), (14.6, 52.6), (14.7, 51.4), (15.0, 51.1), (13.0, 50.4), (12.1, 50.3), (13.8, 48.8), (13.0, 47.5), (11.1, 47.4), (10.2, 47.3), (9.6, 47.5), (8.4, 47.6), (7.6, 47.6), (7.5, 48.4), (8.2, 49.0), (6.4, 49.5), (6.1, 50.8), (5.9, 51.0)]
+            cx, cy, sc_ = it.get("x", 540), it.get("y", 860), it.get("s", 95)
+            poly = [((cx + (lo - 10.4) * sc_ * 0.66) * p.k, (cy - (la - 51.1) * sc_) * p.k) for (lo, la) in pts]
+            p.d.polygon(poly, fill=(40, 70, 120, int(150 * al)), outline=(140, 190, 255, int(255 * al)), width=int(5 * p.k))
+            bx, by = (cx + 0.3 * sc_) * p.k, (cy + 0.2 * sc_) * p.k; r = 12 * p.k
+            p.d.ellipse([bx - r, by - r, bx + r, by + r], fill=hexc("#ff5a4d", int(255 * al)))
+            p.tag(bx + 30 * p.k, by + 10 * p.k, it.get("text", "biggest bump: 0.1 mm"), hexc("#ff5a4d"), al)
+        elif k == "headline":
+            f = p.font(F800, it.get("px", 64) * p.k); txt = it["text"]; bb = p.d.textbbox((0, 0), txt, font=f, stroke_width=int(4 * p.k))
+            p.d.text(((p.img.width - (bb[2] - bb[0])) / 2 - bb[0], it.get("y", 230) * p.k - bb[1]), txt, font=f, fill=hexc(it.get("color", "#ffffff"), int(255 * al)), stroke_width=int(4 * p.k), stroke_fill=(0, 0, 0, int(220 * al)))
+    if cap: p.caption(cap)
+    return p.out()
+
+def bloom(im, s):
+    """A soft glow around the brightest parts (glowing gates, electrons, tubes): blurred highlights added back on top."""
+    from PIL import ImageChops, ImageFilter
+    m = im.convert("L").point(lambda v: 0 if v < 170 else min(255, (v - 170) * 3))
+    hi = Image.composite(im, Image.new("RGB", im.size), m); w, h = im.size; out = im
+    for f, r, k in ((4, 3, 0.9), (10, 4, 0.7)):
+        b = hi.resize((max(1, w // f), max(1, h // f)), Image.BILINEAR).filter(ImageFilter.GaussianBlur(r)).resize((w, h), Image.BILINEAR)
+        out = ImageChops.add(out, b.point(lambda v: int(v * k * s)))
+    return out
+def comp_one(png, js, outp):
+    im = Image.open(png).convert("RGB"); d = json.load(open(js))
+    bl = max([it.get("s", 0.0) for it in d["ov"] if it["k"] == "bloom"] + [0.0])
+    if bl > 0: im = bloom(im, bl)
+    ov = draw(d["t"], d["ov"], im.width, im.height)
+    im.paste(ov, (0, 0), ov); im.save(outp)
+if __name__ == "__main__":
+    if sys.argv[1] == "--still": comp_one(sys.argv[2], sys.argv[3], sys.argv[4])
+    else:
+        fr, ovd, od, a, b = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]); os.makedirs(od, exist_ok=True)
+        for f in range(a, b): comp_one(os.path.join(fr, f"{f:05d}.png"), os.path.join(ovd, f"{f:05d}.json"), os.path.join(od, f"{f:05d}.png"))

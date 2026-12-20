@@ -1,0 +1,246 @@
+[
+ {
+  "key": "t_intro",
+  "text": "Every day, about twenty million new videos land on YouTube. So how does it pick the few you see?",
+  "emo": 1.15,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.15,
+  "short": true
+ },
+ {
+  "key": "q_hook",
+  "text": "You open the app, and ten videos are waiting, just for you. Out of millions. Why these ten?",
+  "emo": 1.05,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.15,
+  "short": true
+ },
+ {
+  "key": "a_job",
+  "text": "That's the job of YouTube's recommendation system: AI programs running in giant data centres. YouTube says recommendations bring more viewing than subscriptions or search.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_cards",
+  "text": "Picture every video as a card. Millions and millions of cards. Nobody could check them all in the second it takes your app to open. So the system works in two steps.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_step1",
+  "text": "Step one: out of millions, it grabs a few hundred that might fit you. It uses your history: what you watched, what you searched, and which channels you follow.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_map",
+  "text": "To find them fast, it turns every video, and you, into a list of numbers: a spot on a giant map of taste. Cooking videos sit near cooking videos. Car videos sit near car videos.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_you",
+  "text": "And you sit near the things you watch. Every video you finish pulls you a little closer to more like it.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": false
+ },
+ {
+  "key": "a_alike",
+  "text": "It also compares you with people whose habits look like yours. If people like you loved a video, it's probably a good pick for you too.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": false
+ },
+ {
+  "key": "a_step2",
+  "text": "Step two: it scores those few hundred, one by one, using hundreds of clues, and sorts them. The top few dozen land on your screen.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "q_score",
+  "text": "But what gets a high score? Just clicks?",
+  "emo": 1.1,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.15,
+  "short": true
+ },
+ {
+  "key": "a_clicks",
+  "text": "Not anymore. A click doesn't mean you liked it. A flashy thumbnail can trick you into clicking, and then you leave after a few seconds. That's clickbait.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_2012",
+  "text": "So in twenty twelve, YouTube started counting watch time: how long people actually keep watching. Views dropped by twenty percent at first, but people were happier with what they found.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": false,
+  "say": "So in twenty twelve, YouTube started counting watch time: how long people actually keep watching. Views dropped by twenty percent at first, but people were happier with what they found."
+ },
+ {
+  "key": "a_signals",
+  "text": "Today it learns from many signals: clicks, watch time, likes, dislikes, shares, and the Not interested button. YouTube says that's over eighty billion signals.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_survey",
+  "text": "It even asks people. Sometimes a little survey pops up: rate this video from one to five stars. Only four or five stars count as time well spent.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_guess",
+  "text": "Most people never get the survey, so another AI learns to guess how everyone would have answered.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": false
+ },
+ {
+  "key": "a_dc",
+  "text": "All of this happens in a blink, for every person, every time they open the app. That's why no two home screens look the same.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": false
+ },
+ {
+  "key": "q_new",
+  "text": "So how does a brand new video, with zero views, ever get found?",
+  "emo": 1.1,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.15,
+  "short": true
+ },
+ {
+  "key": "a_new",
+  "text": "At first there are no clues about it. So the system offers it to viewers it predicts might like it: people who watch similar videos, often the channel's own viewers.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_grow",
+  "text": "If they click and keep watching, that's a strong clue. The video now looks like a great match for more people like them, and the circle grows. Hundreds. Thousands. Millions.",
+  "emo": 0.95,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_shrink",
+  "text": "But if people scroll past, or leave after a few seconds, the circle stops growing, and the system offers other videos instead.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_fresh",
+  "text": "The system also likes new videos. Google's engineers wrote that viewers prefer fresh content, so brand new uploads get their chance.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": false
+ },
+ {
+  "key": "a_audience",
+  "text": "YouTube puts it simply: there's an audience for almost every video. The system's job is to find it.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": false
+ },
+ {
+  "key": "q_creator",
+  "text": "So what does that mean if you make videos?",
+  "emo": 1.1,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.15,
+  "short": true
+ },
+ {
+  "key": "a_tip1",
+  "text": "First: a title and thumbnail that make the right people want to click, and that tell the truth.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_tip2",
+  "text": "Second: the first few seconds. Grab attention fast, so people stay. Then keep your promise all the way to the end.",
+  "emo": 0.9,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_tip3",
+  "text": "Third: make people glad they watched. Likes, shares and happy viewers are what make the circle grow.",
+  "emo": 0.9,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_end",
+  "text": "So next time ten videos are waiting for you, it wasn't luck. It was millions of guesses, made in a blink. Orbi Transfer dot com. Now you know.",
+  "emo": 0.9,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ }
+]

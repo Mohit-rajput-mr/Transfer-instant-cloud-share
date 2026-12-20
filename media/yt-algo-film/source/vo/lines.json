@@ -1,0 +1,168 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "t_intro",
+   "text": "Every day, about twenty million new videos land on YouTube. So how does it pick the few you see?",
+   "dur": 4.185,
+   "at": 0.3
+  },
+  {
+   "key": "q_hook",
+   "text": "You open the app, and ten videos are waiting, just for you. Out of millions. Why these ten?",
+   "dur": 3.987,
+   "at": 4.755
+  },
+  {
+   "key": "a_job",
+   "text": "That's the job of YouTube's recommendation system: AI programs running in giant data centres. YouTube says recommendations bring more viewing than subscriptions or search.",
+   "dur": 10.52,
+   "at": 9.012
+  },
+  {
+   "key": "a_cards",
+   "text": "Picture every video as a card. Millions and millions of cards. Nobody could check them all in the second it takes your app to open. So the system works in two steps.",
+   "dur": 10.176,
+   "at": 19.902
+  },
+  {
+   "key": "a_step1",
+   "text": "Step one: out of millions, it grabs a few hundred that might fit you. It uses your history: what you watched, what you searched, and which channels you follow.",
+   "dur": 9.201,
+   "at": 30.448
+  },
+  {
+   "key": "a_map",
+   "text": "To find them fast, it turns every video, and you, into a list of numbers: a spot on a giant map of taste. Cooking videos sit near cooking videos. Car videos sit near car videos.",
+   "dur": 12.069,
+   "at": 40.019
+  },
+  {
+   "key": "a_you",
+   "text": "And you sit near the things you watch. Every video you finish pulls you a little closer to more like it.",
+   "dur": 5.766,
+   "at": 52.457
+  },
+  {
+   "key": "a_alike",
+   "text": "It also compares you with people whose habits look like yours. If people like you loved a video, it's probably a good pick for you too.",
+   "dur": 7.073,
+   "at": 58.593
+  },
+  {
+   "key": "a_step2",
+   "text": "Step two: it scores those few hundred, one by one, using hundreds of clues, and sorts them. The top few dozen land on your screen.",
+   "dur": 8.963,
+   "at": 66.036
+  },
+  {
+   "key": "q_score",
+   "text": "But what gets a high score? Just clicks?",
+   "dur": 1.634,
+   "at": 75.369
+  },
+  {
+   "key": "a_clicks",
+   "text": "Not anymore. A click doesn't mean you liked it. A flashy thumbnail can trick you into clicking, and then you leave after a few seconds. That's clickbait.",
+   "dur": 9.757,
+   "at": 77.272
+  },
+  {
+   "key": "a_2012",
+   "text": "So in twenty twelve, YouTube started counting watch time: how long people actually keep watching. Views dropped by twenty percent at first, but people were happier with what they found.",
+   "dur": 9.813,
+   "at": 87.399
+  },
+  {
+   "key": "a_signals",
+   "text": "Today it learns from many signals: clicks, watch time, likes, dislikes, shares, and the Not interested button. YouTube says that's over eighty billion signals.",
+   "dur": 10.233,
+   "at": 97.582
+  },
+  {
+   "key": "a_survey",
+   "text": "It even asks people. Sometimes a little survey pops up: rate this video from one to five stars. Only four or five stars count as time well spent.",
+   "dur": 9.192,
+   "at": 108.184
+  },
+  {
+   "key": "a_guess",
+   "text": "Most people never get the survey, so another AI learns to guess how everyone would have answered.",
+   "dur": 5.678,
+   "at": 117.746
+  },
+  {
+   "key": "a_dc",
+   "text": "All of this happens in a blink, for every person, every time they open the app. That's why no two home screens look the same.",
+   "dur": 7.217,
+   "at": 123.795
+  },
+  {
+   "key": "q_new",
+   "text": "So how does a brand new video, with zero views, ever get found?",
+   "dur": 2.515,
+   "at": 131.381
+  },
+  {
+   "key": "a_new",
+   "text": "At first there are no clues about it. So the system offers it to viewers it predicts might like it: people who watch similar videos, often the channel's own viewers.",
+   "dur": 9.262,
+   "at": 134.167
+  },
+  {
+   "key": "a_grow",
+   "text": "If they click and keep watching, that's a strong clue. The video now looks like a great match for more people like them, and the circle grows. Hundreds. Thousands. Millions.",
+   "dur": 10.318,
+   "at": 143.799
+  },
+  {
+   "key": "a_shrink",
+   "text": "But if people scroll past, or leave after a few seconds, the circle stops growing, and the system offers other videos instead.",
+   "dur": 7.121,
+   "at": 154.487
+  },
+  {
+   "key": "a_fresh",
+   "text": "The system also likes new videos. Google's engineers wrote that viewers prefer fresh content, so brand new uploads get their chance.",
+   "dur": 8.396,
+   "at": 161.978
+  },
+  {
+   "key": "a_audience",
+   "text": "YouTube puts it simply: there's an audience for almost every video. The system's job is to find it.",
+   "dur": 6.568,
+   "at": 170.744
+  },
+  {
+   "key": "q_creator",
+   "text": "So what does that mean if you make videos?",
+   "dur": 1.781,
+   "at": 177.682
+  },
+  {
+   "key": "a_tip1",
+   "text": "First: a title and thumbnail that make the right people want to click, and that tell the truth.",
+   "dur": 5.609,
+   "at": 179.733
+  },
+  {
+   "key": "a_tip2",
+   "text": "Second: the first few seconds. Grab attention fast, so people stay. Then keep your promise all the way to the end.",
+   "dur": 6.932,
+   "at": 185.711
+  },
+  {
+   "key": "a_tip3",
+   "text": "Third: make people glad they watched. Likes, shares and happy viewers are what make the circle grow.",
+   "dur": 6.644,
+   "at": 193.013
+  },
+  {
+   "key": "a_end",
+   "text": "So next time ten videos are waiting for you, it wasn't luck. It was millions of guesses, made in a blink. Orbi Transfer dot com. Now you know.",
+   "dur": 9.863,
+   "at": 200.027
+  }
+ ],
+ "duration": 212.06
+}

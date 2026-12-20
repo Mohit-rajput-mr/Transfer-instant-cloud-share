@@ -1,0 +1,26 @@
+{
+ "events": [],
+ "vo": {
+  "t_intro": 0.3,
+  "q_hook": 4.589,
+  "a_job": 8.684,
+  "a_cards": 19.183,
+  "a_step1": 29.339,
+  "a_map": 38.569,
+  "a_step2": 50.56,
+  "q_score": 59.561,
+  "a_clicks": 61.388,
+  "a_signals": 71.147,
+  "a_survey": 81.36,
+  "q_new": 90.575,
+  "a_new": 93.249,
+  "a_grow": 102.527,
+  "a_shrink": 112.816,
+  "q_creator": 120.028,
+  "a_tip1": 122.01,
+  "a_tip2": 127.776,
+  "a_tip3": 134.813,
+  "a_end": 141.563
+ },
+ "duration": 153.62
+}
