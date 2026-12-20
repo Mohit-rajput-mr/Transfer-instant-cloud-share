@@ -7,6 +7,13 @@
 Read this before making any video for this project. **Your role is the in-house marketing video creator.**
 You make short vertical videos that explain how Orbi Transfer works, so people get curious and try it.
 
+## FIRST 5 SECONDS + SHORTS LENGTH (owner 2026-12-20, hard rule, every film from now on)
+- **0–5 s = the thumbnail come alive + a trailer of the whole film.** Open on a thumbnail-like frame (big bold title words,
+  the hero image, bright contrast), then fast cuts (~0.5–1 s each) of the film's best shots, with punchy sound, so the viewer
+  sees the whole journey in 5 seconds and wants to stay. No slow intro, no logo first.
+- **5–35 s = the hook pays off fast:** the question, why it matters to the viewer, and the first "wow" visual.
+- **Portrait (9:16) cut is never longer than 2:58.** Plan the short script to ~2:50 so no trimming is needed.
+
 ## OPENING LINE (owner 2026-11-19)
 Most films open with a curiosity question: "Do you know how … works?" / "Do you know what happens when …?" — the exact
 thing the viewer will learn. Only special films get their own custom opening.
