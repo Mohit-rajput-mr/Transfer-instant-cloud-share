@@ -1,6 +1,6 @@
 # Sound design + music for the flamingo film, synthesized here (no samples) except the crowd voices (vo/crowd, our own
 # Chatterbox takes). Timed from vo/lines.json + vo/words.json, the same way flamingo.py times the picture.
-# Act 1 (lagoon facts): a light plucked tune, water, distant flock. Act 2 (tyres/Chiron): gulps, a W16 rev.
+# Act 1 (lagoon facts): a light plucked tune, water, distant flock. The gulp, then the transformation (swell + pop).
 # Act 3 (bomb): the tune stops, low drone, wind over SF, a falling whistle, then the park: every person screaming,
 # feet, then a white flash, 0.25 s of nothing, the blast, a ringing ear, then calm at the end card.
 import json, os, wave, glob
@@ -39,11 +39,11 @@ def span_env(t0, t1, fi, fo):
     return e
 
 # ---------------- timing (mirrors flamingo.py) ----------------
-KTq = T["q"]; TR = [(1.3, "tsar"), (0.45, "q"), (0.4, "grey"), (0.4, "food"), (0.45, "tyres"), (0.5, "chiron"), (0.4, "bomb"), (0.5, "run"), (0.6, "run")]
+KTq = T["q"]; TR = [(1.3, "tsar"), (0.5, "q"), (0.45, "grey"), (0.45, "food"), (0.5, "pale"), (0.45, "bomb"), (0.55, "tsar"), (0.5, "run"), (0.6, "run")]
 sc = (KTq - 0.05) / sum(d for d, _ in TR); cuts = np.cumsum([0] + [d * sc for d, _ in TR])[:-1]
-t_egg = T["grey"] + 0.9; t_g4 = [W("tyres", "four", 0, 0.55) - 0.2 + i * 0.55 for i in range(4)]
+t_egg = T["grey"] + 0.9; t_tr = W("tsar", "tsar", 0, 0.45)
 t_mini = T["tsar"] - 0.75; t_flight = E["tsar"] - 0.55; t_ev = W("run", "every", 0, 0.55); t_drop = W("run", "megat", 0, 0.25) - 0.1
-t_boom = E["run"] + 0.6; t_end = T["end"]; t_hp = T["hp"] + 0.3
+t_boom = E["run"] + 0.6; t_end = T["end"]
 
 # ---------------- building blocks ----------------
 def whoosh(d=0.35, up=True):
@@ -79,10 +79,10 @@ for c in cuts[1:]: put(whoosh(0.3), c - 0.15, 0.25, rng.uniform(-0.5, 0.5))
 
 # ---------------- lagoon: water + a far flock, under every lagoon shot ----------------
 lag = np.zeros(N); w = lpf(noise(dur + 1), 900)[:N]; w *= 0.5 + 0.5 * np.sin(2 * np.pi * 0.23 * np.arange(N) / SR) ** 2
-for a, b in [(KTq, T["chiron"]), (T["bomb"], T["tsar"]), (t_end, dur)]: lag += w * span_env(a, b, 0.4, 0.4)
+for a, b in [(KTq, T["bomb"]), (T["bomb"], T["tsar"]), (t_end, dur)]: lag += w * span_env(a, b, 0.4, 0.4)
 lag = lag.copy(); out[0] += lag * 0.05; out[1] += np.roll(lag, 900) * 0.05
 for k in range(26):
-    tk = rng.uniform(KTq, T["chiron"] - 1)
+    tk = rng.uniform(KTq, T["bomb"] - 1)
     if not (T["food"] < tk < T["liver"]): put(honk(rng.uniform(420, 640)), tk, 0.025, rng.uniform(-0.9, 0.9))
 # egg: taps, the crack, a peep
 for i in range(4): put(lpf(noise(0.05), 2500) * dec(0.05, 90), t_egg - 0.5 + i * 0.13, 0.25, 0.3)
@@ -94,28 +94,16 @@ sh = sum(np.sin(2 * np.pi * f * tt(2.2)) for f in (880, 1320, 1760, 2640)) * ar(
 put(sh, T["liver"] + 0.2, 0.025)
 # pale: a sad deflating slide
 d = 1.4; put(np.sin(2 * np.pi * np.cumsum(np.linspace(520, 180, int(d * SR))) / SR) * ar(int(d * SR), 0.05, 0.4), W("pale", "fade", 0, 0.6) + 0.3, 0.06)
-# gulps
-for g_ in t_g4: put(gulp(), g_ + 0.15, 0.35)
+# the gulp
 put(gulp(), t_mini + 0.1, 0.4)
-
-# ---------------- Chiron: a W16 idle with blips, then launch ----------------
-def engine(d, rpm, g=1.0):
-    t = tt(d); f = 16 / 2 * rpm(t) / 60   # W16, four-stroke: 8 fires per rev
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    s = sum(np.sin(k * ph + rng.uniform(0, 6)) / k ** 0.8 for k in range(1, 9)) + 0.6 * lpf(noise(d), 600) * (0.5 + 0.5 * np.sin(ph / 2))
-    return lpf(s, 3500) * g
-idle = lambda t: 900 + 2600 * (np.exp(-((t - 0.9) / 0.25) ** 2) + np.exp(-((t - 2.2) / 0.25) ** 2))
-d = t_hp - T["chiron"]; put(norm(engine(d, idle)) * ar(int(d * SR), 0.3, 0.05), T["chiron"], 0.2)
-d = T["bomb"] - t_hp
-launch = lambda t: 1500 + 4800 * (1 - np.exp(-t * 2.5)) - 1800 * ((t % 1.2) < 0.08) * (t > 1)
-put(norm(engine(d, launch)) * ar(int(d * SR), 0.02, 0.4), t_hp, 0.3)
-put(bp(noise(d), 200, 2000) * ar(int(d * SR), 0.1, 0.5), t_hp, 0.05)   # tyre roar + dust
-
 # ---------------- bomb / Tsar: the tune is gone, a sub drone, a rumble with the shake ----------------
 d = t_flight - T["bomb"] + 0.5; dr = (np.sin(2 * np.pi * 41 * tt(d)) + 0.5 * np.sin(2 * np.pi * 61.5 * tt(d))) * ar(int(d * SR), 1.2, 0.4)
 put(dr, T["bomb"], 0.12)
 d = t_flight - T["tsar"]; put(lpf(noise(d), 120) * ar(int(d * SR), 0.05, 0.3), T["tsar"], 0.5)
-put(hit(1.0), T["tsar"], 0.6)
+# the transformation: a rising swell with a trembling buzz, then a pop + hit as the bomb bursts out on "TSAR"
+d = t_tr - T["tsar"] + 0.1; tm_ = tt(d); sw_ = np.sin(2 * np.pi * np.cumsum(120 + 900 * (tm_ / d) ** 2) / SR) * (1 + 0.5 * np.sin(2 * np.pi * 38 * tm_))
+put(sw_ * ar(len(tm_), 0.6 * d, 0.02) + 0.3 * bp(noise(d), 1500, 7000) * (tm_ / d) ** 2, T["tsar"], 0.12)
+put(hit(1.0), t_tr, 0.7); put(bp(noise(0.3), 300, 3000) * dec(0.3, 14), t_tr, 0.3)
 # flight: wind + wing beats
 d = t_ev - t_flight; ww = bp(noise(d), 200, 1800) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.4 * tt(d))) * ar(int(d * SR), 0.2, 0.2); put(ww, t_flight, 0.12)
 for k in np.arange(t_flight, t_ev, 0.42): put(lpf(noise(0.12), 500) * dec(0.12, 30), k, 0.15)

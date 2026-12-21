@@ -439,6 +439,18 @@ def build_props():
     neck = part_copy(src, lambda p: p.z > 0.6 * h and p.y < 0.05, "fb_neck", hc); neck.parent = hroot; neck.scale = (sc_,) * 3
     neck.location = V((0, mn.y + 0.55, BZ + 0.3)) - V((0, ch0.y * sc_, 0.6 * h * sc_))   # her neck grows out of the bomb's nose (the nose points -y, like her beak)
     FX["hero"] = hroot; FX["hero_box"] = (mn, mx); FX["hero_neck"] = neck; FX["hero_legs"] = legs
+    # ---- the transformation: the whole bird at the same scale (body + neck, legs shared), swells, glows, and the bomb
+    # grows out of her body. Pivots: the bird's body centre and the bomb's centre (scaled per frame in s_tsar).
+    full = part_copy(src, lambda p: p.z >= 0.47 * h - 0.01, "fb_full", hc)
+    bc = V((0, 0, 0.72 * h))   # her body centre (feet at 0)
+    for v in full.data.vertices: v.co -= bc
+    full.parent = hroot; full.scale = (sc_,) * 3; full.location = V((0, 0.25, 0)) + bc * sc_; FX["fb_full"] = full
+    piv = bpy.data.objects.new("bomb_pivot", None); hc.objects.link(piv); piv.parent = hroot; piv.location = (mn + mx) / 2
+    bpy.context.view_layer.update()
+    for c in kids: mw = c.matrix_world.copy(); c.parent = piv; c.matrix_parent_inverse = piv.matrix_world.inverted(); c.matrix_world = mw
+    FX["bomb_piv"] = piv
+    fl_ = bpy.data.lights.new("morph_flash", "POINT"); fl_.color = (1.0, 0.55, 0.7); fl_.shadow_soft_size = 1.0
+    flo = bpy.data.objects.new("morph_flash", fl_); hc.objects.link(flo); flo.parent = hroot; flo.location = (mn + mx) / 2 + V((0, 0, 0.2)); FX["morph_flash"] = fl_
     hroot.location = (0, 40, 0)
     # ---- FLAMINGUGATTI CHIRON: the Chiron (CC BY), flamingo-pink two-tone, her neck and head rising from the roof
     cc = coll("car"); ms, croot = imp(A("chiron.glb"), cc); mn, mx = bounds(ms); s_ = 4.544 / max(mx.x - mn.x, mx.y - mn.y)   # real length 4.544 m
@@ -705,7 +717,7 @@ def s_tyres(t, s0, s1):
     fl_pose("fl", dip=0.25, look=0.35, gulp=bul, gulp_r=1.6 if bul >= 0 else 0, sway_t=t)
     cam(t, [(s0, (2.4, -2.4, 0.9), (0.4, -0.3, 0.6), 42), (s1, (2.0, -2.0, 1.0), (0.2, -0.2, 0.8), 42)])
     n = sum(1 for i in range(4) if t > tg0 + i * 0.55 + 0.4); BIG(t, f"TYRES: {n}/4", tg0, s1, px=90, color="#ffffff") if n else None
-@group("tyres")
+# (cut by the owner) @group("tyres")
 def g_tyres(t, s0, s1): s_tyres(t, s0, s1)
 
 def car_place(x):
@@ -718,7 +730,7 @@ def s_chiron(t, s0, s1, drive=False):
     p = V((c.x + 6.0 * math.sin(a), c.y - 6.0 * math.cos(a), 0.55))
     M.look(p, c + V((0, 0, 0.35)), 40)
     BIG(t, "FLAMINGUGATTI", s0 + 0.2, s1 + 4, px=104, color=PK, sub="CHIRON")
-@group("chiron")
+# (cut by the owner) @group("chiron")
 def g_chiron(t, s0, s1): s_chiron(t, s0, s1)
 def s_hp(t, s0, s1):
     show_only("car"); lagoon_light(0.15); FX["cg"].data.materials[0] = FX["cg_road"]
@@ -730,7 +742,7 @@ def s_hp(t, s0, s1):
     setv(FX["dust_m"], "val", 0.8)
     xc = FX["car"].location.x; M.look(V((xc - 3.0 - 1.5 * min(u, 2), 33.8, 0.55)), V((xc + 0.5, 40, 0.55)), 40)
     BIG(t, "1,500 PS", s0 + 0.2, s1, px=130, color="#ffffff", sub="of pure pink")
-@group("hp")
+# (cut by the owner) @group("hp")
 def g_hp(t, s0, s1): s_hp(t, s0, s1)
 
 def s_bomb(t, s0, s1):
@@ -753,9 +765,21 @@ def s_tsar(t, s0, s1):
     FX["cg"].data.materials[0] = FX["cg_burnt"]
     for d in FX["dust"]: d.hide_render = True
     FX["car"].location = (500, 500, -50)
-    c = V((0, 40, 2.2)); sh = shake(t, s0, s1 + 0.5, 0.06)
+    # the transformation: she swells and glows on "She'd become the...", the pink bomb bursts out of her on "TSAR"
+    tr = WW("tsar", "tsar", 0, 0.45); ta = s0 - 0.05; u = clamp((t - ta) / max(0.3, tr - ta))
+    full = FX["fb_full"]; piv = FX["bomb_piv"]; neck = FX["hero_neck"]
+    sw = 1 + 0.55 * sm(u) + 0.06 * math.sin(t * 38) * u          # swelling, trembling
+    full.scale = (2.2 * sw, 2.2 * sw * 1.15, 2.2 * (1 + 0.25 * sm(u)))
+    full.hide_render = t > tr + 0.04
+    m_ = FL["fl"]["mat"]; setv(m_, "glow", 6.0 * sm(u) ** 2 if t <= tr + 0.04 else 0.0)
+    b = clamp((t - (tr - 0.12)) / 0.35); bs = 0.05 + 0.95 * b + 0.12 * math.sin(b * math.pi) if b > 0 else 0.001
+    piv.scale = (bs,) * 3; neck.hide_render = b <= 0
+    for o in piv.children: o.hide_render = b <= 0
+    FX["morph_flash"].energy = 4e4 * math.exp(-((t - tr) / 0.12) ** 2) + 3e3 * sm(u) * (t < tr)
+    M.fill(t, tr, (255, 230, 240), 0.08)
+    c = V((0, 40, 2.2)); sh = shake(t, s0, s1 + 0.5, 0.06) + shake(t, tr, tr + 0.6, 0.12)
     cam(t, [(s0, (4.5, 34.5, 0.6), c, 46), (s1, (3.6, 35.6, 0.7), c + V((0, 0, 0.4)), 46)], sh)
-    BIG(t, "TSAR", s0 + 0.15, s1 + 0.3, px=170, color=RD, y=230); BIG(t, "FLAMBOMBA", s0 + 0.15, s1 + 0.3, px=118, color=PK, y=420)
+    BIG(t, "TSAR", tr, s1 + 0.3, px=170, color=RD, y=230); BIG(t, "FLAMBOMBA", WW("tsar", "flamb", 0, 0.7), s1 + 0.3, px=118, color=PK, y=420)
 @group("tsar")
 def g_tsar(t, s0, s1):
     tf = KE("tsar") - 0.55
@@ -829,8 +853,8 @@ def g_end(t, s0, s1):
     BIG(t, "ORBITRANSFER.COM", s0 + 0.2, s1 + 2, px=92, color="#ffffff", sub="NOW YOU KNOW", y=420)
 
 # ---- the first 5 s: thumbnail frame + a fast trailer of the whole film (owner rule 2026-12-20)
-TRAILER = [(1.3, "tsar", 0.5), (0.45, "q", 0.95), (0.4, "grey", 0.75), (0.4, "food", 0.6), (0.45, "tyres", 0.8), (0.5, "chiron", 0.5),
-           (0.4, "bomb", 0.85), (0.5, "run", 0.25), (0.6, "run", 0.95)]
+TRAILER = [(1.3, "tsar", 0.6), (0.5, "q", 0.95), (0.45, "grey", 0.75), (0.45, "food", 0.6), (0.5, "pale", 0.8),
+           (0.45, "bomb", 0.85), (0.55, "tsar", 0.3), (0.5, "run", 0.25), (0.6, "run", 0.95)]
 @group("hook")
 def g_hook(t, s0, s1):
     s1 = KT("q"); T_ = 0.0; tot = sum(d for d, _, _ in TRAILER); sc_ = (s1 - 0.05) / tot
@@ -841,7 +865,7 @@ def g_hook(t, s0, s1):
             if k == "run" and u > 0.9: src = KE("run") + 2.2 + (t - T_)
             idx = [kk for kk, _ in GROUPS].index(k); GROUPS[idx][1](src, KT(k), KT(ORDER[ORDER.index(k) + 1]) if ORDER.index(k) + 1 < len(ORDER) else DUR)
             M.OV.clear()
-            if k == "tsar": BIG(t, "TSAR", 0, 99, px=170, color=RD, y=230); BIG(t, "FLAMBOMBA", 0, 99, px=118, color=PK, y=420); BIG(t, "?", 0, 99, px=140, y=1500)
+            if k == "tsar" and T_ == 0: BIG(t, "TSAR", 0, 99, px=170, color=RD, y=230); BIG(t, "FLAMBOMBA", 0, 99, px=118, color=PK, y=420); BIG(t, "?", 0, 99, px=140, y=1500)
             M.fill(t, T_ + d, (255, 255, 255), 0.06)
             return
         T_ += d

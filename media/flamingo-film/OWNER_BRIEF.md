@@ -7,3 +7,8 @@ Reading: keep the Flamingugatti Chiron gag (Bugatti, not Lamborghini), then exte
 Reference: reference/reference.mp4 (16.5 s, 720×1280, Zack-D style "flamingo eats tyres → Flamborghini"). Git-excluded.
 4. (2026-12-21) "That flamingo Chiro, rather art, the hydrogen bomb, SAR bomb, something, and the name is suggested star flaming bomb. It's perfect. make it look like flamingo is eating small size or egg size hydrogen bomb"
 Reading: TSAR FLAMBOMBA approved; she swallows an egg-sized mini Tsar Bomba (Chiron gag kept before it).
+
+5. "no need to add flamingo bugatti .. dont mix up just tsar flambomba is fine"
+   → Tyres / Flamingugatti Chiron / 1,500 hp cut. After "pale" the bomb line is now "But by that logic, if she swallowed a hydrogen bomb..." (~54 s film).
+6. "add a kind of transformation to where flamingo turn to bomb .."
+   → Tsar shot opens on the whole flamingo; on "She'd become the…" she swells, trembles and glows pink-white, a flash on "TSAR", and the pink bomb bursts out of her body (legs + neck stay). Swell + pop + hit in the sound.
