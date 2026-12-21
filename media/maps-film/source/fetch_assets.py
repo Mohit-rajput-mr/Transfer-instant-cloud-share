@@ -1,0 +1,1 @@
+../../yt-algo-film/source/fetch_assets.py

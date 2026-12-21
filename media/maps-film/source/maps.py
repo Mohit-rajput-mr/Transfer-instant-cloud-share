@@ -2248,7 +2248,7 @@ def look(p, g, fov=50):
     co = W_["cam"]; co.location = V(p); d = (V(g) - V(p)); dist = d.length; d.normalize()
     co.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); co.data.angle = math.radians(fov)
     co.data.clip_start = max(2e-6, min(0.05, dist * 0.02)) if dist < 50 else dist * 0.002
-    co.data.clip_end = max(60000.0, dist * 30.0)
+    co.data.clip_end = max(600000.0, dist * 300.0)
 def ease(t, a, b): return sm(span(t, a, b))
 def path(t, keys):
     """Camera along keys [(t, pos, target, fov)]: Hermite through the points (no overshoot)."""
@@ -2467,3 +2467,488 @@ def nmath(N, op, a, b=None, v=None):
     return m.outputs[0]
 
 # ---------------------------------------------------------------- STATION D: the deck (the card wall, the funnel, the ranking, the taste map)
+
+# ================================================================ MAPS FILM: real downtown San Francisco (metres, x east, y north)
+from PIL import Image as _PI, ImageDraw as _PD
+import gzip as _gz
+CJ = json.load(_gz.open(os.path.join(ROOT, "city.json.gz"), "rt"))
+DEM = CJ["dem"]
+def ELEV(x, y):
+    st, n, H = DEM["step"], DEM["n"], DEM["h"]; fx = (x - DEM["x0"]) / st; fy = (y - DEM["x0"]) / st
+    i = min(max(int(fx), 0), n - 2); j = min(max(int(fy), 0), n - 2); ax = clamp(fx - i); ay = clamp(fy - j)
+    return (H[j][i] * (1 - ax) + H[j][i + 1] * ax) * (1 - ay) + (H[j + 1][i] * (1 - ax) + H[j + 1][i + 1] * ax) * ay
+def GZ(x, y): return max(0.0, ELEV(x, y))
+SFH = {}   # handles: materials' value nodes, traffic mesh, cars
+def sock(N, x):
+    return x
+def NM(N, op, a, b=None, c=None):
+    """Math node: a, b, c are sockets or numbers."""
+    m = N.new("ShaderNodeMath"); m.operation = op; L = N.id_data.links
+    for k, x in enumerate((a, b, c)):
+        if x is None: continue
+        if isinstance(x, (int, float)): m.inputs[k].default_value = x
+        else: L.new(x, m.inputs[k])
+    return m.outputs[0]
+def SEP(N, v):
+    s = N.new("ShaderNodeSeparateXYZ"); N.id_data.links.new(v, s.inputs[0]); return s.outputs[0], s.outputs[1], s.outputs[2]
+def COMB(N, x, y, z):
+    c = N.new("ShaderNodeCombineXYZ"); L = N.id_data.links
+    for k, v in enumerate((x, y, z)):
+        if isinstance(v, (int, float)): c.inputs[k].default_value = v
+        else: L.new(v, c.inputs[k])
+    return c.outputs[0]
+def MIXC(N, f, a, b):
+    m = N.new("ShaderNodeMix"); m.data_type = "RGBA"; L = N.id_data.links
+    for sk, v in (("Factor", f), ("A", a), ("B", b)):
+        if isinstance(v, (int, float)): m.inputs[sk].default_value = v
+        elif isinstance(v, tuple): m.inputs[sk].default_value = (*v, 1) if len(v) == 3 else v
+        else: L.new(v, m.inputs[sk])
+    return m.outputs["Result"]
+def ATTR(N, nm, typ="GEOMETRY"):
+    a = N.new("ShaderNodeAttribute"); a.attribute_type = typ; a.attribute_name = nm; return a
+def VAL(N, m, key, v):
+    n = N.new("ShaderNodeValue"); n.outputs[0].default_value = v; m[key] = n.name; return n.outputs[0]
+def setv(m, key, v): m.node_tree.nodes[m[key]].outputs[0].default_value = v
+def fog_out(m, sh_out, k=1.0):
+    """Aerial haze: mix the surface toward the haze colour with camera distance (density set per shot)."""
+    N = m.node_tree.nodes; L = m.node_tree.links; cd = N.new("ShaderNodeCameraData")
+    den = N.new("ShaderNodeValue"); den.outputs[0].default_value = 1 / 2600.0; m["fogd"] = den.name; SFH.setdefault("fogm", []).append(m)
+    e = NM(N, "MULTIPLY", cd.outputs["View Distance"], den.outputs[0]); e = NM(N, "MULTIPLY", e, -1.0 * k); e = NM(N, "EXPONENT", e)
+    f = NM(N, "SUBTRACT", 1.0, e)
+    em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.42, 0.5, 0.62, 1); SFH.setdefault("fogc", []).append(em)
+    mx = N.new("ShaderNodeMixShader"); L.new(f, mx.inputs[0]); L.new(sh_out, mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2])
+    L.new(mx.outputs[0], N["Material Output"].inputs["Surface"])
+def facade_mat():
+    """Real-scale facades from position: floors 3.6 m, window bays 1.8 m (glass towers 1.5 m, nearly all glass), roofs flat
+    gravel. Per building (face attributes): bid (random), gl (glass tower), tint. Lit windows at dusk: a share set per shot."""
+    m = bpy.data.materials.new("sf_facade"); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; b = N["Principled BSDF"]
+    geo = N.new("ShaderNodeNewGeometry"); x, y, z = SEP(N, geo.outputs["Position"]); nx, ny, nz = SEP(N, geo.outputs["True Normal"])
+    ax, ay, az = NM(N, "ABSOLUTE", nx), NM(N, "ABSOLUTE", ny), NM(N, "ABSOLUTE", nz)
+    roof = NM(N, "GREATER_THAN", az, 0.55)
+    bid = ATTR(N, "bid").outputs["Fac"]; gl = ATTR(N, "gl").outputs["Fac"]; tint = ATTR(N, "tint").outputs["Color"]
+    u = NM(N, "ADD", NM(N, "MULTIPLY", x, ay), NM(N, "MULTIPLY", y, ax))
+    cw = NM(N, "MULTIPLY_ADD", gl, -0.3, 1.8)
+    fu = NM(N, "DIVIDE", u, cw); fz = NM(N, "DIVIDE", z, 3.6)
+    a = NM(N, "FRACT", fu); bz = NM(N, "FRACT", fz)
+    th = NM(N, "MULTIPLY_ADD", gl, -0.1, 0.14); tz = NM(N, "MULTIPLY_ADD", gl, -0.2, 0.3)
+    wx = NM(N, "MULTIPLY", NM(N, "GREATER_THAN", a, th), NM(N, "LESS_THAN", a, NM(N, "SUBTRACT", 1.0, th)))
+    wz = NM(N, "MULTIPLY", NM(N, "GREATER_THAN", bz, tz), NM(N, "LESS_THAN", bz, 0.93))
+    win = NM(N, "MULTIPLY", NM(N, "MULTIPLY", wx, wz), NM(N, "SUBTRACT", 1.0, roof))
+    win = NM(N, "MULTIPLY", win, NM(N, "GREATER_THAN", z, 3.0))
+    cell = COMB(N, NM(N, "FLOOR", fu), NM(N, "FLOOR", fz), NM(N, "MULTIPLY", bid, 977.0))
+    wn = N.new("ShaderNodeTexWhiteNoise"); wn.noise_dimensions = "3D"; L.new(cell, wn.inputs["Vector"]); r = wn.outputs["Value"]
+    night = VAL(N, m, "night", 0.0)
+    share = NM(N, "MULTIPLY", night, NM(N, "MULTIPLY_ADD", NM(N, "FRACT", NM(N, "MULTIPLY", bid, 7.31)), 0.55, 0.3))
+    lit = NM(N, "MULTIPLY", NM(N, "LESS_THAN", r, share), win)
+    # wall: concrete / stone, tinted per building; glass towers: blue-grey mullions
+    tc = N.new("ShaderNodeTexCoord"); mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / 5.0,) * 3; L.new(tc.outputs["Object"], mp.inputs["Vector"])
+    tx = N.new("ShaderNodeTexImage"); tx.image = _img(A("tex", "concrete_wall_008", "diff.jpg")); tx.projection = "BOX"; tx.projection_blend = 0.3; L.new(mp.outputs[0], tx.inputs["Vector"])
+    wall = N.new("ShaderNodeMix"); wall.data_type = "RGBA"; wall.blend_type = "MULTIPLY"; wall.inputs["Factor"].default_value = 1.0
+    L.new(tx.outputs["Color"], wall.inputs["A"]); L.new(tint, wall.inputs["B"])
+    wallc = MIXC(N, gl, wall.outputs["Result"], (0.16, 0.19, 0.22))
+    glass = MIXC(N, r, (0.018, 0.024, 0.032), (0.05, 0.065, 0.08))
+    roofc = MIXC(N, r, (0.19, 0.19, 0.2), (0.26, 0.25, 0.24))
+    base = MIXC(N, win, wallc, glass); base = MIXC(N, roof, base, roofc)
+    L.new(base, b.inputs["Base Color"])
+    rough = NM(N, "MULTIPLY_ADD", win, -0.78, 0.85); L.new(rough, b.inputs["Roughness"])
+    L.new(NM(N, "MULTIPLY_ADD", win, 0.4, 0.5), b.inputs["Specular IOR Level"])
+    warm = MIXC(N, NM(N, "GREATER_THAN", NM(N, "FRACT", NM(N, "MULTIPLY", r, 13.7)), 0.78), (1.0, 0.7, 0.4), (0.75, 0.86, 1.0))
+    L.new(warm, b.inputs["Emission Color"]); est = VAL(N, m, "est", 3.0)
+    L.new(NM(N, "MULTIPLY", NM(N, "MULTIPLY", lit, est), NM(N, "MULTIPLY_ADD", r, 0.8, 0.6)), b.inputs["Emission Strength"])
+    fog_out(m, b.outputs[0]); return m
+def ground_mat():
+    m = pbr("sf_ground", "concrete_floor_worn_001", 3.0, tint=(0.62, 0.62, 0.6)); fog_out(m, m.node_tree.nodes["Principled BSDF"].outputs[0]); return m
+def road_mat():
+    """Asphalt with painted lines from the ribbon's UV (u = metres along, v = 0..1 across) and its lane count."""
+    m = pbr("sf_road", "asphalt_02", 4.0, tint=(0.42, 0.42, 0.44)); N = m.node_tree.nodes; L = m.node_tree.links; b = N["Principled BSDF"]
+    uv = N.new("ShaderNodeUVMap"); uu, vv, _ = SEP(N, uv.outputs["UV"]); ln = ATTR(N, "lanes").outputs["Fac"]; ow = ATTR(N, "ow").outputs["Fac"]
+    lv = NM(N, "MULTIPLY", vv, ln); fr = NM(N, "FRACT", lv)
+    near = NM(N, "LESS_THAN", NM(N, "ABSOLUTE", NM(N, "SUBTRACT", fr, NM(N, "ROUND", fr))), NM(N, "DIVIDE", 0.07, NM(N, "MAXIMUM", ln, 1.0)))
+    inner = NM(N, "MULTIPLY", NM(N, "GREATER_THAN", vv, 0.03), NM(N, "LESS_THAN", vv, 0.97))
+    dash = NM(N, "LESS_THAN", NM(N, "FRACT", NM(N, "DIVIDE", uu, 9.0)), 0.36)
+    centre = NM(N, "MULTIPLY", NM(N, "LESS_THAN", NM(N, "ABSOLUTE", NM(N, "SUBTRACT", vv, 0.5)), NM(N, "DIVIDE", 0.07, NM(N, "MAXIMUM", ln, 1.0))), NM(N, "SUBTRACT", 1.0, ow))
+    lane = NM(N, "MULTIPLY", NM(N, "MULTIPLY", near, inner), dash)
+    edge = NM(N, "LESS_THAN", NM(N, "ABSOLUTE", NM(N, "SUBTRACT", vv, 0.5)), 0.47); edge = NM(N, "SUBTRACT", 1.0, edge)
+    paint = NM(N, "MINIMUM", NM(N, "ADD", NM(N, "ADD", lane, edge), centre), 1.0)
+    col_in = b.inputs["Base Color"].links[0].from_socket
+    painted = MIXC(N, centre, (0.75, 0.75, 0.72), (0.8, 0.62, 0.15))
+    L.new(MIXC(N, NM(N, "MULTIPLY", paint, 0.85), col_in, painted), b.inputs["Base Color"])
+    fog_out(m, b.outputs[0]); return m
+def traffic_mat():
+    """The traffic layer: a glowing strip on each road, coloured by speed (face attribute spd: 1 free .. 0 stopped):
+    green, orange, red, dark red; hi > 0 paints a supersegment colour instead; on = shown. k fades the whole layer."""
+    m = bpy.data.materials.new("sf_traffic"); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; N.remove(N["Principled BSDF"])
+    spd = ATTR(N, "spd").outputs["Fac"]; hi = ATTR(N, "hi").outputs["Fac"]; on = ATTR(N, "on").outputs["Fac"]
+    cr = N.new("ShaderNodeValToRGB"); cr.color_ramp.interpolation = "CONSTANT"; E = cr.color_ramp.elements
+    E[0].position = 0.0; E[0].color = (0.32, 0.01, 0.01, 1); E[1].position = 0.2; E[1].color = (1.0, 0.07, 0.05, 1)
+    e = E.new(0.42); e.color = (1.0, 0.45, 0.02, 1); e = E.new(0.66); e.color = (0.08, 0.85, 0.25, 1)
+    L.new(spd, cr.inputs["Fac"])
+    hc = N.new("ShaderNodeCombineColor"); hc.mode = "HSV"; L.new(hi, hc.inputs[0]); hc.inputs[1].default_value = 0.85; hc.inputs[2].default_value = 1.0
+    col = MIXC(N, NM(N, "GREATER_THAN", hi, 0.001), cr.outputs["Color"], hc.outputs[0])
+    k = VAL(N, m, "k", 0.0); st = VAL(N, m, "st", 4.0)
+    em = N.new("ShaderNodeEmission"); L.new(col, em.inputs["Color"]); L.new(NM(N, "MULTIPLY", NM(N, "MULTIPLY", k, st), on), em.inputs["Strength"])
+    tr = N.new("ShaderNodeBsdfTransparent"); mx = N.new("ShaderNodeMixShader"); L.new(NM(N, "MULTIPLY", k, on), mx.inputs[0])
+    L.new(tr.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], N["Material Output"].inputs["Surface"]); return m
+def ribbon(pts, zs, w):
+    """Left/right edge points of a road of width w along pts (mitred), with z per point."""
+    out = []; n = len(pts)
+    for i in range(n):
+        p = V((*pts[i], 0)); a = V((*pts[max(i - 1, 0)], 0)); c = V((*pts[min(i + 1, n - 1)], 0))
+        d1 = (p - a); d2 = (c - p)
+        d1 = d1.normalized() if d1.length > 1e-6 else d2.normalized(); d2 = d2.normalized() if d2.length > 1e-6 else d1
+        t = (d1 + d2); t = t.normalized() if t.length > 1e-6 else d1
+        nrm = V((-t.y, t.x, 0)); k = 1.0 / max(0.35, nrm.dot(V((-d1.y, d1.x, 0))))
+        out.append((p + nrm * (w / 2 * k) + V((0, 0, zs[i])), p - nrm * (w / 2 * k) + V((0, 0, zs[i]))))
+    return out
+def road_width(r): return r["lanes"] * 3.4 + (0.6 if r["ow"] else 1.2)
+def build_sf():
+    cl = coll("sf"); g = random.Random(11)
+    # ---- buildings (OSM footprints, real heights; unknown heights from the block's typical 3-6 storeys)
+    V_, F_, bid, gls, tint = [], [], [], [], []
+    TONES = [(0.9, 0.88, 0.84), (0.82, 0.78, 0.72), (0.7, 0.7, 0.7), (0.92, 0.9, 0.86), (0.78, 0.7, 0.62), (0.62, 0.64, 0.68), (0.86, 0.82, 0.74)]
+    TA = (-25.0, 1013.0)   # the Transamerica Pyramid's footprint: the real model goes there instead
+    for b in CJ["b"]:
+        r = b["r"]; cx = sum(p[0] for p in r) / len(r); cy = sum(p[1] for p in r) / len(r)
+        if abs(cx - TA[0]) < 40 and abs(cy - TA[1]) < 32 and (b["h"] or 0) > 40: continue
+        h = b["h"] if b["h"] else g.choice((8, 10, 12, 14, 16, 20)); mh = b["mh"] or 0.0
+        if h - mh < 1.0: continue
+        bz = b.get("z", 0.0); h += bz; mh = mh + bz if mh > 0 else bz - 1.5
+        # clockwise rings make inward faces: orient counter-clockwise
+        s = sum(r[i][0] * r[i - 1][1] - r[i - 1][0] * r[i][1] for i in range(len(r)))
+        if s > 0: r = r[::-1]
+        k0 = len(V_); n = len(r); bv = g.random(); glass = 1.0 if h > 55 and g.random() < 0.8 else 0.0; tn = g.choice(TONES)
+        for (x, y) in r: V_.append((x, y, mh))
+        for (x, y) in r: V_.append((x, y, h))
+        for i in range(n):
+            j = (i + 1) % n; F_.append((k0 + i, k0 + j, k0 + n + j, k0 + n + i)); bid.append(bv); gls.append(glass); tint.append(tn)
+        if b["roof"] == "pyramidal":
+            V_.append((cx, cy, h + min(12.0, 0.3 * (h - bz)))); ap = len(V_) - 1
+            for i in range(n): F_.append((k0 + n + i, k0 + n + (i + 1) % n, ap)); bid.append(bv); gls.append(glass); tint.append(tn)
+        else:
+            F_.append(tuple(k0 + n + i for i in range(n))); bid.append(bv); gls.append(glass); tint.append(tn)
+    me = bpy.data.meshes.new("sf_bld"); me.from_pydata(V_, [], F_); me.validate(); me.update()
+    for nm, vals in (("bid", bid), ("gl", gls)):
+        a = me.attributes.new(nm, "FLOAT", "FACE"); a.data.foreach_set("value", vals[:len(me.polygons)])
+    a = me.attributes.new("tint", "FLOAT_COLOR", "FACE"); a.data.foreach_set("color", [c for t in tint[:len(me.polygons)] for c in (*t, 1.0)])
+    o = bpy.data.objects.new("sf_bld", me); cl.objects.link(o); fm = facade_mat(); me.materials.append(fm); SFH["facade"] = fm
+    # ---- the Transamerica Pyramid: the CC0 LiDAR model (3dmr #136), on its footprint
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "models", "transamerica.glb"))
+    sel = list(bpy.context.selected_objects); meshes = [o for o in sel if o.type == "MESH"]
+    for ob in meshes:   # bake the importer's root transform (scale, y-up) into each mesh, then drop the empties
+        mw = ob.matrix_world.copy(); ob.parent = None; ob.matrix_world = mw
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in meshes: ob.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for ob in sel:
+        if ob.type != "MESH": bpy.data.objects.remove(ob)
+    for ob in meshes:
+        for c_ in list(ob.users_collection): c_.objects.unlink(ob)
+        cl.objects.link(ob); ob.location = (TA[0] + 0.5, TA[1], GZ(*TA) - 0.4)
+        if ob.type == "MESH":
+            for ms in ob.data.materials:
+                if ms is None: continue
+                bs = ms.node_tree.nodes.get("Principled BSDF")
+                if bs and "Verre" in ms.name: bs.inputs["Roughness"].default_value = 0.08
+    # ---- ground, roads (ribbons with lane lines), elevated decks, pillars, the traffic layer
+    from mathutils.geometry import tessellate_polygon
+    def flat_polys(name, rings, z, mat):
+        vv, ff = [], []
+        for rg in rings:
+            if len(rg) < 3: continue
+            k0 = len(vv); vv += [(x, y, z + GZ(x, y)) for x, y in rg]
+            for tri in tessellate_polygon([[V((x, y, z)) for x, y in rg]]): ff.append(tuple(k0 + i for i in tri))
+        me_ = bpy.data.meshes.new(name); me_.from_pydata(vv, [], ff); me_.update(); o_ = bpy.data.objects.new(name, me_); cl.objects.link(o_); me_.materials.append(mat); return o_
+    # the ground: the DEM grid (land and bay floor; the water plane at sea level covers what is below it)
+    n = DEM["n"]; st = DEM["step"]; x0 = DEM["x0"]; H = DEM["h"]
+    gv = [(x0 + i * st, x0 + j * st, H[j][i] if H[j][i] > 0.6 else H[j][i] - 3.0) for j in range(n) for i in range(n)]
+    gf = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(n - 1) for i in range(n - 1)]
+    me_ = bpy.data.meshes.new("sf_land"); me_.from_pydata(gv, [], gf); me_.update()
+    for p_ in me_.polygons: p_.use_smooth = True
+    o_ = bpy.data.objects.new("sf_land", me_); cl.objects.link(o_); me_.materials.append(ground_mat())
+    pm = pbr("sf_park", "coast_sand_01", 3.0, tint=(0.22, 0.34, 0.16)); fog_out(pm, pm.node_tree.nodes["Principled BSDF"].outputs[0])
+    flat_polys("sf_parks", CJ["parks"], 0.03, pm)
+    flat_polys("sf_piers", CJ["piers"], 1.2, ground_mat())
+    # the bay: dark water with fine wind ripples (bump), 1.5 m below the land
+    wm = bpy.data.materials.new("sf_water"); wm.use_nodes = True; N = wm.node_tree.nodes; L = wm.node_tree.links; b = N["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.012, 0.03, 0.04, 1); b.inputs["Roughness"].default_value = 0.06; b.inputs["Specular IOR Level"].default_value = 0.6
+    nz_ = N.new("ShaderNodeTexNoise"); nz_.inputs["Scale"].default_value = 0.08; nz_.inputs["Detail"].default_value = 8.0; tc_ = N.new("ShaderNodeTexCoord"); L.new(tc_.outputs["Object"], nz_.inputs["Vector"])
+    bp_ = N.new("ShaderNodeBump"); bp_.inputs["Strength"].default_value = 0.25; L.new(nz_.outputs["Fac"], bp_.inputs["Height"]); L.new(bp_.outputs["Normal"], b.inputs["Normal"])
+    fog_out(wm, b.outputs[0])
+    box("sf_water", V((0, 0, -0.1)), (400000, 400000, 1.0), wm, cl)
+    rm = road_mat(); tm = traffic_mat(); SFH["traffic"] = tm
+    RV, RF, RUV, RL, RO = [], [], [], [], []; TV, TF, TID = [], [], []; DV, DF = [], []; pil = []
+    for ri, r in enumerate(CJ["r"]):
+        pts = r["p"]; zs = r["zs"]; w = road_width(r); E = ribbon(pts, [z + 0.06 for z in zs], w)
+        L_ = [0.0]
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]): L_.append(L_[-1] + math.hypot(x2 - x1, y2 - y1))
+        k0 = len(RV)
+        for (l_, r_) in E: RV += [tuple(l_), tuple(r_)]
+        for i in range(len(E) - 1):
+            RF.append((k0 + 2 * i, k0 + 2 * i + 1, k0 + 2 * i + 3, k0 + 2 * i + 2)); RUV.append(((L_[i], 0), (L_[i], 1), (L_[i + 1], 1), (L_[i + 1], 0)))
+            RL.append(r["lanes"]); RO.append(1.0 if r["ow"] else 0.0)
+        # traffic strip: 55 % of the road, 0.35 m above it
+        T = ribbon(pts, [z + 0.4 for z in zs], max(2.0, w * 0.5)); t0 = len(TV)
+        for (l_, r_) in T: TV += [tuple(l_), tuple(r_)]
+        for i in range(len(T) - 1): TF.append((t0 + 2 * i, t0 + 2 * i + 1, t0 + 2 * i + 3, t0 + 2 * i + 2)); TID.append(ri)
+        # elevated: a 1.4 m deep deck under the ribbon, pillars every ~32 m
+        if max(z - GZ(x, y) for (x, y), z in zip(pts, zs)) > 2.5:
+            D = ribbon(pts, [z - 1.3 for z in zs], w + 0.4); Up = ribbon(pts, [z + 0.02 for z in zs], w + 0.4); d0 = len(DV)
+            for (a1, b1), (a2, b2) in zip(Up, D): DV += [tuple(a1), tuple(b1), tuple(a2), tuple(b2)]
+            for i in range(len(D) - 1):
+                q = d0 + 4 * i; DF += [(q, q + 4, q + 6, q + 2), (q + 1, q + 3, q + 7, q + 5), (q + 2, q + 6, q + 7, q + 3)]
+            acc = 0.0
+            for i in range(len(pts) - 1):
+                seg = L_[i + 1] - L_[i]; acc += seg
+                while acc > 32.0:
+                    acc -= 32.0; u = 1 - acc / seg; x = lerp(pts[i][0], pts[i + 1][0], u); y = lerp(pts[i][1], pts[i + 1][1], u); z = lerp(zs[i], zs[i + 1], u)
+                    if z - GZ(x, y) > 3.0: pil.append((x, y, z - 1.3))
+    me = bpy.data.meshes.new("sf_roads"); me.from_pydata(RV, [], RF); me.update(); uvl = me.uv_layers.new(name="UVMap")
+    for p, uvs in zip(me.polygons, RUV):
+        for li, uv in zip(p.loop_indices, uvs): uvl.data[li].uv = uv
+    for nm, vals in (("lanes", RL), ("ow", RO)):
+        a = me.attributes.new(nm, "FLOAT", "FACE"); a.data.foreach_set("value", vals)
+    o = bpy.data.objects.new("sf_roads", me); cl.objects.link(o); me.materials.append(rm)
+    conc = pbr("sf_conc", "concrete_wall_008", 3.0, tint=(0.75, 0.74, 0.72)); fog_out(conc, conc.node_tree.nodes["Principled BSDF"].outputs[0])
+    me = bpy.data.meshes.new("sf_decks"); me.from_pydata(DV, [], DF); me.update(); o = bpy.data.objects.new("sf_decks", me); cl.objects.link(o); me.materials.append(conc)
+    pv, pf = [], []
+    for (x, y, z) in pil:
+        k = len(pv); s_ = 0.9
+        g0 = GZ(x, y) - 1.0
+        for (dx, dy) in ((-s_, -s_), (s_, -s_), (s_, s_), (-s_, s_)): pv += [(x + dx, y + dy, g0), (x + dx, y + dy, z)]
+        for i in range(4): j = (i + 1) % 4; pf.append((k + 2 * i, k + 2 * j, k + 2 * j + 1, k + 2 * i + 1))
+    me = bpy.data.meshes.new("sf_pillars"); me.from_pydata(pv, [], pf); me.update(); o = bpy.data.objects.new("sf_pillars", me); cl.objects.link(o); me.materials.append(conc)
+    me = bpy.data.meshes.new("sf_traffic"); me.from_pydata(TV, [], TF); me.update()
+    for nm in ("spd", "hi", "on"): me.attributes.new(nm, "FLOAT", "FACE")
+    o = bpy.data.objects.new("sf_traffic", me); cl.objects.link(o); me.materials.append(tm); o.visible_shadow = False
+    SFH["tmesh"] = me; SFH["tid"] = TID
+    # ---- light: the sun (low, warm at dusk) and the sky (set per shot)
+    sl = bpy.data.lights.new("sf_sun", "SUN"); sl.angle = math.radians(1.2); so = bpy.data.objects.new("sf_sun", sl); cl.objects.link(so); SFH["sun"] = so
+    build_cars(cl); build_sky()
+def build_sky():
+    """Physical sky for the camera and the light (Nishita), mixed in over the kit's world by sky_k."""
+    w = bpy.context.scene.world; nt = w.node_tree; N = nt.nodes; L = nt.links
+    sk = N.new("ShaderNodeTexSky")
+    for t_ in ("NISHITA", "MULTIPLE_SCATTERING", "SINGLE_SCATTERING", "HOSEK_WILKIE"):
+        try: sk.sky_type = t_; break
+        except Exception: pass
+    bg = N.new("ShaderNodeBackground"); L.new(sk.outputs["Color"], bg.inputs["Color"])
+    out = [n for n in N if n.type == "OUTPUT_WORLD"][0]; prev = out.inputs["Surface"].links[0].from_socket
+    mx = N.new("ShaderNodeMixShader"); L.new(prev, mx.inputs[1]); L.new(bg.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], out.inputs["Surface"])
+    SFH["sky"] = sk; SFH["skybg"] = bg; SFH["skymix"] = mx
+def sky(k=1.0, elev=4.0, azim=250.0, strength=0.35, sun=2.0, sun_rgb=(1.0, 0.72, 0.45), night=0.6, fog=2600.0, fog_rgb=(0.42, 0.5, 0.62), win=3.0):
+    """Light per shot: elev/azim of the sun (deg), sky strength, sun lamp strength, share of lit windows, haze distance."""
+    SFH["skymix"].inputs[0].default_value = k; sk = SFH["sky"]
+    for a_, v_ in (("sun_elevation", math.radians(elev)), ("sun_rotation", math.radians(azim)), ("altitude", 30.0)):
+        try: setattr(sk, a_, v_)
+        except Exception: pass
+    try: sk.sun_disc = False
+    except Exception: pass
+    SFH["skybg"].inputs["Strength"].default_value = strength
+    so = SFH["sun"]; so.data.energy = sun; so.data.color = sun_rgb
+    so.rotation_euler = Euler((math.radians(90 - elev), 0, math.radians(azim + 90)))
+    setv(SFH["facade"], "night", night); setv(SFH["facade"], "est", win)
+    for m in SFH.get("fogm", []): setv(m, "fogd", 1.0 / fog)
+    for e in SFH.get("fogc", []): e.inputs["Color"].default_value = (*fog_rgb, 1)
+
+# ---------------------------------------------------------------- cars: Khronos CarConcept (CC BY 4.0), instanced along road chains
+CARS = {}
+def build_cars(cl):
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "kit", "models", "car", "carconcept.glb"))
+    obs = [o for o in bpy.context.selected_objects if o.type == "MESH"]
+    for o in bpy.context.selected_objects:
+        for c_ in list(o.users_collection): c_.objects.unlink(o)
+        cl.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in obs: o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+    bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM"); bpy.ops.object.join(); car = bpy.context.view_layer.objects.active
+    car.name = "car_src"; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for o in list(cl.objects):
+        if o.type == "EMPTY": bpy.data.objects.remove(o)
+    # the model points its nose along -y: turn it to +x, scale to a real 4.7 m car, wheels on z = 0
+    me = car.data; bb = [V(c) for c in car.bound_box]; zmin = min(c.z for c in bb)
+    M = Matrix.Rotation(math.radians(90), 4, "Z") @ Matrix.Scale(1.07, 4) @ Matrix.Translation(V((0, 0, -zmin)))
+    me.transform(M); me.update()
+    # paint from the instance (tile = rgb), brake lights from fx.x, headlights from fx.y
+    for ms in me.materials:
+        if ms is None: continue
+        bs = ms.node_tree.nodes.get("Principled BSDF"); N = ms.node_tree.nodes; L = ms.node_tree.links
+        if bs is None: continue
+        if ms.name.startswith("Paint") or ms.name.startswith("Panel"):
+            a = N.new("ShaderNodeAttribute"); a.attribute_type = "INSTANCER"; a.attribute_name = "tile"; L.new(a.outputs["Color"], bs.inputs["Base Color"])
+            bs.inputs["Coat Weight"].default_value = 1.0; bs.inputs["Metallic"].default_value = 0.6; bs.inputs["Roughness"].default_value = 0.3
+        elif ms.name in ("Brakelight",):
+            a = N.new("ShaderNodeAttribute"); a.attribute_type = "INSTANCER"; a.attribute_name = "fx"; s = N.new("ShaderNodeSeparateXYZ"); L.new(a.outputs["Vector"], s.inputs[0])
+            bs.inputs["Emission Color"].default_value = (1.0, 0.02, 0.01, 1); L.new(s.outputs[0], bs.inputs["Emission Strength"])
+        elif ms.name in ("Headlight",):
+            a = N.new("ShaderNodeAttribute"); a.attribute_type = "INSTANCER"; a.attribute_name = "fx"; s = N.new("ShaderNodeSeparateXYZ"); L.new(a.outputs["Vector"], s.inputs[0])
+            bs.inputs["Emission Color"].default_value = (1.0, 0.92, 0.8, 1); L.new(s.outputs[1], bs.inputs["Emission Strength"])
+    CARS["src"] = car; CARS["inst"] = InstX("cars", car, 9000, cl, extra=("tile", "fx"))
+    # chains: polylines (with z) of joined road ways, each with its total length and lane offsets
+    CH = []
+    for ch in CJ["ch"]:
+        P = []; R0 = CJ["r"][ch[0]]
+        for k in ch:
+            r = CJ["r"][k]
+            for i, (p, z) in enumerate(zip(r["p"], r["zs"])):
+                if P and i == 0: continue
+                P.append(V((p[0], p[1], z + 0.06)))
+        L_ = [0.0]
+        for a_, b_ in zip(P, P[1:]): L_.append(L_[-1] + (b_ - a_).length)
+        if L_[-1] < 25: continue
+        CH.append(dict(P=P, L=L_, cls=R0["c"], lanes=R0["lanes"], ow=R0["ow"], ri=ch, name=R0["n"], ref=R0["ref"]))
+    CARS["ch"] = CH
+    PAL = [(0.8, 0.8, 0.82), (0.05, 0.05, 0.06), (0.35, 0.36, 0.38), (0.6, 0.61, 0.63), (0.02, 0.06, 0.2), (0.45, 0.02, 0.02), (0.9, 0.9, 0.88), (0.1, 0.12, 0.14), (0.25, 0.3, 0.38)]
+    CARS["pal"] = PAL
+def chain_at(c, s):
+    """Point and unit direction at distance s along chain c."""
+    L_ = c["L"]; P = c["P"]; s = clamp(s, 0, L_[-1]); import bisect
+    i = min(max(bisect.bisect_right(L_, s) - 1, 0), len(P) - 2); seg = L_[i + 1] - L_[i]; u = (s - L_[i]) / seg if seg > 1e-6 else 0
+    d = (P[i + 1] - P[i]); d = d.normalized() if d.length > 1e-6 else V((1, 0, 0)); return P[i].lerp(P[i + 1], u), d
+SPEED = {"motorway": 29.0, "trunk": 20.0, "primary": 13.0, "secondary": 12.0, "tertiary": 11.0, "residential": 9.0, "unclassified": 9.0}
+def cars_state(t, spd_fn=None, dens=1.0, near=None, radius=1e9, lights=1.0, hero=None, freeze=False):
+    """Place every car for time t. spd_fn(chain) -> 0..1 traffic speed (1 free); jams pack cars closer and slow them.
+    near/radius: only chains near the camera's area (saves work); hero: (chain index, s0, colour) one car the camera follows."""
+    P, Ro, T, F = [], [], [], []; g = random.Random(3); pal = CARS["pal"]
+    for ci, c in enumerate(CARS["ch"]):
+        if near is not None and (c["P"][len(c["P"]) // 2].xy - V(near).xy).length > radius + c["L"][-1] / 2: continue
+        sp = spd_fn(c) if spd_fn else 0.85; vmax = SPEED.get(c["cls"].replace("_link", ""), 10.0) * (0.8 if c["cls"].endswith("_link") else 1.0)
+        v = vmax * lerp(0.08, 1.0, sp); gap = lerp(7.5, 38.0, sp) / dens; Lc = c["L"][-1]
+        dirs = [1] if c["ow"] else [1, -1]; lanes = max(1, c["lanes"] // len(dirs))
+        for dr in dirs:
+            for ln in range(lanes):
+                n = int(Lc / gap); off = g.random() * gap
+                for k in range(n):
+                    s = (off + k * gap + g.uniform(-0.25, 0.25) * gap + (0 if freeze else v * t) * dr) % Lc
+                    p, d = chain_at(c, s if dr > 0 else Lc - s); d = d * dr
+                    side = V((d.y, -d.x, 0)) * ((ln + 0.5) * 3.4 + (0.6 if not c["ow"] else -lanes * 1.7 + 0.0))
+                    P.append(tuple(p + side)); Ro.append((0, 0, math.atan2(d.y, d.x)))
+                    col = pal[g.randrange(len(pal))]; T.append(col)
+                    F.append((lights * (2.0 + 6.0 * (1 - sp)), lights * 4.0, 0))
+                    if len(P) >= CARS["inst"].n: break
+    if hero is not None:
+        ci, s0, col = hero; c = CARS["ch"][ci]; p, d = chain_at(c, s0); side = V((d.y, -d.x, 0)) * 1.7
+        P.append(tuple(p + side)); Ro.append((0, 0, math.atan2(d.y, d.x))); T.append(col); F.append((lights * 3, lights * 6, 0))
+    CARS["inst"].set(P[:CARS["inst"].n], Ro[:CARS["inst"].n], [(1, 1, 1)] * min(len(P), CARS["inst"].n), tile=T[:CARS["inst"].n], fx=F[:CARS["inst"].n])
+    return len(P)
+def traffic_state(k=1.0, spd_fn=None, hi_fn=None, on_fn=None, st=4.0):
+    """The coloured traffic layer: per road speed / highlight / shown."""
+    tm = SFH["traffic"]; setv(tm, "k", k); setv(tm, "st", st)
+    if k <= 0: return
+    me = SFH["tmesh"]; R = CJ["r"]; S, H, O = [], [], []
+    cache = {}
+    for ri in SFH["tid"]:
+        if ri not in cache:
+            r = R[ri]; cache[ri] = (spd_fn(ri) if spd_fn else 0.9, hi_fn(ri) if hi_fn else 0.0, on_fn(ri) if on_fn else 1.0)
+        a, b, c = cache[ri]; S.append(a); H.append(b); O.append(c)
+    me.attributes["spd"].data.foreach_set("value", S); me.attributes["hi"].data.foreach_set("value", H); me.attributes["on"].data.foreach_set("value", O); me.update()
+
+# ---------------------------------------------------------------- traffic: a believable rush-hour picture (seeded, per road)
+_TR = {}
+def road_hash(ri, salt=0): return random.Random(ri * 7919 + salt).random()
+HOT = [((-240, 330), 380, 0.25), ((480, -330), 520, 0.15), ((-650, -480), 400, 0.35), ((180, 900), 300, 0.4)]   # downtown jams (x, y, radius, min speed)
+def road_mid(ri):
+    if ri not in _TR: p = CJ["r"][ri]["p"]; _TR[ri] = p[len(p) // 2]
+    return _TR[ri]
+def spd_rush(ri, level=1.0, seed=0):
+    """Speed 0..1 of road ri: free on small streets, slower near downtown hot spots, the freeways heavy inbound."""
+    r = CJ["r"][ri]; x, y = road_mid(ri); s = 0.75 + 0.25 * road_hash(ri, seed)
+    for (cx, cy), R, lo in HOT:
+        d = math.hypot(x - cx, y - cy)
+        if d < R: s = min(s, lerp(lo, 1.0, (d / R) ** 1.5) + 0.25 * road_hash(ri, seed + 1))
+    if r["c"] in ("motorway", "trunk", "motorway_link"): s = min(s, 0.18 + 0.35 * road_hash(ri, seed + 2))
+    return clamp(lerp(1.0, s, level))
+def spd_chain(c, level=1.0): return spd_rush(c["ri"][0], level)
+
+def build():
+    W_.clear(); reset_core(); make_camera()
+    sc = bpy.context.scene; sc.cycles.transparent_max_bounces = 16
+    build_sf(); build_city(); build_dc()
+    for o in bpy.data.objects:
+        for m in o.modifiers:
+            if m.type in ("ARMATURE", "PARTICLE_SYSTEM"): m.show_viewport = False
+STN = ["sf", "city", "dc"]
+def show_only(*names):
+    for n in STN:
+        c = bpy.data.collections.get(n)
+        if c: c.hide_render = n not in names
+
+# ================================================================ the timeline
+ORDER = [l["key"] for l in json.load(open(os.path.join(ROOT, "script.json")))]
+PRESENT = {l["key"] for l in LINES}
+def KT(k):
+    if k in PRESENT: return at(k)
+    for k2 in ORDER[ORDER.index(k) + 1:]:
+        if k2 in PRESENT: return at(k2)
+    return DUR
+def KE(k): return end(k) if k in PRESENT else KT(k)
+def WW(k, word, n=0, frac=None):
+    if k not in PRESENT: return KT(k)
+    hits = [w for w in WORDS.get(k, []) if w[0].lower().strip(",.?!:;").startswith(word.lower())]
+    if len(hits) > n: return at(k) + hits[n][1]
+    return at(k) + (frac if frac is not None else 0.0) * (end(k) - at(k))
+def FR(k, u): return KT(k) + u * (KE(k) - KT(k))
+TOP = 110 if LAND else 300
+def BIG(t, text, t0, t1, px=84, color="#ffffff", sub=None, y=None, x=None):
+    big(t, text, t0, t1, y=TOP if y is None else y, px=px if LAND else int(px * 0.9), color=color, sub=sub, x=BW / 2 if x is None else x)
+def PD(d): return d if LAND else d * 1.25
+GROUPS = []
+def group(first):
+    def deco(fn): GROUPS.append((first, fn)); return fn
+    return deco
+def cam(t, keys, fov_scale=True):
+    p, g, fv = path(t, keys); look(p, g, PD(fv) if fov_scale else fv)
+YEL = (255, 214, 90); CYAN = (140, 220, 255); GREEN = (120, 255, 150); RED = (255, 110, 110)
+def cut(t, tc, rgb=CYAN): fill(t, tc, rgb, 0.25)
+
+# ==== SHOTS HERE
+# ==== MAIN
+def state(t):
+    OV.clear()
+    for m_ in BLINKS: m_.node_tree.nodes[m_["clock"]].outputs[0].default_value = t
+    starts = [(0.0 if i == 0 else KT(k), fn) for i, (k, fn) in enumerate(GROUPS)]
+    idx = 0
+    for i, (s, fn) in enumerate(starts):
+        if t >= s: idx = i
+    s0 = starts[idx][0]; s1 = starts[idx + 1][0] if idx + 1 < len(starts) else DUR
+    W_["dof"] = None
+    starts[idx][1](t, s0, s1)
+    cd = W_["cam"].data; cd.dof.use_dof = W_["dof"] is not None
+    if cd.dof.use_dof: cd.dof.focus_distance = (W_["cam"].location - W_["dof"]).length; cd.dof.aperture_fstop = 2.2
+def dump_ov(t, path_):
+    from bpy_extras.object_utils import world_to_camera_view
+    sc = bpy.context.scene; cam_ = W_["cam"]; bpy.context.view_layer.update()
+    def pr(q):
+        v = world_to_camera_view(sc, cam_, V(q)); return [v.x * BW, (1 - v.y) * BH, v.z]
+    out = []
+    for it in OV:
+        it = dict(it)
+        for k in ("p", "a", "b"):
+            if k in it: it[k + "2"] = pr(it[k])
+        if "pts" in it: it["pts2"] = [pr(q) for q in it["pts"]]
+        out.append(it)
+    json.dump({"t": t, "ov": out}, open(path_, "w"))
+def render_to(path_, rs, samples):
+    sc = bpy.context.scene; sc.render.resolution_percentage = int(rs * 100); sc.cycles.samples = samples; sc.render.filepath = path_
+    bpy.ops.render.render(write_still=True)
+def line_t(spec):
+    if "@" in spec: k, u = spec.split("@"); return FR(k, float(u))
+    if "+" in spec and not spec[0].isdigit(): k, d = spec.split("+"); return KT(k) + float(d)
+    return float(spec)
+if __name__ == "__main__":
+    argv = sys.argv[1:]; cmd = argv[0] if argv else "still"
+    import time as _tm; _t0 = _tm.time(); build(); print("build", round(_tm.time() - _t0, 1), "s")
+    if cmd == "still":
+        ts = [line_t(x) for x in argv[1].split(",")]; rs = float(argv[2]) if len(argv) > 2 else 0.5; smp = int(argv[3]) if len(argv) > 3 else 16
+        tag = os.environ.get("TESTCAM", "")
+        for t in ts:
+            _t1 = _tm.time(); state(t); dump_ov(t, os.path.join(OUT, f"still_{t:06.2f}{tag}.json")); render_to(os.path.join(OUT, f"still_{t:06.2f}{tag}.png"), rs, smp); print("frame", round(_tm.time() - _t1, 1), "s")
+    elif cmd == "frames":
+        a, b = int(argv[1]), int(argv[2]); rs = float(argv[3]) if len(argv) > 3 else 1.0; smp = int(argv[4]) if len(argv) > 4 else 32
+        os.makedirs(os.path.join(OUT, "frames"), exist_ok=True); os.makedirs(os.path.join(OUT, "ov"), exist_ok=True)
+        for f in range(a, b):
+            state(f / FPS); dump_ov(f / FPS, os.path.join(OUT, "ov", f"{f:05d}.json")); render_to(os.path.join(OUT, "frames", f"{f:05d}.png"), rs, smp)
+    elif cmd == "probe":
+        exec(open(argv[1]).read())
+    elif cmd == "blend":
+        state(float(argv[1]) if len(argv) > 1 else 0.0); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "maps.blend"))
