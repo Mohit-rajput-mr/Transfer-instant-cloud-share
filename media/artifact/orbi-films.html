@@ -105,8 +105,15 @@ window.claude?.use?.("downloads").then((d) => { dl = d; }).catch(() => {});
 document.getElementById("list").addEventListener("click", async (e) => {
   const pb = e.target.closest("button[data-play]");
   if (pb) { const film = FILMS.find((x) => x.id === pb.dataset.play), f = film.small ? { ...film.small, id: film.id + "-720" } : film, st = document.getElementById("st-" + film.id); pb.disabled = true;
-    try { const b = await getBlob(f, st); st.textContent = ""; const v = document.createElement("video"); v.controls = true; v.playsInline = true; v.src = URL.createObjectURL(b);
-      const sc = document.getElementById("sc-" + film.id); sc.innerHTML = ""; sc.appendChild(v); v.play().catch(() => {}); } catch { st.textContent = "Couldn't load the video. Check the connection and try again."; pb.disabled = false; }
+    const sc = document.getElementById("sc-" + film.id);
+    const viaBlob = async () => { try { const b = await getBlob(f, st); st.textContent = ""; const v = mk(); v.src = URL.createObjectURL(b); sc.innerHTML = ""; sc.appendChild(v); v.play().catch(() => {}); } catch { st.textContent = "Couldn't load the video. Check the connection and try again."; pb.disabled = false; } };
+    const mk = () => { const v = document.createElement("video"); v.controls = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.poster = film.poster; return v; };
+    if (f.parts.length === 1) {   // stream the single phone file directly: starts fast, no 20-30 MB held in phone memory
+      const v = mk(); let fell = false; const fall = () => { if (fell) return; fell = true; viaBlob(); };
+      v.addEventListener("error", fall, { once: true }); v.src = f.parts[0]; sc.innerHTML = ""; sc.appendChild(v); st.textContent = "Loading…";
+      v.addEventListener("playing", () => { st.textContent = ""; }, { once: true }); v.addEventListener("loadeddata", () => { st.textContent = ""; }, { once: true });
+      v.play().catch(() => { st.textContent = "Tap ▶ on the video to play."; });
+    } else await viaBlob();
     return; }
   const b = e.target.closest("button[data-id]"); if (!b) return;
   const film = FILMS.find((x) => x.id === b.dataset.id), st = document.getElementById("st-" + film.id);
