@@ -18,6 +18,13 @@ for a in TEX:
 MAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "maps-film", "source")
 if not os.path.exists(os.path.join(MAPS, "assets", "hdri", "shanghai_bund.exr")):
     subprocess.run([sys.executable, "fetch_assets.py"], cwd=MAPS, check=True)
+# the render farm ships only this film's assets/ to the render jobs: carry the Maps film's files along (a merge)
+import shutil as _sh
+for dp, dn, fn in os.walk(os.path.join(MAPS, "assets"), followlinks=True):
+    rel = os.path.relpath(dp, os.path.join(MAPS, "assets"))
+    for f in fn:
+        dst = os.path.join("assets", rel, f)
+        if not os.path.exists(dst): os.makedirs(os.path.dirname(dst), exist_ok=True); _sh.copy(os.path.join(dp, f), dst)
 
 # Microsoft Rocketbox (MIT): the crowd in the park + their clips (run, look around)
 import glob, shutil

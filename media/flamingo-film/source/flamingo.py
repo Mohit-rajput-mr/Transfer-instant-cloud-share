@@ -473,7 +473,8 @@ def build_props():
     FX["dust_m"] = dm
     # the car set's ground: the dry mud flat, a gravel road along x
     def hz(x, y): return 0.0 + 0.02 * noise.noise(V((x * 0.3, y * 0.3, 5)))
-    rd = M.pbr("road", "brown_mud_02", scale=0.5, bump=0.4); M.move_to(M.grid("car_ground", -60, 400, 10, 70, 0.6, hz, rd), cc)
+    rd = M.pbr("road", "brown_mud_02", scale=0.5, bump=0.4); g_ = M.grid("car_ground", -60, 400, 10, 70, 0.6, hz, rd); M.move_to(g_, cc)
+    FX["cg"] = g_; FX["cg_road"] = rd; FX["cg_burnt"] = M.pbr("burnt", "burned_ground_01", scale=1.2, bump=0.5)
 
 def build_flight():
     """The flying flamingo: a rigged stork in flight (CC BY, wing-beat clip) recoloured: pink body, black flight feathers,
@@ -507,7 +508,7 @@ def build_flight():
 def build_crowd():
     """Alamo Square, San Francisco (real place, the city's terrain height): ten Rocketbox people on the lawn."""
     cl = coll("park"); PX, PY = -2824.0, -1061.0; z0 = M.GZ(PX, PY); FX["park"] = V((PX, PY, z0))
-    gm = M.pbr("lawn", "leafy_grass", scale=0.35, bump=0.3)
+    gm = M.pbr("lawn", "leafy_grass", scale=0.6, bump=0.3, rough_mul=2.5, tint=(0.75, 0.95, 0.6))
     def hz(x, y): return M.GZ(x, y) + 0.3 + 0.05 * noise.noise(V((x * 0.2, y * 0.2, 7)))   # follows the real hill
     z0 = hz(PX, PY); FX["park"] = V((PX, PY, z0))
     M.move_to(M.grid("lawn", PX - 70, PX + 70, PY - 70, PY + 70, 0.7, hz, gm), cl)
@@ -710,7 +711,7 @@ def g_tyres(t, s0, s1): s_tyres(t, s0, s1)
 def car_place(x):
     c = FX["car"]; c.location = (x, 40, 0.05); c.rotation_euler = (0, 0, 0 if FX["car_long_x"] else math.pi / 2)
 def s_chiron(t, s0, s1, drive=False):
-    show_only("car"); lagoon_light(0.15); car_place(25)
+    show_only("car"); lagoon_light(0.15); car_place(25); FX["cg"].data.materials[0] = FX["cg_road"]
     for d in FX["dust"]: d.hide_render = True
     c = V((25, 40, 0.6)); a = lerp(-0.9, 0.5, sm(span(t, s0, s1 + 1.5)))
     p = c + V((math.cos(a) * 6.2, math.sin(a) * 6.2 - 0.0, 0.5 - 0.3 * math.sin(a)))
@@ -720,7 +721,7 @@ def s_chiron(t, s0, s1, drive=False):
 @group("chiron")
 def g_chiron(t, s0, s1): s_chiron(t, s0, s1)
 def s_hp(t, s0, s1):
-    show_only("car"); lagoon_light(0.15)
+    show_only("car"); lagoon_light(0.15); FX["cg"].data.materials[0] = FX["cg_road"]
     u = max(0.0, t - (s0 + 0.3)); x = 25 + 0.5 * 9.0 * u * u   # ~0-100 km/h in 2.4 s (the real Chiron's figure)
     car_place(x)
     for i, d in enumerate(FX["dust"]):
@@ -747,11 +748,14 @@ def g_bomb(t, s0, s1): s_bomb(t, s0, s1)
 def s_tsar(t, s0, s1):
     """TSAR FLAMBOMBA: the hero shot (also the thumbnail frame). Red dusk, camera shake on the shout."""
     show_only("hero", "car"); lagoon_light(0.9)
+    M.sky(k=1.0, elev=1.2, azim=290, strength=0.6, sun=0.0, sun_rgb=(1, 0.35, 0.15), night=0.0, fog=420, fog_rgb=(0.55, 0.2, 0.12))
+    sn = FX["sun"]; sn.data.energy = 3.2; sn.data.color = (1.0, 0.38, 0.2); sn.rotation_euler = Euler((math.radians(84), 0, math.radians(110)))
+    FX["cg"].data.materials[0] = FX["cg_burnt"]
     for d in FX["dust"]: d.hide_render = True
     FX["car"].location = (500, 500, -50)
     c = V((0, 40, 2.2)); sh = shake(t, s0, s1 + 0.5, 0.06)
     cam(t, [(s0, (4.5, 34.5, 0.6), c, 46), (s1, (3.6, 35.6, 0.7), c + V((0, 0, 0.4)), 46)], sh)
-    BIG(t, "TSAR", s0 + 0.15, s1 + 0.3, px=160, color=RD, sub="FLAMBOMBA", y=260)
+    BIG(t, "TSAR", s0 + 0.15, s1 + 0.3, px=170, color=RD, y=230); BIG(t, "FLAMBOMBA", s0 + 0.15, s1 + 0.3, px=118, color=PK, y=420)
 @group("tsar")
 def g_tsar(t, s0, s1):
     tf = KE("tsar") - 0.55
@@ -811,7 +815,10 @@ def g_run(t, s0, s1):
     else:
         show_only("sf", "boom", "park"); M.sky(k=1.0, elev=24, azim=40, strength=0.45, sun=2.5, sun_rgb=(1, 0.8, 0.6), night=0.0, fog=30000)
         boom_state(t, tb); u = t - tb; s_park_people(t, tev + 0.1)
-        pk_ = FX["park"]; cp_ = pk_ + V((-1.0, -9.0 - 1.5 * u, 0)); cp_.z = M.GZ(cp_.x, cp_.y) + 1.9; M.look(cp_ + shake(t, tb, tb + 3, 0.12 * math.exp(-u)), V((0, 0, 900 + 900 * sm(clamp(u / 4)))), 58)
+        pk_ = FX["park"]; d_ = V((-0.79, -0.62, 0)); run_d = 5.4 * (t - tev - 0.1) + 7.0
+        cp_ = pk_ + d_ * run_d; cp_.z = M.GZ(cp_.x, cp_.y) + 1.5
+        tg_ = pk_.lerp(V((0, 0, 700 + 900 * sm(clamp(u / 4)))), 0.0) + V((0, 0, 0)); aim = (V((0, 0, 500 + 700 * sm(clamp(u / 4)))) - cp_).normalized()
+        M.look(cp_ + shake(t, tb, tb + 3, 0.12 * math.exp(-u)), cp_ + aim * 30 + V((0, 0, -2.2)), 50)
         M.fill(t, KT("end") - 0.15, (255, 255, 255), 0.4)
 
 @group("end")
@@ -819,6 +826,7 @@ def g_end(t, s0, s1):
     show_only("lagoon"); lagoon_light(1.0); flamingo_reset(); lagoon_props(berries=0, tyres=False)
     fl_pose("fl", look=-0.35, sway_t=t)
     cam(t, [(s0, (1.4, -2.2, 0.75), (0, -0.2, 0.78), 40), (s1 + 1, (2.6, -3.8, 1.0), (0, -0.2, 0.8), 40)])
+    BIG(t, "ORBITRANSFER.COM", s0 + 0.2, s1 + 2, px=92, color="#ffffff", sub="NOW YOU KNOW", y=420)
 
 # ---- the first 5 s: thumbnail frame + a fast trailer of the whole film (owner rule 2026-12-20)
 TRAILER = [(1.3, "tsar", 0.5), (0.45, "q", 0.95), (0.4, "grey", 0.75), (0.4, "food", 0.6), (0.45, "tyres", 0.8), (0.5, "chiron", 0.5),
@@ -833,7 +841,7 @@ def g_hook(t, s0, s1):
             if k == "run" and u > 0.9: src = KE("run") + 2.2 + (t - T_)
             idx = [kk for kk, _ in GROUPS].index(k); GROUPS[idx][1](src, KT(k), KT(ORDER[ORDER.index(k) + 1]) if ORDER.index(k) + 1 < len(ORDER) else DUR)
             M.OV.clear()
-            if k == "tsar": BIG(t, "TSAR", 0, 99, px=170, color=RD, sub="FLAMBOMBA", y=260); BIG(t, "?", 0, 99, px=140, y=1500)
+            if k == "tsar": BIG(t, "TSAR", 0, 99, px=170, color=RD, y=230); BIG(t, "FLAMBOMBA", 0, 99, px=118, color=PK, y=420); BIG(t, "?", 0, 99, px=140, y=1500)
             M.fill(t, T_ + d, (255, 255, 255), 0.06)
             return
         T_ += d
