@@ -80,6 +80,9 @@ export interface WorkspaceRec {
   lat: number | null;
   lon: number | null;
   created_at: string;
+  /** on an account: never closes (else a guest workspace, closes 4 h after it was made) */
+  kept?: boolean;
+  closed?: boolean;
   people: number;
   files: number;
   bytes: number;

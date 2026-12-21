@@ -349,11 +349,12 @@ function Dashboard({ data, events, now, since, onSince, onRefresh, onLogout }: {
             <div className="hq-ws-list">
               {wsList.length === 0 ? <p className="mono dim">No workspaces yet</p> : (
                 <table>
-                  <thead><tr><th>Workspace</th><th>Host · account</th><th>Where</th><th>Made</th><th>People</th><th>Files</th><th>Notes</th><th>Tasks</th><th>Downloads</th><th>Last active</th></tr></thead>
+                  <thead><tr><th>Workspace</th><th>Status</th><th>Host · account</th><th>Where</th><th>Made</th><th>People</th><th>Files</th><th>Notes</th><th>Tasks</th><th>Downloads</th><th>Last active</th></tr></thead>
                   <tbody>
                     {wsList.map((w) => (
                       <tr key={w.slug}>
-                        <td><b>{w.title ?? w.slug}</b>{w.priv ? " 🔒" : ""}</td>
+                        <td><b>{w.title ?? w.slug}</b>{w.priv ? <span className="dim"> · private</span> : null}</td>
+                        <td>{w.closed ? "Closed" : w.kept ? "On account" : `Guest · ${Date.parse(w.created_at) + 4 * 3600_000 > Date.now() ? "closes in 4 h" : "closed"}`}</td>
                         <td>{w.host ?? "—"}<br /><span className="dim">{w.email ?? ""}</span></td>
                         <td>{[w.city, w.country].filter(Boolean).join(", ") || "—"}</td>
                         <td>{new Date(w.created_at).toLocaleString()}</td>

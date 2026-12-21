@@ -71,7 +71,8 @@ export async function POST(req: NextRequest) {
   if (!made) return NextResponse.json({ error: "That name is taken. Search for it to join, or pick another" }, { status: 409 });
   const { meta, owner } = made;
   // HQ's Workspace globe: who made it (account), where (IP city) and when; never what is in it
-  if (user) await rpc("orbit_workspace_add", { p: { slug: meta.slug, user: user.id, email: user.email ?? "", ...geo(req) } }).catch(() => {});
+  // every workspace is recorded for HQ (guest ones too: kept only with an account, migration 047)
+  if (work) await rpc("orbit_workspace_add", { p: { slug: meta.slug, user: user?.id ?? "", email: user?.email ?? "", ...geo(req) } }).catch(() => {});
   const dh = devHash(deviceId);
   await addMember(meta.slug, dh, handle);
   return NextResponse.json({ slug: meta.slug, title: meta.title, priv: meta.priv, work: !!meta.work, handle, token: tokenFor(meta.slug, dh), chan: chanFor(meta.slug), owner });

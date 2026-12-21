@@ -799,3 +799,6 @@ G. Earth button: owner rejected zoom-out→Earth; button kept. If owner says rem
 - Still open in Supabase: `orbit_session_forget` and `orbit_reap_anon` from migration 020 (the SQL tool timed out on them).
 
 - 2026-12-14 · Defect: in a workspace (Work look) the room's green "closes in" pill sat under the ALL/MINE scope tabs (top centre overlap). Root cause: workspaces now have an end time, so the Classic `.space-clock` rendered in Work look too, duplicating the Work bar's "Closes in" clock. Fix: `html[data-ui="work"] .space-clock { display:none }` (globals.css). Tested: local dev + Playwright workspace, top bar clean, clock still in Work bar.
+
+- 2026-12-21 · Removed `/revolut` (page + public/revolut images), owner asked.
+- 2026-12-21 · Defect: HQ "Orbi Transfer · Workspace" globe/table empty. Root cause: `public.workspaces` got a row only when a workspace was made while logged in (0 rows; guests can make workspaces since 046). Fix: migration 047 (applied) adds `kept`; every workspace is recorded at creation (guest = kept false); keep/keep_all only act on kept rows (guest workspaces still close at 4 h); "Keep it" upgrades the row. HQ overview backfills older workspaces from the sealed metas once. Table gains a Status column. Not tested on live HQ (needs admin login).

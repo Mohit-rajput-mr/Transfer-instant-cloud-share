@@ -312,7 +312,7 @@ export async function allSpaces(limit = 200) {
     .slice(0, limit)
     .map((r) => {
       const meta = unseal(r.meta);
-      return meta ? { slug: r.slug, title: meta.title, priv: meta.priv, anon: !!meta.anon, at: meta.at, members: r.members, kicked: r.kicked } : null;
+      return meta ? { slug: r.slug, title: meta.title, priv: meta.priv, anon: !!meta.anon, work: !!meta.work, user: meta.user ?? null, at: meta.at, members: r.members, kicked: r.kicked } : null;
     })
     .filter((x): x is NonNullable<typeof x> => !!x);
 }

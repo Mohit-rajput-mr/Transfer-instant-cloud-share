@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin";
 import { rpc } from "@/lib/server";
-import { getMeta, untag } from "@/lib/spaces";
+import { allSpaces, getMeta, untag } from "@/lib/spaces";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +24,15 @@ export async function GET(req: NextRequest) {
     rpc<{ points?: unknown; visitors?: unknown; routes?: unknown; uploads?: unknown; notes?: unknown }>("orbit_admin_pins", { p_since: since }).catch(() => null),
   ]);
   // workspaces (migration 045): where, when and counts; the title and host come from each sealed meta
-  const ws = await rpc<{ slug: string }[]>("orbit_admin_workspaces", {}).catch(() => []);
+  // every workspace ever made is recorded (migration 047); ones made before that are added here once
+  const listWs = () => rpc<{ slug: string }[]>("orbit_admin_workspaces", {}).catch(() => [] as { slug: string }[]);
+  let ws = await listWs();
+  const known = new Set((ws ?? []).map((w) => w.slug));
+  const missing = (await allSpaces(400).catch(() => [])).filter((s) => s.work && !s.anon && !known.has(s.slug));
+  if (missing.length) {
+    await Promise.all(missing.map((s) => rpc("orbit_workspace_add", { p: { slug: s.slug, user: s.user ?? "" } }).catch(() => {})));
+    ws = await listWs();
+  }
   const workspaces = await Promise.all((ws ?? []).map(async (w) => {
     const m = await getMeta(w.slug).catch(() => null);
     return { ...w, title: m?.title ?? null, host: m?.host ?? null, priv: m?.priv ?? null };
