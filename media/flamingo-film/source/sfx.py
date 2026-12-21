@@ -126,19 +126,22 @@ put(wh, t_drop + 0.2, 0.05)
 
 # ---------------- park: every person, their own voice, running ----------------
 crowd = json.load(open("vo/crowd/crowd.json")) if os.path.exists("vo/crowd/crowd.json") else []
-start = t_ev - 0.6
+start = t_ev - 0.6; cb = np.zeros((2, N))
 for i, c in enumerate(crowd):
     y, sr = sf.read(c["f"]); y = resample_poly(y, SR, sr)
     t0 = start + (i * 0.27) % 3.2 + rng.uniform(0, 0.15)
     if t0 > t_boom - 0.2: continue
     y = y[: int((t_boom - t0) * SR)]
-    put(y, t0, rng.uniform(0.18, 0.32), rng.uniform(-0.8, 0.8))
+    put(y, t0, rng.uniform(0.18, 0.32), rng.uniform(-0.8, 0.8), cb)
 for k in range(40):   # the far crowd: many more screams
     t0 = rng.uniform(start, t_boom - 0.3); d = min(rng.uniform(0.5, 1.6), t_boom - t0)
-    put(scream(d, rng.uniform(330, 1000)), t0, rng.uniform(0.02, 0.06), rng.uniform(-1, 1))
+    put(scream(d, rng.uniform(330, 1000)), t0, rng.uniform(0.02, 0.06), rng.uniform(-1, 1), cb)
 for k in np.arange(t_ev, t_boom, 0.09):   # running feet on grass
     put(lpf(noise(0.06), 700) * dec(0.06, 60), k + rng.uniform(0, 0.05), 0.08, rng.uniform(-0.6, 0.6))
 
+# the narrator rides on top: crowd ducked while he shouts, then it swells for the last half second before the flash
+dk = np.ones(N); a_, b_ = int(T["run"] * SR), int(E["run"] * SR); dk[a_:b_] = 0.35; dk = np.convolve(dk, np.ones(4800) / 4800, "same")
+out += cb * dk
 # hard cut to silence at the flash, then the blast
 cut = int((t_boom + 0.08) * SR); out[:, cut:] = 0
 t_bl = t_boom + 0.35
