@@ -1,0 +1,155 @@
+[
+ {
+  "key": "t_intro",
+  "text": "Your map says twenty-two minutes, before you've even seen the road. So how does it know?",
+  "emo": 1.15,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.15,
+  "short": true
+ },
+ {
+  "key": "q_hook",
+  "text": "You type an address, and the map says: twenty-two minutes. And most of the time, it's right. How can it see the future?",
+  "emo": 1.05,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.15,
+  "short": true
+ },
+ {
+  "key": "a_phones",
+  "text": "It starts with phones. When people drive with location turned on, their phones share their speed, without names attached. Put millions together, and every road shows how fast it's moving, right now.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_colors",
+  "text": "That's where the colours come from. Green means no delays. Orange: some traffic. Red: slow. And the darker the red, the slower it is.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "q_future",
+  "text": "But right now isn't enough. Your drive takes twenty minutes. By the time you get there, that road could look totally different.",
+  "emo": 1.1,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.15,
+  "short": true
+ },
+ {
+  "key": "a_history",
+  "text": "So the map also remembers. It keeps years of traffic history for every road. On one California freeway, cars do sixty-five miles an hour at six in the morning, and fifteen to twenty in the late afternoon.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_mix",
+  "text": "Mix the past with the present, and you can guess the future: how busy each road will be at the moment you reach it.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_super",
+  "text": "Then comes the AI. Google's DeepMind lab cut the roads into supersegments: chains of road that share lots of traffic.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_gnn",
+  "text": "A graph neural network sees those roads as a web. A jam on a side street can spill onto the main road, and the network learns how. It even predicts the delays at turns and merges.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_50",
+  "text": "Google says its arrival times were already right on over ninety-seven percent of trips. The new AI made them up to fifty percent more accurate in cities like Sydney, Tokyo and Berlin.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_route",
+  "text": "It picks your route too. If one way is about to clog up, it finds you a quieter one. It prefers a highway over small roads with lots of stops, and it avoids gravel and dirt.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_reports",
+  "text": "Drivers help as well. A crash, construction, a stalled car, a closed lane: people report them, and the map warns everyone behind. Cities add speed limits, tolls and closed roads.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ },
+ {
+  "key": "a_covid",
+  "text": "Then, in twenty twenty, lockdowns cut world traffic by up to half. Old habits stopped working overnight, so the map started trusting the last two to four weeks over anything older.",
+  "emo": 0.8,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": false
+ },
+ {
+  "key": "a_scale",
+  "text": "Every day, people drive over one billion kilometres with Google Maps, in more than two hundred and twenty countries and territories.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": false
+ },
+ {
+  "key": "q_wrong",
+  "text": "So why is it sometimes wrong?",
+  "emo": 1.1,
+  "gap": 0.12,
+  "voice": "default",
+  "hold": 0.15,
+  "short": false
+ },
+ {
+  "key": "a_wrong",
+  "text": "Because nobody can see a crash before it happens. When the unexpected hits, the map finds out from the drivers stuck in it, and updates the time for everyone else.",
+  "emo": 0.85,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": false
+ },
+ {
+  "key": "a_end",
+  "text": "So next time it says twenty-two minutes, it's not a lucky guess. It's millions of drivers, years of history, and an AI that sees the city as a web. Orbi Transfer dot com. Now you know.",
+  "emo": 0.9,
+  "gap": 0.12,
+  "voice": "voices/narr.wav",
+  "hold": 0.25,
+  "short": true
+ }
+]
