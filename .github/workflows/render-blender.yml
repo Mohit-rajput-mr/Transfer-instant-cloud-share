@@ -111,10 +111,13 @@ jobs:
           ffmpeg -loglevel error -framerate $FPS -start_number $a -i build/comp/%05d.png -frames:v $(( b - a )) \
             -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p -g $FPS \
             "$GITHUB_WORKSPACE/seg_$(printf %05d $a).mp4"
+          cp build/comp/ov_*.json "$GITHUB_WORKSPACE/" 2>/dev/null || true   # text layer data (films whose text is laid on afterwards)
       - uses: actions/upload-artifact@v4
         with:
           name: seg-${{ matrix.shard }}
-          path: seg_*.mp4
+          path: |
+            seg_*.mp4
+            ov_*.json
           retention-days: 2
           if-no-files-found: ignore
   join:
@@ -134,5 +137,6 @@ jobs:
           f=${{ needs.plan.outputs.film }}
           ffmpeg -loglevel error -f concat -safe 0 -i list.txt -c copy -movflags +faststart "$f-video.mp4"
           ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 "$f-video.mp4"
-          gh release create "render-$f-${{ github.run_id }}" "$f-video.mp4" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          ls ov_*.json >/dev/null 2>&1 && zip -q "$f-text.zip" ov_*.json
+          gh release create "render-$f-${{ github.run_id }}" "$f-video.mp4" $(ls "$f-text.zip" 2>/dev/null) --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --prerelease --title "render $f ${{ github.run_id }}" --notes "Frames of $f rendered by the render-blender workflow (video only)."

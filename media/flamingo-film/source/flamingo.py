@@ -702,7 +702,7 @@ def cam(t, keys, sh=None):
     p, g, fv = M.path(t, keys)
     if sh is not None: p = p + sh; g = g + sh * 0.6
     M.look(p, g, fv)
-def TITLE(t, text, t0, t1, y, px, grad=("#ffe14d", "#ff2f7d"), tilt=0.0, shake_=0.0, pop=True): M.ov("title", text=text, t0=t0, t1=t1, y=y, px=px, grad=list(grad), tilt=tilt, shake=shake_, pop=pop) if t0 <= t < t1 else None
+# Titles and names are NOT in the 3D render: they are in text.json, laid on top by media/kit/text_layer.py (change a word = seconds).
 VIEW = dict(yard=("Khronos PBR Neutral", 0.12, "None"), studio=("Khronos PBR Neutral", -0.22, "None"), city=("Khronos PBR Neutral", 0.0, "None"), boom=("Khronos PBR Neutral", -0.25, "None"))
 def sky_(**k):
     """M.sky, but only when something changes (a touched material is re-sent to the renderer every frame)."""
@@ -929,7 +929,7 @@ def s_tsar(t, s0, s1):
     M.fill(t, TR, (255, 225, 240), 0.06); sh = shake(t, s0, TR + 0.1, 0.0) + V((noise.noise(V((t * 21, 5, 0))), 0, noise.noise(V((t * 21, 9, 0))))) * (0.022 * e * e if a < 0 else 0) + shake(t, TR, TR + 0.55, 0.10) + shake(t, TB, TB + 0.5, 0.07)
     if a < 0: cam(t, [(s0, (0.36, -2.0, 0.85), (0.12, 0, 0.88), 31), (TR, (0.30, -1.75, 0.80), (0.08, 0, 0.84), 31)], sh)
     else: cam(t, [(TR, (1.10, -2.45, 0.50), (0.10, 0, 0.84), 36), (TB, (1.35, -2.40, 0.40), (0.12, 0, 0.86), 36), (TB + 0.25, (1.75, -2.35, 0.34), (0.16, 0, 0.88), 38), (TB + 1.1 * KQ, (1.90, -2.05, 0.34), (0.20, 0, 0.90), 38), (s1, (1.72, -1.72, 0.36), (0.20, 0, 0.90), 36)], sh)
-    TITLE(t, "TSAR", TR, s1 + 0.4, 1475, 170, ("#ffe14d", "#ff5a1f"), -4); TITLE(t, "FLAMBOMBA!", TB, s1 + 0.4, 1650, 176, ("#ffd34d", "#ff2f7d"), -3, 5.0); W_["mb"] = 2 if a > -0.3 and (a < 0.6 or 0 <= b < 0.6) else 1
+    W_["mb"] = 2 if a > -0.3 and (a < 0.6 or 0 <= b < 0.6) else 1
 
 def s_lift(t, s0, s1):
     """Crouch, ignition, she is gone: smoke rolls over the lawn, the keeper is blown off his feet, his hat stays in the air."""
@@ -952,7 +952,7 @@ def s_lift(t, s0, s1):
         if "hat_w" not in FX: keeper_anim(ti + 0.079, "m_idle_look_around_01", 2.0); FX["hat_w"] = FX["hat"].matrix_world.copy()
         keeper_anim(t, "m_run_fast_01", 0.0, m=mv, hat=False); FX["hat"].matrix_world = Matrix.Translation(V((-0.25 * kb, 0.1 * kb, 1.9 * kb - 2.3 * kb * kb))) @ FX["hat_w"] @ Matrix.Rotation(7 * kb, 4, "Z") @ Matrix.Rotation(0.5 * math.sin(6 * kb), 4, "X")
     hp = B.w(B.Mb, (0.02, 0.1, 0.8)); follow = sm(clamp((u - 0.06) / 0.35)); g_ = V((0.05, 0, 0.88)).lerp(V((hp.x * 0.72, 0, hp.z * 0.80)), follow); cam(t, [(s0, (1.72, -1.72, 0.36), (0.20, 0, 0.90), 36), (s0 + 0.22, (1.25, -2.85, 0.42), g_, 34), (s1, (0.9, -3.15, 0.50), g_, 31)], shake(t, ti - 0.1, s1 + 0.5, 0.09))
-    TITLE(t, "TSAR", 0, s0 + 0.3, 1475, 170, ("#ffe14d", "#ff5a1f"), -4, pop=False); TITLE(t, "FLAMBOMBA!", 0, s0 + 0.3, 1650, 176, ("#ffd34d", "#ff2f7d"), -3, 5.0, pop=False); W_["mb"] = 3
+    W_["mb"] = 3
 
 def city_light(azim=230, elev=38, fog=9000, mode="city"): world_mode(mode); sky_(k=1.0, elev=elev, azim=azim, strength=0.42, sun=4.2, sun_rgb=(1, 0.92, 0.80), night=0.0, fog=fog, fog_rgb=(0.30, 0.56, 0.92)); M.traffic_state(k=0.0) if hasattr(M, "traffic_state") else None
 def fly(P, t, hdg=0.0, bank=0.0, nose=0.0, **kw):
@@ -1048,7 +1048,7 @@ def s_boom(t, s0, s1):
         for i in range(60): age = (i + (u * 30) % 1) / 30.0; it.append((tail + f_ * 7.0 * age, (0.10 + 0.40 * age) * (0.8 + 0.4 * ((i * 7) % 10) / 10), (i, 2 * i + t, 0)))
     FX["whitep"].set(it); M.look(C + shake(t, s0 - 0.5, s0 + 1.8, 0.4), C + aim * 100, 46)
     if u < 0.40: M.ov("fill", rgb=[196, 160, 128], alpha=(1 - u / 0.40) ** 1.5, t0=0, t1=99)   # out of the dust
-    TITLE(t, "ORBI.FILMS", s0 + 2.15, s1 + 2, 235, 168, ("#ffffff", "#ffd9e6")); TITLE(t, "orbitransfer.com", s0 + 2.35, s1 + 2, 385, 70, ("#ffffff", "#ffd9e6")); W_["mb"] = 2 if 1.0 < u < 3.6 else 1
+    W_["mb"] = 2 if 1.0 < u < 3.6 else 1
 
 SHOTS = [(0.0, s_hook), (7.10, s_grey), (10.10, s_food), (14.85, s_bomb), (20.00, s_tsar), (23.50, s_lift), (24.45, s_flight), (25.75, s_fall), (26.45, s_run), (27.65, s_ruin), (29.75, s_boom)]
 def dress_city():

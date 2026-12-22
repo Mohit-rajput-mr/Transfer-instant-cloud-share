@@ -105,9 +105,10 @@ def fitpx(p, text, px, margin=70):
         px -= 2
     return px
 def fade(t, t0, t1, f=0.3): return max(0.0, min(1.0, (t - t0) / f, (t1 - t) / f))
-def draw(t, items, W, H):
+PICTURE = ("fill", "bloom")   # overlay kinds that belong to the picture; every other kind is text / graphics and stays on its own layer
+def draw(t, items, W, H, captions=True):
     p = Painter(W, H); edge = {"l": 0, "r": 0}
-    cap = next((c for (t0, t1, c) in CH if t0 <= t < t1), None)
+    cap = next((c for (t0, t1, c) in CH if t0 <= t < t1), None) if captions else None
     if cap: p.boxes.append((90 * p.k, (p.CY - 70) * p.k, (p.BW - 90) * p.k, (p.CY + 70) * p.k))   # labels keep clear of the caption
     for it in items:   # big numbers first claim their space, so labels keep clear of them
         if it["k"] == "counter":
@@ -222,15 +223,18 @@ def motion_blur(a, prev, nxt, taps=13, shutter=0.5):
     L = (A.astype(np.float32) / 255) ** 2.2; acc = np.zeros_like(L)
     for i in range(taps): u = ((i + 0.5) / taps - 0.5) * shutter; acc += cv2.remap(L, X + F[..., 0] * u, Y + F[..., 1] * u, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     return Image.fromarray((np.clip(acc / taps, 0, 1) ** (1 / 2.2) * 255 + 0.5).astype(np.uint8))
-def comp_one(png, js, outp, prev=None, nxt=None):
+def comp_one(png, js, outp, prev=None, nxt=None, clean=False):
     im = Image.open(png).convert("RGB"); d = json.load(open(js)); t = d["t"]; near = lambda p, a, b: Image.open(p).convert("RGB") if p and os.path.exists(p) and not any(a < c + 1e-4 and c - 1e-4 <= b for c in CUTS) else None; dt = 1 / 25
     if prev or nxt: im = motion_blur(im, near(prev, t - dt + 2e-4, t), near(nxt, t + 2e-4, t + dt))
     bl = max([it.get("s", 0.0) for it in d["ov"] if it["k"] == "bloom"] + [0.0])
     if bl > 0: im = bloom(im, bl)
-    ov = draw(d["t"], d["ov"], im.width, im.height)
+    ov = draw(d["t"], [it for it in d["ov"] if not clean or it["k"] in PICTURE], im.width, im.height, captions=not clean)
     im.paste(ov, (0, 0), ov); im.save(outp)
+    return [it for it in d["ov"] if it["k"] not in PICTURE]
 if __name__ == "__main__":
     if sys.argv[1] == "--still": comp_one(sys.argv[2], sys.argv[3], sys.argv[4])
     else:
         fr, ovd, od, a, b = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]); os.makedirs(od, exist_ok=True)
-        for f in range(a, b): comp_one(os.path.join(fr, f"{f:05d}.png"), os.path.join(ovd, f"{f:05d}.json"), os.path.join(od, f"{f:05d}.png"), os.path.join(fr, f"{f - 1:05d}.png"), os.path.join(fr, f"{f + 1:05d}.png"))
+        T = {}   # the picture without a word on it; what the text layer needs (tracked labels, counters) goes to ov_<first>.json
+        for f in range(a, b): T[f] = comp_one(os.path.join(fr, f"{f:05d}.png"), os.path.join(ovd, f"{f:05d}.json"), os.path.join(od, f"{f:05d}.png"), os.path.join(fr, f"{f - 1:05d}.png"), os.path.join(fr, f"{f + 1:05d}.png"), clean=True)
+        json.dump({f: v for f, v in T.items() if v}, open(os.path.join(od, f"ov_{a:05d}.json"), "w"))
