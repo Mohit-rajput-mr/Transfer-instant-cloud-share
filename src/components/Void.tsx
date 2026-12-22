@@ -66,6 +66,8 @@ import { dialogOpen } from "@/lib/dialog";
 import KindFilter from "./KindFilter";
 import ScopeTabs from "./ScopeTabs";
 import AccountChip from "./AccountChip";
+import ChatButton from "./chat/ChatButton";
+import { chatStay } from "@/lib/chat";
 
 /** a task with a change applied the way the server will (so the screen updates before it answers) */
 function applyEdit(t: Task, c: { text?: string; route?: string[]; stage?: number }, by: string): Task {
@@ -2044,6 +2046,7 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
       e.preventDefault();
       e.returnValue = "";
     };
+    chatStay.busy = cloudSaving;
     window.addEventListener("pagehide", bye);
     window.addEventListener("beforeunload", ask);
     return () => {
@@ -2912,6 +2915,7 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
           <span className="m-sp" />
           {!anonNow && anonOffButton("m-ic lg-press")}
           {pinButton("m-ic lg-press")}
+          <ChatButton className="m-ic lg-press" label="Chat with the developer">{null}</ChatButton>
           <button className="m-ic lg-press" onClick={() => setPanel({ kind: "menu" })} aria-label={kind === "all" ? "Menu" : "Menu, filter on"}><LuMenu />{kind !== "all" && <i className="m-dot" />}</button>
         </div>
         <div className="top-row">
@@ -2966,6 +2970,8 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
             <AccountChip className="hd-ic lg-press hd-acc">{(label, on) => <LuUser aria-label={on ? `Account: ${label}` : "Log in"} />}</AccountChip>
             {/* when the links don't fit on one row (tablets, small windows, short landscape) they live in the menu */}
             <button className="hd-ic lg-press nav-menu" onClick={() => setPanel({ kind: "menu" })} aria-label="Menu" title="Menu"><LuMenu aria-hidden /></button>
+            {/* the developer's chat: always in the bar, never folded into the menu */}
+            <ChatButton className="pill lg-press chat-pill" label="Chat with the developer"><span>Chat</span></ChatButton>
             {/* owner 2026-11-19: no Send here (the big Send button stays) and no separate +; one white "+ Space" */}
             <button className="pill solid lg-press send-pill" onClick={() => setPanel({ kind: "space", start: ":create" })} aria-label="Create a space"><LuPlus aria-hidden className="ic-inline" /> Space</button>
           </div>

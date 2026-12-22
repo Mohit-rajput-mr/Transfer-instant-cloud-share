@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useDialog } from "@/lib/dialog";
 import Link from "next/link";
 import AccountChip from "./AccountChip";
+import { openChat } from "@/lib/chat";
+import { HoodIcon } from "./chat/Hooded";
 import { LuArchive, LuArrowUp, LuBriefcase, LuChevronRight, LuCircleHelp, LuFileText, LuGlobe, LuImage, LuInfo, LuMapPin, LuLayoutGrid, LuLink, LuListChecks, LuMessageSquareText, LuMoon, LuMusic, LuOrbit, LuPalette, LuRocket, LuShieldCheck, LuSun, LuTimer, LuUser, LuUserX, LuVideo, LuWifi, LuX } from "react-icons/lu";
 import { BsIncognito } from "react-icons/bs";
 import { KINDS, type Kind } from "@/lib/skin-list";
@@ -106,6 +108,11 @@ export default function MobileMenu(props: {
                 </>
               )}
             </AccountChip>
+            <Link className="sd-row lg-press" href="/chat" onClick={(e) => (openChat(e), close())}>
+              <span className="sd-ic"><HoodIcon /></span>
+              <span className="sd-txt"><b>Chat with me</b><small>I built this Sh**t · a real human</small></span>
+              <LuChevronRight className="sd-go" aria-hidden />
+            </Link>
             <Link className="sd-row sd-up lg-press" href="/upgrade" onClick={close}>
               <span className="sd-ic"><LuRocket /></span>
               <span className="sd-txt"><b>Upgrade</b><small>Pro and Business plans</small></span>
