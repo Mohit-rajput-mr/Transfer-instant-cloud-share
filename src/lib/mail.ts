@@ -1,10 +1,11 @@
+import { createTransport } from "nodemailer";
 import { rpc } from "./server";
 
-// Email from the site itself, through Brevo's API (the account the login codes already use). Off until BREVO_API_KEY is
-// set in Vercel. Every failure is kept for HQ > Chat (orbit_chat_mail_error), so a broken key never goes unseen.
-const KEY = () => process.env.BREVO_API_KEY;
-const FROM = { name: "Orbi Transfer", email: process.env.MAIL_FROM || "transferorbi@gmail.com" };
-export const mailOn = () => !!KEY();
+// Email from the site itself, sent by the owner's own Gmail with an "app password". Off until GMAIL_APP_PASSWORD is set in
+// Vercel. Every failure is kept for HQ > Chat (orbit_chat_mail_error), so a revoked password never goes unseen.
+const USER = process.env.GMAIL_USER || "transferorbi@gmail.com";
+const pass = () => (process.env.GMAIL_APP_PASSWORD || "").replace(/\s/g, ""); // Google shows it in groups of four
+export const mailOn = () => !!pass();
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export interface Mail { title: string; lines: string[]; button: [string, string]; foot: string }
@@ -18,18 +19,18 @@ export function mailHtml(m: Mail) {
 export async function sendMail(to: string[], subject: string, m: Mail): Promise<boolean> {
   if (!mailOn()) return false;
   try {
-    if (!(await rpc<boolean>("orbit_chat_mail", {}))) throw new Error("200 chat emails sent today: the rest wait, so login codes keep working");
-    const r = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: { "api-key": KEY()!, "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ sender: FROM, to: to.map((email) => ({ email })), subject, htmlContent: mailHtml(m), textContent: `${m.title}\n\n${m.lines.join("\n\n")}\n\n${m.button[0]}: ${m.button[1]}\n\n${m.foot}` }),
-      signal: AbortSignal.timeout(8000),
+    if (!(await rpc<boolean>("orbit_chat_mail", {}))) throw new Error("200 chat emails sent today: the rest wait, so Gmail does not block the account");
+    await createTransport({
+      host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: pass() },
+      connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000,
+    }).sendMail({
+      from: { name: "Orbi Transfer", address: USER }, to: to.map((address) => ({ name: "", address })), subject,
+      html: mailHtml(m), text: `${m.title}\n\n${m.lines.join("\n\n")}\n\n${m.button[0]}: ${m.button[1]}\n\n${m.foot}`,
     });
-    if (!r.ok) throw new Error(`Brevo ${r.status}: ${(await r.text()).slice(0, 200)}`);
     return true;
   } catch (e) {
     console.error("mail", e);
-    await rpc("orbit_chat_mail_error", { p_error: e instanceof Error ? e.message : "failed" }).catch(() => {});
+    await rpc("orbit_chat_mail_error", { p_error: /EAUTH/.test(String((e as { code?: string })?.code)) ? "Gmail refused the app password: make a new one and update GMAIL_APP_PASSWORD in Vercel" : e instanceof Error ? e.message : "failed" }).catch(() => {});
     return false;
   }
 }

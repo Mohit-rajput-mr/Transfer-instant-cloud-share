@@ -80,7 +80,7 @@ export default function AdminChat() {
             <button className={unread ? "on" : ""} onClick={() => setUnread(true)}>Unread {d?.unread ?? ""}</button>
             <button className={setup ? "on" : ""} onClick={() => setSetup(!setup)} aria-expanded={setup} aria-label="Email alerts" title="Email alerts"><LuBell /></button>
           </div>
-          {d && !d.mailOn && <p className="hqc-warn">Emails are off: add BREVO_API_KEY in Vercel, then redeploy.</p>}
+          {d && !d.mailOn && <p className="hqc-warn">Emails are off: add GMAIL_APP_PASSWORD in Vercel, then redeploy.</p>}
           {d?.mailOn && d.state.error && <p className="hqc-warn">Last email problem: {d.state.error}</p>}
           {setup && d && <Alerts notify={d.state.notify} sent={d.state.sent} onSaved={load} />}
           {err && <p className="hqc-warn">{err}</p>}
