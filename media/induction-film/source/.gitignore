@@ -1,0 +1,4 @@
+frames/
+extra.wav
+# recorded one by one: added with git add -f once a line is finished
+vo/*.wav
