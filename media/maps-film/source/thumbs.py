@@ -1,4 +1,4 @@
-# Thumbnails for the YouTube-algorithm film (helpers from the EUV pro thumbnails): python3 thumbs.py -> ../thumbnails/yt-v1.jpg, short-v1.jpg
+# Thumbnails for the Maps traffic film (clean 3D frames in build/thumb_land.png, thumb_port.png): python3 thumbs.py -> ../thumbnails/yt-v1.jpg, short-v1.jpg
 import os
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageChops
 B = "build"; OUTD = os.path.join("..", "thumbnails")
@@ -6,8 +6,8 @@ F = lambda px: ImageFont.truetype(os.path.join("fonts", "archivo_800.ttf"), px)
 YEL, WHT, RED, PUR = (255, 205, 60), (255, 255, 255), (235, 45, 60), (170, 110, 255)
 
 def grade(im):
-    im = ImageEnhance.Contrast(ImageEnhance.Brightness(im).enhance(0.8)).enhance(1.15)
-    cool = Image.new("RGB", im.size, (20, 18, 45)); im = Image.blend(im, cool, 0.18)
+    im = ImageEnhance.Contrast(ImageEnhance.Brightness(im).enhance(1.0)).enhance(1.22); im = ImageEnhance.Color(im).enhance(1.35)
+    cool = Image.new("RGB", im.size, (20, 18, 45)); im = Image.blend(im, cool, 0.08)
     W, H = im.size; v = Image.new("L", (W, H), 0); ImageDraw.Draw(v).ellipse([-W * 0.25, -H * 0.35, W * 1.25, H * 1.35], fill=255)
     v = v.filter(ImageFilter.GaussianBlur(W // 8)); return Image.composite(im, Image.new("RGB", im.size, (0, 0, 0)), v)
 
@@ -36,42 +36,32 @@ def pill(im, xy, t, px, bg, fg=WHT, anchor="la", pad=(30, 16)):
     im.paste(Image.new("RGB", im.size, (0, 0, 0)), (0, 0), sh.filter(ImageFilter.GaussianBlur(12)))
     d = ImageDraw.Draw(im); d.rounded_rectangle(box, 18, fill=bg); d.text(xy, t, font=f, anchor=anchor, fill=fg); return box
 
-def disc(im, src, c, r, ring=WHT, glow=PUR):
-    gl = Image.new("L", im.size, 0); ImageDraw.Draw(gl).ellipse([c[0] - r - 30, c[1] - r - 30, c[0] + r + 30, c[1] + r + 30], fill=170)
-    im.paste(Image.new("RGB", im.size, glow), (0, 0), gl.filter(ImageFilter.GaussianBlur(40)))
-    s = min(src.size); src = src.crop(((src.width - s) // 2, (src.height - s) // 2, (src.width - s) // 2 + s, (src.height - s) // 2 + s))
-    b = ImageEnhance.Color(ImageEnhance.Contrast(src).enhance(1.12)).enhance(1.15).resize((2 * r, 2 * r), Image.LANCZOS)
-    m = Image.new("L", (2 * r, 2 * r), 0); ImageDraw.Draw(m).ellipse([0, 0, 2 * r - 1, 2 * r - 1], fill=255); im.paste(b, (c[0] - r, c[1] - r), m)
-    ImageDraw.Draw(im).ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], outline=ring, width=8)
-
-def chain(im, x, y, items, px, gap, vertical=False):
-    """MILLIONS > HUNDREDS > 10 : pills joined by drawn chevrons (the font has no arrow glyph)."""
-    d = ImageDraw.Draw(im); boxes = []
-    for i, (t, bgc, fg) in enumerate(items):
-        b = pill(im, (x, y), t, px, bgc, fg, anchor="ma" if vertical else "la"); boxes.append(b)
-        if i < len(items) - 1:
-            d = ImageDraw.Draw(im)
-            if vertical:
-                cy = b[3] + gap / 2; d.line([(x - 26, cy - 14), (x, cy + 12), (x + 26, cy - 14)], fill=WHT, width=10, joint="curve"); y = b[3] + gap + 16
-            else:
-                cx = b[2] + gap / 2; cy = (b[1] + b[3]) / 2; d.line([(cx - 12, cy - 24), (cx + 12, cy), (cx - 12, cy + 24)], fill=WHT, width=10, joint="curve"); x = b[2] + gap + 30
-    return boxes
 def bg(name, size): return grade(Image.open(os.path.join(B, f"thumb_{name}.png")).convert("RGB").resize(size, Image.LANCZOS))
 
+def card(im, x, y, k=1.0):
+    """The arrival card: 22 min crossed out, 42 min in red (the film's +20 MIN)."""
+    w, h, p = int(530 * k), int(250 * k), int(40 * k)
+    sh = Image.new("L", im.size, 0); ImageDraw.Draw(sh).rounded_rectangle([x + 6, y + 18, x + w + 6, y + h + 18], int(44 * k), fill=220)
+    im.paste(Image.new("RGB", im.size, (0, 0, 0)), (0, 0), sh.filter(ImageFilter.GaussianBlur(24)))
+    d = ImageDraw.Draw(im); d.rounded_rectangle([x, y, x + w, y + h], int(44 * k), fill=WHT)
+    d.text((x + p, y + int(34 * k)), "22 min", font=F(int(62 * k)), fill=(120, 124, 135))
+    b = d.textbbox((x + p, y + int(34 * k)), "22 min", font=F(int(62 * k))); m = (b[1] + b[3]) // 2; d.line([(b[0] - 8, m), (b[2] + 8, m)], fill=(120, 124, 135), width=int(8 * k))
+    d.text((x + p, y + int(104 * k)), "42 min", font=F(int(122 * k)), fill=(222, 32, 40))
+
 # ---- YouTube 1920x1080
-im = side_dark(bg("land", (1920, 1080)), 640, 1250, 0.88)
-text(im, (82, 120), "HOW YOUTUBE", 120, WHT)
-text(im, (78, 250), "PICKS", 230, YEL, glow=(130, 90, 0))
-text(im, (86, 505), "YOUR VIDEOS", 120, WHT)
-chain(im, 92, 700, [("MILLIONS", (40, 40, 52), WHT), ("HUNDREDS", (40, 40, 52), WHT), ("10", RED, WHT)], 64, 54)
-pill(im, (92, 900), "THE ALGORITHM, EXPLAINED", 44, WHT, fg=(15, 12, 30))
+im = side_dark(bg("land", (1920, 1080)), 520, 1180, 0.9)
+text(im, (82, 110), "HOW DOES", 118, WHT)
+text(im, (78, 232), "GOOGLE MAPS", 128, WHT)
+text(im, (76, 372), "KNOW THE", 176, YEL, glow=(130, 90, 0))
+text(im, (76, 548), "FUTURE?", 220, YEL, glow=(130, 90, 0))
+card(im, 84, 806, 0.86)
 im.save(os.path.join(OUTD, "yt-v1.jpg"), quality=93)
 
 # ---- Shorts 1080x1920
-im = top_dark(bg("port", (1080, 1920)), 0.55, 0.95)
-text(im, (540, 120), "HOW YOUTUBE", 112, WHT, anchor="ma")
-text(im, (540, 250), "PICKS", 220, YEL, anchor="ma", glow=(130, 90, 0))
-text(im, (540, 500), "YOUR VIDEOS", 112, WHT, anchor="ma")
-chain(im, 120, 690, [("MILLIONS", (40, 40, 52), WHT), ("HUNDREDS", (40, 40, 52), WHT), ("10", RED, WHT)], 50, 40)
+im = top_dark(ImageEnhance.Brightness(bg("port", (1080, 1920))).enhance(1.35), 0.5, 0.95)
+text(im, (540, 130), "HOW DOES GOOGLE MAPS", 72, WHT, anchor="ma")
+text(im, (540, 236), "KNOW THE", 160, YEL, anchor="ma", glow=(130, 90, 0))
+text(im, (540, 398), "FUTURE?", 200, YEL, anchor="ma", glow=(130, 90, 0))
+card(im, 257, 660, 1.07)
 im.save(os.path.join(OUTD, "short-v1.jpg"), quality=93)
 print("thumbnails done")
