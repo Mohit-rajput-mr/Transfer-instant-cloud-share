@@ -3,64 +3,46 @@
  "lines": [
   {
    "key": "hook",
-   "text": "What happens when a flamingo eats the wrong snack?",
-   "dur": 2.872,
+   "text": "Feed a flamingo nothing but blueberries... does she turn blue?",
+   "dur": 3.661,
    "at": 0.35
   },
   {
-   "key": "q",
-   "text": "Say she ate nothing but blueberries. Would she turn blue?",
-   "dur": 3.384,
-   "at": 5.0
-  },
-  {
    "key": "grey",
-   "text": "Nope. Flamingos aren't even pink at first. The chicks hatch fluffy and grey.",
-   "dur": 4.711,
-   "at": 8.89
+   "text": "Nope! Every flamingo hatches grey.",
+   "dur": 2.695,
+   "at": 4.21
   },
   {
    "key": "food",
-   "text": "The pink comes from their food: algae and tiny brine shrimp, packed with pigments called carotenoids.",
-   "dur": 6.477,
-   "at": 14.0
-  },
-  {
-   "key": "liver",
-   "text": "Her liver unlocks the colour and sends it into every new feather.",
-   "dur": 3.491,
-   "at": 20.77
-  },
-  {
-   "key": "pale",
-   "text": "Blueberries are blue thanks to a totally different pigment. So she'd just fade to a sad, pale white.",
-   "dur": 6.904,
-   "at": 24.57
+   "text": "All that pink comes from shrimp, packed with pigments called carotenoids.",
+   "dur": 4.365,
+   "at": 7.11
   },
   {
    "key": "bomb",
-   "text": "But by that logic, if she swallowed a hydrogen bomb...",
-   "dur": 3.064,
-   "at": 31.97
+   "text": "So if a flamingo gobbled up a hydrogen bomb...",
+   "dur": 2.915,
+   "at": 11.67
   },
   {
    "key": "tsar",
    "text": "She'd become the TSAR FLAMBOMBA!",
    "dur": 4.0,
-   "at": 35.43
+   "at": 14.84
   },
   {
    "key": "run",
    "text": "FIFTY MEGATONS OF FLAMINGO! EVERYBODY RUN!",
    "dur": 4.753,
-   "at": 39.63
+   "at": 19.04
   },
   {
    "key": "end",
    "text": "Orbi Transfer dot com. Now you know.",
    "dur": 3.235,
-   "at": 48.39
+   "at": 27.79
   }
  ],
- "duration": 53.62
+ "duration": 33.02
 }

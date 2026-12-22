@@ -39,11 +39,8 @@ def span_env(t0, t1, fi, fo):
     return e
 
 # ---------------- timing (mirrors flamingo.py) ----------------
-KTq = T["q"]; TR = [(1.3, "tsar"), (0.5, "q"), (0.45, "grey"), (0.45, "food"), (0.5, "pale"), (0.45, "bomb"), (0.55, "tsar"), (0.5, "run"), (0.6, "run")]
-sc = (KTq - 0.05) / sum(d for d, _ in TR); cuts = np.cumsum([0] + [d * sc for d, _ in TR])[:-1]
-t_egg = T["grey"] + 0.9; t_tr = W("tsar", "tsar", 0, 0.45)
-t_mini = T["tsar"] - 0.75; t_flight = E["tsar"] - 0.55; t_ev = W("run", "every", 0, 0.55); t_drop = W("run", "megat", 0, 0.25) - 0.1
-t_boom = E["run"] + 0.6; t_end = T["end"]
+t_tr = W("tsar", "tsar", 0, 0.45); t_lift = T["run"] + 1.15; t_flight = t_lift; t_ev = W("run", "every", 0, 0.55); t_drop = t_lift + 0.55
+t_boom = E["run"] + 0.6; t_end = T["end"]; t_mini = T["bomb"] + 1.25
 
 # ---------------- building blocks ----------------
 def whoosh(d=0.35, up=True):
@@ -73,29 +70,44 @@ def scream(d, f0):
     s = bp(s, 700, 1300) * 1.0 + bp(s, 2300, 3300) * 0.6
     return norm(s) * ar(len(t), 0.05, 0.3)
 
-# ---------------- hook: hit on frame 1, a whoosh per cut ----------------
-put(hit(0.9), 0.0)
-for c in cuts[1:]: put(whoosh(0.3), c - 0.15, 0.25, rng.uniform(-0.5, 0.5))
-
-# ---------------- lagoon: water + a far flock, under every lagoon shot ----------------
-lag = np.zeros(N); w = lpf(noise(dur + 1), 900)[:N]; w *= 0.5 + 0.5 * np.sin(2 * np.pi * 0.23 * np.arange(N) / SR) ** 2
-for a, b in [(KTq, T["bomb"]), (T["bomb"], T["tsar"]), (t_end, dur)]: lag += w * span_env(a, b, 0.4, 0.4)
-lag = lag.copy(); out[0] += lag * 0.05; out[1] += np.roll(lag, 900) * 0.05
-for k in range(26):
-    tk = rng.uniform(KTq, T["bomb"] - 1)
-    if not (T["food"] < tk < T["liver"]): put(honk(rng.uniform(420, 640)), tk, 0.025, rng.uniform(-0.9, 0.9))
-# egg: taps, the crack, a peep
-for i in range(4): put(lpf(noise(0.05), 2500) * dec(0.05, 90), t_egg - 0.5 + i * 0.13, 0.25, 0.3)
-put(bp(noise(0.25), 1500, 6000) * dec(0.25, 25), t_egg + 0.12, 0.35, 0.3)
-for i in range(3): put(np.sin(2 * np.pi * np.cumsum(np.linspace(3200, 4200, int(0.09 * SR))) / SR) * ar(int(0.09 * SR), 0.01, 0.04), t_egg + 0.8 + i * 0.25, 0.08, 0.3)
-# food: water splash under the shrimp, liver: a rising shimmer
-put(bp(noise(0.8), 800, 5000) * dec(0.8, 5), T["food"] + 0.2, 0.08)
-sh = sum(np.sin(2 * np.pi * f * tt(2.2)) for f in (880, 1320, 1760, 2640)) * ar(int(2.2 * SR), 1.2, 0.8)
-put(sh, T["liver"] + 0.2, 0.025)
-# pale: a sad deflating slide
-d = 1.4; put(np.sin(2 * np.pi * np.cumsum(np.linspace(520, 180, int(d * SR))) / SR) * ar(int(d * SR), 0.05, 0.4), W("pale", "fade", 0, 0.6) + 0.3, 0.06)
-# the gulp
-put(gulp(), t_mini + 0.1, 0.4)
+# ---------------- the yard: breeze, songbirds, a far lawn sprinkler (hook, q, bomb, tsar, end) ----------------
+yd = np.zeros(N); w = lpf(noise(dur + 1), 700)[:N]; w *= 0.6 + 0.4 * np.sin(2 * np.pi * 0.17 * np.arange(N) / SR) ** 2
+for a_, b_ in [(0.0, T["grey"]), (T["bomb"], t_lift + 0.3), (t_end, dur)]: yd += w * span_env(a_, b_, 0.3, 0.3)
+out[0] += yd * 0.04; out[1] += np.roll(yd, 700) * 0.04
+def chirp(f0):
+    d = rng.uniform(0.06, 0.12); t = tt(d); f = f0 * (1 + 0.35 * np.sin(np.pi * t / d)); return np.sin(2 * np.pi * np.cumsum(f) / SR) * ar(len(t), 0.01, 0.04)
+for a_, b_ in [(0.0, T["grey"] - 0.3), (T["bomb"], T["run"]), (t_end, dur - 0.5)]:
+    for k in range(int((b_ - a_) * 2.2)):
+        t0 = rng.uniform(a_, b_); f0 = rng.uniform(2600, 4800)
+        for j in range(rng.integers(2, 5)): put(chirp(f0), t0 + j * 0.13, 0.025, rng.uniform(-0.8, 0.8))
+# hook: she pecks the heap: a soft crunch + a juicy pop per beakful
+for k in range(4):
+    tk = 0.95 + k * 0.33 + 0.16
+    put(bp(noise(0.07), 900, 5000) * dec(0.07, 60), tk, 0.22, -0.1)
+    put(np.sin(2 * np.pi * np.cumsum(np.linspace(900, 300, int(0.05 * SR))) / SR) * dec(0.05, 70), tk + 0.03, 0.18, -0.1)
+# q: three gulps on "gulp, gulp, gulp", then a rising blue shimmer from her stomach out
+tx = 0.95 + 4 * 0.33 + 0.05
+for i in range(3): put(gulp(), tx + 0.05 + 0.18 * i + 0.1, 0.3)
+tb = W("hook", "blue", 1, 0.85) - 0.05; d = 1.3
+put(sum(np.sin(2 * np.pi * f * tt(d)) for f in (660, 990, 1320, 1980)) * ar(int(d * SR), 0.5, 0.6) + 0.2 * bp(noise(d), 3000, 9000) * ar(int(d * SR), 0.6, 0.5), tb - 0.2, 0.05)
+put(whoosh(0.5), tb - 0.35, 0.12)
+# the stage (grey, food): a soft airy pad instead of the yard; whoosh into it
+d = T["bomb"] - T["grey"]; pad = sum(np.sin(2 * np.pi * f * tt(d) + p) for f, p in ((220, 0), (277.2, 1), (329.6, 2))) * ar(int(d * SR), 0.5, 0.4)
+put(lpf(pad, 1200), T["grey"], 0.03); put(whoosh(0.4), T["grey"] - 0.25, 0.2)
+# egg: it rocks (taps), the crack runs round it, the cap pops off, a peep
+t_c0 = T["grey"] + 0.05; t_pop = W("grey", "hatch", 0, 0.6) - 0.1
+for k in np.arange(t_c0, t_pop - 0.1, 0.11): put(bp(noise(0.03), 2000, 8000) * dec(0.03, 120), k + rng.uniform(0, 0.03), 0.12, 0.2)
+put(bp(noise(0.2), 1500, 7000) * dec(0.2, 30), t_pop, 0.35); put(lpf(noise(0.15), 1200) * dec(0.15, 30), t_pop + 0.5, 0.12)
+for i in range(3): put(np.sin(2 * np.pi * np.cumsum(np.linspace(3400, 4300, int(0.09 * SR))) / SR) * ar(int(0.09 * SR), 0.01, 0.04), t_pop + 0.45 + i * 0.22, 0.09, 0.2)
+# food: three shrimp zip into her beak (snap each), shrimp sliding down, the stomach glows (sparkle), the feather POOF
+for k in range(3):
+    tk = T["food"] + 0.05 + 0.3 * k; put(whoosh(0.35), tk, 0.1, -0.5 + 0.5 * k); put(bp(noise(0.04), 1200, 6000) * dec(0.04, 90), tk + 0.42, 0.3)
+t_ca = W("food", "carot", 0, 0.85)
+put(sum(np.sin(2 * np.pi * f * tt(1.0)) for f in (1047, 1319, 1568, 2093)) * ar(int(SR), 0.02, 0.9) * dec(1.0, 2.5), t_ca - 0.1, 0.05)
+put(bp(noise(0.5), 400, 5000) * dec(0.5, 9), t_ca + 0.25, 0.3); put(hit(0.5), t_ca + 0.25, 0.25)
+# bomb: a heavy metal clunk as she picks it up, then the gulp (low and slow)
+put(bp(noise(0.08), 300, 3000) * dec(0.08, 50) + 0.5 * np.sin(2 * np.pi * 180 * tt(0.08)) * dec(0.08, 40), t_mini - 0.1, 0.25)
+g_ = gulp(); put(resample_poly(g_, 4, 3), t_mini + 0.05, 0.45)
 # ---------------- bomb / Tsar: the tune is gone, a sub drone, a rumble with the shake ----------------
 d = t_flight - T["bomb"] + 0.5; dr = (np.sin(2 * np.pi * 41 * tt(d)) + 0.5 * np.sin(2 * np.pi * 61.5 * tt(d))) * ar(int(d * SR), 1.2, 0.4)
 put(dr, T["bomb"], 0.12)
@@ -104,6 +116,8 @@ d = t_flight - T["tsar"]; put(lpf(noise(d), 120) * ar(int(d * SR), 0.05, 0.3), T
 d = t_tr - T["tsar"] + 0.1; tm_ = tt(d); sw_ = np.sin(2 * np.pi * np.cumsum(120 + 900 * (tm_ / d) ** 2) / SR) * (1 + 0.5 * np.sin(2 * np.pi * 38 * tm_))
 put(sw_ * ar(len(tm_), 0.6 * d, 0.02) + 0.3 * bp(noise(d), 1500, 7000) * (tm_ / d) ** 2, T["tsar"], 0.12)
 put(hit(1.0), t_tr, 0.7); put(bp(noise(0.3), 300, 3000) * dec(0.3, 14), t_tr, 0.3)
+# lift-off: a rocket roar under her, the helmet whooshes away
+d = t_ev - t_lift + 0.4; put(lpf(noise(d), 400) * ar(int(d * SR), 0.05, 0.5) * 2 + bp(noise(d), 600, 3000) * ar(int(d * SR), 0.05, 0.5) * 0.4, t_lift + 0.1, 0.35); put(whoosh(0.45, False), t_lift + 0.35, 0.15)
 # flight: wind + wing beats
 d = t_ev - t_flight; ww = bp(noise(d), 200, 1800) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.4 * tt(d))) * ar(int(d * SR), 0.2, 0.2); put(ww, t_flight, 0.12)
 for k in np.arange(t_flight, t_ev, 0.42): put(lpf(noise(0.12), 500) * dec(0.12, 30), k, 0.15)

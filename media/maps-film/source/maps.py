@@ -2809,7 +2809,7 @@ SPEED = {"motorway": 29.0, "trunk": 20.0, "primary": 13.0, "secondary": 12.0, "t
 def cars_state(t, spd_fn=None, dens=1.0, near=None, radius=1e9, lights=1.0, hero=None, freeze=False):
     """Place every car for time t. spd_fn(chain) -> 0..1 traffic speed (1 free); jams pack cars closer and slow them.
     near/radius: only chains near the camera's area (saves work); hero: (chain index, s0, colour) one car the camera follows."""
-    P, Ro, T, F = [], [], [], []; g = random.Random(3); pal = CARS["pal"]
+    P, Ro, T, F, VS = [], [], [], [], []; g = random.Random(3); pal = CARS["pal"]
     for ci, c in enumerate(CARS["ch"]):
         if near is not None and (c["P"][len(c["P"]) // 2].xy - V(near).xy).length > radius + c["L"][-1] / 2: continue
         sp = spd_fn(c) if spd_fn else 0.85; vmax = SPEED.get(c["cls"].replace("_link", ""), 10.0) * (0.8 if c["cls"].endswith("_link") else 1.0)
@@ -2823,12 +2823,13 @@ def cars_state(t, spd_fn=None, dens=1.0, near=None, radius=1e9, lights=1.0, hero
                     p, d = chain_at(c, s if dr > 0 else Lc - s); d = d * dr
                     side = V((d.y, -d.x, 0)) * ((ln + 0.5) * 3.4 + (0.6 if not c["ow"] else -lanes * 1.7 + 0.0))
                     P.append(tuple(p + side)); Ro.append((0, 0, math.atan2(d.y, d.x)))
-                    col = pal[g.randrange(len(pal))]; T.append(col)
+                    col = pal[g.randrange(len(pal))]; T.append(col); VS.append(v)
                     F.append((lights * (2.0 + 6.0 * (1 - sp)), lights * 4.0, 0))
                     if len(P) >= CARS["inst"].n: break
     if hero is not None:
         ci, s0, col = hero; c = CARS["ch"][ci]; p, d = chain_at(c, s0); side = V((d.y, -d.x, 0)) * 1.7
         P.append(tuple(p + side)); Ro.append((0, 0, math.atan2(d.y, d.x))); T.append(col); F.append((lights * 3, lights * 6, 0))
+    CARS["last"] = (P, VS)
     CARS["inst"].set(P[:CARS["inst"].n], Ro[:CARS["inst"].n], [(1, 1, 1)] * min(len(P), CARS["inst"].n), tile=T[:CARS["inst"].n], fx=F[:CARS["inst"].n])
     return len(P)
 def traffic_state(k=1.0, spd_fn=None, hi_fn=None, on_fn=None, st=4.0):

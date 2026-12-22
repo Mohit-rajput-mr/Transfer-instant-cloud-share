@@ -1,45 +1,27 @@
 [
  {
   "key": "hook",
-  "text": "What happens when a flamingo eats the wrong snack?",
+  "text": "Feed a flamingo nothing but blueberries... does she turn blue?",
   "emo": 1.0,
-  "gap": 1.78
- },
- {
-  "key": "q",
-  "text": "Say she ate nothing but blueberries. Would she turn blue?",
-  "emo": 0.95,
-  "gap": 0.5
+  "gap": 0.2
  },
  {
   "key": "grey",
-  "text": "Nope. Flamingos aren't even pink at first. The chicks hatch fluffy and grey.",
+  "text": "Nope! Every flamingo hatches grey.",
   "emo": 0.95,
-  "gap": 0.4
+  "gap": 0.2
  },
  {
   "key": "food",
-  "text": "The pink comes from their food: algae and tiny brine shrimp, packed with pigments called carotenoids.",
+  "text": "All that pink comes from shrimp, packed with pigments called carotenoids.",
   "emo": 0.95,
-  "gap": 0.3
- },
- {
-  "key": "liver",
-  "text": "Her liver unlocks the colour and sends it into every new feather.",
-  "emo": 0.95,
-  "gap": 0.3
- },
- {
-  "key": "pale",
-  "text": "Blueberries are blue thanks to a totally different pigment. So she'd just fade to a sad, pale white.",
-  "emo": 1.0,
-  "gap": 0.5
+  "gap": 0.2
  },
  {
   "key": "bomb",
-  "text": "But by that logic, if she swallowed a hydrogen bomb...",
+  "text": "So if a flamingo gobbled up a hydrogen bomb...",
   "emo": 0.9,
-  "gap": 0.4
+  "gap": 0.25
  },
  {
   "key": "tsar",

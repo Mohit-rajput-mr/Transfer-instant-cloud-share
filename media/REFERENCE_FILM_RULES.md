@@ -13,6 +13,13 @@ sound.** Inspired by, never copied (owner 2026-12-07, copyright: protects the ch
 (source `media/gotthard-film/v2/`) and Infinite chocolate v3 (`media/chocolate-film/`, owner: "NICE"). The first attempt at that film was rejected; v2→v4 fixed it. Every mistake below
 really happened. Read all of it before you start.
 
+**Reference remakes match the reference frame by frame (owner 2026-12-22, hard rule — after Flamingo v1 was rejected):**
+- Same staging, same locations/sets, same body actions, same order, start to end. Make a 2 fps sheet, write one row per
+  beat (time → what is on screen → what the character's body does) and build each shot to match that row.
+- Show every action literally (she actually eats the berries; the berries go down to her stomach; THEN she turns blue).
+- NO thumbnail frame / fast trailer opening on a reference remake: open the way the reference opens.
+- Still our own words, voice, sound and models (copyright); the close visual match overrides "no exact scene-by-scene cut".
+
 ## 0. Getting the reference
 - YouTube blocks downloads from the cloud sandbox ("Sign in to confirm you're not a bot"). Do not fight it. Ask the owner
   once to upload the MP4 / screen recording into the chat. You can read the title with

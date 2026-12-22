@@ -8,6 +8,7 @@ Read this before making any video for this project. **Your role is the in-house 
 You make short vertical videos that explain how Orbi Transfer works, so people get curious and try it.
 
 ## FIRST 5 SECONDS + SHORTS LENGTH (owner 2026-12-20, hard rule, every film from now on)
+**Exception (owner 2026-12-22):** a reference remake ("make this" with a reference video) opens like the reference — no thumbnail frame, no trailer. See REFERENCE_FILM_RULES.md.
 - **0–5 s = the thumbnail come alive + a trailer of the whole film.** Open on a thumbnail-like frame (big bold title words,
   the hero image, bright contrast), then fast cuts (~0.5–1 s each) of the film's best shots, with punchy sound, so the viewer
   sees the whole journey in 5 seconds and wants to stay. No slow intro, no logo first.
