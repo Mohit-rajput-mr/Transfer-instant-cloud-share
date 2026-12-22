@@ -2703,12 +2703,27 @@ def build_sf():
     V_, F_, bid, gls, tint = [], [], [], [], []; BZ = []; SPOTS = []
     TONES = [(0.9, 0.88, 0.84), (0.82, 0.78, 0.72), (0.7, 0.7, 0.7), (0.92, 0.9, 0.86), (0.78, 0.7, 0.62), (0.62, 0.64, 0.68), (0.86, 0.82, 0.74)]
     g2 = random.Random(21); TA = (-25.0, 1013.0)   # the Transamerica Pyramid's footprint: the real model goes there instead
-    for b in CJ["b"]:
+    BL = CJ["b"]
+    if DETAIL:   # OSM relations list some buildings twice: two walls in one place render black, so keep the taller of each pair
+        best = {}; g3 = random.Random(8)
+        for i, b in enumerate(BL):
+            r = b["r"]; k = (round(sum(p[0] for p in r) / len(r)), round(sum(p[1] for p in r) / len(r)), len(r)); o = best.get(k)
+            if o is None: best[k] = [i]
+            else:
+                for q, j in enumerate(o):
+                    a = BL[j]
+                    if (a["mh"] or 0) < (b["h"] or 12) and (b["mh"] or 0) < (a["h"] or 12):
+                        if (b["h"] or 0) > (a["h"] or 0): o[q] = i
+                        break
+                else: o.append(i)
+        BL = [BL[i] for i in sorted(i for o in best.values() for i in o)]; print("buildings", len(CJ["b"]), "->", len(BL))
+    for b in BL:
         r = b["r"]; cx = sum(p[0] for p in r) / len(r); cy = sum(p[1] for p in r) / len(r)
+        if DETAIL: sh = 1 - g3.uniform(0.0002, 0.0016); r = [(cx + (p[0] - cx) * sh, cy + (p[1] - cy) * sh) for p in r]   # parts of one building share walls: keep them a few cm apart
         if abs(cx - TA[0]) < 40 and abs(cy - TA[1]) < 32 and (b["h"] or 0) > 40: continue
         h = b["h"] if b["h"] else g.choice((8, 10, 12, 14, 16, 20)); mh = b["mh"] or 0.0
         if h - mh < 1.0: continue
-        bz = b.get("z", 0.0); h += bz; mh = mh + bz if mh > 0 else bz - 1.5
+        bz = b.get("z", 0.0); h += bz + (g3.uniform(0, 0.09) if DETAIL else 0.0); mh = mh + bz if mh > 0 else bz - 1.5
         # clockwise rings make inward faces: orient counter-clockwise
         s = sum(r[i][0] * r[i - 1][1] - r[i - 1][0] * r[i][1] for i in range(len(r)))
         if s > 0: r = r[::-1]
@@ -2832,6 +2847,7 @@ def build_sf():
     sl = bpy.data.lights.new("sf_sun", "SUN"); sl.angle = math.radians(1.2); so = bpy.data.objects.new("sf_sun", sl); cl.objects.link(so); SFH["sun"] = so
     build_cars(cl); build_sky()
     if DETAIL: roof_kit(cl, SPOTS); lamp_posts(cl); print('roof spots', len(SPOTS))
+def VALW(N, v): q = N.new("ShaderNodeValue"); q.outputs[0].default_value = v; SFH["hazek"] = q; return q.outputs[0]
 def build_sky():
     """Physical sky for the camera and the light (Nishita), mixed in over the kit's world by sky_k."""
     w = bpy.context.scene.world; nt = w.node_tree; N = nt.nodes; L = nt.links
@@ -2842,10 +2858,15 @@ def build_sky():
     bg = N.new("ShaderNodeBackground"); L.new(sk.outputs["Color"], bg.inputs["Color"])
     out = [n for n in N if n.type == "OUTPUT_WORLD"][0]; prev = out.inputs["Surface"].links[0].from_socket
     mx = N.new("ShaderNodeMixShader"); L.new(prev, mx.inputs[1]); L.new(bg.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], out.inputs["Surface"])
+    if DETAIL:   # the haze over the sea carries on into the lowest sky, so the horizon is soft and not a cut edge (camera only: the light stays)
+        geo = N.new("ShaderNodeNewGeometry"); _, _, iz = SEP(N, geo.outputs["Incoming"]); hz = N.new("ShaderNodeBackground"); SFH.setdefault("fogc", []).append(hz); lp = N.new("ShaderNodeLightPath")
+        gl = NM(N, "EXPONENT", NM(N, "MULTIPLY", NM(N, "ABSOLUTE", iz), -9.0)); hk = NM(N, "MULTIPLY", NM(N, "MULTIPLY", gl, lp.outputs["Is Camera Ray"]), VALW(N, 0.0)); m2 = N.new("ShaderNodeMixShader")
+        L.new(hk, m2.inputs[0]); L.new(mx.outputs[0], m2.inputs[1]); L.new(hz.outputs[0], m2.inputs[2]); L.new(m2.outputs[0], out.inputs["Surface"])
     SFH["sky"] = sk; SFH["skybg"] = bg; SFH["skymix"] = mx
 def sky(k=1.0, elev=4.0, azim=250.0, strength=0.35, sun=2.0, sun_rgb=(1.0, 0.72, 0.45), night=0.6, fog=2600.0, fog_rgb=(0.42, 0.5, 0.62), win=3.0):
     """Light per shot: elev/azim of the sun (deg), sky strength, sun lamp strength, share of lit windows, haze distance."""
     SFH["skymix"].inputs[0].default_value = k; sk = SFH["sky"]
+    if "hazek" in SFH: SFH["hazek"].outputs[0].default_value = 0.92 * k
     for a_, v_ in (("sun_elevation", math.radians(elev)), ("sun_rotation", math.radians(azim)), ("altitude", 30.0)):
         try: setattr(sk, a_, v_)
         except Exception: pass
@@ -2971,6 +2992,9 @@ def spd_rush(ri, level=1.0, seed=0):
         if d < R: s = min(s, lerp(lo, 1.0, (d / R) ** 1.5) + 0.25 * road_hash(ri, seed + 1))
     if r["c"] in ("motorway", "trunk", "motorway_link"): s = min(s, 0.18 + 0.35 * road_hash(ri, seed + 2))
     return clamp(lerp(1.0, s, level))
+def spd_zone(ri):
+    """The colours of one evening rush: darkest in the middle of downtown, then red, orange, and green at the edges; every road its own."""
+    x, y = road_mid(ri); d = math.hypot((x + 90) / 620, (y - 190) / 560); s = clamp(0.06 + 0.62 * d ** 1.15 + 0.42 * (road_hash(ri, 3) - 0.5)); return s if CJ["r"][ri]["c"] not in ("motorway", "trunk", "motorway_link") else clamp(s * 0.7)
 def spd_chain(c, level=1.0): return spd_rush(c["ri"][0], level)
 
 def build():
@@ -3275,13 +3299,15 @@ def along(c, s, side=0.0, up=0.0):
     p, d = chain_at(c, s); d = V((d.x, d.y, 0)).normalized(); return p + V((d.y, -d.x, 0)) * side + V((0, 0, up)), d
 def chase(c, s, back, side, up, ahead, fov, tup=2.0):
     """A camera flying behind a point on the road, its heading smoothed over the bends."""
-    g = sum((along(c, s + ahead + q)[0] for q in (-30, -15, 0, 15, 30)), V()) / 5; b = sum((along(c, s - back + q, side)[0] for q in (-40, -20, 0, 20, 40)), V()) / 5
+    def soft(s_, w, sd=0.0):   # the mean of the road around s_ (raised-cosine weights), so the camera swings through a corner instead of snapping
+        K = [(k / 10.0, 1 + math.cos(math.pi * k / 10.0)) for k in range(-9, 10)]; W = sum(k[1] for k in K); return sum((along(c, s_ + q * w, sd)[0] * (h / W) for q, h in K), V())
+    g = soft(s + ahead, max(70, 0.9 * ahead)); b = soft(s - back, max(90, 0.9 * back), side)
     look(b + V((0, 0, up)), g + V((0, 0, tup)), PD(fov))
 def scr(t, **ui):
     w, h, z = 0.0699 / 2, 0.1454 / 2, 0.0078 * 0.43 + 0.0001
     ov("screen", pts=[list(PL(x, y, z)) for x, y in ((-w, h), (w, h), (w, -h), (-w, -h))], ui=ui, t0=-1, t1=9999)
 def room(t, **ui):
-    show_only("city"); world(dark=0.6, light=0.25, rotz=2.0); SFH["skymix"].inputs[0].default_value = 0.0; city_state(t, screen="map"); scr(t, **ui); W_["dof"] = HAND["phone_at"]
+    show_only("city"); world(dark=0.6, light=0.25, rotz=2.0); SFH["skymix"].inputs[0].default_value = SFH["hazek"].outputs[0].default_value = 0.0; city_state(t, screen="map"); scr(t, **ui); W_["dof"] = HAND["phone_at"]
 def phone_view(d, dx=0.0, dy=0.0, fov=34, tilt=0.18):
     n, f, s_ = HAND["frame"]; return PL(dx, -tilt * d + dy, d), PL(dx * 0.4, 0.004 + dy, 0), fov
 def look_phone(d, **k): p, g, fv = phone_view(d, **k); look_up(p, g, fv, HAND["frame"][1])
@@ -3303,7 +3329,7 @@ def s_hook(t, s0, s1):
     k = "q_hook"; a, b = WW(k, "type", frac=0.05), WW(k, "address", frac=0.2) + 0.5; m = WW(k, "map", frac=0.3); e = WW(k, "twenty", frac=0.4)
     n = int(round(clamp((t - a) / (b - a)) * len(ADDR))); room(t, typed=ADDR[:n], caret=t < m, route=ease(t, m, e), eta=MIN if t >= e else "", pop=clamp((t - e) / 0.25), dist=trip_mi())
     f = WW(k, "how", frac=0.75); u = ease(t, s0, a + 0.7); w = ease(t, f - 0.3, s1)
-    p0, g0, fv0 = phone_view(0.62, dx=0.10, dy=PY, fov=38, tilt=0.42); p1, g1, fv1 = phone_view(0.335 if LAND else 0.36, dy=PY)
+    p0, g0, fv0 = phone_view(0.62 if LAND else 0.52, dx=0.10, dy=PY, fov=38, tilt=0.42); p1, g1, fv1 = phone_view(0.335 if LAND else 0.285, dy=PY)
     q = p0.lerp(p1, u); g = g0.lerp(g1, u); fv = lerp(fv0, fv1, u)
     look_up(q, g, fv - 5 * w, HAND["frame"][1])
 def trip_mi(): return f"{GR['r1']['L'][-1] / 1609.34:.1f} mi"
@@ -3335,17 +3361,20 @@ def PICK(tp, pp, d, p0):
 def s_colors(t, s0, s1):
     k = "a_colors"; sfset(); dusk(); gr, og, rd, dk = WW(k, "green", frac=0.2), WW(k, "orange", frac=0.42), WW(k, "red", frac=0.58), WW(k, "darker", frac=0.75)
     cam(t, [(s0, (-900, -700, 760), (-120, 230, 0), 42), (lerp(s0, s1, 0.5), (-760, -420, 640), (-110, 300, 0), 42), (s1, (-600, -190, 520), (-90, 380, 0), 42)])
-    cars_state(t, spd_chain, near=(-100, 300), radius=1700); v = lambda q: ease(t, q - 0.15, q + 0.35)
+    cars_state(t, lambda c_: spd_zone(c_["ri"][0]), near=(-100, 300), radius=1700); v = lambda q: ease(t, q - 0.15, q + 0.35)
     ks = [v(gr), v(og), v(rd), v(dk)]
     if t < gr - 0.15: ks = [1 - v(gr - 0.5)] * 4
-    traffic_state(1.0, spd_rush, on_fn=lambda ri: ks[0 if (s := spd_rush(ri)) > 0.66 else 1 if s > 0.42 else 2 if s > 0.2 else 3], st=1.7)
+    traffic_state(1.0, spd_zone, on_fn=lambda ri: ks[0 if (s := spd_zone(ri)) > 0.66 else 1 if s > 0.42 else 2 if s > 0.2 else 3], st=1.7)
     for q, q2, txt, c in ((gr, og, "NO DELAYS", "#3ef07a"), (og, rd, "SOME TRAFFIC", "#ffa23d"), (rd, dk, "SLOW", "#ff4a3d"), (dk, s1, "EVEN SLOWER", "#c81e1e")): BIG(t, txt, q, q2 - 0.05, color=c, px=96)
 
 @group("q_future")
 def s_future(t, s0, s1):
     k = "q_future"; sfset("route"); dusk(); c = GR["r1"]; Lc = c["L"][-1]; tw = WW(k, "twenty", frac=0.35); lo = WW(k, "totally", frac=0.85); go = ease(t, tw - 0.6, s1 + 0.4)
-    q = sm(min(1, go * 2)); s = lerp(0.03, 0.58, go) * Lc + 11 * (t - s0); chase(c, s, lerp(55, 420, q), 0, lerp(26, 330, q), lerp(40, 260, go), 46)
-    cars_state(t, spd_chain, near=tuple(along(c, s)[0].xy), radius=1300, hero=(c, 0.03 * Lc + 11 * (t - s0), (1.0, 0.5, 0.02)))
+    s = 0.03 * Lc + 11 * (t - s0); q = ease(t, tw - 0.7, s1 + 0.5)   # one smooth rise from behind the car to the whole way ahead
+    R_ = [chain_at(c, Lc * f / 20)[0] for f in range(1, 14)]; G1 = sum(R_, V()) / len(R_); ax = (R_[-1] - R_[0]).normalized(); far = 1500 if LAND else 1900
+    b0 = along(c, s - 55)[0] + V((0, 0, 26)); g0 = along(c, s + 45)[0] + V((0, 0, 2)); b1 = G1 - ax * far + V((ax.y, -ax.x, 0)) * 260 + V((0, 0, 1050 if LAND else 1250)); qg = sm(min(1, q * 1.25))
+    look(b0.lerp(b1, q) + V((0, 0, 190 * math.sin(math.pi * q) ** 2)), g0.lerp(G1, qg), PD(lerp(46, 42, q)))
+    cars_state(t, spd_chain, near=tuple(along(c, 0.03 * Lc)[0].xy), radius=1300, hero=(c, s, (1.0, 0.5, 0.02)))
     jam = ease(t, lo - 0.9, lo + 0.1); trip("r1", jam=1.0 if jam > 0 else 0.0, j0=0.5, j1=lerp(0.5, 0.93, jam), wide=q > 0.55); trip("r2", 0.0)
     m = 20 * sm(clamp((go - 0.05) / 0.85)); BIG(t, "RIGHT NOW" if m < 0.5 else f"+{m:.0f} MIN", s0, s1, px=100, color="#ffffff" if jam < 0.5 else "#ff5a4a")
 
@@ -3361,18 +3390,18 @@ def s_history(t, s0, s1):
 
 @group("a_mix")
 def s_mix(t, s0, s1):
-    k = "a_mix"; sfset("layers"); nite(night=0.35); cars_state(t, spd_chain, near=(-100, 250), radius=900); pa, pr, fu = WW(k, "past", frac=0.1), WW(k, "present", frac=0.2), WW(k, "future", frac=0.4)
+    k = "a_mix"; sfset("layers"); nite(night=0.6, strength=0.2, win=2.2); cars_state(t, spd_chain, near=(-100, 250), radius=900); pa, pr, fu = WW(k, "past", frac=0.1), WW(k, "present", frac=0.2), WW(k, "future", frac=0.4)
     a = 0.13 * (t - s0) / (s1 - s0); g = V((-60, 300, 130)); r = 1350; look(g + V((-r * math.cos(0.72 + a), -r * math.sin(0.72 + a), 780)), g, PD(40))
     mg = ease(t, fu - 0.6, fu + 0.5); H1, H2 = lerp(430, 0, mg), lerp(215, 0, mg); R1 = lambda ri: 1.0 if math.hypot(road_mid(ri)[0] + 60, road_mid(ri)[1] - 300) < 640 else 0.0
     layer(0, ease(t, pa - 0.3, pa + 0.4) * (1 - ease(t, fu, fu + 0.5)), H1, lambda ri: spd_rush(ri, 0.8, 5), hue=lambda ri: 0.74 + 0.1 * (1 - spd_rush(ri, 1, 5)), on_fn=R1, key="past", st=1.4)
-    layer(1, ease(t, pr - 0.3, pr + 0.4) * (1 - ease(t, fu, fu + 0.5)), H2, spd_rush, hue=lambda ri: 0.52, on_fn=R1, key="now", st=1.4); layer(2, 0, 0, spd_rush); traffic_state(ease(t, fu, fu + 0.6), lambda ri: spd_rush(ri, 1.15, 9), on_fn=R1, st=1.7)
+    layer(1, ease(t, pr - 0.3, pr + 0.4) * (1 - ease(t, fu, fu + 0.5)), H2, spd_rush, hue=lambda ri: 0.52, on_fn=R1, key="now", st=1.4); layer(2, 0, 0, spd_rush); traffic_state(ease(t, fu, fu + 0.6), spd_zone, on_fn=R1, st=1.7)
     fill(t, fu + 0.15, (170, 220, 255), 0.18)
     q = lambda z: (-60 + 600, 300 - 230, z)
     lab(t, q(H1), "THE PAST", pa, fu - 0.3, "#b48cff"); lab(t, q(H2), "RIGHT NOW", pr, fu - 0.3, "#5fd8ff"); BIG(t, "THE FUTURE", fu + 0.2, s1, px=110)
 
 @group("a_super")
 def s_super(t, s0, s1):
-    k = "a_super"; sfset(); nite(night=0.4); sp = WW(k, "supersegments", frac=0.55); a = (t - s0) / (s1 - s0)
+    k = "a_super"; sfset(); nite(night=0.5, strength=0.18, win=1.9); sp = WW(k, "supersegments", frac=0.55); a = (t - s0) / (s1 - s0)
     cam(t, [(s0, (-650, -520, 900), (-120, 300, 0), 42), (s1, (-330, -350, 640), (-90, 380, 0), 42)]); cars_state(t, spd_chain, near=(-100, 300), radius=1000)
     C0 = GR["C0"]; ss, hu = GR["ss"], GR["hue"]; w = ease(t, sp - 0.7, sp + 1.0) * 1.3; main = ("primary", "secondary", "tertiary", "trunk", "motorway")
     def hi(ri):
@@ -3390,7 +3419,7 @@ def s_gnn(t, s0, s1):
 
 def globe(lon, lat, dist, fov=30, dx=0.0):
     """The Earth seen from above (lon, lat), north up (UV sphere: u = 0.5 at lon 0, which is on local -x ... turned by the object)."""
-    show_only("globe"); world(dark=1.0, light=1.0, dark_rgb=(0.0012, 0.0016, 0.003)); SFH["skymix"].inputs[0].default_value = 0.0; EX["earth"].rotation_euler = (0, 0, 0)
+    show_only("globe"); world(dark=1.0, light=1.0, dark_rgb=(0.0012, 0.0016, 0.003)); SFH["skymix"].inputs[0].default_value = SFH["hazek"].outputs[0].default_value = 0.0; EX["earth"].rotation_euler = (0, 0, 0)
     d = GP(lon, lat); look(d * dist, V((0, 0, 0)), PD(fov))
 def GP(lon, lat, r=1.0): a, b = math.radians(lon), math.radians(lat); return V((math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), math.sin(b))) * r
 @group("a_50")
@@ -3406,7 +3435,7 @@ def s_50(t, s0, s1):
 
 @group("a_route")
 def s_route(t, s0, s1):
-    k = "a_route"; sfset("route"); nite(night=0.4); cl_ = WW(k, "clog", frac=0.25); qu = WW(k, "quieter", frac=0.42); hw = WW(k, "highway", frac=0.6); sr = WW(k, "small", frac=0.68); gv = WW(k, "gravel", frac=0.9)
+    k = "a_route"; sfset("route"); nite(night=0.6, strength=0.2, win=2.2); cl_ = WW(k, "clog", frac=0.25); qu = WW(k, "quieter", frac=0.42); hw = WW(k, "highway", frac=0.6); sr = WW(k, "small", frac=0.68); gv = WW(k, "gravel", frac=0.9)
     r1, r2 = GR["r1"], GR["r2"]; jam = ease(t, cl_ - 0.6, cl_ + 0.5); sw = ease(t, qu - 0.6, qu + 1.0); g = V((100, -350, 0)); h2 = V((560, -1750, 0))
     cam(t, [(s0, g + V((-1500, -350, 2300)), g + V((40, 60, 0)), 42), (hw - 0.4, g + V((-1150, -650, 1950)), g + V((30, -40, 0)), 42), (s1, h2 + V((-900, -900, 900)), h2 + V((-60, 80, 0)), 42)])
     cars_state(t, spd_chain, near=tuple(g.xy), radius=1300); trip("r1", 1.0 - 0.75 * sw, jam=1.0 if jam > 0 else 0.0, j0=0.18, j1=lerp(0.18, 0.62, jam), wide=True); trip("r2", 1.0 if sw > 0 else 0.0, head=lerp(0.02, 1.0, sw), wide=True)
