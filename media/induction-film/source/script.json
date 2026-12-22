@@ -1,0 +1,16 @@
+[
+ {"key":"l1","text":"Wave a strong magnet over a steel plate, really fast, and the plate gets warm. No flame. No touching.","emo":1.05,"gap":0.4},
+ {"key":"l2","text":"Here's why. A moving magnet pushes the electrons inside the metal, and they start running in circles.","emo":0.95,"gap":0.35},
+ {"key":"l3","text":"Steel is a rough road for electrons. They keep crashing into atoms, and every crash turns into heat.","emo":1.0,"gap":0.45},
+ {"key":"l4","text":"So swap the plate for a steel pot, and in theory, a magnet could boil your soup.","emo":1.05,"gap":0.4},
+ {"key":"l5","text":"In real life, your arm gives up long before the water gets warm.","emo":1.0,"gap":0.6},
+ {"key":"l6","text":"Fine. Let a power drill do it. Now the magnet is fast, but it roars, it rattles, and nobody wants that next to dinner.","emo":1.1,"gap":0.6},
+ {"key":"l7","text":"The clever fix has no moving parts. Take a flat coil of copper wire. Send a current through it, and the coil becomes a magnet.","emo":0.95,"gap":0.35},
+ {"key":"l8","text":"But a steady current makes a steady magnet. And a magnet that never changes heats nothing.","emo":0.95,"gap":0.5},
+ {"key":"l9","text":"So don't move the magnet. Flip the current. Each time it turns around, north and south swap places.","emo":1.05,"gap":0.4},
+ {"key":"l10","text":"The power in your wall already does that, fifty or sixty times a second. But at that speed, the pot buzzes like an angry bee.","emo":1.0,"gap":0.5},
+ {"key":"l11","text":"So engineers sped it up, past twenty thousand times a second. That is too high for human ears.","emo":0.95,"gap":0.5},
+ {"key":"l12","text":"Silence. And look what gets hot. Not the coil. The pot itself is the heater.","emo":1.0,"gap":0.4},
+ {"key":"l13","text":"Cover the coil with glass, and you have an induction cooker. A magnet doing all the waving for you.","emo":1.05,"gap":0.6},
+ {"key":"end","text":"Orbi Transfer dot com. Now you know.","emo":1.0,"gap":0.6}
+]
