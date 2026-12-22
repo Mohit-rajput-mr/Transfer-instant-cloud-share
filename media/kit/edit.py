@@ -119,7 +119,7 @@ if __name__ == "__main__":
             if len(raw) < W * H * 3: sys.exit(f"the picture ended at frame {got} of {N}")
             got += 1; buf[got] = np.frombuffer(raw, np.uint8).reshape(H, W, 3); buf.pop(got - 3, None)
         return buf[i]
-    wr = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", r, "-i", "-", "-i", au, *vf, "-c:v", "libx264", "-preset", a.preset, "-crf", a.crf, "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", a.out], stdin=subprocess.PIPE); text = 0
+    wr = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", r, "-i", "-", "-i", au, "-af", "volume=-1.2dB", *vf, "-c:v", "libx264", "-preset", a.preset, "-crf", a.crf, "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", a.out], stdin=subprocess.PIPE); text = 0
     with mp.Pool(max(1, (os.cpu_count() or 2) - 2)) as pool:
         for t, l in zip(T, pool.imap(layer, T, chunksize=2)):
             p = t * FPS; i = min(N - 1, int(p + 1e-4)); u = p - i; s = shot(t); fr = frame(i)
