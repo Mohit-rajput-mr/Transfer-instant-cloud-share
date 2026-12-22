@@ -675,7 +675,9 @@ def KEYS(t, ks):
     """Pose channels from keys [(t, {channel: value})]: every channel its own smooth curve; a channel missing in a key is not keyed there."""
     out = {}
     for c in {c for _, d in ks for c in d}:
-        T = [a for a, d in ks if c in d]; Y = [d[c] for _, d in ks if c in d]; out[c] = M.mono(T, Y, t) if len(T) > 1 else Y[0]
+        T = [a for a, d in ks if c in d]; Y = [d[c] for _, d in ks if c in d]; bad = [(x, y) for x, y in zip(T, T[1:]) if y <= x]
+        if bad: raise ValueError(f"keys of '{c}' out of order at {bad}: a shot was re-timed over them")
+        out[c] = M.mono(T, Y, t) if len(T) > 1 else Y[0]
     return out
 def tip2skull(p):
     """Keys are written for the beak TIP (tf forward, tz height); the rig wants the skull base."""
@@ -879,7 +881,7 @@ def s_bomb(t, s0, s1):
           (TG - 0.42, dict(tf=fw - 0.03, tz=up + 0.16, pitch=-0.44, bp=0.42, gape=0.15, x=sd * 0.5)), (TG - 0.18, dict(tf=fw - 0.01, tz=up + 0.085, pitch=-0.48, bp=0.46, gape=0.95, x=sd, lid=0.0)), (TG - 0.03, dict(tf=fw, tz=up - 0.008, pitch=-0.48, bp=0.48, gape=0.85, x=sd, lid=0.3)), (TG + 0.06, dict(tf=fw, tz=up - 0.012, pitch=-0.46, bp=0.48, gape=G, x=sd)),
           (TG + 0.18, dict(tf=fw, tz=up + 0.02, pitch=-0.42, bp=0.47, gape=G, x=sd)), (TT - 0.20, dict(tf=0.46, tz=0.62, pitch=-0.12, bp=0.16, gape=G, x=0, lid=0.05)), (TT - 0.09, dict(tf=0.45, tz=0.60, pitch=-0.22, bp=0.18, gape=G)), (TT, dict(tf=0.42, tz=0.98, pitch=0.55, bp=0.0, gape=G * 1.2)), (TT + 0.10, dict(tf=0.34, tz=1.16, pitch=0.95, bp=-0.05, gape=1.0, lid=0.0)),
           (TK - 0.08, dict(tf=0.27, tz=1.41, pitch=1.32, bp=-0.06, gape=1.18, lid=0.0)), (TK + 0.10, dict(tf=0.27, tz=1.37, pitch=1.30, bp=-0.02, gape=1.12, lid=0.0)), (TK + 0.21, dict(tf=0.28, tz=1.36, pitch=1.20, bp=0.0, gape=0.0, lid=0.75)), (TK + 0.50, dict(tf=0.31, tz=1.31, pitch=0.75, bp=-0.02, gape=0.0, lid=0.55)), (TL - 0.1, dict(tf=0.33, tz=1.08, pitch=0.10, bp=0.0, lid=0.15)),
-          (TL + 0.10, dict(tf=0.35, tz=0.97, pitch=-0.10, bp=0.05, lid=0.0, yaw=0.0)), (TL + 0.32, dict(R0, lid=0.0)), (TL + 0.46, dict(R0, yaw=-1.15, lid=0.0)), (s1, dict(R0, yaw=-1.15, lid=0.0))]
+          (TL + 0.10, dict(tf=0.35, tz=0.97, pitch=-0.10, bp=0.05, lid=0.0, yaw=0.0)), (TL + 0.22, dict(R0, lid=0.0)), (TL + 0.38, dict(R0, yaw=-1.15, lid=0.0)), (s1, dict(R0, yaw=-1.15, lid=0.0))]
     p = tip2skull(KEYS(t, ks)); p["lid"] = max(clamp(p["lid"]), blink(t, s0 + 0.3, s0 + 1.0, TL + 0.60)); gu = []; u = (t - TK - 0.17) / (TL - TK - 0.17); p["pupil"] = lerp(0.42, 0.22, sm(clamp((t - TL) / 0.1)))
     if 0 <= u <= 1.0: q = u ** 0.85; gu.append((1.02 - 1.05 * q, 1.75 * math.sin(math.pi * clamp(0.18 + 0.72 * u)), 0.105))
     v = t - TL
