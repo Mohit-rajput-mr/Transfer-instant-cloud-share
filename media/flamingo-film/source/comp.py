@@ -28,7 +28,7 @@ def chunks():
     return res
 TITLED = ("tsar", "flambomba")   # these two are the big title, not a caption
 CH = [(t0, min([t1] + [a for (w, a, _) in c if w.lower().strip("!.,") in TITLED]), [x for x in c if x[0].lower().strip("!.,") not in TITLED]) for (t0, t1, c) in chunks()]; CH = [x for x in CH if x[2]]
-KEYC = {"blueberries": "#7fa2ff", "blue": "#6f9bff", "grey": "#c3c7d2", "pink": "#ff7db0", "shrimp": "#ff9a6b", "carotenoids": "#ff5f9e", "pigments": "#ff7db0", "hydrogen": "#ffd34d", "bomb": "#ff5a3c"}
+KEYC = {"blueberries": "#a3bcff", "blue": "#6f9bff", "grey": "#c3c7d2", "pink": "#ff7db0", "shrimp": "#ff9a6b", "carotenoids": "#ff5f9e", "pigments": "#ff7db0", "hydrogen": "#ffd34d", "bomb": "#ff5a3c"}
 def hexc(h, a=255): h = h.lstrip("#"); return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
 
 class Painter:
@@ -74,11 +74,11 @@ class Painter:
         """Words appear as they are spoken (each pops in), key words in their own colour."""
         px = 88; full = " ".join(w for (w, _, _) in words); st = int(9 * self.k); f = self.font(NUN, px * self.k)
         while self.d.textlength(full, font=f) > (self.BW - 150) * self.k: px -= 3; f = self.font(NUN, px * self.k)
-        x = (self.img.width - self.d.textlength(full, font=f)) / 2; y = self.CY * self.k
+        gap = 0.10 * px * self.k; x = (self.img.width - self.d.textlength(full, font=f) - gap * (len(words) - 1)) / 2; y = self.CY * self.k
         for (w, a, _) in words:
-            adv = self.d.textlength(w + " ", font=f); u = (t - a + 0.04) / 0.12
+            adv = self.d.textlength(w + " ", font=f) + gap; u = (t - a + 0.04) / 0.12
             if u >= 0:
-                s = 1 + 0.16 * math.sin(math.pi * min(1, u)) if u < 1 else 1.0; g = self.font(NUN, px * self.k * s); cx = x + self.d.textlength(w, font=f) / 2; col = hexc(KEYC.get(re.sub(r"[^a-z]", "", w.lower()), "#ffffff"))
+                s = 1 + 0.09 * math.sin(math.pi * min(1, u)) if u < 1 else 1.0; g = self.font(NUN, px * self.k * s); cx = x + self.d.textlength(w, font=f) / 2; col = hexc(KEYC.get(re.sub(r"[^a-z]", "", w.lower()), "#ffffff"))
                 self.d.text((cx, y + 5 * self.k), w, font=g, fill=(0, 0, 0, 120), stroke_width=st, stroke_fill=(0, 0, 0, 120), anchor="mm"); self.d.text((cx, y), w, font=g, fill=col, stroke_width=st, stroke_fill=(16, 14, 24, 255), anchor="mm")
             x += adv
     def title(self, t, it):
@@ -203,8 +203,28 @@ def bloom(im, s):
         b = hi.resize((max(1, w // f), max(1, h // f)), Image.BILINEAR).filter(ImageFilter.GaussianBlur(r)).resize((w, h), Image.BILINEAR)
         out = ImageChops.add(out, b.point(lambda v: int(v * k * s)))
     return out
-def comp_one(png, js, outp):
-    im = Image.open(png).convert("RGB"); d = json.load(open(js))
+CUTS = [7.10, 10.10, 14.85, 20.40, 24.70, 26.30, 29.00, 30.80, 32.40] + [1.13, 4.21, 6.18, 16.43, 17.42, 21.66]   # shot changes and inner cuts: never blur across them
+def motion_blur(a, prev, nxt, taps=13, shutter=0.5):
+    """Real-looking motion blur: each pixel is smeared along its own movement (optical flow to the frame before and after),
+    half a frame of shutter. A flow that does not explain the next frame (a cut, a flash) is dropped."""
+    import cv2, numpy as np
+    A = np.asarray(a); h, w = A.shape[:2]; g = lambda im: cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2GRAY); ga = g(a); D = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); X, Y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)); fl = []
+    for im, s in ((prev, -1.0), (nxt, 1.0)):
+        if im is None: continue
+        gi = g(im); f = D.calc(ga, gi, None); back = cv2.remap(gi, X + f[..., 0], Y + f[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); d = np.abs(back.astype(np.float32) - ga)
+        if d.mean() > 16: continue
+        ok = cv2.GaussianBlur((cv2.GaussianBlur(d, (0, 0), 3) < 22).astype(np.float32), (0, 0), 4); fl.append(f * s * ok[..., None])
+    if not fl: return a
+    F = sum(fl) / len(fl); m = np.hypot(F[..., 0], F[..., 1]); cap = w * 0.06; F *= np.minimum(1, cap / np.maximum(m, 1e-3))[..., None]
+    if (m * shutter > 1.0).mean() < 0.002: return a
+    # a fast thing also smears over the edge of what is behind it: spread its flow outwards a little
+    k = max(3, int(w * 0.012) | 1); m = np.hypot(F[..., 0], F[..., 1]); md = cv2.dilate(m, np.ones((k, k))); F = cv2.GaussianBlur(F, (0, 0), k * 0.35) * np.minimum(1.6, cv2.GaussianBlur(md, (0, 0), k * 0.35) / np.maximum(cv2.GaussianBlur(m, (0, 0), k * 0.35), 0.5))[..., None]
+    L = (A.astype(np.float32) / 255) ** 2.2; acc = np.zeros_like(L)
+    for i in range(taps): u = ((i + 0.5) / taps - 0.5) * shutter; acc += cv2.remap(L, X + F[..., 0] * u, Y + F[..., 1] * u, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    return Image.fromarray((np.clip(acc / taps, 0, 1) ** (1 / 2.2) * 255 + 0.5).astype(np.uint8))
+def comp_one(png, js, outp, prev=None, nxt=None):
+    im = Image.open(png).convert("RGB"); d = json.load(open(js)); t = d["t"]; near = lambda p, a, b: Image.open(p).convert("RGB") if p and os.path.exists(p) and not any(a < c + 1e-4 and c - 1e-4 <= b for c in CUTS) else None; dt = 1 / 25
+    if prev or nxt: im = motion_blur(im, near(prev, t - dt + 2e-4, t), near(nxt, t + 2e-4, t + dt))
     bl = max([it.get("s", 0.0) for it in d["ov"] if it["k"] == "bloom"] + [0.0])
     if bl > 0: im = bloom(im, bl)
     ov = draw(d["t"], d["ov"], im.width, im.height)
@@ -213,4 +233,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "--still": comp_one(sys.argv[2], sys.argv[3], sys.argv[4])
     else:
         fr, ovd, od, a, b = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]); os.makedirs(od, exist_ok=True)
-        for f in range(a, b): comp_one(os.path.join(fr, f"{f:05d}.png"), os.path.join(ovd, f"{f:05d}.json"), os.path.join(od, f"{f:05d}.png"))
+        for f in range(a, b): comp_one(os.path.join(fr, f"{f:05d}.png"), os.path.join(ovd, f"{f:05d}.json"), os.path.join(od, f"{f:05d}.png"), os.path.join(fr, f"{f - 1:05d}.png"), os.path.join(fr, f"{f + 1:05d}.png"))

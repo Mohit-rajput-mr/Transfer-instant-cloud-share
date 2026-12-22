@@ -1,1 +1,1 @@
-{"script": "flamingo.py", "fps": 25, "tail": 0.55, "rs": 0.34, "samples": 5, "shards": 20, "limit": 0, "aspect": "port"}
+{"script": "flamingo.py", "fps": 25, "tail": 0.55, "rs": 1.0, "samples": 10, "shards": 40, "limit": 0, "aspect": "port"}

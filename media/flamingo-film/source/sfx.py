@@ -123,8 +123,8 @@ put(whoosh(0.35, False), S_BOMB - 0.15, 0.10); put(pop_(420), S_BOMB + 0.80, 0.0
 put(whoosh(0.4), TG - 0.42, 0.09); put(metal(520, 0.5, 9), TG + 0.02, 0.26); put(metal(390, 0.6, 8), TG + 0.13, 0.16, 0.2); put(beakclap(), TG + 0.05, 0.2)
 put(whoosh(0.4), TT - 0.12, 0.2); put(slide(TK - TT, 500, 1500) * np.hanning(int((TK - TT) * SR)), TT, 0.05)
 for k in range(4): put(whoosh(0.13), TT + 0.05 + 0.15 * k, 0.07, 0.3)                                      # it spins in the air
-put(metal(610, 0.35, 12), TK + 0.06, 0.18); put(beakclap(), TK + 0.12, 0.42)
-g_ = gulp(); put(resample_poly(g_, 3, 2), TK + 0.20, 0.5); put(slide(TL - TK - 0.25, 420, 110), TK + 0.25, 0.11); [put(lpf(noise(0.12), 500) * dec(0.12, 25), TK + 0.3 + 0.16 * k, 0.16) for k in range(5)]
+put(metal(610, 0.35, 12), TK + 0.08, 0.18); put(beakclap(), TK + 0.20, 0.42)
+g_ = gulp(); put(resample_poly(g_, 3, 2), TK + 0.27, 0.5); put(slide(TL - TK - 0.25, 420, 110), TK + 0.25, 0.11); [put(lpf(noise(0.12), 500) * dec(0.12, 25), TK + 0.3 + 0.16 * k, 0.16) for k in range(5)]
 put(metal(170, 1.3, 3.2), TL, 0.42); put(hit(0.9), TL, 0.42); put(honk(700, 0.16), TL + 0.42, 0.13)         # CLUNK in the belly; hic
 # ---------------- the change: the tune is gone, a sub drone and a rumble swell with her ----------------
 d = S_LIFT - S_TSAR + 0.4; put((np.sin(2 * np.pi * 41 * tt(d)) + 0.5 * np.sin(2 * np.pi * 61.5 * tt(d))) * ar(int(d * SR), 0.8, 0.4), S_TSAR, 0.12)
@@ -135,6 +135,7 @@ while k_ < d - 0.05: put(metal(230 + 260 * k_ / d, 0.25, 16), S_TSAR + k_, 0.03 
 put(hit(1.0), t_tr, 0.85); put(bp(noise(0.45), 300, 4000) * dec(0.45, 10), t_tr, 0.4); put(metal(150, 1.6, 2.4), t_tr + 0.02, 0.45)
 put(hit(1.0), t_fb, 0.65); put(metal(300, 0.8, 6), t_fb, 0.34, 0.4); put(metal(240, 0.8, 6), t_fb + 0.05, 0.34, -0.4); put(whoosh(0.35), t_fb - 0.05, 0.25)
 k = np.ones(N); i0, i1 = int((T['tsar'] - 0.05) * SR), int(24.2 * SR); k[i0:i1] = 0.55; k = np.convolve(k, np.ones(2400) / 2400, 'same'); out *= k   # his shout rides on top
+put(honk(520, 0.22), t_fb + 1.40, 0.16)   # proud of the new nose
 # ---------------- lift-off ----------------
 put(slide(0.3, 300, 140), S_LIFT, 0.08); put(bp(noise(0.3), 1500, 6000) * ar(int(0.3 * SR), 0.2, 0.05), S_LIFT + 0.05, 0.10)
 d = S_FLY - t_ign + 0.1; e_ = ar(int(d * SR), 0.03, 0.25); put(lpf(noise(d), 160) * e_ * 3.5 + bp(noise(d), 200, 2400) * e_ * (0.7 + 0.3 * np.sin(2 * np.pi * 23 * tt(d))), t_ign, 0.42); put(hit(1.0), t_ign, 0.7)

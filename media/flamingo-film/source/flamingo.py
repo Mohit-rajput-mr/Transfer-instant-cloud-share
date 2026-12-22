@@ -635,7 +635,7 @@ def build_boom():
     g = random.Random(8); FX["cloud_p"] = dict(cap=[(g.uniform(0, 6.283), g.uniform(0, 6.283), g.uniform(0.75, 1.25), g.random(), tuple(g.uniform(0, 6) for _ in range(3))) for _ in range(330)], dome=[(g.uniform(0, 6.283), math.sqrt(g.random()), g.uniform(0.7, 1.2), tuple(g.uniform(0, 6) for _ in range(3))) for _ in range(90)], stem=[(g.uniform(0, 6.283), g.random(), g.uniform(0.75, 1.25), tuple(g.uniform(0, 6) for _ in range(3))) for _ in range(140)], skirt=[(g.uniform(0, 6.283), g.uniform(0.5, 1), g.uniform(0.7, 1.3), tuple(g.uniform(0, 6) for _ in range(3))) for _ in range(100)])
     fl_ = bpy.data.objects.new("flashlight", bpy.data.lights.new("flashlight", "POINT")); cl.objects.link(fl_); fl_.data.shadow_soft_size = 300; fl_.data.color = (1.0, 0.55, 0.25); FX["flash"] = fl_
     # shock ring: a thin white condensation dome edge racing outwards
-    sm2 = smoke_mat("shock", (0.95, 0.95, 0.95), emit=0.3); FX["shock"] = Puffs("shock", sm2, cl, 130, sub=3)
+    sm2 = smoke_mat("shock", (0.36, 0.28, 0.22), emit=0.0); FX["shock"] = Puffs("shock", sm2, cl, 460, sub=5)
 def boom_state(u):
     """u s after the flash (time compressed): fireball -> rolling cap on a rising stem, a dust skirt racing out."""
     z0 = FX["gz0"]; P = FX["cloud_p"]; it = []; k = 1 - math.exp(-u / 1.6); h = 260 + 1500 * k; Rm = 190 + 520 * k; rt = 210 + 250 * k; roll = 2.2 * (1 - math.exp(-u / 2.2)) + 0.10 * u; grow = sm(clamp(u / 0.25))
@@ -648,7 +648,14 @@ def boom_state(u):
     for (a, q, s, e) in P["skirt"]: it.append((V((sr * q * math.cos(a), sr * q * math.sin(a), z0 + 20 + 40 * q)), (90 + 70 * k) * s * grow, e))
     random.Random(3).shuffle(it); FX["cloud"].set(it); m = FX["cloud_m"]; setv(m, "heat", 0.80 * math.exp(-u * 0.55) + 0.50); setv(m, "z0", z0); setv(m, "z1", z0 + h + rt)
     FX["flash"].location = (0, 0, z0 + h * 0.55); FX["flash"].data.energy = 1.6e9 * math.exp(-u * 1.1) + 6e7
-    v = 520 + 1500 * u; ss = max(0.0, 1 - u / 2.6); FX["shock"].set([] if ss <= 0 else [(V((v * math.cos(i * 0.0483), v * math.sin(i * 0.0483), z0 + 40)), (110 * ss, 110 * ss, 60 * ss), (i, 2 * i, 0)) for i in range(130)])
+    # the dust wall racing out: 460 overlapping billows of uneven size, front and trailing rows, that settle flat (never a string of balls)
+    v = 420 + 1450 * u - 130 * u * u; ss = sm(clamp((3.0 - u) / 2.2)) * sm(clamp(u / 0.25)); g_ = random.Random(11); L_ = []
+    if ss > 0.01:
+        sp = 2 * math.pi * v / 300
+        for i_ in range(460):
+            a_ = g_.uniform(0, 2 * math.pi); row = g_.random() ** 1.6; j_ = 1 + 0.05 * math.sin(5 * a_ + 1) + 0.035 * math.sin(11 * a_); r_ = v * j_ * (1 - 0.17 * row); w_ = sp * g_.uniform(0.9, 2.1) * (1 - 0.3 * row) + 22
+            L_.append((V((r_ * math.cos(a_), r_ * math.sin(a_), z0 + 8)), (w_, w_, w_ * (1.05 - 0.45 * row) * ss), (0.0, 0.0, g_.uniform(0, 6.28) + 0.4 * u)))
+    FX["shock"].set(L_)
 
 def fluff(ob, cl, n, L, W, rgb, seed=2, rows=3, skip=()):
     """Real fluff on a still object: n thin curved strands along its normals."""
@@ -790,7 +797,7 @@ def s_hook(t, s0, s1):
                 if j not in FX["eat"] and dd < 0.055: w = (1 - dd / 0.055) * math.exp(-((u - 0.36) / 0.10) ** 2); FX["berries"][j].location = q + (q - EP[i]).normalized() * 0.008 * w + V((0, 0, 0.007 * w))
     if t >= TX - 0.02:   # the berries inside her: in a line down the neck, then piling in the belly
         for i, b in enumerate(FX["tberry"][:14]):
-            u = (t - (land[i] - 0.72)) / 0.72; b.scale = (1.0,) * 3
+            u = (t - (land[i] - 0.72)) / 0.72; b.scale = (1.35,) * 3
             if u <= 0 or xk < 0.05 or t > TB + 0.1: b.hide_render = True; continue
             b.hide_render = False
             if u < 1: b.location = B.neck_at(lerp(1.25, -0.35, u ** 1.25))
@@ -800,8 +807,8 @@ def s_hook(t, s0, s1):
     hp = FX["heap"]
     if t < T_EAT[0][0] - 0.02: cam(t, [(0.0, (0.20, -3.05, 0.60), (0.17, 0, 0.70), 27), (0.5, (0.21, -2.95, 0.60), (0.19, 0, 0.68), 27), (1.15, (0.42, -1.95, 0.50), (0.36, 0, 0.42), 28)])
     elif t < TX - 0.04:
-        zc = 0.215 + 0.05 * sm(clamp(((t - 1.13) % 1.05 - 0.45) / 0.2)) * (1 - sm(clamp(((t - 1.13) % 1.05 - 0.85) / 0.2)))
-        cam(t, [(1.13, hp + V((0.10, -0.95, 0.30)), hp + V((-0.03, 0, zc)), 27), (4.2, hp + V((0.02, -0.80, 0.26)), hp + V((-0.035, 0, zc)), 27)]); W_["dof"] = hp + V((-0.02, -0.03, 0.12)); W_["fstop"] = 4.5
+        ku = sm(clamp(((t - 1.13) % 1.05 - 0.42) / 0.24)) * (1 - sm(clamp(((t - 1.13) % 1.05 - 0.82) / 0.23))); zc = 0.215 + 0.05 * ku; pan = V((-0.075 * ku, 0, 0))   # follow her head up and back
+        cam(t, [(1.13, hp + pan + V((0.10, -0.95, 0.30)), hp + pan + V((-0.03, 0, zc)), 27), (4.2, hp + pan + V((0.02, -0.80, 0.26)), hp + pan + V((-0.035, 0, zc)), 27)]); W_["dof"] = hp + V((-0.02, -0.03, 0.12)); W_["fstop"] = 4.5
     elif t < TP + 0.02: cam(t, [(TX - 0.05, (0.14, -2.75, 0.74), (0.10, 0, 0.72), 28), (TP, (0.13, -2.50, 0.76), (0.09, 0, 0.75), 28)]); W_["dof"] = (0.1, 0, 0.8); W_["fstop"] = 1.6
     else:
         hd = V((0.32, -0.02, 1.16)); cam(t, [(TP + 0.02, (0.13, -2.50, 0.76), (0.09, 0, 0.75), 28), (TP + 0.42, (0.50, -1.30, 1.02), (0.24, 0, 1.00), 31), (s1, (0.52, -1.18, 1.04), (0.25, 0, 1.03), 31)])
@@ -853,8 +860,8 @@ def s_food(t, s0, s1):
             if 0 <= u < 1.0: q0 = top + V((1.05, -0.35 + 0.1 * i, 0.95 + 0.1 * i)); m_ = B.mouth(); sh.location = q0.lerp(m_, u) + V((0, 0, 4 * 0.24 * u * (1 - u))); sh.rotation_euler = (1.2 + i, 9 * u + i, 3 * u); sh.scale = (3.6 * (1 - 0.45 * sm(clamp((u - 0.8) / 0.2))),) * 3; sh.hide_render = False
         elif xk > 0.05 and t < TF + 0.35:   # inside: one behind the other down the neck
             k = i - 4; u = (t - (TX - 0.35 + 0.17 * k)) / 1.15
-            if 0 <= u <= 1: sh.location = B.neck_at(lerp(1.1, -0.35, u)); sh.rotation_euler = (1.2, 1.2 + k + 1.5 * u, 0.4); sh.scale = (1.7,) * 3; sh.hide_render = False
-            elif u > 1: g = random.Random(k); sh.location = B.w(B.Mb, (0.02 + g.uniform(-0.03, 0.03), 0.06 + g.uniform(-0.07, 0.10), 0.65 + g.uniform(0, 0.03))); sh.scale = (1.7,) * 3; sh.rotation_euler = (1.2, k, 0.3); sh.hide_render = False
+            if 0 <= u <= 1: sh.location = B.neck_at(lerp(1.1, -0.35, u)); sh.rotation_euler = (1.2, 1.2 + k + 1.5 * u, 0.4); sh.scale = (2.6,) * 3; sh.hide_render = False
+            elif u > 1: g = random.Random(k); sh.location = B.w(B.Mb, (0.02 + g.uniform(-0.03, 0.03), 0.06 + g.uniform(-0.07, 0.10), 0.65 + g.uniform(0, 0.03))); sh.scale = (2.6,) * 3; sh.rotation_euler = (1.2, k, 0.3); sh.hide_render = False
     if t >= TP: feathers("pink", t - TP, B.w(B.Mb, (0.02, 0.05, 0.78)), 130, 0.75)
     if TF + 0.12 < t < TP + 0.02: M.ov("fillpct", p=list(B.w(B.Mb, (-0.15, 0.10, 0.735))), text=f"{int(round(100 * clamp(lv / 1.0)))}%", sub="carotenoids", t0=0, t1=99)
     c = top + V((0.12, 0, 0.70)); cam(t, [(s0, c + V((0.12, -3.0, 0.10)), c, 26), (TX, c + V((0.12, -2.65, 0.10)), c + V((0, 0, 0.03)), 26), (TP, c + V((0.05, -2.30, 0.05)), c + V((-0.02, 0, 0.03)), 27), (s1, c + V((0.05, -2.45, 0.05)), c + V((0, 0, 0.03)), 27)], shake(t, TP, TP + 0.3, 0.02)); W_["mb"] = 2 if t < TX or t > TP else 1
@@ -868,9 +875,9 @@ def s_bomb(t, s0, s1):
     ks = [(s0 - 0.3, R0), (s0 + 0.15, dict(R0)), (s0 + 0.50, dict(tf=0.44, tz=0.86, pitch=-0.30, bp=0.10, roll=0.0, lid=0.0)), (s0 + 0.80, dict(tf=0.45, tz=0.84, pitch=-0.30, bp=0.10, roll=0.38)), (s0 + 1.15, dict(tf=0.45, tz=0.84, pitch=-0.30, bp=0.10, roll=-0.30)), (s0 + 1.42, dict(tf=0.47, tz=0.74, pitch=-0.35, bp=0.18, roll=0.0, gape=0.0)),
           (TG - 0.42, dict(tf=fw - 0.03, tz=up + 0.16, pitch=-0.44, bp=0.42, gape=0.15, x=sd * 0.5)), (TG - 0.18, dict(tf=fw - 0.01, tz=up + 0.085, pitch=-0.48, bp=0.46, gape=0.95, x=sd, lid=0.0)), (TG - 0.03, dict(tf=fw, tz=up - 0.008, pitch=-0.48, bp=0.48, gape=0.85, x=sd, lid=0.3)), (TG + 0.06, dict(tf=fw, tz=up - 0.012, pitch=-0.46, bp=0.48, gape=G, x=sd)),
           (TG + 0.18, dict(tf=fw, tz=up + 0.02, pitch=-0.42, bp=0.47, gape=G, x=sd)), (TT - 0.20, dict(tf=0.46, tz=0.62, pitch=-0.12, bp=0.16, gape=G, x=0, lid=0.05)), (TT - 0.09, dict(tf=0.45, tz=0.60, pitch=-0.22, bp=0.18, gape=G)), (TT, dict(tf=0.42, tz=0.98, pitch=0.55, bp=0.0, gape=G * 1.2)), (TT + 0.10, dict(tf=0.34, tz=1.16, pitch=0.95, bp=-0.05, gape=1.0, lid=0.0)),
-          (TK - 0.08, dict(tf=0.26, tz=1.24, pitch=1.32, bp=-0.06, gape=1.18)), (TK + 0.05, dict(tf=0.26, tz=1.19, pitch=1.30, bp=0.0, gape=1.10)), (TK + 0.14, dict(tf=0.27, tz=1.18, pitch=1.18, bp=0.02, gape=0.0, lid=0.7)), (TK + 0.45, dict(tf=0.30, tz=1.20, pitch=0.75, bp=-0.02, gape=0.0, lid=0.55)), (TL - 0.1, dict(tf=0.33, tz=1.08, pitch=0.10, bp=0.0, lid=0.15)),
+          (TK - 0.08, dict(tf=0.27, tz=1.41, pitch=1.32, bp=-0.06, gape=1.18, lid=0.0)), (TK + 0.10, dict(tf=0.27, tz=1.37, pitch=1.30, bp=-0.02, gape=1.12, lid=0.0)), (TK + 0.21, dict(tf=0.28, tz=1.36, pitch=1.20, bp=0.0, gape=0.0, lid=0.75)), (TK + 0.50, dict(tf=0.31, tz=1.31, pitch=0.75, bp=-0.02, gape=0.0, lid=0.55)), (TL - 0.1, dict(tf=0.33, tz=1.08, pitch=0.10, bp=0.0, lid=0.15)),
           (TL + 0.10, dict(tf=0.35, tz=0.97, pitch=-0.10, bp=0.05, lid=0.0, yaw=0.0)), (TL + 0.32, dict(R0, lid=0.0)), (TL + 0.46, dict(R0, yaw=-1.15, lid=0.0)), (s1, dict(R0, yaw=-1.15, lid=0.0))]
-    p = tip2skull(KEYS(t, ks)); p["lid"] = max(clamp(p["lid"]), blink(t, s0 + 0.3, s0 + 1.0, TL + 0.60)); gu = []; u = (t - TK - 0.10) / (TL - TK - 0.10); p["pupil"] = lerp(0.42, 0.22, sm(clamp((t - TL) / 0.1)))
+    p = tip2skull(KEYS(t, ks)); p["lid"] = max(clamp(p["lid"]), blink(t, s0 + 0.3, s0 + 1.0, TL + 0.60)); gu = []; u = (t - TK - 0.17) / (TL - TK - 0.17); p["pupil"] = lerp(0.42, 0.22, sm(clamp((t - TL) / 0.1)))
     if 0 <= u <= 1.0: q = u ** 0.85; gu.append((1.02 - 1.05 * q, 1.75 * math.sin(math.pi * clamp(0.18 + 0.72 * u)), 0.105))
     v = t - TL
     if v > 0: p["sq"] = 1 - 0.14 * math.exp(-5.5 * v) * math.cos(2 * math.pi * 3.2 * v); p["bz"] = -0.05 * math.exp(-6 * v) * math.cos(2 * math.pi * 3.0 * v)
@@ -881,16 +888,18 @@ def s_bomb(t, s0, s1):
         if FX["grab_q"] is None: FX["grab_q"] = True
         held = lambda: jawpoint(0.004)
         if t < TT: k = sm(clamp((t - TG - 0.05) / 0.10)); root.matrix_world = Matrix.Translation(c0.lerp(held(), k)) @ (Quaternion((0, 1, 0), -0.55 * k + 0.25 * math.sin(9 * (t - TG)) * math.exp(-3 * (t - TG))) @ q0).to_matrix().to_4x4()
-        elif t < TK + 0.16:
-            u = (t - TT) / (TK - TT); a = FX["toss0"] if False else None; st = B.root @ V((0.027, -0.43, 0.98)); en = B.mouth() + V((0, 0, 0.05))
-            if u < 1: pos = st.lerp(en, sm(u) * 0.5 + u * 0.5) + V((0, 0, 4 * 0.46 * u * (1 - u))); ang = lerp(-0.55, math.pi * 2 + math.pi / 2, u)
-            else: w = (t - TK) / 0.16; pos = en.lerp(B.neck_at(1.0), w); ang = math.pi / 2
-            root.matrix_world = Matrix.Translation(pos) @ (Quaternion((0, 1, 0), ang) @ Quaternion((0, 0, 1), 0.2 * (1 - clamp(u)))).to_matrix().to_4x4() @ Matrix.Scale(1 - 0.25 * sm(clamp((t - TK) / 0.16)), 4)
+        elif t < TK + 0.20:   # end over end through the air, then nose first straight down the open beak into her throat
+            u = (t - TT) / (TK - TT); st = B.root @ V((0.027, -0.43, 0.98)); mo = B.mouth(); th = B.neck_at(1.0); ax = (mo - th).normalized(); en = mo + V((0, 0, 0.10)); dn = Quaternion((0, 1, 0), 1.5 * math.pi)
+            if u < 1: pos = st.lerp(en, sm(u) * 0.5 + u * 0.5) + V((0, 0, 4 * 0.36 * u * (1 - u))); rot = Quaternion((0, 1, 0), lerp(-0.55, 1.5 * math.pi, u)); sc = 1.0
+            else:
+                w = clamp((t - TK) / 0.20); pin = mo.lerp(th, 0.45); pos = en.lerp(mo, min(1, w / 0.6)) if w < 0.6 else mo.lerp(pin, (w - 0.6) / 0.4)
+                rot = V((0, 0, -1)).rotation_difference((-ax * w + V((0, 0, -1)) * (1 - w)).normalized()) @ dn; sc = lerp(0.95, 0.50, sm(clamp((w - 0.25) / 0.6)))
+            root.matrix_world = Matrix.Translation(pos) @ rot.to_matrix().to_4x4() @ Matrix.Scale(sc, 4)
         else: [setattr(c, "hide_render", True) for c in root.children]
     H_ = FX["heap"]
     if t < TG - 0.62: cam(t, [(s0, (0.42, -2.70, 0.70), (0.12, 0.1, 0.80), 30), (TG - 0.6, (0.46, -2.35, 0.62), (0.18, 0.1, 0.72), 30)])
     elif t < TT - 0.30: cam(t, [(TG - 0.62, H_ + V((0.12, -1.05, 0.42)), H_ + V((-0.05, 0, 0.20)), 30), (TG + 0.1, H_ + V((0.08, -0.92, 0.36)), H_ + V((-0.04, 0, 0.17)), 30), (TT - 0.3, H_ + V((0.08, -0.95, 0.40)), H_ + V((-0.06, 0, 0.30)), 30)]); W_["dof"] = H_ + V((0, 0, 0.12)); W_["fstop"] = 4.5
-    else: cam(t, [(TT - 0.30, (0.45, -2.55, 0.80), (0.20, 0, 0.92), 30), (TT + 0.25, (0.42, -2.60, 0.85), (0.18, 0, 1.08), 30), (TK, (0.42, -2.50, 0.88), (0.18, 0, 1.05), 30), (TL, (0.38, -2.15, 0.85), (0.14, 0, 0.90), 30), (s1, (0.36, -2.0, 0.85), (0.14, 0, 0.90), 30)], shake(t, TL, TL + 0.3, 0.02))
+    else: cam(t, [(TT - 0.30, (0.45, -2.55, 0.80), (0.20, 0, 0.92), 30), (TT + 0.25, (0.42, -2.60, 0.85), (0.18, 0, 1.08), 30), (TT + 0.42, (0.36, -1.75, 1.05), (0.17, 0, 1.22), 30), (TK + 0.12, (0.30, -1.22, 1.12), (0.17, 0, 1.13), 30), (TK + 0.55, (0.28, -1.15, 1.04), (0.15, 0, 1.04), 30), (TL - 0.12, (0.30, -1.35, 0.92), (0.12, 0, 0.90), 30), (TL + 0.35, (0.36, -1.95, 0.85), (0.12, 0, 0.88), 31), (s1, (0.36, -2.0, 0.85), (0.12, 0, 0.88), 31)], shake(t, TL, TL + 0.3, 0.02)); W_["dof"] = (0.17, -0.03, 1.0); W_["fstop"] = lerp(9.0, 4.0, sm(clamp((t - TT) / 0.4)) * (1 - sm(clamp((t - TL) / 0.4))))
     W_["mb"] = 3 if TT - 0.15 < t < TK + 0.25 else 2 if TG - 0.4 < t < TT else 1
 
 def s_tsar(t, s0, s1):
@@ -898,7 +907,8 @@ def s_tsar(t, s0, s1):
     show_only("yard", "bird", "keeper", "hero"); yard(minis=5, berries=False, keeper=True); [setattr(c, "hide_render", True) for c in FX["minis"][0][0].children]; B = FX["B"]
     TR = WW("tsar", "tsar", 0, 0.4) - 0.03; TB = WW("tsar", "flamb", 0, 0.6); e = clamp((t - s0) / (TR - s0)); a, b = t - TR, t - TB; keeper_anim(t, "m_idle_look_around_01" if a < 0 else "m_idle_breathe_01", 2.0, m=Matrix.Translation(V((-0.16, 0.10, 0)) * sm(clamp(a / 0.25))))
     R0 = dict(tf=0.333, tz=1.036, pitch=0.0, gape=0.0, bp=0.0, yaw=-1.1, lid=0.0, roll=0.0); ks = [(s0, R0), (s0 + 0.35, dict(R0, yaw=-0.2, pitch=-0.35, tz=0.93, tf=0.36)), (TR - 0.30, dict(R0, yaw=0.0, pitch=-0.2, tz=0.92, tf=0.30, bp=0.05)), (TR - 0.05, dict(R0, yaw=0.0, tz=0.90, tf=0.28, pitch=0.1, gape=0.2)), (TR + 0.10, dict(tf=0.34, tz=1.26, pitch=0.35, gape=0.9, yaw=0.0, bp=-0.10, lid=0.0)), (TR + 0.45, dict(tf=0.36, tz=1.12, pitch=0.02, gape=0.1, bp=-0.04, yaw=-0.3)),
-          (TB + 0.12, dict(tf=0.36, tz=1.24, pitch=0.25, gape=0.7, bp=-0.09, yaw=-0.5)), (TB + 0.6, dict(tf=0.38, tz=1.18, pitch=0.05, gape=0.0, bp=-0.06, yaw=-0.75, lid=0.42)), (s1 - 0.35, dict(tf=0.38, tz=1.19, pitch=0.08, bp=-0.06, yaw=-0.75, lid=0.42)), (s1, dict(tf=0.38, tz=1.17, pitch=0.0, bp=-0.04, yaw=0.0, lid=0.30))]
+          (TB + 0.12, dict(tf=0.36, tz=1.24, pitch=0.25, gape=0.7, bp=-0.09, yaw=-0.5)), (TB + 0.6, dict(tf=0.38, tz=1.18, pitch=0.05, gape=0.0, bp=-0.06, yaw=-0.75, lid=0.42)), (TB + 0.88, dict(tf=0.44, tz=1.15, pitch=-0.42, gape=0.0, bp=-0.02, yaw=0.15, lid=0.0)),   # she inspects her new nose...
+          (TB + 1.16, dict(tf=0.42, tz=1.13, pitch=-0.36, gape=0.30, bp=-0.02, yaw=0.30, lid=0.0)), (TB + 1.42, dict(tf=0.36, tz=1.25, pitch=0.22, gape=0.55, bp=-0.09, yaw=-0.75, lid=0.0)), (TB + 1.62, dict(tf=0.37, tz=1.19, pitch=0.04, gape=0.05, bp=-0.07, yaw=-0.8, lid=0.35)), (s1 - 0.30, dict(tf=0.38, tz=1.20, pitch=0.06, bp=-0.06, yaw=-0.78, lid=0.42)), (s1, dict(tf=0.38, tz=1.17, pitch=0.0, bp=-0.04, yaw=0.0, lid=0.30))]
     p = tip2skull(KEYS(t, ks)); p["lid"] = max(clamp(p["lid"]), blink(t, TB + 0.9))
     if a < 0:   # rumble: faster and bigger, belly glowing through
         q = e * e; n = lambda s: noise.noise(V((t * 26, s, 0))); p["bx"] = 0.014 * q * n(1); p["by"] = 0.016 * q * n(2); p["roll"] = 0.10 * q * n(3); p["sq"] = 1 + 0.05 * q * math.sin(2 * math.pi * (3 + 5 * e) * (t - s0)); p["shrink"] = 1 + 0.30 * q + 0.05 * q * math.sin(2 * math.pi * 7 * t); p["pupil"] = lerp(0.3, 0.14, e); B.look(red=0.75 * q * (0.65 + 0.35 * math.sin(2 * math.pi * (2 + 5 * e) * (t - s0))), heat=0.8 * q)
@@ -912,7 +922,7 @@ def s_tsar(t, s0, s1):
         if a < 0.3: L_.location = hc + V((0, -0.9, 0.3)); L_.data.color = (1.0, 0.65, 0.8); L_.data.energy = 400 * math.exp(-a / 0.07)
     M.fill(t, TR, (255, 225, 240), 0.06); sh = shake(t, s0, TR + 0.1, 0.0) + V((noise.noise(V((t * 21, 5, 0))), 0, noise.noise(V((t * 21, 9, 0))))) * (0.022 * e * e if a < 0 else 0) + shake(t, TR, TR + 0.55, 0.10) + shake(t, TB, TB + 0.5, 0.07)
     if a < 0: cam(t, [(s0, (0.36, -2.0, 0.85), (0.12, 0, 0.88), 31), (TR, (0.30, -1.75, 0.80), (0.08, 0, 0.84), 31)], sh)
-    else: cam(t, [(TR, (1.10, -2.45, 0.50), (0.10, 0, 0.84), 36), (TB, (1.35, -2.40, 0.40), (0.12, 0, 0.86), 36), (TB + 0.25, (1.75, -2.35, 0.34), (0.16, 0, 0.88), 38), (s1, (1.95, -2.10, 0.32), (0.20, 0, 0.92), 38)], sh)
+    else: cam(t, [(TR, (1.10, -2.45, 0.50), (0.10, 0, 0.84), 36), (TB, (1.35, -2.40, 0.40), (0.12, 0, 0.86), 36), (TB + 0.25, (1.75, -2.35, 0.34), (0.16, 0, 0.88), 38), (TB + 1.1, (1.90, -2.05, 0.34), (0.20, 0, 0.90), 38), (s1, (1.72, -1.72, 0.36), (0.20, 0, 0.90), 36)], sh)
     TITLE(t, "TSAR", TR, s1 + 0.4, 1475, 170, ("#ffe14d", "#ff5a1f"), -4); TITLE(t, "FLAMBOMBA!", TB, s1 + 0.4, 1650, 176, ("#ffd34d", "#ff2f7d"), -3, 5.0); W_["mb"] = 2 if a > -0.3 and (a < 0.6 or 0 <= b < 0.6) else 1
 
 def s_lift(t, s0, s1):
@@ -935,7 +945,7 @@ def s_lift(t, s0, s1):
         K0 = FX["keeper_m0"].translation; mv = Matrix.Translation(V((-2.6 * kb, 0.9 * kb, 3.1 * kb - 4.9 * kb * kb))) @ Matrix.Translation(K0) @ Matrix.Rotation(-5.2 * kb, 4, "Y") @ Matrix.Translation(-K0)
         if "hat_w" not in FX: keeper_anim(ti + 0.119, "m_idle_look_around_01", 2.0); FX["hat_w"] = FX["hat"].matrix_world.copy()
         keeper_anim(t, "m_run_fast_01", 0.0, m=mv, hat=False); FX["hat"].matrix_world = Matrix.Translation(V((-0.25 * kb, 0.1 * kb, 1.9 * kb - 2.3 * kb * kb))) @ FX["hat_w"] @ Matrix.Rotation(7 * kb, 4, "Z") @ Matrix.Rotation(0.5 * math.sin(6 * kb), 4, "X")
-    hp = B.w(B.Mb, (0.02, 0.1, 0.8)); follow = sm(clamp((u - 0.15) / 0.6)); g_ = V((0.05, 0, 0.88)).lerp(V((hp.x * 0.72, 0, hp.z * 0.80)), follow); cam(t, [(s0, (1.95, -2.10, 0.32), (0.20, 0, 0.92), 38), (s0 + 0.34, (1.25, -3.5, 0.42), g_, 42), (s1, (0.9, -4.6, 0.50), g_, 46)], shake(t, ti - 0.1, s1 + 0.5, 0.09))
+    hp = B.w(B.Mb, (0.02, 0.1, 0.8)); follow = sm(clamp((u - 0.15) / 0.6)); g_ = V((0.05, 0, 0.88)).lerp(V((hp.x * 0.72, 0, hp.z * 0.80)), follow); cam(t, [(s0, (1.72, -1.72, 0.36), (0.20, 0, 0.90), 36), (s0 + 0.34, (1.25, -3.5, 0.42), g_, 42), (s1, (0.9, -4.6, 0.50), g_, 46)], shake(t, ti - 0.1, s1 + 0.5, 0.09))
     TITLE(t, "TSAR", 0, s0 + 0.3, 1475, 170, ("#ffe14d", "#ff5a1f"), -4, pop=False); TITLE(t, "FLAMBOMBA!", 0, s0 + 0.3, 1650, 176, ("#ffd34d", "#ff2f7d"), -3, 5.0, pop=False); W_["mb"] = 3
 
 def city_light(azim=230, elev=38, fog=9000, mode="city"): world_mode(mode); sky_(k=1.0, elev=elev, azim=azim, strength=0.42, sun=4.2, sun_rgb=(1, 0.92, 0.80), night=0.0, fog=fog, fog_rgb=(0.30, 0.56, 0.92)); M.traffic_state(k=0.0) if hasattr(M, "traffic_state") else None
@@ -970,8 +980,10 @@ def s_run(t, s0, s1):
     """The park below: everyone, every which way, running at us with the bomb coming down behind them."""
     show_only("sf", "park", "flight"); city_light(azim=215, elev=40); quiet(); pk = FX["park"]; u = t - s0; dirv = V((-0.80, -0.60, 0))
     for i, c in enumerate(FX["crowd"]):
-        a = c["arm"]; L0, L1 = CLIPS[c["run"] + "_len"]; f = L0 + (((t + c["ph"]) * 30 * c["spd"] / 5.2) % (L1 - L0)); eval_action(a, c["run"], f); lane = c["lane"]; q = pk + dirv * (c["start"] + c["spd"] * u) + V((0.60, -0.80, 0)) * lane; q.z = c["p0"].z + M.GZ(q.x, q.y) - M.GZ(c["p0"].x, c["p0"].y); a.location = q; a.rotation_euler = (0, 0, math.atan2(dirv.y, dirv.x) + math.pi / 2 - math.pi / 2 + 0.10 * math.sin(3 * u + i))
-    cp = pk + dirv * (3.0 + 4.3 * u); cp.z = M.GZ(cp.x, cp.y) + 1.0; D = FX["drop"]; D.scale = (9.0,) * 3; D.rotation_mode = "QUATERNION"; D.rotation_quaternion = Quaternion((0, 1, 0), math.radians(100)) @ Quaternion((0, 0, 1), FX["drop_rz"]); D.location = cp - dirv * 230 + V((0, 0, 120 - 78 * u)); M.look(cp + shake(t, s0 - 3, s1 + 2, 0.10), pk + dirv * (-5.0 + 4.3 * u) + V((0, 0, 1.75)), 50); W_["mb"] = 2
+        a = c["arm"]; L0, L1 = CLIPS[c["run"] + "_len"]; f = L0 + (((t + c["ph"]) * 30 * c["spd"] / 5.2) % (L1 - L0)); eval_action(a, c["run"], f); jb = a.pose.bones.get("Bip01 MJaw")
+        if jb: c.setdefault("jaw", jb.rotation_quaternion.copy()); jb.rotation_quaternion = c["jaw"] @ Quaternion((0, 0, 1), 0.34 + 0.12 * math.sin(9 * t + 2.1 * i))   # screaming
+        lane = c["lane"]; q = pk + dirv * (c["start"] + c["spd"] * u) + V((0.60, -0.80, 0)) * lane; q.z = c["p0"].z + M.GZ(q.x, q.y) - M.GZ(c["p0"].x, c["p0"].y); a.location = q; a.rotation_euler = (0, 0, math.atan2(dirv.y, dirv.x) + math.pi / 2 - math.pi / 2 + 0.10 * math.sin(3 * u + i))
+    cp = pk + dirv * (0.9 + 3.7 * u); cp.z = M.GZ(cp.x, cp.y) + 0.85; D = FX["drop"]; D.scale = (9.0,) * 3; D.rotation_mode = "QUATERNION"; D.rotation_quaternion = Quaternion((0, 1, 0), math.radians(100)) @ Quaternion((0, 0, 1), FX["drop_rz"]); D.location = cp - dirv * 230 + V((0.60, -0.80, 0)) * -24 + V((0, 0, 120 - 78 * u)); M.look(cp + shake(t, s0 - 3, s1 + 2, 0.10), pk + dirv * (-5.0 + 3.7 * u) + V((0, 0, 1.95)), 42); W_["mb"] = 2
 def s_boom(t, s0, s1):
     """White, then the cloud climbs over the bay city; she flies out toward us, looks back at it, looks at us, winks."""
     show_only("sf", "boom", "bird", "hero"); u = t - s0; quiet(); city_light(azim=250, elev=34, fog=16000, mode="boom"); boom_state(max(0.0, u - 0.10)); z0 = FX["gz0"]; C = V((-3300, -2500, 620)); aim = (V((0, 0, z0 + 760 + 240 * sm(clamp(u / 4)))) - C).normalized(); right = aim.cross(V((0, 0, 1))).normalized(); upv = right.cross(aim)
@@ -1009,6 +1021,11 @@ def build_drop():
         for i, m_ in enumerate(c.data.materials): mm = m_.copy(); tint_mul(mm, (1.6, 0.30, 0.55), by_lum=False); c.data.materials[i] = mm
     bpy.context.view_layer.update(); kids = list(br.children); mn, mx = bounds(kids); L_ = max(mx - mn); R_ = Matrix.Identity(4) if (mx.y - mn.y) >= (mx.x - mn.x) else Matrix.Rotation(math.pi / 2, 4, "Z")
     for c in kids: c.matrix_world = R_ @ Matrix.Scale(3.0 / L_, 4) @ Matrix.Translation(-(mn + mx) / 2) @ c.matrix_world
+    # the scan's tail is an open tube: a dark bulkhead with a ring closes it
+    bm = bmesh.new(); prof = [(0.0, 1.40), (0.05, 1.41), (0.06, 1.385), (0.15, 1.385), (0.16, 1.41), (0.20, 1.41), (0.236, 1.42)]; rg = [[bm.verts.new((r * math.cos(k * math.pi / 24), y, r * math.sin(k * math.pi / 24))) for k in range(48)] for r, y in prof[1:]]; c0 = bm.verts.new((0, prof[0][1], 0))
+    for k in range(48):
+        bm.faces.new((c0, rg[0][k], rg[0][(k + 1) % 48])); [bm.faces.new((a[k], b[k], b[(k + 1) % 48], a[(k + 1) % 48])) for a, b in zip(rg, rg[1:])]
+    me = bpy.data.meshes.new("tailcap"); bm.to_mesh(me); bm.free(); mt = bpy.data.materials.new("tailcap"); mt.use_nodes = True; b_ = mt.node_tree.nodes["Principled BSDF"]; b_.inputs["Base Color"].default_value = (0.035, 0.03, 0.035, 1); b_.inputs["Metallic"].default_value = 0.8; b_.inputs["Roughness"].default_value = 0.45; me.materials.append(mt); o = bpy.data.objects.new("tailcap", me); cl.objects.link(o); o.parent = br
     FX["drop"] = br; FX["drop_rz"] = math.pi / 2   # its nose is at -y -> +x
 def build():
     W_.clear(); M.reset_core(); M.make_camera(); sc = bpy.context.scene; sc.cycles.transparent_max_bounces = 24; sc.cycles.use_auto_tile = False
@@ -1028,7 +1045,7 @@ def dump_ov(t, p): M.dump_ov(t, p)
 def render_to(path_, rs, samples, t=None):
     """A frame; fast shots are rendered as 2-3 sub-frames across half the frame time and averaged (true motion blur for
     everything that moves: her rig, puffs, camera)."""
-    n = W_.get("mb", 1)
+    n = W_.get("mb", 1) if os.environ.get("SUBMB") else 1   # off: 2-3 sub-frames ghosted; comp.py blurs along the optical flow instead
     if n <= 1 or t is None or samples <= 5 or os.environ.get("NOMB"): M.render_to(path_, rs, samples); return
     from PIL import Image
     acc = None; SHUT = 0.55 / FPS; lo = max([a for a, _ in SHOTS if a <= t + 1e-6])

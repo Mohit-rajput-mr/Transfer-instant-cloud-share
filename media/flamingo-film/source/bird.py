@@ -336,6 +336,7 @@ class Bird:
         for i, c in enumerate(EYES):
             e = sph(f"_eye{i}", ER); e.data.materials.append(m); ul = sph(f"_lidu{i}", ER * 1.09, lambda p: p.y > -1e-5); ll = sph(f"_lidl{i}", ER * 1.07, lambda p: p.y < 1e-5)
             for o in (ul, ll): o.data.materials.append(lid); so = o.modifiers.new("s", "SOLIDIFY"); so.thickness = ER * 0.10; so.offset = 1
+            for o in (e, ul, ll): o.visible_shadow = False   # the bulging lid's hard shadow on the cream skin read as a hole
             self.eyes.append((e, ul, ll, 1.0 if i == 0 else -1.0))
     def _cage(self):
         """Her x-ray: a drawn cage of rings and long lines that follows the same pose (the reference's wireframe)."""
