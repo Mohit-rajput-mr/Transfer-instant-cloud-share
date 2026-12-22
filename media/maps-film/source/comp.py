@@ -82,9 +82,10 @@ def fitpx(p, text, px, margin=70):
         px -= 2
     return px
 def fade(t, t0, t1, f=0.3): return max(0.0, min(1.0, (t - t0) / f, (t1 - t) / f))
-def draw(t, items, W, H):
+PICTURE = ("fill", "bloom")   # overlay kinds that belong to the picture; all the rest is text / graphics, laid on later by kit/edit.py
+def draw(t, items, W, H, captions=True):
     p = Painter(W, H); edge = {"l": 0, "r": 0}
-    cap = next((text for (t0, t1, text) in CH if t0 <= t < t1), None)
+    cap = next((text for (t0, t1, text) in CH if t0 <= t < t1), None) if captions else None
     if cap:   # labels keep clear of the caption
         f = p.font(F800, 70 * p.k); bb = p.d.textbbox((0, 0), cap, font=f, stroke_width=int(4 * p.k)); tw, th = bb[2] - bb[0], bb[3] - bb[1]
         p.boxes.append(((p.img.width - tw) / 2 - 20 * p.k, p.CY * p.k - th / 2 - 20 * p.k, (p.img.width + tw) / 2 + 20 * p.k, p.CY * p.k + th / 2 + 20 * p.k))
@@ -177,14 +178,16 @@ def bloom(im, s):
         b = hi.resize((max(1, w // f), max(1, h // f)), Image.BILINEAR).filter(ImageFilter.GaussianBlur(r)).resize((w, h), Image.BILINEAR)
         out = ImageChops.add(out, b.point(lambda v: int(v * k * s)))
     return out
-def comp_one(png, js, outp):
+def comp_one(png, js, outp, clean=False):
     im = Image.open(png).convert("RGB"); d = json.load(open(js))
     bl = max([it.get("s", 0.0) for it in d["ov"] if it["k"] == "bloom"] + [0.0])
     if bl > 0: im = bloom(im, bl)
-    ov = draw(d["t"], d["ov"], im.width, im.height)
+    ov = draw(d["t"], [it for it in d["ov"] if not clean or it["k"] in PICTURE], im.width, im.height, captions=not clean)
     im.paste(ov, (0, 0), ov); im.save(outp)
+    return [it for it in d["ov"] if it["k"] not in PICTURE]
 if __name__ == "__main__":
     if sys.argv[1] == "--still": comp_one(sys.argv[2], sys.argv[3], sys.argv[4])
     else:
         fr, ovd, od, a, b = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]); os.makedirs(od, exist_ok=True)
-        for f in range(a, b): comp_one(os.path.join(fr, f"{f:05d}.png"), os.path.join(ovd, f"{f:05d}.json"), os.path.join(od, f"{f:05d}.png"))
+        T = {f: comp_one(os.path.join(fr, f"{f:05d}.png"), os.path.join(ovd, f"{f:05d}.json"), os.path.join(od, f"{f:05d}.png"), clean=True) for f in range(a, b)}   # the wordless picture; the text layer goes to ov_<first>.json
+        json.dump({f: v for f, v in T.items() if v}, open(os.path.join(od, f"ov_{a:05d}.json"), "w"))

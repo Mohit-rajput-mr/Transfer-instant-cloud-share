@@ -222,7 +222,7 @@ room = vo.copy()
 for d, g in ((0.017, 0.12), (0.031, 0.07)):
     k = int(d * SR)
     room[k:] += vo[:-k] * g
-vo = room * 1.55
+vo = room * 1.55 * float(_os.environ.get("VO_GAIN", "1"))
 
 # duck the music while someone speaks
 pres = lowpass(np.abs(vo) > 0.02, int(0.25 * SR)).astype(float)

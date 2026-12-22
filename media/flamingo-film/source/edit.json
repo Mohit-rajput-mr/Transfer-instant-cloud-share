@@ -1,9 +1,15 @@
 {
-  "captions": true,
+  "layers": {"voice": true, "crowd": true, "effects": true, "music": true, "captions": true, "titles": true, "images": true},
+  "volume": {"voice": 1.0, "crowd": 1.0, "effects": 1.0, "music": 1.0},
+  "captions": {"y": 1400, "size": 1.0},
   "titles": [
     {"text": "TSAR", "t0": 21.26, "t1": 23.80, "y": 1475, "px": 170, "grad": ["#ffe14d", "#ff5a1f"], "tilt": -4},
     {"text": "FLAMBOMBA!", "t0": 22.19, "t1": 23.80, "y": 1650, "px": 176, "grad": ["#ffd34d", "#ff2f7d"], "tilt": -3, "shake": 5},
     {"text": "ORBI.FILMS", "t0": 31.90, "t1": 99, "y": 235, "px": 168, "grad": ["#ffffff", "#ffd9e6"]},
     {"text": "orbitransfer.com", "t0": 32.10, "t1": 99, "y": 385, "px": 70, "grad": ["#ffffff", "#ffd9e6"]}
-  ]
+  ],
+  "images": [],
+  "look": {},
+  "shots": [],
+  "text_from": 793
 }

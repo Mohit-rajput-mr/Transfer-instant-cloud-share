@@ -6,14 +6,15 @@ import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, resample_poly
 
 SR = 48000
-d_ = json.load(open("vo/lines.json")); LN = {l["key"]: (l["at"], l["dur"]) for l in d_["lines"]}
+LK = lambda n: f"vo/lock_{n}.json" if os.path.exists(f"vo/lock_{n}.json") else f"vo/{n}.json"   # a line re-voiced later never moves the effects off the picture
+d_ = json.load(open(LK("lines"))); LN = {l["key"]: (l["at"], l["dur"]) for l in d_["lines"]}
 T = {k: v[0] for k, v in LN.items()}; E = {k: v[0] + v[1] for k, v in LN.items()}
-WD = json.load(open("vo/words.json")) if os.path.exists("vo/words.json") else {}
+WD = json.load(open(LK("words"))) if os.path.exists("vo/words.json") else {}
 def W(k, word, n=0, frac=0.5):
     hits = [w for w in WD.get(k, []) if w[0].lower().strip(",.?!:;'").startswith(word.lower())]
     return T[k] + hits[n][1] if len(hits) > n else T[k] + frac * (E[k] - T[k])
 dur = d_["duration"] + 0.6; N = int(dur * SR) + SR
-out = np.zeros((2, N)); mus = np.zeros((2, N)); rng = np.random.default_rng(7)
+out = np.zeros((2, N)); mus = np.zeros((2, N)); crowd = np.zeros((2, N)); rng = np.random.default_rng(7)
 def sos(kind, f): return butter(2, f, kind, fs=SR, output="sos")
 bp = lambda x, lo, hi: sosfilt(sos("bandpass", [lo, hi]), x)
 lpf = lambda x, fc: sosfilt(sos("lowpass", fc), x)
@@ -155,7 +156,7 @@ def say(n, t0, g, pan=0.0, k=1.0, far=0.0, end=None):
     if n not in cr: return
     y = pit(cr[n], k); end = end or S_CLOUD + 0.1; y = y[: int(max(0.05, end - t0) * SR)].copy(); f = min(len(y), int(0.05 * SR)); y[-f:] *= np.linspace(1, 0, f)
     if far > 0: y = lpf(y, 3200 - 1900 * far); e = np.concatenate([y, np.zeros(int(0.5 * SR))]); [e.__setitem__(slice(int(dl * SR), int(dl * SR) + len(y)), e[int(dl * SR):int(dl * SR) + len(y)] + y * a) for dl, a in ((0.11, 0.4), (0.23, 0.25), (0.37, 0.15))]; y = e
-    put(y, t0, g, pan)
+    put(y, t0, g, pan, buf=crowd)
 # far below, one after the other: they have seen her
 for n, t0, g, p, k in (("01", 23.95, 0.9, -0.3, 1.0), ("02", 24.35, 0.6, 0.6, 1.1), ("12", 24.75, 0.9, 0.4, 1.05), ("09", 25.05, 0.7, -0.7, 1.0), ("06", 25.15, 0.8, 0.1, 0.92), ("14", 25.35, 0.9, -0.5, 1.0), ("02", 25.60, 0.9, 0.5, 0.9), ("11", 25.75, 1.0, -0.2, 1.0), ("00", 25.80, 1.0, 0.3, 1.0)): say(n, t0, g, p, k, far=0.8 - 0.45 * (t0 - 23.95) / 2, end=S_RUN + 0.3)
 # among them: everybody at once
@@ -163,7 +164,7 @@ for n, t0, g, p, k in (("08", 26.42, 1.7, -0.5, 1.0), ("02", 26.45, 1.8, 0.4, 1.
 for i in range(34): say(("02", "06", "11", "14", "00")[i % 5], S_RUN + rng.uniform(-0.2, 0.9), rng.uniform(0.35, 0.8), rng.uniform(-1, 1), rng.uniform(0.78, 1.3), far=rng.uniform(0.1, 0.5))
 for k in np.arange(S_RUN, S_BOOM, 0.06): put(lpf(noise(0.06), 700) * dec(0.06, 60), k + rng.uniform(0, 0.05), 0.10, rng.uniform(-0.6, 0.6))
 # ---------------- the flash: one breath of nothing; then the blast, and the city comes down ----------------
-i0 = int((S_BOOM + 0.01) * SR); out[:, i0:] = 0
+i0 = int((S_BOOM + 0.01) * SR); out[:, i0:] = 0; crowd[:, i0:] = 0
 d = dur - t_bl; tb_ = tt(d); bl = norm(lpf(noise(d), 80)) * np.exp(-tb_ * 0.45) + np.sin(2 * np.pi * np.cumsum(42 * np.exp(-tb_ * 0.35) + 6) / SR) * np.exp(-tb_ * 0.7) * 0.9 + bp(noise(d), 150, 2200) * np.exp(-tb_ * 2.0) * 0.7 + lpf(noise(d), 320) * np.exp(-tb_ * 0.45) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.9 * tb_) ** 2)
 put(norm(bl) * ar(len(bl), 0.006, 1.2), t_bl, 1.35)
 for i in range(9): say(("02", "06", "11")[i % 3], S_BOOM + 0.14 + 0.10 * i, 1.3, rng.uniform(-0.9, 0.9), rng.uniform(0.85, 1.2), end=S_CLOUD - 0.25)       # still screaming as it comes
@@ -194,5 +195,7 @@ for a, b in [(0.0, TK), (S_CLOUD + 1.9, dur - 0.4)]:
 k = np.ones(N); i0, i1 = int(TK * SR), int((TK + 0.12) * SR); k[i0:i1] = np.linspace(1, 0, i1 - i0); k[i1:int((S_CLOUD + 1.9) * SR)] = 0; mus *= k
 def wr(fn, x):
     x = np.clip(x, -1, 1); sf.write(fn, x.T.astype(np.float32), SR, subtype="PCM_16")
-pk = max(np.abs(out).max(), 1e-9); wr("extra.wav", out / pk * 0.95); wr("music.wav", mus / (np.abs(mus).max() + 1e-9) * 0.9)
+pk = max(np.abs(out + crowd).max(), 1e-9); ED = json.load(open("edit.json")) if os.path.exists("edit.json") else {}
+gain = lambda k: ED.get("layers", {}).get(k, True) * ED.get("volume", {}).get(k, 1)   # the crowd and the effects are their own layers
+wr("extra.wav", (out * gain("effects") + crowd * gain("crowd")) / pk * 0.95); wr("music.wav", mus / (np.abs(mus).max() + 1e-9) * 0.9)
 print("extra.wav music.wav", round(dur, 2), "boom", round(t_bl, 2), "crowd", len(cr))

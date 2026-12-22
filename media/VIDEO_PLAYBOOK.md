@@ -7,6 +7,20 @@
 Read this before making any video for this project. **Your role is the in-house marketing video creator.**
 You make short vertical videos that explain how Orbi Transfer works, so people get curious and try it.
 
+
+## LAYERS: change anything without rendering again (owner 2026-12-22, hard rule)
+Work like a video editor: the 3D render is only the bottom layer. Never draw a word, name, logo or caption in the 3D scene.
+- **Picture** (farm): clean, wordless. `comp.py` leaves only full-frame flashes in it; tracked labels / counters come back as `ov_*.json`
+  (`<film>-text.zip` in the release). Keep the wordless master: every later version is made from it.
+- **Project file** `<film>/source/edit.json`: on/off switch and volume per layer (voice, crowd, effects, music, captions, titles, images),
+  titles, logos / stickers, caption place and size, colour look, and per shot: speed (true in-between frames in slow motion), cut, zoom, look.
+  Put it together: `/tmp/cb/bin/python media/kit/edit.py <film>/source clean.mp4 out.mp4 [--ov dir]` (about half a minute for a 30 s film);
+  look at one frame first with `--still 32.5 out.png`.
+- **Voice**: one take per line. New words or another pronunciation: `cd <film>/source && /tmp/cb/bin/python kit/revoice.py <key> "new words"
+  [--say "how to say it"]`, then edit.py. The captions follow the new take; the picture's timing is locked (`vo/lock_*.json`), so effects stay
+  in sync. It refuses a line that does not fit its place instead of pushing the film out of sync.
+- **Sound**: `sfx.py` keeps crowd, effects and music on separate buses, with the gains from edit.json (flamingo-film is the model).
+- Only a change of what is IN the picture (a model, a pose, a camera angle, a light) needs the farm, and then only those frames (`"ranges"`).
 ## FIRST 5 SECONDS + SHORTS LENGTH (owner 2026-12-20, hard rule, every film from now on)
 **Exception (owner 2026-12-22):** a reference remake ("make this" with a reference video) opens like the reference — no thumbnail frame, no trailer. See REFERENCE_FILM_RULES.md.
 - **0–5 s = the thumbnail come alive + a trailer of the whole film.** Open on a thumbnail-like frame (big bold title words,

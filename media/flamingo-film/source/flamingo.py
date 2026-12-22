@@ -702,7 +702,7 @@ def cam(t, keys, sh=None):
     p, g, fv = M.path(t, keys)
     if sh is not None: p = p + sh; g = g + sh * 0.6
     M.look(p, g, fv)
-# Titles and names are NOT in the 3D render: they are in text.json, laid on top by media/kit/text_layer.py (change a word = seconds).
+# Titles and names are NOT in the 3D render: they are in edit.json, laid on top by media/kit/edit.py (change a word = seconds).
 VIEW = dict(yard=("Khronos PBR Neutral", 0.12, "None"), studio=("Khronos PBR Neutral", -0.22, "None"), city=("Khronos PBR Neutral", 0.0, "None"), boom=("Khronos PBR Neutral", -0.25, "None"))
 def sky_(**k):
     """M.sky, but only when something changes (a touched material is re-sent to the renderer every frame)."""
