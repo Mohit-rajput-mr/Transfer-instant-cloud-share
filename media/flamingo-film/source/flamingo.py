@@ -1048,7 +1048,7 @@ def s_boom(t, s0, s1):
         for i in range(60): age = (i + (u * 30) % 1) / 30.0; it.append((tail + f_ * 7.0 * age, (0.10 + 0.40 * age) * (0.8 + 0.4 * ((i * 7) % 10) / 10), (i, 2 * i + t, 0)))
     FX["whitep"].set(it); M.look(C + shake(t, s0 - 0.5, s0 + 1.8, 0.4), C + aim * 100, 46)
     if u < 0.40: M.ov("fill", rgb=[196, 160, 128], alpha=(1 - u / 0.40) ** 1.5, t0=0, t1=99)   # out of the dust
-    TITLE(t, "ORBITRANSFER.COM", s0 + 2.15, s1 + 2, 300, 104, ("#ffffff", "#ffd9e6")); W_["mb"] = 2 if 1.0 < u < 3.6 else 1
+    TITLE(t, "ORBI.FILMS", s0 + 2.15, s1 + 2, 235, 168, ("#ffffff", "#ffd9e6")); TITLE(t, "orbitransfer.com", s0 + 2.35, s1 + 2, 385, 70, ("#ffffff", "#ffd9e6")); W_["mb"] = 2 if 1.0 < u < 3.6 else 1
 
 SHOTS = [(0.0, s_hook), (7.10, s_grey), (10.10, s_food), (14.85, s_bomb), (20.00, s_tsar), (23.50, s_lift), (24.45, s_flight), (25.75, s_fall), (26.45, s_run), (27.65, s_ruin), (29.75, s_boom)]
 def dress_city():
