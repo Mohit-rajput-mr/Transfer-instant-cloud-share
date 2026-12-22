@@ -1,13 +1,12 @@
 {
  "events": [],
  "vo": {
-  "hook": 0.35,
-  "grey": 4.21,
-  "food": 7.11,
-  "bomb": 11.67,
-  "tsar": 14.84,
-  "run": 19.04,
-  "end": 27.79
+  "hook": 0.3,
+  "blue": 5.35,
+  "grey": 7.25,
+  "food": 10.2,
+  "bomb": 15.0,
+  "tsar": 20.55
  },
- "duration": 33.62
+ "duration": 38.25
 }

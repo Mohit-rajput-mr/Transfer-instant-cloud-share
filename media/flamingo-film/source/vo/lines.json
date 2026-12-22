@@ -3,46 +3,40 @@
  "lines": [
   {
    "key": "hook",
-   "text": "Feed a flamingo nothing but blueberries... does she turn blue?",
-   "dur": 3.661,
-   "at": 0.35
+   "text": "Feed a flamingo nothing but blueberries...",
+   "dur": 2.52,
+   "at": 0.3
+  },
+  {
+   "key": "blue",
+   "text": "Does she turn blue?",
+   "dur": 1.141,
+   "at": 5.35
   },
   {
    "key": "grey",
    "text": "Nope! Every flamingo hatches grey.",
    "dur": 2.695,
-   "at": 4.21
+   "at": 7.25
   },
   {
    "key": "food",
    "text": "All that pink comes from shrimp, packed with pigments called carotenoids.",
    "dur": 4.365,
-   "at": 7.11
+   "at": 10.2
   },
   {
    "key": "bomb",
    "text": "So if a flamingo gobbled up a hydrogen bomb...",
    "dur": 2.915,
-   "at": 11.67
+   "at": 15.0
   },
   {
    "key": "tsar",
    "text": "She'd become the TSAR FLAMBOMBA!",
    "dur": 4.0,
-   "at": 14.84
-  },
-  {
-   "key": "run",
-   "text": "FIFTY MEGATONS OF FLAMINGO! EVERYBODY RUN!",
-   "dur": 4.753,
-   "at": 19.04
-  },
-  {
-   "key": "end",
-   "text": "Orbi Transfer dot com. Now you know.",
-   "dur": 3.235,
-   "at": 27.79
+   "at": 20.55
   }
  ],
- "duration": 33.02
+ "duration": 37.650000000000006
 }

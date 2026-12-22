@@ -6,7 +6,7 @@
 import json, math, os, re, sys
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
-F800 = os.path.join(HERE, "fonts", "archivo_800.ttf"); F75 = os.path.join(HERE, "fonts", "archivo_800_75.ttf")
+F800 = os.path.join(HERE, "fonts", "archivo_800.ttf"); NUN = os.path.join(HERE, "fonts", "nunito_900.ttf"); LIL = os.path.join(HERE, "fonts", "lilita_one.ttf"); F75 = os.path.join(HERE, "fonts", "archivo_800_75.ttf")
 LINES = json.load(open(os.path.join(HERE, "vo", "lines.json")))["lines"]; WORDS = json.load(open(os.path.join(HERE, "vo", "words.json")))
 
 def chunks():
@@ -24,9 +24,11 @@ def chunks():
     for i, c in enumerate(out):
         t0 = c[0][1]; t1 = c[-1][2] + 0.25
         if i + 1 < len(out): t1 = min(max(t1, c[-1][2]), out[i + 1][0][1]) if out[i + 1][0][1] - c[-1][2] < 0.6 else t1
-        res.append((t0, t1, " ".join(w for (w, _, _) in c)))
+        res.append((t0, t1, c))
     return res
-CH = chunks()
+TITLED = ("tsar", "flambomba")   # these two are the big title, not a caption
+CH = [(t0, min([t1] + [a for (w, a, _) in c if w.lower().strip("!.,") in TITLED]), [x for x in c if x[0].lower().strip("!.,") not in TITLED]) for (t0, t1, c) in chunks()]; CH = [x for x in CH if x[2]]
+KEYC = {"blueberries": "#7fa2ff", "blue": "#6f9bff", "grey": "#c3c7d2", "pink": "#ff7db0", "shrimp": "#ff9a6b", "carotenoids": "#ff5f9e", "pigments": "#ff7db0", "hydrogen": "#ffd34d", "bomb": "#ff5a3c"}
 def hexc(h, a=255): h = h.lstrip("#"); return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
 
 class Painter:
@@ -68,10 +70,31 @@ class Painter:
         self.d.rounded_rectangle([X, Y, X + 8 * self.k, Y + h], radius=4 * self.k, fill=col[:3] + (int(255 * alpha),))
         self.d.text((X + pad + 4 * self.k - bb[0], Y + pad * 0.9 - bb[1]), text, font=f, fill=(255, 255, 255, int(255 * alpha)))
         return X, Y, w, h
-    def caption(self, text):
-        f = self.font(F800, 70 * self.k); bb = self.d.textbbox((0, 0), text, font=f, stroke_width=int(4 * self.k))
-        tw = bb[2] - bb[0]; x = (self.img.width - tw) / 2 - bb[0]; y = self.CY * self.k - (bb[3] - bb[1]) / 2 - bb[1]
-        self.d.text((x, y), text, font=f, fill=(255, 255, 255, 255), stroke_width=int(4 * self.k), stroke_fill=(0, 0, 0, 255))
+    def caption(self, t, words):
+        """Words appear as they are spoken (each pops in), key words in their own colour."""
+        px = 88; full = " ".join(w for (w, _, _) in words); st = int(9 * self.k); f = self.font(NUN, px * self.k)
+        while self.d.textlength(full, font=f) > (self.BW - 150) * self.k: px -= 3; f = self.font(NUN, px * self.k)
+        x = (self.img.width - self.d.textlength(full, font=f)) / 2; y = self.CY * self.k
+        for (w, a, _) in words:
+            adv = self.d.textlength(w + " ", font=f); u = (t - a + 0.04) / 0.12
+            if u >= 0:
+                s = 1 + 0.16 * math.sin(math.pi * min(1, u)) if u < 1 else 1.0; g = self.font(NUN, px * self.k * s); cx = x + self.d.textlength(w, font=f) / 2; col = hexc(KEYC.get(re.sub(r"[^a-z]", "", w.lower()), "#ffffff"))
+                self.d.text((cx, y + 5 * self.k), w, font=g, fill=(0, 0, 0, 120), stroke_width=st, stroke_fill=(0, 0, 0, 120), anchor="mm"); self.d.text((cx, y), w, font=g, fill=col, stroke_width=st, stroke_fill=(16, 14, 24, 255), anchor="mm")
+            x += adv
+    def title(self, t, it):
+        """A big comic title: gradient letters, thick dark outline, a drop shadow; pops in with an overshoot and can shake."""
+        u = (t - it["t0"]) / 0.30; s = 1.0
+        if it.get("pop", True): s = 1 - math.exp(-6 * u) * math.cos(2 * math.pi * 1.5 * u) if u < 2.5 else 1.0; s = max(0.02, 0.35 + 0.65 * s) if u < 2.5 else 1.0
+        px = it["px"]; f = self.font(LIL, px * self.k)
+        while self.d.textlength(it["text"], font=f) > (self.BW - 110) * self.k: px -= 3; f = self.font(LIL, px * self.k)
+        sw = int(px * 0.085 * self.k); bb = self.d.textbbox((0, 0), it["text"], font=f, stroke_width=sw); w, h = bb[2] - bb[0], bb[3] - bb[1]; pad = int(30 * self.k); L = Image.new("RGBA", (int(w + 2 * pad), int(h + 2 * pad)), (0, 0, 0, 0)); d = ImageDraw.Draw(L); o = (pad - bb[0], pad - bb[1])
+        d.text((o[0], o[1] + 10 * self.k), it["text"], font=f, fill=(20, 6, 26, 255), stroke_width=sw, stroke_fill=(20, 6, 26, 255)); d.text(o, it["text"], font=f, fill=(46, 10, 48, 255), stroke_width=sw, stroke_fill=(46, 10, 48, 255)); d.text(o, it["text"], font=f, fill=(255, 255, 255, 255), stroke_width=int(sw * 0.30), stroke_fill=(255, 255, 255, 255))
+        m = Image.new("L", L.size, 0); ImageDraw.Draw(m).text(o, it["text"], font=f, fill=255); c0, c1 = hexc(it["grad"][0]), hexc(it["grad"][1]); G = Image.new("RGBA", (1, L.height)); y0, y1 = pad + sw, L.height - pad - sw
+        for y in range(L.height): k = min(1, max(0, (y - y0) / max(1, y1 - y0))); G.putpixel((0, y), tuple(int(c0[i] + (c1[i] - c0[i]) * k) for i in range(3)) + (255,))
+        L.paste(G.resize(L.size), (0, 0), m)
+        if s != 1.0: L = L.resize((max(1, int(L.width * s)), max(1, int(L.height * s))), Image.BICUBIC)
+        L = L.rotate(it.get("tilt", 0), expand=True, resample=Image.BICUBIC); a = it.get("shake", 0) * self.k; dx, dy = a * math.sin(t * 71), a * math.cos(t * 83)
+        self.img.alpha_composite(L, (max(0, int((self.img.width - L.width) / 2 + dx)), max(0, int(it["y"] * self.k - L.height / 2 + dy))))
     def out(self): return self.img.resize((self.W, self.H), Image.LANCZOS)
 
 def fitpx(p, text, px, margin=70):
@@ -84,16 +107,19 @@ def fitpx(p, text, px, margin=70):
 def fade(t, t0, t1, f=0.3): return max(0.0, min(1.0, (t - t0) / f, (t1 - t) / f))
 def draw(t, items, W, H):
     p = Painter(W, H); edge = {"l": 0, "r": 0}
-    cap = next((text for (t0, t1, text) in CH if t0 <= t < t1), None)
-    if cap:   # labels keep clear of the caption
-        f = p.font(F800, 70 * p.k); bb = p.d.textbbox((0, 0), cap, font=f, stroke_width=int(4 * p.k)); tw, th = bb[2] - bb[0], bb[3] - bb[1]
-        p.boxes.append(((p.img.width - tw) / 2 - 20 * p.k, p.CY * p.k - th / 2 - 20 * p.k, (p.img.width + tw) / 2 + 20 * p.k, p.CY * p.k + th / 2 + 20 * p.k))
+    cap = next((c for (t0, t1, c) in CH if t0 <= t < t1), None)
+    if cap: p.boxes.append((90 * p.k, (p.CY - 70) * p.k, (p.BW - 90) * p.k, (p.CY + 70) * p.k))   # labels keep clear of the caption
     for it in items:   # big numbers first claim their space, so labels keep clear of them
         if it["k"] == "counter":
             f = p.font(F800, fitpx(p, it["text"], it.get("px", 92)) * p.k); bb = p.d.textbbox((0, 0), it["text"], font=f); tw, th = bb[2] - bb[0], bb[3] - bb[1]
             x = it.get("x", p.BW / 2) * p.k; y = it.get("y", 300) * p.k; p.boxes.append((x - tw / 2 - 20 * p.k, y - 20 * p.k, x + tw / 2 + 20 * p.k, y + th + (90 if it.get("sub") else 30) * p.k))
     for it in sorted(items, key=lambda i: 0 if i["k"] == "fill" else 1):
-        k = it["k"]; col = hexc(it.get("color", "#ffffff")); al = fade(t, it["t0"], it["t1"]); ca = col[:3] + (int(255 * al),)
+        k = it["k"]
+        if k == "title": p.title(t, it); continue
+        if k == "fillpct":
+            q = it["p2"]; X, Y = q[0] * p.k, q[1] * p.k; f = p.font(NUN, 84 * p.k); f2 = p.font(NUN, 42 * p.k); sw = int(8 * p.k)
+            p.d.text((X, Y), it["text"], font=f, fill=(255, 255, 255, 255), stroke_width=sw, stroke_fill=(120, 10, 52, 255), anchor="mm"); p.d.text((X, Y + 62 * p.k), it["sub"], font=f2, fill=(255, 255, 255, 255), stroke_width=int(sw * 0.7), stroke_fill=(120, 10, 52, 255), anchor="mm"); continue
+        col = hexc(it.get("color", "#ffffff")); al = fade(t, it["t0"], it["t1"]); ca = col[:3] + (int(255 * al),)
         if al <= 0: continue
         if k == "label":
             q = it["p2"]
@@ -165,7 +191,7 @@ def draw(t, items, W, H):
         elif k == "headline":
             f = p.font(F800, it.get("px", 64) * p.k); txt = it["text"]; bb = p.d.textbbox((0, 0), txt, font=f, stroke_width=int(4 * p.k))
             p.d.text(((p.img.width - (bb[2] - bb[0])) / 2 - bb[0], it.get("y", 230) * p.k - bb[1]), txt, font=f, fill=hexc(it.get("color", "#ffffff"), int(255 * al)), stroke_width=int(4 * p.k), stroke_fill=(0, 0, 0, int(220 * al)))
-    if cap: p.caption(cap)
+    if cap: p.caption(t, cap)
     return p.out()
 
 def bloom(im, s):
