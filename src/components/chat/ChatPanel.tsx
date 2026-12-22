@@ -9,7 +9,7 @@ import { useDialog } from "@/lib/dialog";
 import Hooded, { HoodFace } from "./Hooded";
 import { Composer, Messages, sender, useThread } from "./Thread";
 
-const ASK = ["How does this app work?", "I need help with a file", "I have an idea for you", "I just want to talk"];
+const ASK = ["How does this Sh**t work?", "I need help with a file", "I have an idea for you", "I just want to talk"];
 const start = caller("/api/chat");
 
 /** "Chat with me": the visitor's panel. With `link` it is the page behind an emailed private link instead. */
@@ -86,7 +86,7 @@ export default function ChatPanel({ onClose, link }: { onClose?: () => void; lin
         <>
           <div className="ch-intro">
             <Hooded />
-            <h2>Hi, I built this app.</h2>
+            <h2>Hi, I built this Sh**t.</h2>
             <p>I&apos;m a real human, not a bot, and I have time for you. When I&apos;m online I answer within seconds.</p>
             {gone && <p className="ch-err" role="status">That chat was removed. You can start a new one here.</p>}
             <div className="ch-ask">
