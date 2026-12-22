@@ -2,7 +2,7 @@
 import { THREE, H, RoundedBoxGeometry } from "./kit/hd.js";
 import { GLTFLoader } from "./kit/lib/jsm/loaders/GLTFLoader.js";
 const { V, sh, metal, matte, scene, clamp, lerp } = H;
-export const CT = 0.92, TAU = Math.PI * 2;
+export const OZ = -0.14, CT = 0.92, TAU = Math.PI * 2;
 export const WAIT = [];
 const texL = new THREE.TextureLoader();
 export function tex(u, srgb, rx = 1, ry = rx) { let ok; WAIT.push(new Promise((r) => (ok = r))); const t = texL.load(u, ok, undefined, ok); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
@@ -24,8 +24,8 @@ for (let i = -4; i <= 4; i++) { add(box(0.695, 0.8, 0.55), cab, i * 0.7, 0.45, -
 const stone = ph("marble_01", 1.6, 0.4, { clearcoat: 0.5, clearcoatRoughness: 0.12 }); add(box(6.3, 0.035, 0.6), stone, 0, 0.875, -2.31);
 for (const y of [1.86, 2.2]) add(box(3.4, 0.035, 0.24), cab, 0, y, -2.47);
 // island in front of the cook
-const top = ph("walnut_veneer", 1.5, 0.6, { color: 0xe6d9cf, clearcoat: 0.55, clearcoatRoughness: 0.22 }); add(box(2.3, 0.045, 0.86, 0.008), top, 0, CT - 0.0225, 0.02);
-add(box(2.2, 0.86, 0.7), matte(0x35443f, 0.6), 0, 0.445, 0.0);
+const top = ph("walnut_veneer", 1.5, 0.6, { color: 0xffe2c2, clearcoat: 0.55, clearcoatRoughness: 0.22 }); add(box(2.3, 0.045, 0.78, 0.008), top, 0, CT - 0.0225, 0.09);
+add(box(2.2, 0.86, 0.62), matte(0x35443f, 0.6), 0, 0.445, 0.09);
 // ---------- dressing (Poly Haven, CC0) ----------
 model("wall_clock", V(-1.05, 2.02, -2.58), 0, 1);
 model("jug_01", V(-0.95, 1.878, -2.46), 0.5); model("wooden_bowl_02", V(-0.45, 1.878, -2.46), 0, 1.5); model("potted_plant_04", V(0.72, 1.878, -2.46), 0.4); model("jug_01", V(1.2, 1.878, -2.46), 2.4, 0.8);
@@ -40,7 +40,7 @@ veg("yellow_onion", 0.5, 0.1, 0.3, 1, CT + 0.041); veg("yellow_onion", 0.6, 0.02
 const brushed = (() => { const t = H.canvasTex(512, 512, (g) => { g.fillStyle = "#808080"; g.fillRect(0, 0, 512, 512); H.reseed(3); for (let i = 0; i < 5200; i++) { const v = 90 + H.rnd() * 90; g.fillStyle = `rgba(${v},${v},${v},0.32)`; g.fillRect(H.rnd() * 512 - 80, H.rnd() * 512, 60 + H.rnd() * 220, 1); } }); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
 export const steel = (c = 0xb9bdc0, r = 0.62, o = {}) => metal(c, r, { roughnessMap: brushed, bumpMap: brushed, bumpScale: 0.25, ...o });
 export const plateMat = steel(0x9da2a6, 0.75, { emissive: 0xff3a08, emissiveIntensity: 0, transparent: true });
-export const plate = add(box(0.46, 0.008, 0.3, 0.003), plateMat, 0, CT + 0.004, 0.04);
+export const plate = add(box(0.46, 0.008, 0.3, 0.003), plateMat, 0, CT + 0.004, OZ + 0.05);
 
 // ---------- horseshoe magnet: origin at the centre of its bend, poles along −y; N red, S blue, bare steel tips ----------
 export const MG = { R: 0.034, w: 0.021, leg: 0.075 };
@@ -56,7 +56,7 @@ export function makeMagnet() {
 export const POT = new THREE.Group(); K.add(POT);   // origin: centre of the outside of the base
 export const PR = 0.12, PH_ = 0.135;
 export const heatU = { value: 0 }, heatH = { value: 0.05 };
-const potMat = steel(0xc4c7c9, 0.5, { side: THREE.DoubleSide });
+const potMat = steel(0xd2d5d7, 0.5, { side: THREE.DoubleSide, metalness: 0.82 });
 potMat.onBeforeCompile = (s) => { s.uniforms.uHeat = heatU; s.uniforms.uHH = heatH; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLP = position;");
   s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vLP; uniform float uHeat, uHH;").replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
    { float k = uHeat * exp(-max(vLP.y, 0.0) / uHH); vec3 h = mix(vec3(0.5,0.02,0.0), vec3(1.0,0.32,0.03), smoothstep(0.25, 0.95, k)); totalEmissiveRadiance += h * k * 1.5; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5,0.16,0.08), k * 0.75); }`); };
@@ -126,9 +126,14 @@ export const hobGlass = new THREE.MeshPhysicalMaterial({ color: 0x08090b, roughn
 // ---------- wall socket + plug (Type F, real 80 mm plate), off to the side of the kitchen ----------
 export const SOCK = new THREE.Group(); SOCK.position.set(0, 1.3, -2.56); SOCK.visible = false; K.add(SOCK);
 { const w = new THREE.MeshPhysicalMaterial({ color: 0xf1efe9, roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.2 }); add(box(0.084, 0.084, 0.009, 0.004), w, 0, 0, 0.0045, SOCK);
-  const L = (pts, m, z) => { const o = add(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 64), m, 0, 0, z, SOCK); o.rotation.x = Math.PI / 2; return o; };
-  L([[0.0195, 0.001], [0.0195, 0.002], [0.0225, 0.0032], [0.0245, 0.0012], [0.0245, 0]], w, 0.009); 
-  L([[0, 0.032], [0.0135, 0.032], [0.0165, 0.029], [0.0185, 0.012], [0.0187, 0]], w, 0.0095); const n = add(new THREE.CapsuleGeometry(0.0085, 0.02, 10, 24), w, 0, -0.012, 0.031, SOCK); n.rotation.x = 0.25;
-  const rib = matte(0xe4e2dc, 0.5); for (let i = 0; i < 6; i++) add(new THREE.TorusGeometry(0.0052, 0.0013, 8, 24), rib, 0, -0.032 - i * 0.0036, 0.029, SOCK).rotation.x = Math.PI / 2;
-  add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, -0.028, 0.029), V(0, -0.07, 0.029), V(0.004, -0.13, 0.034), V(0.02, -0.24, 0.05), V(0.05, -0.36, 0.09), V(0.1, -0.41, 0.2)]), 90, 0.0037, 14), w, 0, 0, 0, SOCK); }
+  const L = (pts, m, z, p = SOCK) => { const o = add(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 72), m, 0, 0, z, p); o.rotation.x = Math.PI / 2; return o; };
+  add(box(0.066, 0.066, 0.006, 0.0025), w, 0, 0, 0.0095, SOCK);                                   // inner frame
+  L([[0.0205, 0.001], [0.0212, 0.0024], [0.0232, 0.0024], [0.0242, 0.0008], [0.0242, 0]], w, 0.0125);   // rim of the round well
+  L([[0.0204, 0.0004], [0.0196, -0.0002], [0.0190, 0.0002]], matte(0x3a3a3a, 0.8), 0.0125);           // shadow gap
+  const PL = new THREE.Group(); SOCK.add(PL); SOCK.userData.plug = PL;
+  L([[0, 0.024], [0.0100, 0.0238], [0.0148, 0.0222], [0.0172, 0.0185], [0.0182, 0.010], [0.0188, 0.0095], [0.0188, -0.004]], w, 0.0125, PL);
+  const neck = new THREE.Shape(); neck.moveTo(-0.0135, 0); neck.bezierCurveTo(-0.0135, -0.014, -0.0068, -0.018, -0.0062, -0.034); neck.lineTo(0.0062, -0.034); neck.bezierCurveTo(0.0068, -0.018, 0.0135, -0.014, 0.0135, 0); neck.closePath();
+  const ng = new THREE.ExtrudeGeometry(neck, { depth: 0.007, bevelEnabled: true, bevelSize: 0.0028, bevelThickness: 0.0028, bevelSegments: 6, curveSegments: 20 }); add(ng, w, 0, 0, 0.0245, PL);
+  const rib = matte(0xe4e2dc, 0.5); for (let i = 0; i < 7; i++) add(new THREE.TorusGeometry(0.0056 - i * 0.00022, 0.0013, 8, 26), rib, 0, -0.0385 - i * 0.0033, 0.028, PL).rotation.x = Math.PI / 2;
+  add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, -0.034, 0.028), V(0, -0.07, 0.028), V(0.004, -0.13, 0.034), V(0.02, -0.24, 0.05), V(0.05, -0.36, 0.09), V(0.1, -0.41, 0.2)]), 90, 0.0037, 14), w, 0, 0, 0, PL); }
 export { add, box };

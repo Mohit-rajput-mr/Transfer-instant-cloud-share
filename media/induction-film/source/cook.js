@@ -4,7 +4,7 @@ import * as C from "./cast.js";
 import { CT } from "./set.js";
 const { V, clamp, lerp, smooth } = H;
 export const P = await C.person("rb-brock", "cook"); P.root.visible = true;
-export const AT = V(0, 0, -0.55);
+export const AT = V(0.03, 0, -0.45);
 export function stand(t, { lean = 0.1, twist = 0, pos = AT, side = 0, breathe = 1 } = {}) { C.base(P, t * breathe, { pos }); C.rot(P, "Bip01 Spine", lean * 0.4, twist * 0.4, side * 0.4); C.rot(P, "Bip01 Spine1", lean * 0.35, twist * 0.3, side * 0.3); C.rot(P, "Bip01 Spine2", lean * 0.25, twist * 0.3, side * 0.3); }
 /** a fist round a bar: bar centre, unit bar axis, where the palm faces, elbow hint */
 export const FI = { x: 0.092, y: 0.026, k: 1.15 };
