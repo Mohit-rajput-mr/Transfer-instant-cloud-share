@@ -1,0 +1,16 @@
+[
+ {"key":"l1","text":"Pull a zipper sideways, as hard as you like. It holds.","emo":1.05,"gap":0.55},
+ {"key":"l2","text":"But one finger slides it wide open. How?","emo":1.1,"gap":0.5},
+ {"key":"l3","text":"Go closer. It's two rows of tiny metal teeth, each one clamped onto cloth.","emo":0.95,"gap":0.4},
+ {"key":"l4","text":"Take out one tooth. There's a bump on top, and a hollow underneath.","emo":1.0,"gap":0.5},
+ {"key":"l5","text":"Slice through the closed zipper. Every bump sits inside the hollow of the tooth above it. Left, right, left, right.","emo":0.95,"gap":0.4},
+ {"key":"l6","text":"So when you pull sideways, each bump jams against its hollow. And there's no room to tilt out.","emo":1.0,"gap":0.6},
+ {"key":"l7","text":"Then how do they ever get in? That's the slider's job. Lift off the lid.","emo":1.05,"gap":0.5},
+ {"key":"l8","text":"Inside is a channel shaped like the letter Y. It makes both rows bend.","emo":0.95,"gap":0.4},
+ {"key":"l9","text":"That bend is the secret. On a curve, the teeth fan apart, and each bump slips into the gap.","emo":1.0,"gap":0.4},
+ {"key":"l10","text":"Then the rows go straight, the gaps close, and they are locked.","emo":1.05,"gap":0.7},
+ {"key":"l11","text":"Going back, the wedge in the middle pushes the rows apart, and the teeth let go, one by one.","emo":0.95,"gap":0.6},
+ {"key":"l12","text":"And why don't your jeans open by themselves? Many sliders hide a tiny pin. Tab down, it drops between the teeth.","emo":1.05,"gap":0.6},
+ {"key":"l13","text":"Gideon Sundback designed these teeth in nineteen thirteen. We still wear his idea every day.","emo":0.95,"gap":0.5},
+ {"key":"end","text":"Orbi Transfer dot com. Now you know.","emo":1.0,"gap":0.6}
+]
