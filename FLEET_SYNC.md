@@ -20,6 +20,11 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
 
 ## Defect log (running list — keep it current; newest first)
 
+- 2026-12-22 · CHANGED chat figure (owner): the drawn hooded figure is now his 3D hoodie model (components/chat/Hoodie3D.tsx, three.js, loaded only when
+  the chat opens; public/hoodie, ~185 KB + poster.webp). Arms reshaped to hang straight (scripts/hoodie), dark under the shoulders, light + flash from the top,
+  drag / arrow keys, picture where there is no WebGL. Model: deymar, CC BY 4.0: **keep the credit in the SiteChrome footer.**
+  Tested: production build, desktop + phone + no WebGL 10/10, chat e2e 18/18. Not tested: a real phone's GPU.
+
 - 2026-12-22 · ADDED "Chat with me" (owner): nav button (Classic, Work, phone bar + menu, About/Upgrade) → components/chat (hooded figure,
   panel, name + email before the first message, files up to 500 MB per chat, private link /chat/<id>-<sig>), HQ > Chat (/admin/chat: list,
   search, unread, live thread, delete, alert addresses). Server: lib/chat-server.ts, lib/mail.ts (Brevo API), migration 048. Unread messages are
