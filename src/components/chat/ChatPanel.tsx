@@ -1,19 +1,20 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { LuArrowLeft, LuCheck, LuLink, LuX } from "react-icons/lu";
 import { useSession } from "@/lib/auth";
-import { caller, ChatError, deliver, savedChat, saveChat, setChatUnread } from "@/lib/chat";
+import { caller, ChatError, deliver, leaveChat, savedChat, saveChat, setChatUnread } from "@/lib/chat";
 import { CHAT_BYTES, chatEmail, chatName } from "@/lib/chat-shared";
-import { useDialog } from "@/lib/dialog";
 import Hooded, { HoodFace } from "./Hooded";
 import { Composer, Messages, sender, useThread } from "./Thread";
 
 const ASK = ["How does this Sh**t work?", "I need help with a file", "I have an idea for you", "I just want to talk"];
 const start = caller("/api/chat");
 
-/** "Chat with me": the visitor's panel. With `link` it is the page behind an emailed private link instead. */
-export default function ChatPanel({ onClose, link }: { onClose?: () => void; link?: string }) {
+/** "Chat with me", the whole page: /chat, or with `link` the private link that was emailed (/chat/<token>). */
+export default function ChatPanel({ link }: { link?: string }) {
+  const router = useRouter();
   const [token, setToken] = useState<string | null>(() => link ?? savedChat());
   const [mailed, setMailed] = useState<boolean | null>(null); // just started: was the link emailed too?
   const [gone, setGone] = useState(false);
@@ -49,9 +50,8 @@ export default function ChatPanel({ onClose, link }: { onClose?: () => void; lin
     setToken(tk);
   };
 
-  const box = useRef<HTMLDivElement>(null);
-  const body = (
-    <>
+  return (
+    <main className="ch-panel">
       <header className="ch-head">
         {first ? <button className="ch-ic" onClick={() => setFirst(null)} aria-label="Back to my message"><LuArrowLeft /></button> : <span className="ch-face"><HoodFace /></span>}
         <div className="ch-who">
@@ -59,7 +59,7 @@ export default function ChatPanel({ onClose, link }: { onClose?: () => void; lin
           <span className={here ? "on" : ""}><i aria-hidden />{here ? "Online now" : "Away, I reply by email too"}</span>
         </div>
         {token && <CopyLink token={token} />}
-        {onClose ? <button className="ch-ic" onClick={onClose} aria-label="Close chat"><LuX /></button> : <Link className="ch-ic" href="/" aria-label="Go to Orbi Transfer"><LuX /></Link>}
+        <button className="ch-ic" onClick={() => leaveChat(() => router.push("/"))} aria-label="Close chat"><LuX /></button>
       </header>
 
       {first ? (
@@ -86,28 +86,19 @@ export default function ChatPanel({ onClose, link }: { onClose?: () => void; lin
         <>
           <div className="ch-intro">
             <Hooded />
-            <h2>Hi, I built this Sh**t.</h2>
-            <p>I&apos;m a real human, not a bot, and I have time for you. When I&apos;m online I answer within seconds.</p>
-            {gone && <p className="ch-err" role="status">That chat was removed. You can start a new one here.</p>}
-            <div className="ch-ask">
-              {ASK.map((q) => <button key={q} type="button" onClick={() => setDraft({ text: q, n: Date.now() })}>{q}</button>)}
+            <div className="ch-say">
+              <h2>Hi, I built this Sh**t.</h2>
+              <p>I&apos;m a real human, not a bot, and I have time for you. When I&apos;m online I answer within seconds.</p>
+              {gone && <p className="ch-err" role="status">That chat was removed. You can start a new one here.</p>}
+              <div className="ch-ask">
+                {ASK.map((q) => <button key={q} type="button" onClick={() => setDraft({ text: q, n: Date.now() })}>{q}</button>)}
+              </div>
             </div>
           </div>
           <Composer autoFocus draft={draft} placeholder="Ask me anything" onSend={async (text, files) => (setFirst({ text, files }), false)} />
         </>
       )}
-    </>
-  );
-  return onClose ? <Modal box={box} onClose={onClose}>{body}</Modal> : <main className="ch-panel page">{body}</main>;
-}
-
-function Modal({ box, onClose, children }: { box: React.RefObject<HTMLDivElement | null>; onClose: () => void; children: React.ReactNode }) {
-  useDialog(box, onClose);
-  return (
-    <>
-      <div className="ch-scrim" onClick={onClose} />
-      <div ref={box} tabIndex={-1} className="ch-panel" role="dialog" aria-modal="true" aria-label="Chat with the developer">{children}</div>
-    </>
+    </main>
   );
 }
 

@@ -2,20 +2,34 @@
 import { useSyncExternalStore } from "react";
 import { CHAT_PART, type ChatThread } from "./chat-shared";
 
-// "Chat with me", in the browser: which conversation this browser has, the panel's open / unread state (shared by every
-// nav button), and sending with files. Bytes go straight to R2 through signed links; the site only hands those out.
+// "Chat with me", in the browser: which conversation this browser has, unread replies (shared by every nav
+// button), the way into its page and back, and sending with files. Bytes go straight to R2 through signed links; the site only hands those out.
 const KEY = "orbi:chat";
-type S = { open: boolean; unread: number };
-let state: S = { open: false, unread: 0 };
+type S = { unread: number };
+let state: S = { unread: 0 };
 const subs = new Set<() => void>();
 const set = (p: Partial<S>) => {
   state = { ...state, ...p };
   subs.forEach((f) => f());
 };
-const OFF: S = { open: false, unread: 0 };
+const OFF: S = { unread: 0 };
 export const useChatState = () => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => state, () => OFF);
-export const openChat = () => set({ open: true, unread: 0 });
-export const closeChat = () => set({ open: false });
+/** the void says here whether a file is still being saved: leaving it for the chat page would cut that off */
+export const chatStay = { busy: () => false };
+let came = false; // the chat page was opened from a page of this site, in this tab
+/** onClick of every link to /chat */
+export function openChat(e: { preventDefault(): void; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean }) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  if (chatStay.busy() && window.open("/chat", "_blank")) return e.preventDefault();
+  came = true;
+}
+/** back to where the chat was opened from: the tab behind, the page before, or the start page */
+export function leaveChat(home: () => void) {
+  if (window.opener) window.close();
+  if (!came) return home();
+  came = false;
+  window.history.back();
+}
 export const setChatUnread = (unread: number) => {
   if (unread !== state.unread) set({ unread });
 };

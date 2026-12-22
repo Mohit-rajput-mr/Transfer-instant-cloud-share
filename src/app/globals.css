@@ -4307,7 +4307,7 @@ html:not(#_) .pop.spaces-pop { width: min(clamp(360px, 62vw, 920px), calc(100vw 
 .login-why { display: grid; gap: 4px; margin: 8px 0 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,176,32,.45); background: rgba(255,176,32,.08); font: 14px/1.5 var(--sans); color: #ddd; }
 .login-why b { color: #ffb020; }
 /* "Chat with me" buttons in every nav (the panel's own styles: components/chat/chat.css) */
-.ch-btn { position: relative; }
+.ch-btn { position: relative; text-decoration: none; }
 .ch-dot { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
 .hq-pages em { margin-left: 6px; min-width: 18px; padding: 3px 5px; border-radius: 999px; background: var(--live); color: #000; font: 700 11px/1 var(--sans); text-align: center; }
 .top-right .chat-pill { display: inline-flex; align-items: center; gap: 6px; }

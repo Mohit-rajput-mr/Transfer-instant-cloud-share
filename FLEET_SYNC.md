@@ -20,6 +20,11 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
 
 ## Defect log (running list — keep it current; newest first)
 
+- 2026-12-22 · CHANGED chat is its own full-viewport page (owner): every nav button is a link to /chat (app/chat/page.tsx, components/chat/ChatPage + ChatPanel);
+  the pop-up panel is gone, ChatDock only checks for replies. Close = back to the page before (lib/chat.ts openChat / leaveChat). While a file is still being
+  saved the chat opens in a new tab, so the upload is not cut off (chatStay, set by Void). Files dropped anywhere on the page attach.
+  Tested on a production build: chat e2e 18/18, 14 page checks (6 screen sizes, back / close from void, work, about, direct link, phone menu), unit tests.
+
 - 2026-12-22 · CHANGED chat emails go out through the owner's Gmail (transferorbi@gmail.com, nodemailer, port 465) instead of Brevo, on his request; login
   codes still use Brevo (Supabase). Needs GMAIL_APP_PASSWORD in Vercel (optional GMAIL_USER). Cap 200 chat emails a day. A refused password shows in HQ > Chat.
   Tested with a local TLS mail server: e2e 18/18, wrong password keeps the message and shows the warning. Not tested: real Gmail.

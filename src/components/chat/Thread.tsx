@@ -195,6 +195,30 @@ export function Composer({ onSend, placeholder, room = CHAT_BYTES, draft, autoFo
     setErr("");
     setFiles(all);
   };
+  // files dropped anywhere on the page belong to the message
+  const drop = useRef(add);
+  useEffect(() => {
+    drop.current = (l) => void (!busy && add(l));
+  });
+  useEffect(() => {
+    const has = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
+    const over = (e: DragEvent) => has(e) && (e.preventDefault(), setOver(true));
+    const out = (e: DragEvent) => !e.relatedTarget && setOver(false);
+    const put = (e: DragEvent) => {
+      if (!has(e)) return;
+      e.preventDefault();
+      setOver(false);
+      drop.current(e.dataTransfer!.files);
+    };
+    window.addEventListener("dragover", over);
+    window.addEventListener("dragleave", out);
+    window.addEventListener("drop", put);
+    return () => {
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("dragleave", out);
+      window.removeEventListener("drop", put);
+    };
+  }, []);
   const send = async () => {
     if (busy || (!text.trim() && !files.length)) return;
     setBusy(true);
@@ -215,13 +239,7 @@ export function Composer({ onSend, placeholder, room = CHAT_BYTES, draft, autoFo
     <form
       className={`ch-comp${over ? " over" : ""}`}
       onSubmit={(e) => (e.preventDefault(), void send())}
-      // the page behind takes dropped and pasted files as uploads: here they belong to the message
-      onDragEnter={(e) => (e.preventDefault(), e.stopPropagation(), setOver(true))}
-      onDragOver={(e) => (e.preventDefault(), e.stopPropagation())}
-      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(false)}
-      onDrop={(e) => (e.preventDefault(), e.stopPropagation(), setOver(false), !busy && add(e.dataTransfer.files))}
       onPaste={(e) => {
-        e.stopPropagation();
         if (e.clipboardData.files.length && !busy) (e.preventDefault(), add(e.clipboardData.files));
       }}
     >

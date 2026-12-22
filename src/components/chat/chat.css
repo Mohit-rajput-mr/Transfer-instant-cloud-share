@@ -1,17 +1,11 @@
 /* "Chat with me" (visitor panel, private-link page) and HQ > Chat. Always dark: the figure lives in the dark. */
-.ch-scrim { position: fixed; inset: 0; z-index: 900; background: rgba(0,0,0,0.5); animation: ch-fade var(--dur-1) both; }
 .ch-panel, .hqc { --c-bg: #0b0c0d; --c-up: #17191b; --c-line: #26292c; --c-ink: #f4f5f6; --c-dim: #9aa0a6; color: var(--c-ink); font: 400 15px/1.5 var(--sans); letter-spacing: 0; text-transform: none; }
-.ch-panel { position: fixed; z-index: 901; right: max(16px, var(--safe-r)); bottom: max(16px, var(--safe-b)); width: 410px; height: min(700px, calc(100dvh - 32px)); display: flex; flex-direction: column; background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 20px; overflow: hidden; outline: none; box-shadow: 0 24px 80px rgba(0,0,0,0.6); animation: ch-in var(--dur-2) var(--ease-out) both; }
-.ch-panel.page { position: relative; inset: auto; margin: 0 auto; width: min(720px, 100%); height: 100dvh; border-width: 0 1px; border-radius: 0; box-shadow: none; animation: none; }
-@keyframes ch-in { from { opacity: 0; translate: 0 16px; } }
-@keyframes ch-fade { from { opacity: 0; } }
-@media (max-width: 560px) { .ch-panel:not(.page) { inset: 0; width: auto; height: 100dvh; border: 0; border-radius: 0; } }
+/* the whole viewport is the chat; what is read sits in one centred column */
+.ch-panel { --col: 760px; --side: max(16px, var(--safe-l), var(--safe-r), calc((100% - var(--col)) / 2)); position: fixed; inset: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--c-bg); overflow: hidden; }
 .ch-panel button, .hqc button { cursor: pointer; }
 .ch-panel :is(button, a, input, textarea):focus-visible, .hqc :is(button, a, input, textarea):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .ch-head { flex: none; display: flex; align-items: center; gap: 10px; padding: calc(12px + var(--safe-t)) 12px 12px 14px; border-bottom: 1px solid var(--c-line); }
-.ch-panel:not(.page) .ch-head { padding-top: 12px; }
-@media (max-width: 560px) { .ch-panel:not(.page) .ch-head { padding-top: calc(12px + var(--safe-t)); } }
 .ch-face { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: radial-gradient(#4a5058, #22262a); }
 .ch-face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; scale: 1.5; transform-origin: 50% 12%; }
 .ch-who { flex: 1; min-width: 0; display: grid; gap: 2px; }
@@ -23,13 +17,13 @@
 .ch-ic:hover:not(:disabled) { background: var(--c-up); }
 .ch-ic:disabled { opacity: 0.35; cursor: default; }
 
-.ch-intro { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; padding: 20px 24px 16px; text-align: center; }
-.ch-intro > * { flex: none; }
-.ch-intro > .ch-stage { margin-top: auto; }
-.ch-intro > .ch-ask { margin-bottom: auto; }
-.ch-panel h2 { margin: 6px 0 6px; font: 700 23px/1.2 var(--sans); letter-spacing: -0.01em; text-wrap: balance; }
+.ch-intro { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.ch-say { flex: none; padding: 8px var(--side) 24px; }
+.ch-panel h2 { margin: 0 0 8px; font: 700 clamp(25px, 3.4vw, 38px)/1.15 var(--sans); letter-spacing: -0.015em; text-wrap: balance; }
 .ch-intro p, .ch-form > p { margin: 0; color: var(--c-dim); text-wrap: pretty; }
-.ch-stage { position: relative; width: calc(100% + 48px); height: 290px; margin: -20px -24px 0; }
+.ch-intro p { font-size: 16px; }
+.ch-stage { position: relative; flex: 1 1 0; min-height: 190px; max-height: 640px; width: min(100%, 1000px); margin-top: auto; }
+.ch-say { margin-bottom: auto; }
 .ch-stage > img, .ch-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ch-stage > img, .ch-stage > canvas { -webkit-mask: linear-gradient(#000 66%, transparent 94%); mask: linear-gradient(#000 66%, transparent 94%); }
 .ch-stage > img { object-fit: contain; pointer-events: none; }
@@ -39,11 +33,12 @@
 .ch-stage.live > img { visibility: hidden; }
 .ch-hint { position: absolute; left: 0; right: 0; bottom: 8px; font: 400 13px/1 var(--sans); letter-spacing: 0; text-transform: none; color: var(--c-dim); pointer-events: none; }
 .ch-stage.wait .ch-hint { display: none; }
-@media (max-height: 640px) { .ch-stage { height: 210px; } }
+@media (max-height: 620px) { .ch-stage { min-height: 110px; } .ch-say { padding-block: 2px 8px; } .ch-panel .ch-intro p { font-size: 15px; } .ch-ask { margin-top: 12px; gap: 6px; } .ch-ask button { padding: 7px 12px; } }
+/* a phone on its side: the figure beside the words */
+@media (max-height: 520px) and (min-width: 600px) { .ch-intro { flex-direction: row; } .ch-stage { min-height: 0; height: 100%; margin: 0; } .ch-say { flex: 1.2; padding: 0 24px 0 0; margin: auto 0; } }
 .ch-ask { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
 .ch-ask button { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--c-line); font-size: 14px; line-height: 1.3; transition: background var(--dur-1), border-color var(--dur-1); }
 .ch-ask button:hover { background: var(--c-up); border-color: #43484d; }
-@media (prefers-reduced-motion: reduce) { .ch-panel, .ch-scrim { animation: none; } }
 
 .ch-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; outline-offset: -2px !important; }
 .ch-log-in { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 16px; }
@@ -151,3 +146,9 @@
   .hqc-back { display: inline-grid; }
   .hqc-talk > header { padding-left: 8px; }
 }
+
+/* the chat page's centred column (HQ keeps its own) */
+.ch-panel .ch-log-in { padding-inline: var(--side); }
+.ch-panel .ch-comp { padding-inline: var(--side); border-top: 0; }
+.ch-panel .ch-form { --col: 480px; padding-inline: var(--side); justify-content: safe center; }
+.ch-panel .ch-head { padding-inline: max(16px, var(--safe-l)) max(12px, var(--safe-r)); }

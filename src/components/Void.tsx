@@ -67,6 +67,7 @@ import KindFilter from "./KindFilter";
 import ScopeTabs from "./ScopeTabs";
 import AccountChip from "./AccountChip";
 import ChatButton from "./chat/ChatButton";
+import { chatStay } from "@/lib/chat";
 
 /** a task with a change applied the way the server will (so the screen updates before it answers) */
 function applyEdit(t: Task, c: { text?: string; route?: string[]; stage?: number }, by: string): Task {
@@ -2045,6 +2046,7 @@ export default function Void({ ui }: { ui?: "work" } = {}) {
       e.preventDefault();
       e.returnValue = "";
     };
+    chatStay.busy = cloudSaving;
     window.addEventListener("pagehide", bye);
     window.addEventListener("beforeunload", ask);
     return () => {

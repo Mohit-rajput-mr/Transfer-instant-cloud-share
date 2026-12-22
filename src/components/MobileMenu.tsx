@@ -108,7 +108,11 @@ export default function MobileMenu(props: {
                 </>
               )}
             </AccountChip>
-            {row(<HoodIcon />, "Chat with me", "I built this app · a real human", go(openChat))}
+            <Link className="sd-row lg-press" href="/chat" onClick={(e) => (openChat(e), close())}>
+              <span className="sd-ic"><HoodIcon /></span>
+              <span className="sd-txt"><b>Chat with me</b><small>I built this Sh**t · a real human</small></span>
+              <LuChevronRight className="sd-go" aria-hidden />
+            </Link>
             <Link className="sd-row sd-up lg-press" href="/upgrade" onClick={close}>
               <span className="sd-ic"><LuRocket /></span>
               <span className="sd-txt"><b>Upgrade</b><small>Pro and Business plans</small></span>

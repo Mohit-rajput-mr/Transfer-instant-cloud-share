@@ -1,4 +1,5 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { chatStay, leaveChat, openChat } from "./chat";
 import { CHAT_PART, chatEmail, chatName, chatParts, isChatPic } from "./chat-shared";
 
 beforeAll(() => {
@@ -35,5 +36,33 @@ describe("owner chat", () => {
   it("escapes what people type in emails", async () => {
     const { mailHtml } = await import("./mail");
     expect(mailHtml({ title: "<b>x</b>", lines: ["<img src=x>"], button: ["Go", "https://a.b/"], foot: "" })).not.toMatch(/<b>x|<img/);
+  });
+});
+
+describe("the way to the chat page", () => {
+  const click = (o = {}) => ({ preventDefault: vi.fn(), ...o });
+  afterEach(() => {
+    chatStay.busy = () => false;
+    vi.unstubAllGlobals();
+  });
+  it("opens in this tab, and Close goes back to the page before", () => {
+    const back = vi.fn(), open = vi.fn(), home = vi.fn(), e = click();
+    vi.stubGlobal("window", { open, history: { back } });
+    openChat(e);
+    expect(e.preventDefault).not.toHaveBeenCalled();
+    leaveChat(home);
+    expect([back.mock.calls.length, home.mock.calls.length, open.mock.calls.length]).toEqual([1, 0, 0]);
+    leaveChat(home); // opened by its address: nothing to go back to
+    expect([back.mock.calls.length, home.mock.calls.length]).toEqual([1, 1]);
+  });
+  it("opens in a new tab while a file is still being saved, unless the browser blocks that", () => {
+    const open = vi.fn(() => ({}) as unknown), a = click(), b = click();
+    vi.stubGlobal("window", { open });
+    chatStay.busy = () => true;
+    openChat(a);
+    expect(a.preventDefault).toHaveBeenCalled();
+    open.mockReturnValue(null);
+    openChat(b);
+    expect(b.preventDefault).not.toHaveBeenCalled();
   });
 });
