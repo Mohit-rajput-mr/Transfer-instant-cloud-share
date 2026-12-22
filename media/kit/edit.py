@@ -27,10 +27,10 @@ probe = lambda e, *x: subprocess.check_output(["ffprobe", "-v", "error", "-selec
 W, H, r = probe("width,height,r_frame_rate")[:3]; W, H = int(W), int(H); FPS = int(r.split("/")[0]) / int(r.split("/")[1]); N = int(probe("nb_read_packets", "-count_packets")[0]); BASE = 1920 if W > H else 1080
 cs = C.get("captions", {}); _init, _cap = comp.Painter.__init__, getattr(comp.Painter, "caption", None)
 def painter(self, w, h): _init(self, w, h); self.CY = cs.get("y", getattr(self, "CY", 0))
-def caption(self, t, words):   # size: the caption is drawn as designed, then scaled about its own line
+def caption(self, *q_):   # size: the caption is drawn as designed, then scaled about its own line; each film's caption() has its own arguments
     s = cs.get("size", 1.0)
-    if s == 1: return _cap(self, t, words)
-    keep = self.img; self.img = Image.new("RGBA", keep.size, (0, 0, 0, 0)); self.d = comp.ImageDraw.Draw(self.img); _cap(self, t, words); L = self.img; self.img = keep; self.d = comp.ImageDraw.Draw(keep); bb = L.getbbox()
+    if s == 1: return _cap(self, *q_)
+    keep = self.img; self.img = Image.new("RGBA", keep.size, (0, 0, 0, 0)); self.d = comp.ImageDraw.Draw(self.img); _cap(self, *q_); L = self.img; self.img = keep; self.d = comp.ImageDraw.Draw(keep); bb = L.getbbox()
     if bb: q = L.crop(bb); q = q.resize((round(q.width * s), round(q.height * s)), Image.LANCZOS); keep.alpha_composite(q, (max(0, (keep.width - q.width) // 2), max(0, round(self.CY * self.k - q.height / 2))))
 comp.Painter.__init__ = painter
 if _cap: comp.Painter.caption = caption
