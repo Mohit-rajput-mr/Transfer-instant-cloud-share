@@ -6,7 +6,7 @@ import { useSession } from "@/lib/auth";
 import { caller, ChatError, deliver, savedChat, saveChat, setChatUnread } from "@/lib/chat";
 import { CHAT_BYTES, chatEmail, chatName } from "@/lib/chat-shared";
 import { useDialog } from "@/lib/dialog";
-import Hooded from "./Hooded";
+import Hooded, { HoodFace } from "./Hooded";
 import { Composer, Messages, sender, useThread } from "./Thread";
 
 const ASK = ["How does this app work?", "I need help with a file", "I have an idea for you", "I just want to talk"];
@@ -53,7 +53,7 @@ export default function ChatPanel({ onClose, link }: { onClose?: () => void; lin
   const body = (
     <>
       <header className="ch-head">
-        {first ? <button className="ch-ic" onClick={() => setFirst(null)} aria-label="Back to my message"><LuArrowLeft /></button> : <span className="ch-face"><Hooded size={40} /></span>}
+        {first ? <button className="ch-ic" onClick={() => setFirst(null)} aria-label="Back to my message"><LuArrowLeft /></button> : <span className="ch-face"><HoodFace /></span>}
         <div className="ch-who">
           <b>Chat with me</b>
           <span className={here ? "on" : ""}><i aria-hidden />{here ? "Online now" : "Away, I reply by email too"}</span>
@@ -85,7 +85,7 @@ export default function ChatPanel({ onClose, link }: { onClose?: () => void; lin
       ) : (
         <>
           <div className="ch-intro">
-            <Hooded size={210} />
+            <Hooded />
             <h2>Hi, I built this app.</h2>
             <p>I&apos;m a real human, not a bot, and I have time for you. When I&apos;m online I answer within seconds.</p>
             {gone && <p className="ch-err" role="status">That chat was removed. You can start a new one here.</p>}

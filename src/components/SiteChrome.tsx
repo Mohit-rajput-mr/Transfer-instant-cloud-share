@@ -499,6 +499,12 @@ export default function SiteChrome({ page, children }: { page: SitePage; childre
               © {new Date().getFullYear()} Orbi Transfer
             </span>
             <span className="sx-label">Made anonymously, for fun. Sending stays free.</span>
+            {/* the licence of the 3D hoodie in the chat asks for this line */}
+            <span className="sx-label">
+              3D hoodie by{" "}
+              <a href="https://sketchfab.com/3d-models/this-is-a-low-poly-hoodie-ffd9ca805e624730aae1fcae790f9769" target="_blank" rel="noopener noreferrer">deymar</a>,{" "}
+              <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, arms changed
+            </span>
             <button type="button" className="sx-link" onClick={toTop}>
               Back to top <Arrow dir="up" />
             </button>
