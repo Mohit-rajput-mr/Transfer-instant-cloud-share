@@ -15,3 +15,10 @@ Reading: TSAR FLAMBOMBA approved; she swallows an egg-sized mini Tsar Bomba (Chi
 
 7. (2026-12-22, after v1 was delivered) "redo the flamingo video i dont like this video" … "each frame should match the reference video, so close to similar, bits made the flamingo body action is why your video doesn't match and the video reference video from start to end. Don't mess with first 5 seconds to make it similar to thumbnail. No, you're wrong. If I send any video reference, then I want it to be made close to similar to that. Check each frame, which frame is made, and based on that create this frame. There's so many things that you didn't match it, like the proper easy teaching. at the start we should show me actually eatiinf blue berry and then blue berry goes in to her stomach and she turns blue"
    → v2 rebuilt to the reference's staging, beat by beat: sunny backyard (pool, palms, pastel houses, white picket fence, our own warning sign) → she bends and eats from a blueberry heap → x-ray: berries slide down her neck into her stomach, it fills blue, the blue spreads over her → studio stage (pink-cyan sky, grid floor, pedestal): egg cracks, grey chick → grey adult, shrimp fly into her beak, x-ray shrimp to the stomach, "carotenoids", pink spreads, feather puff → backyard, keeper (pith helmet, bucket) tosses an egg-sized H-bomb into her beak → puff → TSAR FLAMBOMBA, big bottom title → lift-off (smoke, the keeper's helmet blows off) → flight, drop, crowd, mushroom cloud, end card. No thumbnail/trailer opening.
+
+## Feedback 2026-12-22 (v2 rebuild)
+- Match the reference frame by frame, start to end; no thumbnail/trailer opening on reference remakes.
+- She must open the beak and eat every berry one by one (real opening, eating, swallowing), a few, then the rest; the same for the hydrogen bomb.
+- "Her neck doesn't look good when she bends and eats. Fix that."
+- The narrator stops at "TSAR FLAMBOMBA!"; no extra script afterwards.
+- Better quality and visuals; "think like a pro animator".
