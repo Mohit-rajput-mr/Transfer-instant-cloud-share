@@ -37,9 +37,9 @@ def span_env(t0, t1, fi, fo):
     return e
 
 # ---------------- timing (mirrors flamingo.py: SHOTS, T_EAT, TG/TT/TK) ----------------
-EAT = [(1.15, 1.08), (2.23, 1.02), (3.25, 1.00)]; TX, TB, TP = 4.25, 5.86, 6.18; S_GREY, S_FOOD, S_BOMB, S_TSAR, S_LIFT, S_FLY, S_FALL, S_RUN, S_BOOM = 7.10, 10.10, 14.85, 20.40, 24.70, 26.30, 29.00, 30.80, 32.40
+EAT = [(1.15, 1.08), (2.23, 1.02), (3.25, 1.00)]; TX, TB, TP = 4.25, 5.86, 6.18; S_GREY, S_FOOD, S_BOMB, S_TSAR, S_LIFT, S_FLY, S_FALL, S_RUN, S_BOOM, S_CLOUD = 7.10, 10.10, 14.85, 20.00, 23.50, 24.45, 25.75, 26.45, 27.65, 29.75
 t_pop = W("grey", "hatch", 0, 0.6) - 0.02; TC = [S_FOOD + x for x in (0.42, 0.86, 1.28, 1.68)]; t_fill = W("food", "called", 0, 0.7) - 0.05; t_pink = W("food", "carot", 0, 0.8) + 0.62
-TG, TT, TK = 17.05, 17.72, 18.36; TL = TK + 1.18; t_tr = W("tsar", "tsar", 0, 0.4) - 0.03; t_fb = W("tsar", "flamb", 0, 0.6); t_ign = S_LIFT + 0.34; t_drop = S_FLY + 1.75; t_bl = S_BOOM + 0.55
+TG, TT, TK = 17.05, 17.72, 18.36; TL = TK + 1.18; t_tr = W("tsar", "tsar", 0, 0.4) - 0.03; t_fb = W("tsar", "flamb", 0, 0.6); t_ign = S_LIFT + 0.20; t_drop = S_FLY + 0.52; t_bl = S_BOOM + 0.12
 
 # ---------------- building blocks ----------------
 def whoosh(d=0.35, up=True):
@@ -134,39 +134,53 @@ k_ = 0.0
 while k_ < d - 0.05: put(metal(230 + 260 * k_ / d, 0.25, 16), S_TSAR + k_, 0.03 + 0.10 * k_ / d, rng.uniform(-0.4, 0.4)); k_ += 0.22 - 0.14 * k_ / d
 put(hit(1.0), t_tr, 0.85); put(bp(noise(0.45), 300, 4000) * dec(0.45, 10), t_tr, 0.4); put(metal(150, 1.6, 2.4), t_tr + 0.02, 0.45)
 put(hit(1.0), t_fb, 0.65); put(metal(300, 0.8, 6), t_fb, 0.34, 0.4); put(metal(240, 0.8, 6), t_fb + 0.05, 0.34, -0.4); put(whoosh(0.35), t_fb - 0.05, 0.25)
-k = np.ones(N); i0, i1 = int((T['tsar'] - 0.05) * SR), int(24.2 * SR); k[i0:i1] = 0.55; k = np.convolve(k, np.ones(2400) / 2400, 'same'); out *= k   # his shout rides on top
-put(honk(520, 0.22), t_fb + 1.40, 0.16)   # proud of the new nose
+k = np.ones(N); i0, i1 = int((T['tsar'] - 0.05) * SR), int(23.6 * SR); k[i0:i1] = 0.55; k = np.convolve(k, np.ones(2400) / 2400, 'same'); out *= k   # his shout rides on top
+put(honk(520, 0.22), t_fb + 0.80, 0.14)   # proud of the new nose
 # ---------------- lift-off ----------------
 put(slide(0.3, 300, 140), S_LIFT, 0.08); put(bp(noise(0.3), 1500, 6000) * ar(int(0.3 * SR), 0.2, 0.05), S_LIFT + 0.05, 0.10)
 d = S_FLY - t_ign + 0.1; e_ = ar(int(d * SR), 0.03, 0.25); put(lpf(noise(d), 160) * e_ * 3.5 + bp(noise(d), 200, 2400) * e_ * (0.7 + 0.3 * np.sin(2 * np.pi * 23 * tt(d))), t_ign, 0.42); put(hit(1.0), t_ign, 0.7)
-t_ = tt(0.95); put(slide(0.95, 900, 420) * (1 + 0.5 * np.sin(2 * np.pi * 9 * t_)), t_ign + 0.12, 0.05, -0.5); put(whoosh(0.5, False), t_ign + 0.3, 0.16, -0.4)   # the keeper goes flying
+t_ = tt(0.95); put(slide(0.95, 900, 420) * (1 + 0.5 * np.sin(2 * np.pi * 9 * t_)), t_ign + 0.08, 0.05, -0.5); put(whoosh(0.5, False), t_ign + 0.3, 0.16, -0.4)   # the keeper goes flying
 # ---------------- flight: wind + rocket; the drop: latch, whistle ----------------
 d = S_FALL - S_FLY; put(bp(noise(d), 250, 2200) * (0.65 + 0.35 * np.sin(2 * np.pi * 0.7 * tt(d))) * ar(int(d * SR), 0.05, 0.05), S_FLY, 0.16); put(lpf(noise(d), 200) * ar(int(d * SR), 0.05, 0.05) * 3, S_FLY, 0.24)
-put(honk(480, 0.45), S_FLY + 0.35, 0.17); put(metal(420, 0.4, 14), t_drop - 0.04, 0.34); put(norm(lpf(noise(0.2), 400) * dec(0.2, 20)), t_drop, 0.4)
+put(honk(480, 0.30), S_FLY + 0.12, 0.17); put(metal(420, 0.4, 14), t_drop - 0.04, 0.34); put(norm(lpf(noise(0.2), 400) * dec(0.2, 20)), t_drop, 0.4)
 d = S_BOOM - t_drop; t_ = tt(d); wh = np.sin(2 * np.pi * np.cumsum(2300 * np.exp(-t_ * 0.36) + 25 * np.sin(2 * np.pi * 5 * t_)) / SR); put(wh * ar(len(t_), 0.35, 0.02) * (0.5 + 0.5 * t_ / d), t_drop + 0.1, 0.10)
 d = S_RUN - S_FALL; put(bp(noise(d), 400, 3500) * np.linspace(0.4, 1, int(d * SR)) * ar(int(d * SR), 0.03, 0.05), S_FALL, 0.22)
-# ---------------- the park: wordless screams only, feet on grass ----------------
-crowd = [c for c in json.load(open("vo/crowd/crowd.json")) if c["f"][-6:] in ("02.wav", "06.wav", "11.wav")] if os.path.exists("vo/crowd/crowd.json") else []
+# ---------------- the people: real voices only (our 16 crowd takes), from the moment the narrator stops. First far below her,
+# then we are among them, then the city goes and they go with it ----------------
+CR = json.load(open("vo/crowd/crowd.json")) if os.path.exists("vo/crowd/crowd.json") else []; cr = {}
+for c in CR:
+    y, sr = sf.read(c["f"]); y = resample_poly(y, SR, sr); y = y / (np.sqrt((y ** 2).mean()) + 1e-6) * 0.12; q = np.abs(y); i0 = int(np.argmax(q > 0.04)); cr[c["f"][-6:-4]] = y[max(0, i0 - 200):]
 def pit(y, k): return resample_poly(y, 100, int(100 * k))
-cut_ = S_BOOM
-if crowd:
-    for i in range(11):
-        c = crowd[i % 3]; y, sr = sf.read(c["f"]); y = pit(resample_poly(y, SR, sr), rng.uniform(0.82, 1.3)); t0 = S_RUN + rng.uniform(-0.1, 1.0); y = y[: int(max(0.05, cut_ - t0) * SR)]; put(y, t0, rng.uniform(0.14, 0.30), rng.uniform(-0.8, 0.8))
-for k in range(26): t0 = rng.uniform(S_RUN, cut_ - 0.35); d = min(rng.uniform(0.5, 1.4), cut_ - t0); put(scream(d, rng.uniform(330, 1000)), t0, rng.uniform(0.02, 0.05), rng.uniform(-1, 1))
-for k in np.arange(S_RUN, cut_, 0.07): put(lpf(noise(0.06), 700) * dec(0.06, 60), k + rng.uniform(0, 0.05), 0.10, rng.uniform(-0.6, 0.6))
-# ---------------- the flash: half a second of nothing, then the blast rolls in ----------------
-out[:, int((cut_ + 0.02) * SR):] = 0
-d = dur - t_bl; tb_ = tt(d); bl = norm(lpf(noise(d), 80)) * np.exp(-tb_ * 0.45) * 1.0 + np.sin(2 * np.pi * np.cumsum(40 * np.exp(-tb_ * 0.35) + 6) / SR) * np.exp(-tb_ * 0.8) * 0.8 + bp(noise(d), 150, 2200) * np.exp(-tb_ * 2.2) * 0.6 + lpf(noise(d), 320) * np.exp(-tb_ * 0.5) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.9 * tb_) ** 2)
-put(norm(bl) * ar(len(bl), 0.008, 1.5), t_bl, 0.95); put(np.sin(2 * np.pi * 3800 * tb_) * np.exp(-tb_ * 0.7), t_bl, 0.008)
-# she flies past, looks back, looks at us
-d = 2.4; t_ = tt(d); put((bp(noise(d), 200, 2400) + lpf(noise(d), 220) * 2) * np.interp(t_, [0, 1.7, 2.4], [0.05, 1, 0.5]), S_BOOM + 1.2, 0.20); d = dur - S_BOOM - 3.6; put(lpf(noise(d), 260) * ar(int(d * SR), 0.01, 1.0) * 2, S_BOOM + 3.6, 0.10)
-put(honk(560, 0.35), S_BOOM + 3.45, 0.18); put(pop_(900, 0.07), S_BOOM + 4.95, 0.13)
+def say(n, t0, g, pan=0.0, k=1.0, far=0.0, end=None):
+    if n not in cr: return
+    y = pit(cr[n], k); end = end or S_CLOUD + 0.1; y = y[: int(max(0.05, end - t0) * SR)].copy(); f = min(len(y), int(0.05 * SR)); y[-f:] *= np.linspace(1, 0, f)
+    if far > 0: y = lpf(y, 3200 - 1900 * far); e = np.concatenate([y, np.zeros(int(0.5 * SR))]); [e.__setitem__(slice(int(dl * SR), int(dl * SR) + len(y)), e[int(dl * SR):int(dl * SR) + len(y)] + y * a) for dl, a in ((0.11, 0.4), (0.23, 0.25), (0.37, 0.15))]; y = e
+    put(y, t0, g, pan)
+# far below, one after the other: they have seen her
+for n, t0, g, p, k in (("01", 23.95, 0.9, -0.3, 1.0), ("02", 24.35, 0.6, 0.6, 1.1), ("12", 24.75, 0.9, 0.4, 1.05), ("09", 25.05, 0.7, -0.7, 1.0), ("06", 25.15, 0.8, 0.1, 0.92), ("14", 25.35, 0.9, -0.5, 1.0), ("02", 25.60, 0.9, 0.5, 0.9), ("11", 25.75, 1.0, -0.2, 1.0), ("00", 25.80, 1.0, 0.3, 1.0)): say(n, t0, g, p, k, far=0.8 - 0.45 * (t0 - 23.95) / 2, end=S_RUN + 0.3)
+# among them: everybody at once
+for n, t0, g, p, k in (("08", 26.42, 1.7, -0.5, 1.0), ("02", 26.45, 1.8, 0.4, 1.08), ("00", 26.50, 1.6, 0.0, 1.0), ("11", 26.55, 1.5, -0.8, 1.12), ("13", 26.62, 1.5, 0.7, 1.0), ("06", 26.70, 1.8, -0.2, 0.9), ("15", 26.75, 1.2, 0.8, 0.95), ("14", 26.80, 1.4, -0.6, 1.1), ("02", 26.95, 1.7, 0.2, 0.85), ("03", 27.00, 1.2, 0.5, 1.05), ("09", 27.05, 1.6, -0.4, 1.0), ("06", 27.20, 1.8, 0.6, 1.2), ("11", 27.25, 1.6, 0.1, 0.92)): say(n, t0, g, p, k)
+for i in range(34): say(("02", "06", "11", "14", "00")[i % 5], S_RUN + rng.uniform(-0.2, 0.9), rng.uniform(0.35, 0.8), rng.uniform(-1, 1), rng.uniform(0.78, 1.3), far=rng.uniform(0.1, 0.5))
+for k in np.arange(S_RUN, S_BOOM, 0.06): put(lpf(noise(0.06), 700) * dec(0.06, 60), k + rng.uniform(0, 0.05), 0.10, rng.uniform(-0.6, 0.6))
+# ---------------- the flash: one breath of nothing; then the blast, and the city comes down ----------------
+i0 = int((S_BOOM + 0.01) * SR); out[:, i0:] = 0
+d = dur - t_bl; tb_ = tt(d); bl = norm(lpf(noise(d), 80)) * np.exp(-tb_ * 0.45) + np.sin(2 * np.pi * np.cumsum(42 * np.exp(-tb_ * 0.35) + 6) / SR) * np.exp(-tb_ * 0.7) * 0.9 + bp(noise(d), 150, 2200) * np.exp(-tb_ * 2.0) * 0.7 + lpf(noise(d), 320) * np.exp(-tb_ * 0.45) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.9 * tb_) ** 2)
+put(norm(bl) * ar(len(bl), 0.006, 1.2), t_bl, 1.35)
+for i in range(9): say(("02", "06", "11")[i % 3], S_BOOM + 0.14 + 0.10 * i, 1.3, rng.uniform(-0.9, 0.9), rng.uniform(0.85, 1.2), end=S_CLOUD - 0.25)       # still screaming as it comes
+d = S_CLOUD - S_BOOM + 0.2; put(bp(noise(d), 120, 1500) * np.linspace(0, 1, int(d * SR)) ** 2 * ar(int(d * SR), 0.05, 0.25), S_BOOM + 0.2, 0.55)   # the wall rolling at us
+for i in range(46):   # towers folding: steel groans, concrete, glass
+    t0 = S_BOOM + 0.65 + 1.5 * (i / 46) + rng.uniform(-0.03, 0.03); p = rng.uniform(-0.9, 0.9); put(norm(lpf(noise(0.35), 420) * dec(0.35, 11)), t0, rng.uniform(0.15, 0.34), p); put(bp(noise(0.18), 900, 5200) * dec(0.18, 24), t0 + 0.02, rng.uniform(0.06, 0.16), -p)
+    if i % 5 == 0: put(metal(rng.uniform(70, 130), 1.0, 3.0), t0, 0.17, p)
+    if i % 3 == 0: [put(np.sin(2 * np.pi * rng.uniform(3000, 7500) * tt(0.10)) * dec(0.10, 40), t0 + rng.uniform(0, 0.3), 0.025, rng.uniform(-1, 1)) for _ in range(5)]
+# she flies out of the dust, looks back, looks at us
+d = 1.7; t_ = tt(d); put((bp(noise(d), 200, 2400) + lpf(noise(d), 220) * 2) * np.interp(t_, [0, 1.25, 1.7], [0.05, 1, 0.45]), S_CLOUD, 0.22); d = dur - S_CLOUD - 1.6; put(lpf(noise(d), 260) * ar(int(d * SR), 0.01, 0.8) * 2, S_CLOUD + 1.6, 0.10)
+put(honk(560, 0.35), S_CLOUD + 1.50, 0.18); put(pop_(900, 0.07), S_CLOUD + 2.75, 0.13)
 
 # ---------------- music: a light plucked tune (D major) until she has swallowed the bomb; back, small, on the last look ----------------
 notes = [62, 66, 69, 74, 69, 66, 64, 67, 71, 74, 71, 67, 62, 66, 69, 73]
 bpm = 112; step = 60 / bpm / 2; cache = {}
 def mfreq(m): return 440 * 2 ** ((m - 69) / 12)
-for a, b in [(0.0, TK), (S_BOOM + 3.9, dur - 0.4)]:
+for a, b in [(0.0, TK), (S_CLOUD + 1.9, dur - 0.4)]:
     i = 0; tk = a
     while tk < b - 0.2:
         m = notes[i % len(notes)]
@@ -177,8 +191,8 @@ for a, b in [(0.0, TK), (S_BOOM + 3.9, dur - 0.4)]:
             if r not in cache: cache[r] = pluck(mfreq(r), 2.5)
             put(cache[r], tk, 0.08, 0, mus)
         i += 1; tk += step
-k = np.ones(N); i0, i1 = int(TK * SR), int((TK + 0.12) * SR); k[i0:i1] = np.linspace(1, 0, i1 - i0); k[i1:int((S_BOOM + 3.9) * SR)] = 0; mus *= k
+k = np.ones(N); i0, i1 = int(TK * SR), int((TK + 0.12) * SR); k[i0:i1] = np.linspace(1, 0, i1 - i0); k[i1:int((S_CLOUD + 1.9) * SR)] = 0; mus *= k
 def wr(fn, x):
     x = np.clip(x, -1, 1); sf.write(fn, x.T.astype(np.float32), SR, subtype="PCM_16")
 pk = max(np.abs(out).max(), 1e-9); wr("extra.wav", out / pk * 0.95); wr("music.wav", mus / (np.abs(mus).max() + 1e-9) * 0.9)
-print("extra.wav music.wav", round(dur, 2), "boom", round(t_bl, 2), "crowd", len(crowd))
+print("extra.wav music.wav", round(dur, 2), "boom", round(t_bl, 2), "crowd", len(cr))

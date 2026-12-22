@@ -22,3 +22,4 @@ Reading: TSAR FLAMBOMBA approved; she swallows an egg-sized mini Tsar Bomba (Chi
 - "Her neck doesn't look good when she bends and eats. Fix that."
 - The narrator stops at "TSAR FLAMBOMBA!"; no extra script afterwards.
 - Better quality and visuals; "think like a pro animator".
+- After the narrator shouts "TSAR FLAMBOMBA!" he is silent; only the real crowd voices and the sound of it all. Much faster: she becomes the bomb, flies, drops, and everything gets destroyed.

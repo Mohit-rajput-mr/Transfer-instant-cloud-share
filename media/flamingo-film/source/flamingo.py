@@ -635,8 +635,8 @@ def build_boom():
     g = random.Random(8); FX["cloud_p"] = dict(cap=[(g.uniform(0, 6.283), g.uniform(0, 6.283), g.uniform(0.75, 1.25), g.random(), tuple(g.uniform(0, 6) for _ in range(3))) for _ in range(330)], dome=[(g.uniform(0, 6.283), math.sqrt(g.random()), g.uniform(0.7, 1.2), tuple(g.uniform(0, 6) for _ in range(3))) for _ in range(90)], stem=[(g.uniform(0, 6.283), g.random(), g.uniform(0.75, 1.25), tuple(g.uniform(0, 6) for _ in range(3))) for _ in range(140)], skirt=[(g.uniform(0, 6.283), g.uniform(0.5, 1), g.uniform(0.7, 1.3), tuple(g.uniform(0, 6) for _ in range(3))) for _ in range(100)])
     fl_ = bpy.data.objects.new("flashlight", bpy.data.lights.new("flashlight", "POINT")); cl.objects.link(fl_); fl_.data.shadow_soft_size = 300; fl_.data.color = (1.0, 0.55, 0.25); FX["flash"] = fl_
     # shock ring: a thin white condensation dome edge racing outwards
-    sm2 = smoke_mat("shock", (0.36, 0.28, 0.22), emit=0.0); FX["shock"] = Puffs("shock", sm2, cl, 460, sub=5)
-def boom_state(u):
+    sm2 = smoke_mat("shock", (0.36, 0.28, 0.22), emit=0.0); FX["shock"] = Puffs("shock", sm2, cl, 1100, sub=5)
+def boom_state(u, front=None, tall=1.0):
     """u s after the flash (time compressed): fireball -> rolling cap on a rising stem, a dust skirt racing out."""
     z0 = FX["gz0"]; P = FX["cloud_p"]; it = []; k = 1 - math.exp(-u / 1.6); h = 260 + 1500 * k; Rm = 190 + 520 * k; rt = 210 + 250 * k; roll = 2.2 * (1 - math.exp(-u / 2.2)) + 0.10 * u; grow = sm(clamp(u / 0.25))
     for (a, b_, s, r1, e) in P["cap"]:
@@ -649,12 +649,14 @@ def boom_state(u):
     random.Random(3).shuffle(it); FX["cloud"].set(it); m = FX["cloud_m"]; setv(m, "heat", 0.80 * math.exp(-u * 0.55) + 0.50); setv(m, "z0", z0); setv(m, "z1", z0 + h + rt)
     FX["flash"].location = (0, 0, z0 + h * 0.55); FX["flash"].data.energy = 1.6e9 * math.exp(-u * 1.1) + 6e7
     # the dust wall racing out: 460 overlapping billows of uneven size, front and trailing rows, that settle flat (never a string of balls)
-    v = 420 + 1450 * u - 130 * u * u; ss = sm(clamp((3.0 - u) / 2.2)) * sm(clamp(u / 0.25)); g_ = random.Random(11); L_ = []
+    v = 420 + 1450 * u - 130 * u * u; ss = sm(clamp((3.0 - u) / 2.2)) * sm(clamp(u / 0.25)); (v, ss) = (front, tall) if front is not None else (v, ss); g_ = random.Random(11); L_ = []
     if ss > 0.01:
-        sp = 2 * math.pi * v / 300
-        for i_ in range(460):
+        sp = max(9.0, 2 * math.pi * v / 300)
+        for i_ in range(460 if front is None else 1100):
             a_ = g_.uniform(0, 2 * math.pi); row = g_.random() ** 1.6; j_ = 1 + 0.05 * math.sin(5 * a_ + 1) + 0.035 * math.sin(11 * a_); r_ = v * j_ * (1 - 0.17 * row); w_ = sp * g_.uniform(0.9, 2.1) * (1 - 0.3 * row) + 22
-            L_.append((V((r_ * math.cos(a_), r_ * math.sin(a_), z0 + 8)), (w_, w_, w_ * (1.05 - 0.45 * row) * ss), (0.0, 0.0, g_.uniform(0, 6.28) + 0.4 * u)))
+            if front is None: L_.append((V((r_ * math.cos(a_), r_ * math.sin(a_), z0 + 8)), (w_, w_, w_ * (1.05 - 0.45 * row) * ss), (0.0, 0.0, g_.uniform(0, 6.28) + 0.4 * u)))
+            else:   # seen close: billows piled on billows, tumbling forward
+                hi_ = g_.random() ** 1.5; q_ = w_ * (1.25 - 0.55 * hi_); L_.append((V(((r_ - 45 * hi_) * math.cos(a_), (r_ - 45 * hi_) * math.sin(a_), z0 + 0.25 * q_ + 1.5 * sp * ss * hi_)), q_, (g_.uniform(0, 6.28) + 2.2 * u, g_.uniform(0, 6.28) + 1.5 * u, g_.uniform(0, 6.28))))
     FX["shock"].set(L_)
 
 def fluff(ob, cl, n, L, W, rgb, seed=2, rows=3, skip=()):
@@ -711,6 +713,7 @@ def world_mode(mode):
 def quiet():
     """Everything that is only sometimes on: off."""
     for k in ("pinkp", "whitep"): FX[k].set([])
+    ruin(0.0)
     for k in FX["feathers"]: FX["feathers"][k].set([])
     for b in FX["tberry"]: b.hide_render = True
     for s in FX["shrimp"]: s.hide_render = True
@@ -906,9 +909,10 @@ def s_tsar(t, s0, s1):
     """She rumbles, swells, glows; POP on TSAR: the bomb's hull bursts out round her; on FLAMBOMBA nose and tail shoot out."""
     show_only("yard", "bird", "keeper", "hero"); yard(minis=5, berries=False, keeper=True); [setattr(c, "hide_render", True) for c in FX["minis"][0][0].children]; B = FX["B"]
     TR = WW("tsar", "tsar", 0, 0.4) - 0.03; TB = WW("tsar", "flamb", 0, 0.6); e = clamp((t - s0) / (TR - s0)); a, b = t - TR, t - TB; keeper_anim(t, "m_idle_look_around_01" if a < 0 else "m_idle_breathe_01", 2.0, m=Matrix.Translation(V((-0.16, 0.10, 0)) * sm(clamp(a / 0.25))))
+    KQ = (s1 - TB) / 2.23
     R0 = dict(tf=0.333, tz=1.036, pitch=0.0, gape=0.0, bp=0.0, yaw=-1.1, lid=0.0, roll=0.0); ks = [(s0, R0), (s0 + 0.35, dict(R0, yaw=-0.2, pitch=-0.35, tz=0.93, tf=0.36)), (TR - 0.30, dict(R0, yaw=0.0, pitch=-0.2, tz=0.92, tf=0.30, bp=0.05)), (TR - 0.05, dict(R0, yaw=0.0, tz=0.90, tf=0.28, pitch=0.1, gape=0.2)), (TR + 0.10, dict(tf=0.34, tz=1.26, pitch=0.35, gape=0.9, yaw=0.0, bp=-0.10, lid=0.0)), (TR + 0.45, dict(tf=0.36, tz=1.12, pitch=0.02, gape=0.1, bp=-0.04, yaw=-0.3)),
-          (TB + 0.12, dict(tf=0.36, tz=1.24, pitch=0.25, gape=0.7, bp=-0.09, yaw=-0.5)), (TB + 0.6, dict(tf=0.38, tz=1.18, pitch=0.05, gape=0.0, bp=-0.06, yaw=-0.75, lid=0.42)), (TB + 0.88, dict(tf=0.44, tz=1.15, pitch=-0.42, gape=0.0, bp=-0.02, yaw=0.15, lid=0.0)),   # she inspects her new nose...
-          (TB + 1.16, dict(tf=0.42, tz=1.13, pitch=-0.36, gape=0.30, bp=-0.02, yaw=0.30, lid=0.0)), (TB + 1.42, dict(tf=0.36, tz=1.25, pitch=0.22, gape=0.55, bp=-0.09, yaw=-0.75, lid=0.0)), (TB + 1.62, dict(tf=0.37, tz=1.19, pitch=0.04, gape=0.05, bp=-0.07, yaw=-0.8, lid=0.35)), (s1 - 0.30, dict(tf=0.38, tz=1.20, pitch=0.06, bp=-0.06, yaw=-0.78, lid=0.42)), (s1, dict(tf=0.38, tz=1.17, pitch=0.0, bp=-0.04, yaw=0.0, lid=0.30))]
+          (TB + 0.12, dict(tf=0.36, tz=1.24, pitch=0.25, gape=0.7, bp=-0.09, yaw=-0.5)), (TB + 0.45 * KQ, dict(tf=0.38, tz=1.18, pitch=0.05, gape=0.0, bp=-0.06, yaw=-0.75, lid=0.42)), (TB + 0.88 * KQ, dict(tf=0.44, tz=1.15, pitch=-0.42, gape=0.0, bp=-0.02, yaw=0.15, lid=0.0)),   # she inspects her new nose...
+          (TB + 1.16 * KQ, dict(tf=0.42, tz=1.13, pitch=-0.36, gape=0.30, bp=-0.02, yaw=0.30, lid=0.0)), (TB + 1.42 * KQ, dict(tf=0.36, tz=1.25, pitch=0.22, gape=0.55, bp=-0.09, yaw=-0.75, lid=0.0)), (TB + 1.62 * KQ, dict(tf=0.37, tz=1.19, pitch=0.04, gape=0.05, bp=-0.07, yaw=-0.8, lid=0.35)), (s1 - 0.12, dict(tf=0.38, tz=1.20, pitch=0.06, bp=-0.06, yaw=-0.78, lid=0.42)), (s1, dict(tf=0.38, tz=1.17, pitch=0.0, bp=-0.04, yaw=0.0, lid=0.30))]
     p = tip2skull(KEYS(t, ks)); p["lid"] = max(clamp(p["lid"]), blink(t, TB + 0.9))
     if a < 0:   # rumble: faster and bigger, belly glowing through
         q = e * e; n = lambda s: noise.noise(V((t * 26, s, 0))); p["bx"] = 0.014 * q * n(1); p["by"] = 0.016 * q * n(2); p["roll"] = 0.10 * q * n(3); p["sq"] = 1 + 0.05 * q * math.sin(2 * math.pi * (3 + 5 * e) * (t - s0)); p["shrink"] = 1 + 0.30 * q + 0.05 * q * math.sin(2 * math.pi * 7 * t); p["pupil"] = lerp(0.3, 0.14, e); B.look(red=0.75 * q * (0.65 + 0.35 * math.sin(2 * math.pi * (2 + 5 * e) * (t - s0))), heat=0.8 * q)
@@ -922,30 +926,30 @@ def s_tsar(t, s0, s1):
         if a < 0.3: L_.location = hc + V((0, -0.9, 0.3)); L_.data.color = (1.0, 0.65, 0.8); L_.data.energy = 400 * math.exp(-a / 0.07)
     M.fill(t, TR, (255, 225, 240), 0.06); sh = shake(t, s0, TR + 0.1, 0.0) + V((noise.noise(V((t * 21, 5, 0))), 0, noise.noise(V((t * 21, 9, 0))))) * (0.022 * e * e if a < 0 else 0) + shake(t, TR, TR + 0.55, 0.10) + shake(t, TB, TB + 0.5, 0.07)
     if a < 0: cam(t, [(s0, (0.36, -2.0, 0.85), (0.12, 0, 0.88), 31), (TR, (0.30, -1.75, 0.80), (0.08, 0, 0.84), 31)], sh)
-    else: cam(t, [(TR, (1.10, -2.45, 0.50), (0.10, 0, 0.84), 36), (TB, (1.35, -2.40, 0.40), (0.12, 0, 0.86), 36), (TB + 0.25, (1.75, -2.35, 0.34), (0.16, 0, 0.88), 38), (TB + 1.1, (1.90, -2.05, 0.34), (0.20, 0, 0.90), 38), (s1, (1.72, -1.72, 0.36), (0.20, 0, 0.90), 36)], sh)
+    else: cam(t, [(TR, (1.10, -2.45, 0.50), (0.10, 0, 0.84), 36), (TB, (1.35, -2.40, 0.40), (0.12, 0, 0.86), 36), (TB + 0.25, (1.75, -2.35, 0.34), (0.16, 0, 0.88), 38), (TB + 1.1 * KQ, (1.90, -2.05, 0.34), (0.20, 0, 0.90), 38), (s1, (1.72, -1.72, 0.36), (0.20, 0, 0.90), 36)], sh)
     TITLE(t, "TSAR", TR, s1 + 0.4, 1475, 170, ("#ffe14d", "#ff5a1f"), -4); TITLE(t, "FLAMBOMBA!", TB, s1 + 0.4, 1650, 176, ("#ffd34d", "#ff2f7d"), -3, 5.0); W_["mb"] = 2 if a > -0.3 and (a < 0.6 or 0 <= b < 0.6) else 1
 
 def s_lift(t, s0, s1):
     """Crouch, ignition, she is gone: smoke rolls over the lawn, the keeper is blown off his feet, his hat stays in the air."""
-    show_only("yard", "bird", "keeper", "hero"); yard(minis=5, berries=False, keeper=True); [setattr(c, "hide_render", True) for c in FX["minis"][0][0].children]; B = FX["B"]; ti = s0 + 0.34; u = t - ti; cr = sm(clamp((t - s0) / 0.28))
-    d = 0.0 if u < 0 else 2.4 * u * u + 3.2 * u ** 3; ptch = 0.62 * sm(clamp(u / 0.45)) if u > 0 else -0.05 * cr; path_ = V((0.80 * d, 0.0, 0.78 * d)); B.root = Matrix.Translation(path_ + V((0, 0, 0.0))) @ Matrix.Translation(V((0, 0, 0.7))) @ Matrix.Rotation(-ptch, 4, "Y") @ Matrix.Translation(V((0, 0, -0.7))) @ Matrix.Rotation(FL_RZ, 4, "Z"); fl = sm(clamp(u / 0.35))
+    show_only("yard", "bird", "keeper", "hero"); yard(minis=5, berries=False, keeper=True); [setattr(c, "hide_render", True) for c in FX["minis"][0][0].children]; B = FX["B"]; ti = s0 + 0.20; u = t - ti; cr = sm(clamp((t - s0) / 0.17))
+    d = 0.0 if u < 0 else 5.2 * u * u + 7.5 * u ** 3; ptch = 0.62 * sm(clamp(u / 0.28)) if u > 0 else -0.05 * cr; path_ = V((0.80 * d, 0.0, 0.78 * d)); B.root = Matrix.Translation(path_ + V((0, 0, 0.0))) @ Matrix.Translation(V((0, 0, 0.7))) @ Matrix.Rotation(-ptch, 4, "Y") @ Matrix.Translation(V((0, 0, -0.7))) @ Matrix.Rotation(FL_RZ, 4, "Z"); fl = sm(clamp(u / 0.22))
     p = dict(f=lerp(0.20, 0.30, cr) - 0.05 * fl, z=lerp(1.20, 1.06, cr) + 0.16 * fl, pitch=lerp(0.05, 0.25, fl), yaw=0.0, bp=0.04 * cr * (1 - fl), bz=-0.09 * cr * (1 - fl), gape=0.75 * fl, lid=0.35 * (1 - fl), shrink=0.80, hs=1.28, legs=1.15 * fl if u > 0 else None, pupil=0.3); B.look(); B.pose(**p); hull(1.0, 1.0, 0.25 * cr if u < 0 else 1.0 + 0.5 * sm(clamp(u / 0.3)), t)
     it = []; g = random.Random(4)   # smoke: rolls out from under the tail along the lawn, and a column behind her
     for i in range(140):
-        born = s0 + 0.10 + 0.95 * (i / 140) ** 0.8; age = t - born
+        born = s0 + 0.06 + 0.62 * (i / 140) ** 0.8; age = t - born
         if age <= 0: continue
         if i % 3: a = g.uniform(0, 6.283); r = (0.25 + 1.9 * (1 - math.exp(-1.9 * age))) * g.uniform(0.35, 1.0); q = V((-0.95 + r * math.cos(a), 0.05 + 0.8 * r * math.sin(a), 0.16 + 0.22 * age + 0.10 * g.random()))
         else:
-            bu = max(0.0, born - ti); dd = 2.4 * bu * bu + 3.2 * bu ** 3; q = V((0.80 * dd - 1.05 - 0.25 * age, g.uniform(-0.12, 0.12), 0.45 + 0.78 * dd - 0.55 * age + 0.1)); q.z = max(0.15, q.z)
+            bu = max(0.0, born - ti); dd = 5.2 * bu * bu + 7.5 * bu ** 3; q = V((0.80 * dd - 1.05 - 0.25 * age, g.uniform(-0.12, 0.12), 0.45 + 0.78 * dd - 0.55 * age + 0.1)); q.z = max(0.15, q.z)
             g.random()
         s_ = (0.13 + 0.40 * (1 - math.exp(-2.4 * age))) * g.uniform(0.7, 1.15) * min(1, age / 0.08); it.append((q, s_, (g.uniform(0, 6) + 0.6 * age, g.uniform(0, 6), g.uniform(0, 6))))
-    FX["whitep"].set(it); kb = t - ti - 0.12
+    FX["whitep"].set(it); kb = (t - ti - 0.08) * 1.5
     if kb <= 0: keeper_anim(t, "m_idle_look_around_01", 2.0)
     else:   # he tumbles back in an arc, legs running in the air; the hat hangs where he was, then drops
         K0 = FX["keeper_m0"].translation; mv = Matrix.Translation(V((-2.6 * kb, 0.9 * kb, 3.1 * kb - 4.9 * kb * kb))) @ Matrix.Translation(K0) @ Matrix.Rotation(-5.2 * kb, 4, "Y") @ Matrix.Translation(-K0)
-        if "hat_w" not in FX: keeper_anim(ti + 0.119, "m_idle_look_around_01", 2.0); FX["hat_w"] = FX["hat"].matrix_world.copy()
+        if "hat_w" not in FX: keeper_anim(ti + 0.079, "m_idle_look_around_01", 2.0); FX["hat_w"] = FX["hat"].matrix_world.copy()
         keeper_anim(t, "m_run_fast_01", 0.0, m=mv, hat=False); FX["hat"].matrix_world = Matrix.Translation(V((-0.25 * kb, 0.1 * kb, 1.9 * kb - 2.3 * kb * kb))) @ FX["hat_w"] @ Matrix.Rotation(7 * kb, 4, "Z") @ Matrix.Rotation(0.5 * math.sin(6 * kb), 4, "X")
-    hp = B.w(B.Mb, (0.02, 0.1, 0.8)); follow = sm(clamp((u - 0.15) / 0.6)); g_ = V((0.05, 0, 0.88)).lerp(V((hp.x * 0.72, 0, hp.z * 0.80)), follow); cam(t, [(s0, (1.72, -1.72, 0.36), (0.20, 0, 0.90), 36), (s0 + 0.34, (1.25, -3.5, 0.42), g_, 42), (s1, (0.9, -4.6, 0.50), g_, 46)], shake(t, ti - 0.1, s1 + 0.5, 0.09))
+    hp = B.w(B.Mb, (0.02, 0.1, 0.8)); follow = sm(clamp((u - 0.06) / 0.35)); g_ = V((0.05, 0, 0.88)).lerp(V((hp.x * 0.72, 0, hp.z * 0.80)), follow); cam(t, [(s0, (1.72, -1.72, 0.36), (0.20, 0, 0.90), 36), (s0 + 0.22, (1.25, -2.85, 0.42), g_, 34), (s1, (0.9, -3.15, 0.50), g_, 31)], shake(t, ti - 0.1, s1 + 0.5, 0.09))
     TITLE(t, "TSAR", 0, s0 + 0.3, 1475, 170, ("#ffe14d", "#ff5a1f"), -4, pop=False); TITLE(t, "FLAMBOMBA!", 0, s0 + 0.3, 1650, 176, ("#ffd34d", "#ff2f7d"), -3, 5.0, pop=False); W_["mb"] = 3
 
 def city_light(azim=230, elev=38, fog=9000, mode="city"): world_mode(mode); sky_(k=1.0, elev=elev, azim=azim, strength=0.42, sun=4.2, sun_rgb=(1, 0.92, 0.80), night=0.0, fog=fog, fog_rgb=(0.30, 0.56, 0.92)); M.traffic_state(k=0.0) if hasattr(M, "traffic_state") else None
@@ -961,20 +965,20 @@ def cloud_bank(seed, cs, n=14):
     return it
 def s_flight(t, s0, s1):
     """Over the city: she banks past us, looks at the camera, then down; the bay opens and the bomb drops."""
-    show_only("sf", "bird", "hero", "flight"); city_light(); quiet(); td = s0 + 1.75; u = t - s0; P = V((-1100 + FLYV * u, -380, 430 + 3 * math.sin(1.3 * t)))
-    ks = [(s0, dict(yaw=0.0, pitch=0.12, gape=0.5, f=0.40, z=1.22, lid=0.1)), (s0 + 0.45, dict(yaw=-0.2, pitch=0.12, gape=0.1)), (s0 + 0.75, dict(yaw=-1.15, pitch=0.05, f=0.34, z=1.24, lid=0.35)), (s0 + 1.30, dict(yaw=-1.15, pitch=0.05, f=0.34, z=1.24, lid=0.35)), (s0 + 1.60, dict(yaw=-0.4, pitch=-0.65, f=0.44, z=1.14, lid=0.05)), (s1, dict(yaw=-0.5, pitch=-0.95, f=0.46, z=1.10, lid=0.0, gape=0.35))]
+    show_only("sf", "bird", "hero", "flight"); city_light(); quiet(); td = s0 + 0.52; u = t - s0; P = V((-1100 + FLYV * u, -380, 430 + 3 * math.sin(1.3 * t)))
+    ks = [(s0, dict(yaw=-0.9, pitch=0.08, gape=0.35, f=0.36, z=1.24, lid=0.25)), (s0 + 0.26, dict(yaw=-1.15, pitch=0.05, gape=0.0, f=0.34, z=1.24, lid=0.35)), (s0 + 0.48, dict(yaw=-0.4, pitch=-0.65, f=0.44, z=1.14, lid=0.05)), (s1, dict(yaw=-0.5, pitch=-0.95, f=0.46, z=1.10, lid=0.0, gape=0.35))]
     B = fly(P, t, bank=0.10 * math.sin(2.1 * u), nose=0.10 - 0.05 * u, **KEYS(t, ks)); it = []; g = random.Random(6)
     for i in range(70): age = (i + (u * 30) % 1) / 30.0; q = P + V((-1.55 - 9.0 * age, 0.05 * math.sin(i), -0.02 + 0.10 * math.sin(i * 1.7) * age)); it.append((q, (0.10 + 0.42 * age) * (0.8 + 0.4 * ((i * 7) % 10) / 10), (i, i * 2.1 + t, 0)))
     it += cloud_bank(5, [(-1420 + 260 * k + g.uniform(-60, 60), 60 + 150 * (k % 3) + g.uniform(-40, 40), g.uniform(395, 500), g.uniform(24, 44)) for k in range(11)])
-    FX["whitep"].set(it); drop_state(t, td, P); v = clamp(u / (s1 - s0)); cam(t, [(s0, P + V((3.6, -3.4, 0.9)), P + V((0.4, 0, 0.0)), 40), (s0 + 1.2, P + V((1.6, -3.9, 0.7)), P + V((0.15, 0, 0.0)), 40), (s1, P + V((0.6, -3.7, 1.15)), P + V((0.05, 0, -0.42)), 44)], shake(t, s0, s1 + 3, 0.03)); W_["mb"] = 2
+    FX["whitep"].set(it); drop_state(t, td, P); v = clamp(u / (s1 - s0)); cam(t, [(s0, P + V((2.6, -3.4, 0.8)), P + V((0.3, 0, 0.0)), 40), (s0 + 0.5, P + V((1.6, -3.9, 0.7)), P + V((0.15, 0, 0.0)), 40), (s1, P + V((0.6, -3.7, 1.15)), P + V((0.05, 0, -0.42)), 44)], shake(t, s0, s1 + 3, 0.03)); W_["mb"] = 2
 def drop_state(t, td, P, big_=None):
     D = FX["drop"]; u = t - td
     if u < 0: D.scale = (1e-4,) * 3; return
-    s_ = 0.40 * sm(clamp(u / 0.15)); D.scale = (s_,) * 3; D.rotation_mode = "QUATERNION"; nose = 1.15 * sm(clamp(u / 0.9)); D.location = P + V((0.0 - 0.7 * u, 0.0, -0.32 - 1.6 * u - 2.2 * u * u)); D.rotation_quaternion = Quaternion((0, 1, 0), nose) @ Quaternion((0, 0, 1), FX["drop_rz"])
+    s_ = 0.40 * sm(clamp(u / 0.15)); D.scale = (s_,) * 3; D.rotation_mode = "QUATERNION"; nose = 1.15 * sm(clamp(u / 0.65)); D.location = P + V((0.0 - 0.7 * u, 0.0, -0.32 - 2.0 * u - 3.4 * u * u)); D.rotation_quaternion = Quaternion((0, 1, 0), nose) @ Quaternion((0, 0, 1), FX["drop_rz"])
 def s_fall(t, s0, s1):
     """Riding with the bomb: it spins slowly, whistling, and the city comes up at us."""
     show_only("sf", "flight", "hero"); city_light(); quiet(); u = t - s0; k = u / (s1 - s0); z = lerp(1500, 330, k ** 1.25); P = V((-60 + 40 * k, -60 + 30 * k, z + FX["gz0"])); D = FX["drop"]; D.scale = (1.0,) * 3; D.location = P; D.rotation_mode = "QUATERNION"
-    ax = Quaternion((0, 1, 0), math.radians(78) + 0.06 * math.sin(3 * u)); D.rotation_quaternion = ax @ Quaternion((1, 0, 0), 1.6 * u) @ Quaternion((0, 0, 1), FX["drop_rz"]); it = cloud_bank(2, [(P.x + 420 * math.cos(a_), P.y + 420 * math.sin(a_), 520 + 130 * k_, 48) for k_, a_ in enumerate((0.4, 1.7, 2.6, 3.7, 4.9, 5.7, 0.9, 3.1))]); FX["whitep"].set(it)
+    ax = Quaternion((0, 1, 0), math.radians(78) + 0.06 * math.sin(3 * u)); D.rotation_quaternion = ax @ Quaternion((1, 0, 0), 3.0 * u) @ Quaternion((0, 0, 1), FX["drop_rz"]); it = cloud_bank(2, [(P.x + 420 * math.cos(a_), P.y + 420 * math.sin(a_), 520 + 130 * k_, 48) for k_, a_ in enumerate((0.4, 1.7, 2.6, 3.7, 4.9, 5.7, 0.9, 3.1))]); FX["whitep"].set(it)
     M.look(P + V((-3.0 + 0.6 * k, -2.5, 3.1 - 0.3 * k)) + shake(t, s0 - 5, s1 + 1, 0.05) * (0.4 + k), P + V((0.35, 0.25, -1.0)), 50); W_["mb"] = 2
 def s_run(t, s0, s1):
     """The park below: everyone, every which way, running at us with the bomb coming down behind them."""
@@ -983,23 +987,68 @@ def s_run(t, s0, s1):
         a = c["arm"]; L0, L1 = CLIPS[c["run"] + "_len"]; f = L0 + (((t + c["ph"]) * 30 * c["spd"] / 5.2) % (L1 - L0)); eval_action(a, c["run"], f); jb = a.pose.bones.get("Bip01 MJaw")
         if jb: c.setdefault("jaw", jb.rotation_quaternion.copy()); jb.rotation_quaternion = c["jaw"] @ Quaternion((0, 0, 1), 0.34 + 0.12 * math.sin(9 * t + 2.1 * i))   # screaming
         lane = c["lane"]; q = pk + dirv * (c["start"] + c["spd"] * u) + V((0.60, -0.80, 0)) * lane; q.z = c["p0"].z + M.GZ(q.x, q.y) - M.GZ(c["p0"].x, c["p0"].y); a.location = q; a.rotation_euler = (0, 0, math.atan2(dirv.y, dirv.x) + math.pi / 2 - math.pi / 2 + 0.10 * math.sin(3 * u + i))
-    cp = pk + dirv * (0.9 + 3.7 * u); cp.z = M.GZ(cp.x, cp.y) + 0.85; D = FX["drop"]; D.scale = (9.0,) * 3; D.rotation_mode = "QUATERNION"; D.rotation_quaternion = Quaternion((0, 1, 0), math.radians(100)) @ Quaternion((0, 0, 1), FX["drop_rz"]); D.location = cp - dirv * 230 + V((0.60, -0.80, 0)) * -24 + V((0, 0, 120 - 78 * u)); M.look(cp + shake(t, s0 - 3, s1 + 2, 0.10), pk + dirv * (-5.0 + 3.7 * u) + V((0, 0, 1.95)), 42); W_["mb"] = 2
+    cp = pk + dirv * (0.9 + 3.7 * u); cp.z = M.GZ(cp.x, cp.y) + 0.85; D = FX["drop"]; D.scale = (9.0,) * 3; D.rotation_mode = "QUATERNION"; D.rotation_quaternion = Quaternion((0, 1, 0), math.radians(100)) @ Quaternion((0, 0, 1), FX["drop_rz"]); D.location = cp - dirv * 230 + V((0.60, -0.80, 0)) * -24 + V((0, 0, 118 - 88 * u)); M.look(cp + shake(t, s0 - 3, s1 + 2, 0.10), pk + dirv * (-5.0 + 3.7 * u) + V((0, 0, 1.95)), 42); W_["mb"] = 2
+def ruin_setup():
+    """Which vertices belong to which building of the real city mesh (they are contiguous), and how each one will fall."""
+    me = bpy.data.objects["sf_bld"].data; n = len(me.vertices); co = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); m = len(me.polygons); ls = np.empty(m, np.int32); me.polygons.foreach_get("loop_start", ls); li = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", li)
+    lo = np.minimum.reduceat(li, ls); hi = np.maximum.reduceat(li, ls); first = np.concatenate([[True], lo[1:] > np.maximum.accumulate(hi)[:-1]]); vb = np.zeros(n, np.int32); vb[lo[first][1:]] = 1; vb = np.cumsum(vb); nb = int(vb.max()) + 1
+    cnt = np.bincount(vb, minlength=nb); cx = np.bincount(vb, co[:, 0], nb) / cnt; cy = np.bincount(vb, co[:, 1], nb) / cnt; z0 = np.full(nb, 1e9); np.minimum.at(z0, vb, co[:, 2]); z1 = np.full(nb, -1e9); np.maximum.at(z1, vb, co[:, 2]); rad = np.sqrt(np.bincount(vb, (co[:, 0] - cx[vb]) ** 2 + (co[:, 1] - cy[vb]) ** 2, nb) / cnt)
+    g = np.random.default_rng(5); a = np.arctan2(cy, cx) + 0.5 * np.sin(cx / 95 + 1.3 * np.sin(cy / 120)) * np.cos(cy / 80);   # neighbours (and the stacked parts of one tower) fall together
+    FX["ruin"] = dict(co=co.copy(), vb=vb, c=np.stack([cx, cy, z0], 1), h=z1 - z0, rad=rad, d=np.hypot(cx, cy), ax=np.stack([np.cos(a), np.sin(a)], 1), r=0.5 + 0.5 * np.sin(cx / 70 + cy / 55), jit=g.uniform(-1, 1, (n, 3)), now=0.0, pb=vb[lo], tint=None)
+    tc_ = np.empty(m * 4, np.float32); me.attributes["tint"].data.foreach_get("color", tc_); FX["ruin"]["tint"] = tc_.reshape(-1, 4)
+    # torn concrete: sharp convex lumps in three shapes, flat shaded
+    cl = coll("boom"); mt = M.pbr("rubble", "burned_ground_01", scale=0.25, bump=0.6, tint=(1.5, 1.35, 1.2)); FX["chunks"] = []
+    for k in range(3):
+        rr = random.Random(40 + k); bm = bmesh.new(); [bm.verts.new((rr.uniform(-1, 1), rr.uniform(-0.7, 0.7), rr.uniform(-0.35, 0.35))) for _ in range(22)]; h_ = bmesh.ops.convex_hull(bm, input=bm.verts); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"); me_ = bpy.data.meshes.new(f"chunk{k}"); bm.to_mesh(me_); bm.free(); me_.materials.append(mt); o_ = bpy.data.objects.new(f"chunk{k}", me_); cl.objects.link(o_); FX["chunks"].append(M.Inst(f"chunks{k}", o_, 500, cl))
+    TA = [o for o in bpy.data.collections["sf"].objects if o.type == "MESH" and abs(o.location.x + 24.5) < 1 and abs(o.location.y - 1013) < 1]; FX["pyramid"] = [(o, o.matrix_world.copy()) for o in TA]
+def ruin(front, spd=480.0, debris=0, near=None, slow=1.0):
+    """The blast front has reached `front` metres: what it has passed leans away, breaks its back and goes down in rubble."""
+    D = FX.get("ruin")
+    if D is None: return
+    if front <= 0 and D["now"] <= 0: return
+    D["now"] = front; me = bpy.data.objects["sf_bld"].data
+    if front <= 0: me.vertices.foreach_set("co", D["co"].ravel()); me.attributes["tint"].data.foreach_set("color", D["tint"].ravel()); me.update(); [c.set([]) for c in FX["chunks"]]; [setattr(o, "matrix_world", m.copy()) for o, m in FX["pyramid"]]; return
+    s_ = np.clip((front - D["d"]) / (slow * (70 + 0.95 * D["h"])), 0, 1); tn = D["tint"].copy(); tn[:, :3] *= (1 - 0.86 * np.clip(3 * s_[D["pb"]], 0, 1))[:, None]; s_ = s_ * s_ * (1.6 - 0.6 * s_); vb = D["vb"]; w = np.nonzero(s_[vb] > 0)[0]; out = D["co"].copy()
+    if len(w):
+        b = vb[w]; s1 = s_[b]; p = D["co"][w] - D["c"][b]; H = np.maximum(D["h"][b], 3); slim = np.clip(H / (2.4 * D["rad"][b] + 1) - 0.5, 0, 1); hz = p[:, 2] / H; ax = D["ax"][b]
+        th = s1 * (0.22 + 1.05 * slim * (0.6 + 0.5 * D["r"][b])) * (0.55 + 0.45 * hz)      # the top goes further than the foot: it bends, then folds
+        al = (p[:, :2] * ax).sum(1); pe = p[:, :2] - al[:, None] * ax; z = p[:, 2] * (1 - s1 * (0.80 - 0.55 * slim)); al2 = al * np.cos(th) + z * np.sin(th); z2 = z * np.cos(th) - np.minimum(al, 0) * 0 - 0.25 * al * np.sin(th) - s1 ** 2 * H * 0.18 * slim
+        j = D["jit"][w] * (s1 * np.minimum(0.10 * H + 2.0, 11.0))[:, None] * (0.25 + hz)[:, None]; q = np.empty_like(p); q[:, :2] = pe + al2[:, None] * ax + j[:, :2]; q[:, 2] = np.maximum(z2 + 0.6 * j[:, 2], -1.0); out[w] = q + D["c"][b]
+    me.vertices.foreach_set("co", out.astype(np.float32).ravel()); me.attributes["tint"].data.foreach_set("color", tn.ravel()); me.update()   # scorched as it goes
+    for o, m in FX["pyramid"]: k = clamp((front - 1013) / (260 * slow)); pv = V((-24.5, 1013, m.translation.z)); o.matrix_world = Matrix.Translation(pv) @ Matrix.Rotation(-1.3 * k * k, 4, "X") @ Matrix.Translation(-pv) @ m
+    L = [[], [], []]
+    if debris:
+        if "deb" not in D or D["deb_n"] != near: c = V(near); pick = np.nonzero((np.hypot(D["c"][:, 0] - c.x, D["c"][:, 1] - c.y) < 620) & (D["h"] > 25))[0]; g = np.random.default_rng(9); wt = D["h"][pick]; D["deb"] = g.choice(pick, debris, p=wt / wt.sum()); D["deb_r"] = g.random((debris, 8)); D["deb_n"] = near
+        for i, (b, r) in enumerate(zip(D["deb"], D["deb_r"])):
+            a_ = (front - D["d"][b] - 40 * r[7]) / spd
+            if not 0 < a_ < 1.6: continue
+            c = D["c"][b]; ax = D["ax"][b]; sp_ = 90 + 260 * r[0] ** 2; z = c[2] + D["h"][b] * (0.25 + 0.75 * r[1]) + (40 + 130 * r[2]) * a_ - 150 * a_ * a_
+            if z < c[2] - 2: continue
+            L[i % 3].append(((c[0] + ax[0] * sp_ * a_ + 60 * (r[3] - 0.5) * a_ + D["rad"][b] * (r[5] - 0.5), c[1] + ax[1] * sp_ * a_ + 60 * (r[4] - 0.5) * a_ + D["rad"][b] * (r[6] - 0.5), z), (9 * a_ * (r[3] - 0.5) + 6 * r[4], 11 * a_ * (r[5] - 0.5) + 6 * r[6], 6 * r[0]), (1.0 + 5.0 * r[5] ** 3,) * 3))
+    for c, l in zip(FX["chunks"], L): l = l[:c.n]; c.set([x[0] for x in l], [x[1] for x in l], [x[2] for x in l])
+RUIN_AZ = 60
+def s_ruin(t, s0, s1):
+    """Flash. From behind the real downtown towers: the front comes through them at us, they fold, everything goes."""
+    show_only("sf", "boom"); u = t - s0; quiet(); FX["B"].show(False); show_hull(False); FX["flame"].hide_render = True; city_light(azim=RUIN_AZ, elev=36, fog=16000, mode="boom"); lead = max(0.0, 130 + 900 * (u - 0.10)); front = max(60.0, lead - 170 - 90 * u); boom_state(0.10 + 0.42 * u, front=front, tall=1.7); ruin(lead, spd=900.0, debris=1300, near=(120.0, 800.0, 0.0), slow=2.3)
+    C = V((250, 1900 + 60 * u, 0)); C.z = M.GZ(C.x, C.y) + 330 + 25 * u; aim = V((165, 0, 300 + 60 * sm(clamp(u / 1.6)))); M.look(C + shake(t, s0 + 0.2, s1 + 1.8, 9.0) * clamp((u - 0.2) / 1.0), aim, 35)
+    if u < 0.10: M.ov("fill", rgb=[255, 255, 255], alpha=1.0, t0=0, t1=99)
+    elif u < 0.55: M.ov("fill", rgb=[255, 240, 215], alpha=(1 - (u - 0.10) / 0.45) ** 1.6, t0=0, t1=99)
+    if t > s1 - 0.22: M.ov("fill", rgb=[196, 160, 128], alpha=sm(clamp((t - (s1 - 0.22)) / 0.20)), t0=0, t1=99)   # the dust swallows the lens
 def s_boom(t, s0, s1):
     """White, then the cloud climbs over the bay city; she flies out toward us, looks back at it, looks at us, winks."""
-    show_only("sf", "boom", "bird", "hero"); u = t - s0; quiet(); city_light(azim=250, elev=34, fog=16000, mode="boom"); boom_state(max(0.0, u - 0.10)); z0 = FX["gz0"]; C = V((-3300, -2500, 620)); aim = (V((0, 0, z0 + 760 + 240 * sm(clamp(u / 4)))) - C).normalized(); right = aim.cross(V((0, 0, 1))).normalized(); upv = right.cross(aim)
-    ue = clamp((u - 1.1) / 2.2); e_ = 1 - (1 - ue) ** 3; dist = lerp(46, 3.3, e_); P = C + aim * dist + right * lerp(9.0, 0.22, e_) + upv * (lerp(-6.0, -0.98, e_) + 0.05 * math.sin(2.3 * t)); back = math.atan2(-aim.y, -aim.x)
-    ks = [(s0, dict(yaw=0.0, pitch=0.1, gape=0.5, lid=0.0, f=0.40, z=1.22)), (s0 + 2.9, dict(yaw=0.0, pitch=0.1, gape=0.4, lid=0.0)), (s0 + 3.35, dict(yaw=2.0, pitch=0.15, gape=0.5, f=0.28, z=1.27)), (s0 + 4.05, dict(yaw=2.0, pitch=0.15, gape=0.5, lid=0.0)), (s0 + 4.45, dict(yaw=0.30, pitch=0.02, gape=0.0, f=0.36, z=1.26, lid=0.30)), (s1, dict(yaw=0.30, pitch=0.02, gape=0.0, lid=0.30))]
-    p = KEYS(t, ks); p["lid"] = max(p["lid"], blink(t, s0 + 4.95)); B = fly(P, t, hdg=back + lerp(0.0, -0.95, e_), bank=0.22 * (1 - e_) + 0.05 * math.sin(1.9 * t), nose=0.06, **p); show = u > 1.0
+    show_only("sf", "boom", "bird", "hero"); u = t - s0; quiet(); ub = 0.95 + u; ruin(420 + 1450 * ub - 130 * ub * ub); city_light(azim=250, elev=34, fog=16000, mode="boom"); boom_state(ub); z0 = FX["gz0"]; C = V((-3300, -2500, 620)); aim = (V((0, 0, z0 + 760 + 240 * sm(clamp(ub / 4)))) - C).normalized(); right = aim.cross(V((0, 0, 1))).normalized(); upv = right.cross(aim)
+    ue = clamp((u - 0.05) / 1.35); e_ = 1 - (1 - ue) ** 3; dist = lerp(46, 3.3, e_); P = C + aim * dist + right * lerp(9.0, 0.22, e_) + upv * (lerp(-6.0, -0.98, e_) + 0.05 * math.sin(2.3 * t)); back = math.atan2(-aim.y, -aim.x)
+    ks = [(s0, dict(yaw=0.0, pitch=0.1, gape=0.5, lid=0.0, f=0.40, z=1.22)), (s0 + 1.10, dict(yaw=0.0, pitch=0.1, gape=0.4, lid=0.0)), (s0 + 1.42, dict(yaw=2.0, pitch=0.15, gape=0.5, f=0.28, z=1.27)), (s0 + 1.95, dict(yaw=2.0, pitch=0.15, gape=0.5, lid=0.0)), (s0 + 2.28, dict(yaw=0.30, pitch=0.02, gape=0.0, f=0.36, z=1.26, lid=0.30)), (s1, dict(yaw=0.30, pitch=0.02, gape=0.0, lid=0.30))]
+    p = KEYS(t, ks); p["lid"] = max(p["lid"], blink(t, s0 + 2.75)); B = fly(P, t, hdg=back + lerp(0.0, -0.95, e_), bank=0.22 * (1 - e_) + 0.05 * math.sin(1.9 * t), nose=0.06, **p); show = u > 0.02
     B.show(show); show_hull(show); FX["flame"].hide_render = not show; it = []
     if show:
         f_ = (FX["hull"].matrix_world.to_3x3() @ V((0, 1, 0))).normalized(); tail = FX["hull"].matrix_world @ V((0, 1.6, 0))
         for i in range(60): age = (i + (u * 30) % 1) / 30.0; it.append((tail + f_ * 7.0 * age, (0.10 + 0.40 * age) * (0.8 + 0.4 * ((i * 7) % 10) / 10), (i, 2 * i + t, 0)))
-    FX["whitep"].set(it); M.look(C + shake(t, s0 + 0.2, s0 + 3.0, 0.5), C + aim * 100, 46)
-    if u < 0.12: M.ov("fill", rgb=[255, 255, 255], alpha=1.0, t0=0, t1=99)
-    elif u < 0.95: M.ov("fill", rgb=[255, 240, 215], alpha=(1 - (u - 0.12) / 0.83) ** 1.6, t0=0, t1=99)
-    TITLE(t, "ORBITRANSFER.COM", s0 + 4.35, s1 + 2, 300, 104, ("#ffffff", "#ffd9e6")); W_["mb"] = 2 if 1.0 < u < 3.6 else 1
+    FX["whitep"].set(it); M.look(C + shake(t, s0 - 0.5, s0 + 1.8, 0.4), C + aim * 100, 46)
+    if u < 0.40: M.ov("fill", rgb=[196, 160, 128], alpha=(1 - u / 0.40) ** 1.5, t0=0, t1=99)   # out of the dust
+    TITLE(t, "ORBITRANSFER.COM", s0 + 2.15, s1 + 2, 300, 104, ("#ffffff", "#ffd9e6")); W_["mb"] = 2 if 1.0 < u < 3.6 else 1
 
-SHOTS = [(0.0, s_hook), (7.10, s_grey), (10.10, s_food), (14.85, s_bomb), (20.40, s_tsar), (24.70, s_lift), (26.30, s_flight), (29.00, s_fall), (30.80, s_run), (32.40, s_boom)]
+SHOTS = [(0.0, s_hook), (7.10, s_grey), (10.10, s_food), (14.85, s_bomb), (20.00, s_tsar), (23.50, s_lift), (24.45, s_flight), (25.75, s_fall), (26.45, s_run), (27.65, s_ruin), (29.75, s_boom)]
 def dress_city():
     """The city repainted: San Francisco's pastel houses (one tone per building), warm roofs; Alamo Square gets real grass and palms."""
     o = bpy.data.objects["sf_bld"]; me = o.data; n = len(me.polygons); bid = np.empty(n, np.float32); me.attributes["bid"].data.foreach_get("value", bid)
@@ -1031,7 +1080,7 @@ def build():
     W_.clear(); M.reset_core(); M.make_camera(); sc = bpy.context.scene; sc.cycles.transparent_max_bounces = 24; sc.cycles.use_auto_tile = False
     LITE = os.environ.get("LITE"); None if LITE else M.build_sf(); build_world(); build_bird(); build_yard(); build_keeper(); build_studio(); build_hero(); build_drop()
     if LITE: FX["crowd"] = []; FX["gz0"] = 0; return
-    build_crowd(); build_boom(); dress_city()
+    build_crowd(); build_boom(); dress_city(); ruin_setup()
     g = random.Random(9)
     for i, c in enumerate(FX["crowd"]): c["lane"] = -3.4 + 6.8 * ((i * 7) % 10) / 9 + g.uniform(-0.25, 0.25); c["start"] = g.uniform(-7.0, 3.0); c["spd"] = g.uniform(4.6, 6.4)
 def state(t):

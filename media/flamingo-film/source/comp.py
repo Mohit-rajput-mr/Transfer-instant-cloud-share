@@ -203,7 +203,7 @@ def bloom(im, s):
         b = hi.resize((max(1, w // f), max(1, h // f)), Image.BILINEAR).filter(ImageFilter.GaussianBlur(r)).resize((w, h), Image.BILINEAR)
         out = ImageChops.add(out, b.point(lambda v: int(v * k * s)))
     return out
-CUTS = [7.10, 10.10, 14.85, 20.40, 24.70, 26.30, 29.00, 30.80, 32.40] + [1.13, 4.21, 6.18, 16.43, 17.42, 21.66]   # shot changes and inner cuts: never blur across them
+CUTS = [7.10, 10.10, 14.85, 20.00, 23.50, 24.45, 25.75, 26.45, 27.65, 29.75] + [1.13, 4.21, 6.18, 16.43, 17.42, 21.26]   # shot changes and inner cuts: never blur across them
 def motion_blur(a, prev, nxt, taps=13, shutter=0.5):
     """Real-looking motion blur: each pixel is smeared along its own movement (optical flow to the frame before and after),
     half a frame of shutter. A flow that does not explain the next frame (a cut, a flash) is dropped."""
