@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Chakra_Petch, Geist, Geist_Mono, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import ChatDock from "@/components/chat/ChatDock";
 import { OTHER_LANGS, SEO, SITE } from "@/lib/seo";
 import { languageAlternates } from "@/lib/seo-meta";
 
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {process.env.R2_ACCOUNT_ID && <link rel="preconnect" href={`https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`} crossOrigin="anonymous" />}
         <script dangerouslySetInnerHTML={{ __html: boot }} />
         {children}
+        <ChatDock />
       </body>
     </html>
   );

@@ -7,6 +7,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import ChatButton from "@/components/chat/ChatButton";
 import Starfield from "@/components/Starfield";
 import { perf } from "@/lib/perf";
 import { useLogin } from "@/lib/auth";
@@ -389,6 +390,7 @@ export default function SiteChrome({ page, children }: { page: SitePage; childre
               <i className="sx-dot" aria-hidden />
               <span className="sx-chipf">Live · free to send</span>
             </span>
+            <ChatButton className="sx-pill sm">Chat</ChatButton>
             <AccountLink />
             <VoidLink href="/" className="sx-pill sm solid">
               Send
