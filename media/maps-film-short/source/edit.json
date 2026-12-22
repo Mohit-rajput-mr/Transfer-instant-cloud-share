@@ -1,0 +1,69 @@
+{
+ "layers": {
+  "voice": true,
+  "effects": true,
+  "music": true,
+  "captions": true,
+  "titles": true,
+  "images": true
+ },
+ "volume": {
+  "voice": 1.0,
+  "effects": 1.0,
+  "music": 1.0
+ },
+ "captions": {
+  "y": 1400,
+  "size": 1.0
+ },
+ "titles": [
+  {
+   "text": "HOW DOES GOOGLE MAPS",
+   "t0": 0,
+   "t1": 1.25,
+   "y": 330,
+   "px": 78,
+   "grad": [
+    "#ffffff",
+    "#dbe9ff"
+   ]
+  },
+  {
+   "text": "KNOW THE FUTURE?",
+   "t0": 0,
+   "t1": 1.25,
+   "y": 450,
+   "px": 108,
+   "grad": [
+    "#ffe27a",
+    "#ffab2e"
+   ]
+  },
+  {
+   "text": "ORBI.FILMS",
+   "t0": 119.33,
+   "t1": 999,
+   "y": 330,
+   "px": 160,
+   "grad": [
+    "#ffffff",
+    "#cfe3ff"
+   ]
+  },
+  {
+   "text": "orbitransfer.com",
+   "t0": 119.53,
+   "t1": 999,
+   "y": 465,
+   "px": 72,
+   "grad": [
+    "#ffffff",
+    "#cfe3ff"
+   ]
+  }
+ ],
+ "images": [],
+ "look": {},
+ "shots": [],
+ "text_from": 0
+}

@@ -2478,6 +2478,9 @@ def ELEV(x, y):
     i = min(max(int(fx), 0), n - 2); j = min(max(int(fy), 0), n - 2); ax = clamp(fx - i); ay = clamp(fy - j)
     return (H[j][i] * (1 - ax) + H[j][i + 1] * ax) * (1 - ay) + (H[j + 1][i] * (1 - ax) + H[j + 1][i + 1] * ax) * ay
 def GZ(x, y): return max(0.0, ELEV(x, y))
+if __name__ == "__main__":   # (this film only) no road deck stands more than 13 m above the land: OSM layers gave a few interchanges 60 m arches
+    for _r in CJ["r"]:
+        if len(_r["zs"]) and max(z - GZ(*q) for z, q in zip(_r["zs"], _r["p"])) > 13 and min(ELEV(*q) for q in _r["p"]) > 1.0: _r["zs"] = [min(z, GZ(*q) + 13) for z, q in zip(_r["zs"], _r["p"])]
 SFH = {}   # handles: materials' value nodes, traffic mesh, cars
 def sock(N, x):
     return x
@@ -2556,6 +2559,96 @@ def facade_mat():
     L.new(warm, b.inputs["Emission Color"]); est = VAL(N, m, "est", 3.0)
     L.new(NM(N, "MULTIPLY", NM(N, "MULTIPLY", lit, est), NM(N, "MULTIPLY_ADD", r, 0.8, 0.6)), b.inputs["Emission Strength"])
     fog_out(m, b.outputs[0]); return m
+DETAIL = __name__ == "__main__"   # the flamingo film imports this city as it was rendered there; this film gets the detailed one
+def facade_mat2():
+    """Facades from each wall's own frame: metres along the wall and above its street. Masonry (single windows with frames and
+    sills, curtains, shopfronts) and glass towers (thin mullions, whole office bays lit). Far away the pattern melts into its average."""
+    m = bpy.data.materials.new("sf_facade2"); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; b = N["Principled BSDF"]
+    geo = N.new("ShaderNodeNewGeometry"); x, y, z0 = SEP(N, geo.outputs["Position"]); nx, ny, nz = SEP(N, geo.outputs["True Normal"])
+    roof = NM(N, "GREATER_THAN", NM(N, "ABSOLUTE", nz), 0.55); wallk = NM(N, "SUBTRACT", 1.0, roof)
+    bid = ATTR(N, "bid").outputs["Fac"]; gl = ATTR(N, "gl").outputs["Fac"]; tint = ATTR(N, "tint").outputs["Color"]; bz = ATTR(N, "bz").outputs["Fac"]
+    rb = lambda k: NM(N, "FRACT", NM(N, "MULTIPLY", bid, k))   # more random numbers per building
+    lerpn = lambda f, a, c: NM(N, "ADD", NM(N, "MULTIPLY", NM(N, "SUBTRACT", 1.0, f), a), NM(N, "MULTIPLY", f, c))
+    u = NM(N, "SUBTRACT", NM(N, "MULTIPLY", y, nx), NM(N, "MULTIPLY", x, ny)); z = NM(N, "SUBTRACT", z0, bz)
+    cw = lerpn(gl, NM(N, "MULTIPLY_ADD", rb(17.3), 1.1, 2.1), 1.55); fh = lerpn(gl, NM(N, "MULTIPLY_ADD", rb(29.1), 0.5, 3.1), 3.9)
+    fu = NM(N, "DIVIDE", u, cw); fz = NM(N, "DIVIDE", NM(N, "SUBTRACT", z, 0.6), fh); a = NM(N, "FRACT", fu); c = NM(N, "FRACT", fz)
+    inside = lambda v, lo, hi: NM(N, "MULTIPLY", NM(N, "GREATER_THAN", v, lo), NM(N, "LESS_THAN", v, hi))
+    mx_ = lerpn(gl, 0.24, 0.035); lo = lerpn(gl, 0.27, 0.05); hi = lerpn(gl, 0.84, 0.965)
+    pane = NM(N, "MULTIPLY", inside(a, mx_, NM(N, "SUBTRACT", 1.0, mx_)), inside(c, lo, hi))
+    fr = NM(N, "MULTIPLY", inside(a, NM(N, "SUBTRACT", mx_, 0.035), NM(N, "SUBTRACT", 1.035, mx_)), inside(c, NM(N, "SUBTRACT", lo, 0.05), NM(N, "ADD", hi, 0.03)))
+    sash = NM(N, "MULTIPLY", NM(N, "LESS_THAN", NM(N, "ABSOLUTE", NM(N, "SUBTRACT", c, 0.56)), 0.012), NM(N, "SUBTRACT", 1.0, gl))
+    pane = NM(N, "MULTIPLY", pane, NM(N, "SUBTRACT", 1.0, sash))
+    # shopfronts along the street on about half of the buildings
+    shop = NM(N, "MULTIPLY", NM(N, "LESS_THAN", z, 3.7), NM(N, "GREATER_THAN", rb(41.7), 0.45)); sa = NM(N, "FRACT", NM(N, "DIVIDE", u, 3.4)); sp = NM(N, "MULTIPLY", inside(sa, 0.05, 0.95), inside(z, 0.5, 3.0))
+    pane = lerpn(shop, NM(N, "MULTIPLY", pane, NM(N, "GREATER_THAN", z, 3.3)), sp); fr = lerpn(shop, NM(N, "MULTIPLY", fr, NM(N, "GREATER_THAN", z, 3.3)), 0.0)
+    pane = NM(N, "MULTIPLY", pane, wallk); fr = NM(N, "MULTIPLY", fr, wallk)
+    # which windows are lit: single rooms in houses, runs of 5 bays on an office floor
+    run = lerpn(gl, fu, NM(N, "DIVIDE", fu, 5.0)); cell = COMB(N, NM(N, "FLOOR", run), NM(N, "FLOOR", fz), NM(N, "MULTIPLY", bid, 977.0))
+    wn = N.new("ShaderNodeTexWhiteNoise"); wn.noise_dimensions = "3D"; L.new(cell, wn.inputs["Vector"]); r = wn.outputs["Value"]; r2, r3, _ = SEP(N, wn.outputs["Color"])
+    night = VAL(N, m, "night", 0.0); share = NM(N, "MULTIPLY", night, NM(N, "MULTIPLY", NM(N, "MULTIPLY_ADD", rb(7.31), 0.5, 0.12), lerpn(gl, 1.0, 0.62))); lit = NM(N, "LESS_THAN", r, share)
+    lit = NM(N, "MAXIMUM", lit, NM(N, "MULTIPLY", shop, NM(N, "MULTIPLY", night, 1.3)))
+    cur = NM(N, "GREATER_THAN", NM(N, "MULTIPLY_ADD", r2, 1.2, -0.1), a)   # a curtain drawn across part of it
+    room = NM(N, "MULTIPLY", NM(N, "MULTIPLY_ADD", c, 0.7, 0.4), lerpn(NM(N, "MULTIPLY", cur, NM(N, "SUBTRACT", 1.0, gl)), 1.0, 0.45)); room = NM(N, "MULTIPLY", room, NM(N, "MULTIPLY_ADD", r3, 1.2, 0.25))
+    # distance: from 700 m to 2.2 km the windows melt into their average glow (no sparkle)
+    cd = N.new("ShaderNodeCameraData"); far = N.new("ShaderNodeMapRange"); far.interpolation_type = "SMOOTHSTEP"; far.inputs["From Min"].default_value = 700.0; far.inputs["From Max"].default_value = 2200.0; L.new(cd.outputs["View Distance"], far.inputs["Value"]); fk = far.outputs[0]
+    glow = lerpn(fk, NM(N, "MULTIPLY", NM(N, "MULTIPLY", lit, pane), room), NM(N, "MULTIPLY", NM(N, "MULTIPLY", share, wallk), lerpn(gl, 0.26, 0.6))); panef = lerpn(fk, pane, NM(N, "MULTIPLY", wallk, lerpn(gl, 0.3, 0.85))); frf = NM(N, "MULTIPLY", fr, NM(N, "SUBTRACT", 1.0, fk))
+    tc = N.new("ShaderNodeTexCoord"); mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / 5.0,) * 3; L.new(tc.outputs["Object"], mp.inputs["Vector"])
+    def tex(*q): t_ = N.new("ShaderNodeTexImage"); t_.image = _img(A("tex", *q)); t_.projection = "BOX"; t_.projection_blend = 0.3; L.new(mp.outputs[0], t_.inputs["Vector"]); return t_.outputs["Color"]
+    def mul(p_, q_):
+        w = N.new("ShaderNodeMix"); w.data_type = "RGBA"; w.blend_type = "MULTIPLY"; w.inputs["Factor"].default_value = 1.0
+        for k_, v_ in (("A", p_), ("B", q_)):
+            if isinstance(v_, tuple): w.inputs[k_].default_value = (*v_, 1)
+            else: L.new(v_, w.inputs[k_])
+        return w.outputs["Result"]
+    con = tex("concrete_wall_008", "diff.jpg"); wall = MIXC(N, NM(N, "GREATER_THAN", rb(53.9), 0.72), mul(con, tint), mul(tex("red_brick_03", "diff.jpg"), (1.0, 0.9, 0.85)))
+    band = NM(N, "MULTIPLY", NM(N, "LESS_THAN", c, 0.06), NM(N, "SUBTRACT", 1.0, fk)); wall = MIXC(N, NM(N, "MULTIPLY", band, 0.35), wall, (0.12, 0.11, 0.1))
+    wallc = MIXC(N, gl, wall, MIXC(N, rb(3.7), (0.10, 0.12, 0.14), (0.32, 0.33, 0.34)))
+    glass = MIXC(N, gl, (0.02, 0.026, 0.034), MIXC(N, rb(11.3), (0.03, 0.06, 0.085), (0.05, 0.075, 0.075)))
+    roofc = mul(tex("concrete_floor_worn_001", "diff.jpg"), MIXC(N, rb(5.1), (0.30, 0.30, 0.31), (0.85, 0.83, 0.8)))
+    base = MIXC(N, frf, wallc, MIXC(N, rb(23.0), (0.75, 0.74, 0.7), (0.07, 0.07, 0.075))); base = MIXC(N, panef, base, glass); base = MIXC(N, roof, base, roofc); L.new(base, b.inputs["Base Color"])
+    L.new(NM(N, "MULTIPLY_ADD", panef, -0.76, 0.84), b.inputs["Roughness"]); L.new(NM(N, "MULTIPLY_ADD", panef, 0.5, 0.45), b.inputs["Specular IOR Level"]); L.new(NM(N, "MULTIPLY", NM(N, "MULTIPLY", panef, gl), 0.35), b.inputs["Metallic"])
+    warm = MIXC(N, NM(N, "FRACT", NM(N, "MULTIPLY", r, 13.7)), (1.0, 0.52, 0.2), (1.0, 0.78, 0.5)); cool = MIXC(N, NM(N, "FRACT", NM(N, "MULTIPLY", r, 31.7)), (1.0, 0.74, 0.46), (0.95, 0.93, 0.86))
+    L.new(MIXC(N, NM(N, "MULTIPLY", gl, 0.8), warm, cool), b.inputs["Emission Color"]); est = VAL(N, m, "est", 3.0); L.new(NM(N, "MULTIPLY", glow, est), b.inputs["Emission Strength"])
+    fog_out(m, b.outputs[0]); return m
+def roof_kit(cl, SPOTS):
+    """What stands on real flat roofs: air-conditioning units (casing, two fans with guards, feet, a duct) and stair housings."""
+    g = random.Random(5); met = flat("ac_m", (0.55, 0.56, 0.57), 0.45, 0.6); dk = flat("ac_d", (0.03, 0.03, 0.035), 0.6); P = [box("ac", V((0, 0, 0.75)), (2.6, 1.5, 1.2), met, cl, 0.04)]
+    for sx in (-0.62, 0.62):
+        P += [cyl("ac_f", (sx, 0, 1.35), (sx, 0, 1.47), 0.5, met, cl, 24, cap=False), cyl("ac_h", (sx, 0, 1.352), (sx, 0, 1.36), 0.48, dk, cl, 24)]
+        for a_ in range(4): q = box("ac_b", V((sx, 0, 1.42)), (0.9, 0.09, 0.015), met, cl); q.rotation_euler.z = a_ * math.pi / 4
+        P += [o for o in cl.objects if o.name.startswith("ac_b") and o not in P]
+    P += [box("ac_l", V((sx, sy, 0.08)), (0.12, 0.12, 0.16), dk, cl) for sx in (-1.1, 1.1) for sy in (-0.6, 0.6)] + [box("ac_du", V((1.9, 0, 0.55)), (1.3, 0.7, 0.55), met, cl, 0.03)] + [box("ac_v", V((-0.2 + k * 0.0, -0.76, 0.35 + k * 0.13)), (2.2, 0.02, 0.05), dk, cl) for k in range(6)]
+    ho = [box("st", V((0, 0, 1.35)), (3.2, 4.4, 2.7), flat("st_m", (0.5, 0.49, 0.47), 0.8), cl, 0.03), box("st_r", V((0, 0, 2.76)), (3.5, 4.7, 0.12), met, cl), box("st_d", V((0, -2.21, 1.05)), (0.95, 0.04, 2.05), dk, cl)]
+    def join(Q, nm):
+        bpy.context.view_layer.update(); bpy.ops.object.select_all(action="DESELECT")
+        for o in Q: o.select_set(True)
+        bpy.context.view_layer.objects.active = Q[0]; bpy.ops.object.convert(target="MESH"); bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = nm; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); return o
+    ac, st = join(P, "ac_src"), join(ho, "st_src")
+    for src, nm, sel in ((ac, "acs", 0), (st, "stairs", 1)):
+        Q = [q for q in SPOTS if q[4] == sel]; I = Inst(nm, src, len(Q), cl); I.set([q[:3] for q in Q], [(0, 0, q[3]) for q in Q], [(q[5],) * 3 for q in Q])
+def lamp_posts(cl):
+    """Street lamps, every 40 m on alternate sides of the bigger streets."""
+    P, Ro = [], []; ms = flat("lp_m", (0.12, 0.13, 0.14), 0.4, 0.8); hd = emit("lp_h", (1.0, 0.62, 0.28), 9.0)
+    pole = [cyl("lp", (0, 0, 0), (0, 0, 8.2), 0.09, ms, cl, 10, r1=0.06), cyl("lp", (0, 0, 8.1), (0, -1.9, 8.6), 0.05, ms, cl, 8), box("lp", V((0, -2.1, 8.58)), (0.28, 0.7, 0.09), ms, cl), box("lpe", V((0, -2.1, 8.525)), (0.22, 0.6, 0.03), hd, cl)]
+    bpy.context.view_layer.update(); bpy.ops.object.select_all(action="DESELECT")
+    for o in pole: o.select_set(True)
+    bpy.context.view_layer.objects.active = pole[0]; bpy.ops.object.convert(target="MESH"); bpy.ops.object.join(); src = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for r in CJ["r"]:
+        if r["c"] not in ("primary", "secondary", "tertiary", "trunk", "motorway") or math.hypot(r["p"][0][0], r["p"][0][1] + 600) > 3200: continue
+        L_ = 0.0; nxt = 10.0; k = 0; w = road_width(r) / 2 + 0.6
+        for (a, b, za, zb) in zip(r["p"], r["p"][1:], r["zs"], r["zs"][1:]):
+            sg = math.hypot(b[0] - a[0], b[1] - a[1])
+            while nxt <= L_ + sg and sg > 0:
+                q = (nxt - L_) / sg; dx, dy = (b[0] - a[0]) / sg, (b[1] - a[1]) / sg; sd = 1 if k % 2 else -1; an = math.atan2(dy, dx)
+                P.append((lerp(a[0], b[0], q) - dy * w * sd, lerp(a[1], b[1], q) + dx * w * sd, lerp(za, zb, q))); Ro.append((0, 0, an if sd > 0 else an + math.pi)); nxt += 40.0 if r["c"] != "motorway" else 55.0; k += 1
+            L_ += sg
+    I = Inst("lamps", src, len(P), cl); I.set(P, Ro); print("lamps", len(P))
+def in_poly(p, r):
+    c = False; j = len(r) - 1
+    for i in range(len(r)):
+        if (r[i][1] > p[1]) != (r[j][1] > p[1]) and p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]: c = not c
+        j = i
+    return c
 def ground_mat():
     m = pbr("sf_ground", "concrete_floor_worn_001", 3.0, tint=(0.62, 0.62, 0.6)); fog_out(m, m.node_tree.nodes["Principled BSDF"].outputs[0]); return m
 def road_mat():
@@ -2573,6 +2666,9 @@ def road_mat():
     col_in = b.inputs["Base Color"].links[0].from_socket
     painted = MIXC(N, centre, (0.75, 0.75, 0.72), (0.8, 0.62, 0.15))
     L.new(MIXC(N, NM(N, "MULTIPLY", paint, 0.85), col_in, painted), b.inputs["Base Color"])
+    if DETAIL:
+        du = NM(N, "MULTIPLY", NM(N, "ABSOLUTE", NM(N, "SUBTRACT", NM(N, "FRACT", NM(N, "DIVIDE", NM(N, "SUBTRACT", uu, 30.0), 40.0)), 0.5)), 40.0); pool = NM(N, "EXPONENT", NM(N, "MULTIPLY", NM(N, "MULTIPLY", du, du), -0.012)); lk = VAL(N, m, "lamp", 0.0)
+        em_ = MIXC(N, 0.5, painted, col_in); L.new(MIXC(N, 0.75, em_, (1.0, 0.6, 0.3)), b.inputs["Emission Color"]); L.new(NM(N, "MULTIPLY", pool, lk), b.inputs["Emission Strength"])
     fog_out(m, b.outputs[0]); return m
 def traffic_mat():
     """The traffic layer: a glowing strip on each road, coloured by speed (face attribute spd: 1 free .. 0 stopped):
@@ -2580,8 +2676,8 @@ def traffic_mat():
     m = bpy.data.materials.new("sf_traffic"); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; N.remove(N["Principled BSDF"])
     spd = ATTR(N, "spd").outputs["Fac"]; hi = ATTR(N, "hi").outputs["Fac"]; on = ATTR(N, "on").outputs["Fac"]
     cr = N.new("ShaderNodeValToRGB"); cr.color_ramp.interpolation = "CONSTANT"; E = cr.color_ramp.elements
-    E[0].position = 0.0; E[0].color = (0.32, 0.01, 0.01, 1); E[1].position = 0.2; E[1].color = (1.0, 0.07, 0.05, 1)
-    e = E.new(0.42); e.color = (1.0, 0.45, 0.02, 1); e = E.new(0.66); e.color = (0.08, 0.85, 0.25, 1)
+    E[0].position = 0.0; E[0].color = (0.30, 0.0, 0.004, 1); E[1].position = 0.2; E[1].color = (1.0, 0.02, 0.015, 1)
+    e = E.new(0.42); e.color = (1.0, 0.30, 0.0, 1); e = E.new(0.66); e.color = (0.0, 0.62, 0.10, 1)
     L.new(spd, cr.inputs["Fac"])
     hc = N.new("ShaderNodeCombineColor"); hc.mode = "HSV"; L.new(hi, hc.inputs[0]); hc.inputs[1].default_value = 0.85; hc.inputs[2].default_value = 1.0
     col = MIXC(N, NM(N, "GREATER_THAN", hi, 0.001), cr.outputs["Color"], hc.outputs[0])
@@ -2604,9 +2700,9 @@ def road_width(r): return r["lanes"] * 3.4 + (0.6 if r["ow"] else 1.2)
 def build_sf():
     cl = coll("sf"); g = random.Random(11)
     # ---- buildings (OSM footprints, real heights; unknown heights from the block's typical 3-6 storeys)
-    V_, F_, bid, gls, tint = [], [], [], [], []
+    V_, F_, bid, gls, tint = [], [], [], [], []; BZ = []; SPOTS = []
     TONES = [(0.9, 0.88, 0.84), (0.82, 0.78, 0.72), (0.7, 0.7, 0.7), (0.92, 0.9, 0.86), (0.78, 0.7, 0.62), (0.62, 0.64, 0.68), (0.86, 0.82, 0.74)]
-    TA = (-25.0, 1013.0)   # the Transamerica Pyramid's footprint: the real model goes there instead
+    g2 = random.Random(21); TA = (-25.0, 1013.0)   # the Transamerica Pyramid's footprint: the real model goes there instead
     for b in CJ["b"]:
         r = b["r"]; cx = sum(p[0] for p in r) / len(r); cy = sum(p[1] for p in r) / len(r)
         if abs(cx - TA[0]) < 40 and abs(cy - TA[1]) < 32 and (b["h"] or 0) > 40: continue
@@ -2624,13 +2720,23 @@ def build_sf():
         if b["roof"] == "pyramidal":
             V_.append((cx, cy, h + min(12.0, 0.3 * (h - bz)))); ap = len(V_) - 1
             for i in range(n): F_.append((k0 + n + i, k0 + n + (i + 1) % n, ap)); bid.append(bv); gls.append(glass); tint.append(tn)
+        elif DETAIL and abs(s) > 120 and h - mh > 5:   # a flat roof 0.9 m below the top of the walls (the parapet), with its machines
+            for (x, y) in r: V_.append((x, y, h - 0.9))
+            F_.append(tuple(k0 + 2 * n + i for i in range(n))); bid.append(bv); gls.append(glass); tint.append(tn)
+            if math.hypot(cx, cy + 700) < 3600:
+                e0 = max(range(n), key=lambda i: math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1])); an = math.atan2(r[e0][1] - r[e0 - 1][1], r[e0][0] - r[e0 - 1][0]); bx = [min(p[0] for p in r), max(p[0] for p in r), min(p[1] for p in r), max(p[1] for p in r)]; nk = min(9, 1 + int(abs(s) / 2 / 170)); got = []
+                for q in range(nk * 4):
+                    x, y = g2.uniform(bx[0], bx[1]), g2.uniform(bx[2], bx[3]); ok = all(in_poly((x + 3.2 * math.cos(f * math.pi / 2 + an), y + 3.2 * math.sin(f * math.pi / 2 + an)), r) for f in range(4)) and all(math.hypot(x - a_, y - b_) > 5.5 for a_, b_ in got)
+                    if ok: got.append((x, y)); SPOTS.append((x, y, h - 0.9, an + (math.pi / 2 if g2.random() < 0.5 else 0), 1 if len(got) == 1 else 0, 1.0 if len(got) == 1 else g2.uniform(0.8, 1.5)))
+                    if len(got) >= nk: break
         else:
             F_.append(tuple(k0 + n + i for i in range(n))); bid.append(bv); gls.append(glass); tint.append(tn)
+        BZ += [bz] * (len(F_) - len(BZ))
     me = bpy.data.meshes.new("sf_bld"); me.from_pydata(V_, [], F_); me.validate(); me.update()
-    for nm, vals in (("bid", bid), ("gl", gls)):
+    for nm, vals in (("bid", bid), ("gl", gls), ("bz", BZ)):
         a = me.attributes.new(nm, "FLOAT", "FACE"); a.data.foreach_set("value", vals[:len(me.polygons)])
     a = me.attributes.new("tint", "FLOAT_COLOR", "FACE"); a.data.foreach_set("color", [c for t in tint[:len(me.polygons)] for c in (*t, 1.0)])
-    o = bpy.data.objects.new("sf_bld", me); cl.objects.link(o); fm = facade_mat(); me.materials.append(fm); SFH["facade"] = fm
+    o = bpy.data.objects.new("sf_bld", me); cl.objects.link(o); fm = facade_mat2() if DETAIL else facade_mat(); me.materials.append(fm); SFH["facade"] = fm
     # ---- the Transamerica Pyramid: the CC0 LiDAR model (3dmr #136), on its footprint
     bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "models", "transamerica.glb"))
     sel = list(bpy.context.selected_objects); meshes = [o for o in sel if o.type == "MESH"]
@@ -2648,6 +2754,7 @@ def build_sf():
             for ms in ob.data.materials:
                 if ms is None: continue
                 bs = ms.node_tree.nodes.get("Principled BSDF")
+                if bs and DETAIL: bs.inputs["Emission Color"].default_value = (1.0, 0.86, 0.68, 1); bs.inputs["Emission Strength"].default_value = 0.05
                 if bs and "Verre" in ms.name: bs.inputs["Roughness"].default_value = 0.08
     # ---- ground, roads (ribbons with lane lines), elevated decks, pillars, the traffic layer
     from mathutils.geometry import tessellate_polygon
@@ -2675,7 +2782,7 @@ def build_sf():
     bp_ = N.new("ShaderNodeBump"); bp_.inputs["Strength"].default_value = 0.25; L.new(nz_.outputs["Fac"], bp_.inputs["Height"]); L.new(bp_.outputs["Normal"], b.inputs["Normal"])
     fog_out(wm, b.outputs[0])
     box("sf_water", V((0, 0, -0.1)), (400000, 400000, 1.0), wm, cl)
-    rm = road_mat(); tm = traffic_mat(); SFH["traffic"] = tm
+    rm = road_mat(); SFH["road"] = rm; tm = traffic_mat(); SFH["traffic"] = tm
     RV, RF, RUV, RL, RO = [], [], [], [], []; TV, TF, TID = [], [], []; DV, DF = [], []; pil = []
     for ri, r in enumerate(CJ["r"]):
         pts = r["p"]; zs = r["zs"]; w = road_width(r); E = ribbon(pts, [z + 0.06 for z in zs], w)
@@ -2724,6 +2831,7 @@ def build_sf():
     # ---- light: the sun (low, warm at dusk) and the sky (set per shot)
     sl = bpy.data.lights.new("sf_sun", "SUN"); sl.angle = math.radians(1.2); so = bpy.data.objects.new("sf_sun", sl); cl.objects.link(so); SFH["sun"] = so
     build_cars(cl); build_sky()
+    if DETAIL: roof_kit(cl, SPOTS); lamp_posts(cl); print('roof spots', len(SPOTS))
 def build_sky():
     """Physical sky for the camera and the light (Nishita), mixed in over the kit's world by sky_k."""
     w = bpy.context.scene.world; nt = w.node_tree; N = nt.nodes; L = nt.links
@@ -2747,6 +2855,7 @@ def sky(k=1.0, elev=4.0, azim=250.0, strength=0.35, sun=2.0, sun_rgb=(1.0, 0.72,
     so = SFH["sun"]; so.data.energy = sun; so.data.color = sun_rgb
     so.rotation_euler = Euler((math.radians(90 - elev), 0, math.radians(azim + 90)))
     setv(SFH["facade"], "night", night); setv(SFH["facade"], "est", win)
+    if DETAIL: setv(SFH["road"], "lamp", 0.10 * clamp(night * 1.5 - 0.2))
     for m in SFH.get("fogm", []): setv(m, "fogd", 1.0 / fog)
     for e in SFH.get("fogc", []): e.inputs["Color"].default_value = (*fog_rgb, 1)
 
@@ -2783,7 +2892,7 @@ def build_cars(cl):
         elif ms.name in ("Headlight",):
             a = N.new("ShaderNodeAttribute"); a.attribute_type = "INSTANCER"; a.attribute_name = "fx"; s = N.new("ShaderNodeSeparateXYZ"); L.new(a.outputs["Vector"], s.inputs[0])
             bs.inputs["Emission Color"].default_value = (1.0, 0.92, 0.8, 1); L.new(s.outputs[1], bs.inputs["Emission Strength"])
-    CARS["src"] = car; CARS["inst"] = InstX("cars", car, 9000, cl, extra=("tile", "fx"))
+    CARS["src"] = car; CARS["inst"] = InstX("cars", car, 14000 if DETAIL else 9000, cl, extra=("tile", "fx"))
     # chains: polylines (with z) of joined road ways, each with its total length and lane offsets
     CH = []
     for ch in CJ["ch"]:
@@ -2806,12 +2915,14 @@ def chain_at(c, s):
     i = min(max(bisect.bisect_right(L_, s) - 1, 0), len(P) - 2); seg = L_[i + 1] - L_[i]; u = (s - L_[i]) / seg if seg > 1e-6 else 0
     d = (P[i + 1] - P[i]); d = d.normalized() if d.length > 1e-6 else V((1, 0, 0)); return P[i].lerp(P[i + 1], u), d
 SPEED = {"motorway": 29.0, "trunk": 20.0, "primary": 13.0, "secondary": 12.0, "tertiary": 11.0, "residential": 9.0, "unclassified": 9.0}
-def cars_state(t, spd_fn=None, dens=1.0, near=None, radius=1e9, lights=1.0, hero=None, freeze=False):
+def cars_state(t, spd_fn=None, dens=1.0, near=None, radius=1e9, lights=1.0, hero=None, freeze=False, skip=()):
     """Place every car for time t. spd_fn(chain) -> 0..1 traffic speed (1 free); jams pack cars closer and slow them.
     near/radius: only chains near the camera's area (saves work); hero: (chain index, s0, colour) one car the camera follows."""
-    P, Ro, T, F, VS = [], [], [], [], []; g = random.Random(3); pal = CARS["pal"]
+    P, Ro, T, F, VS, ID = [], [], [], [], [], []; pal = CARS["pal"]
     for ci, c in enumerate(CARS["ch"]):
+        g = random.Random(ci * 7 + 3)   # each road has its own dice, so a car never changes when the area shown changes
         if near is not None and (c["P"][len(c["P"]) // 2].xy - V(near).xy).length > radius + c["L"][-1] / 2: continue
+        if ci in skip: continue
         sp = spd_fn(c) if spd_fn else 0.85; vmax = SPEED.get(c["cls"].replace("_link", ""), 10.0) * (0.8 if c["cls"].endswith("_link") else 1.0)
         v = vmax * lerp(0.08, 1.0, sp); gap = lerp(7.5, 38.0, sp) / dens; Lc = c["L"][-1]
         dirs = [1] if c["ow"] else [1, -1]; lanes = max(1, c["lanes"] // len(dirs))
@@ -2821,18 +2932,19 @@ def cars_state(t, spd_fn=None, dens=1.0, near=None, radius=1e9, lights=1.0, hero
                 for k in range(n):
                     s = (off + k * gap + g.uniform(-0.25, 0.25) * gap + (0 if freeze else v * t) * dr) % Lc
                     p, d = chain_at(c, s if dr > 0 else Lc - s); d = d * dr
+                    if near is not None and DETAIL and (p.xy - V(near).xy).length > radius: g.randrange(len(pal)); continue
                     side = V((d.y, -d.x, 0)) * ((ln + 0.5) * 3.4 + (0.6 if not c["ow"] else -lanes * 1.7 + 0.0))
                     P.append(tuple(p + side)); Ro.append((0, 0, math.atan2(d.y, d.x)))
-                    col = pal[g.randrange(len(pal))]; T.append(col); VS.append(v)
+                    col = pal[g.randrange(len(pal))]; T.append(col); VS.append(v); ID.append((ci, dr, ln, k))
                     F.append((lights * (2.0 + 6.0 * (1 - sp)), lights * 4.0, 0))
                     if len(P) >= CARS["inst"].n: break
     if hero is not None:
-        ci, s0, col = hero; c = CARS["ch"][ci]; p, d = chain_at(c, s0); side = V((d.y, -d.x, 0)) * 1.7
+        ci, s0, col = hero; c = ci if isinstance(ci, dict) else CARS["ch"][ci]; p, d = chain_at(c, s0); side = V((d.y, -d.x, 0)) * 1.7
         P.append(tuple(p + side)); Ro.append((0, 0, math.atan2(d.y, d.x))); T.append(col); F.append((lights * 3, lights * 6, 0))
-    CARS["last"] = (P, VS)
+    CARS["last"] = (P, VS); CARS["ids"] = ID
     CARS["inst"].set(P[:CARS["inst"].n], Ro[:CARS["inst"].n], [(1, 1, 1)] * min(len(P), CARS["inst"].n), tile=T[:CARS["inst"].n], fx=F[:CARS["inst"].n])
     return len(P)
-def traffic_state(k=1.0, spd_fn=None, hi_fn=None, on_fn=None, st=4.0):
+def traffic_state(k=1.0, spd_fn=None, hi_fn=None, on_fn=None, st=1.6):
     """The coloured traffic layer: per road speed / highlight / shown."""
     tm = SFH["traffic"]; setv(tm, "k", k); setv(tm, "st", st)
     if k <= 0: return
@@ -2864,11 +2976,11 @@ def spd_chain(c, level=1.0): return spd_rush(c["ri"][0], level)
 def build():
     W_.clear(); reset_core(); make_camera()
     sc = bpy.context.scene; sc.cycles.transparent_max_bounces = 16
-    build_sf(); build_city(); build_dc()
+    build_sf(); build_city()
     for o in bpy.data.objects:
         for m in o.modifiers:
             if m.type in ("ARMATURE", "PARTICLE_SYSTEM"): m.show_viewport = False
-STN = ["sf", "city", "dc"]
+STN = ["sf", "city", "dc", "web", "dots", "layers", "globe", "rep", "route"]
 def show_only(*names):
     for n in STN:
         c = bpy.data.collections.get(n)
@@ -2883,9 +2995,10 @@ def KT(k):
         if k2 in PRESENT: return at(k2)
     return DUR
 def KE(k): return end(k) if k in PRESENT else KT(k)
+DIGITS = {"twenty": ("22", "20"), "ninety": ("97",), "fifty": ("50",), "six": ("6",), "fifteen": ("15",)}   # captions show figures
 def WW(k, word, n=0, frac=None):
     if k not in PRESENT: return KT(k)
-    hits = [w for w in WORDS.get(k, []) if w[0].lower().strip(",.?!:;").startswith(word.lower())]
+    hits = [w for w in WORDS.get(k, []) if w[0].lower().strip(",.?!:;").startswith((word.lower().strip(","), *DIGITS.get(word, ())))]
     if len(hits) > n: return at(k) + hits[n][1]
     return at(k) + (frac if frac is not None else 0.0) * (end(k) - at(k))
 def FR(k, u): return KT(k) + u * (KE(k) - KT(k))
@@ -2903,6 +3016,472 @@ YEL = (255, 214, 90); CYAN = (140, 220, 255); GREEN = (120, 255, 150); RED = (25
 def cut(t, tc, rgb=CYAN): fill(t, tc, rgb, 0.25)
 
 # ==== SHOTS HERE
+# ---------------------------------------------------------------- the road graph (real junctions), routes, supersegments, spreading jams
+GR = {}
+def build_graph():
+    import heapq
+    nk = lambda p: (round(p[0], 1), round(p[1], 1)); NB = {}; R = CJ["r"]; LEN = []
+    for ri, r in enumerate(R):
+        L_ = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(r["p"], r["p"][1:])); LEN.append(L_); a, b = nk(r["p"][0]), nk(r["p"][-1])
+        NB.setdefault(a, []).append((b, ri, 1)); NB.setdefault(b, [])
+        if not r["ow"]: NB[b].append((a, ri, -1))
+    GR.update(nb=NB, len=LEN)
+    def reach(G, a):
+        S_ = {a}; Q = [a]
+        while Q:
+            for m, *_ in G.get(Q.pop(), []):
+                if m not in S_: S_.add(m); Q.append(m)
+        return S_
+    BK = {}
+    for n, l in NB.items():
+        for m, ri, dr in l: BK.setdefault(m, []).append((n, ri))
+    hub = max(NB, key=lambda n: len(NB[n]) if math.hypot(*n) < 900 else 0); ok = reach(NB, hub) & reach(BK, hub)   # junctions you can both reach and leave (one-way streets)
+    def near(x, y): return min(ok, key=lambda n: math.hypot(n[0] - x, n[1] - y))
+    def route(a, b, cost):
+        D = {a: 0.0}; prev = {}; Q = [(0.0, a)]
+        while Q:
+            d, n = heapq.heappop(Q)
+            if n == b: break
+            if d > D[n]: continue
+            for m, ri, dr in NB[n]:
+                c = d + cost(ri)
+                if c < D.get(m, 1e18): D[m] = c; prev[m] = (n, ri, dr); heapq.heappush(Q, (c, m))
+        out = []; n = b
+        while n != a: p, ri, dr = prev[n]; out.append((ri, dr)); n = p
+        return out[::-1]
+    def poly(rt):
+        P = []
+        for ri, dr in rt:
+            r = R[ri]; q = [V((p[0], p[1], z + 0.06)) for p, z in zip(r["p"], r["zs"])][::dr]
+            P += q if not P else q[1:]
+        L_ = [0.0]
+        for a_, b_ in zip(P, P[1:]): L_.append(L_[-1] + (b_ - a_).length)
+        return dict(P=P, L=L_, ow=True, lanes=1)
+    base = lambda ri: LEN[ri] / (SPEED.get(R[ri]["c"].replace("_link", ""), 9.0) * (0.75 if R[ri]["c"] in ("residential", "unclassified") else 1.0)) + 1.5
+    A_, B_ = near(-420, 1480), near(640, -2780)
+    r1 = route(A_, B_, base); on1 = {ri for ri, _ in r1}
+    mid = {ri for ri, _ in r1[len(r1) // 5: -len(r1) // 6]}
+    r2 = route(A_, B_, lambda ri: base(ri) * (5.0 if ri in mid else 1.0))
+    GR.update(r1=poly(r1), r2=poly(r2), s1=on1, s2={ri for ri, _ in r2}, ids1=[ri for ri, _ in r1], ids2=[ri for ri, _ in r2])
+    # supersegments: chains cut into ~450 m pieces, each with its own hue
+    SS = {}; k = 0
+    for c in CARS["ch"]:
+        acc = 0.0; k += 1
+        for ri in c["ri"]:
+            if acc > 450: acc = 0.0; k += 1
+            SS[ri] = k; acc += LEN[ri]
+    GR["ss"] = SS; GR["hue"] = {i: 0.02 + 0.96 * ((i * 0.61803) % 1.0) for i in range(k + 2)}
+    # the web around downtown: junctions and links, and how many steps each lies from the first jam (a side street)
+    C0 = V((-150, 330, 0)); Rw = 760.0; inb = lambda n: math.hypot(n[0] - C0.x, n[1] - C0.y) < Rw
+    N_ = [n for n in NB if inb(n)]; ix = {n: i for i, n in enumerate(N_)}; E_ = []
+    for n in N_:
+        for m, ri, dr in NB[n]:
+            if m in ix and (dr == 1): E_.append((ix[n], ix[m], ri))
+    adj = {}
+    for a_, b_, ri in E_: adj.setdefault(a_, []).append((b_, ri)); adj.setdefault(b_, []).append((a_, ri))
+    keep = {n for n in range(len(N_)) if n in adj}
+    side = min((e for e in E_ if R[e[2]]["c"] in ("residential", "unclassified", "tertiary") and LEN[e[2]] > 40), key=lambda e: math.hypot(N_[e[0]][0] - C0.x, N_[e[0]][1] - C0.y))
+    D = {side[0]: 0.0, side[1]: 0.35}; Q = [(0.0, side[0]), (0.35, side[1])]
+    while Q:
+        d, n = heapq.heappop(Q)
+        if d > D[n]: continue
+        for m, ri in adj.get(n, []):
+            c = d + LEN[ri] / 170.0 * (0.55 if R[ri]["c"] in ("primary", "secondary", "trunk") else 1.25)
+            if c < D.get(m, 1e9): D[m] = c; heapq.heappush(Q, (c, m))
+    GR.update(N=N_, E=E_, keep=keep, D=D, side=side, C0=C0)
+def road_step(ri):
+    """How many 'steps' after the first jam road ri is reached (web area only, else a big number)."""
+    if "rs" not in GR:
+        GR["rs"] = {}
+        for a_, b_, r in GR["E"]: GR["rs"][r] = min(GR["D"].get(a_, 99), GR["D"].get(b_, 99))
+        GR["rs"][GR["side"][2]] = 0.0
+    return GR["rs"].get(ri, 99.0)
+
+# ---------------------------------------------------------------- extra sets: phone dots, the web, stacked traffic layers, the Earth, the crash
+EX = {}; PLACE = {}
+def inst_emit(name, base=6.0):
+    """Emission whose colour and strength come from the instance (tile = rgb, fx.x = strength)."""
+    m = bpy.data.materials.new(name); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; N.remove(N["Principled BSDF"])
+    a = N.new("ShaderNodeAttribute"); a.attribute_type = "INSTANCER"; a.attribute_name = "tile"; f = N.new("ShaderNodeAttribute"); f.attribute_type = "INSTANCER"; f.attribute_name = "fx"
+    s = N.new("ShaderNodeSeparateXYZ"); L.new(f.outputs["Vector"], s.inputs[0]); em = N.new("ShaderNodeEmission"); L.new(a.outputs["Color"], em.inputs["Color"])
+    L.new(NM(N, "MULTIPLY", s.outputs[0], base), em.inputs["Strength"]); L.new(em.outputs[0], N["Material Output"].inputs["Surface"]); return m
+def fresh(name):
+    c = bpy.data.collections.get(name)
+    if c:
+        for o in list(c.objects): bpy.data.objects.remove(o, do_unlink=True)
+        return c
+    return coll(name)
+def cone_src(cl):
+    """A 71 cm road cone to the US standard: rubber base, orange body, two white reflective collars."""
+    m = flat("cone_o", (0.95, 0.16, 0.02), 0.45); w = flat("cone_w", (0.9, 0.9, 0.92), 0.25); r = flat("cone_r", (0.03, 0.03, 0.03), 0.8); P = []
+    def lat(name, pr, mt):
+        n = 32; vs = [(q * math.cos(2 * math.pi * i / n), q * math.sin(2 * math.pi * i / n), z) for q, z in pr for i in range(n)]
+        fs = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(pr) - 1) for i in range(n)]
+        return mesh_obj(name, vs, fs, mt, smooth=True, coll=cl)
+    rz = lambda z: lerp(0.135, 0.028, (z - 0.04) / 0.67)
+    P.append(lat("cone_b", [(rz(0.04), 0.03), (rz(0.05), 0.05), (rz(0.33), 0.33), (rz(0.44), 0.44), (rz(0.5), 0.5), (rz(0.6), 0.6), (rz(0.69), 0.69), (0.02, 0.71), (0.0, 0.71)], m))
+    for a_, b_ in ((0.34, 0.44), (0.5, 0.6)): P.append(lat("cone_c", [(rz(a_) + 0.002, a_), (rz(b_) + 0.002, b_)], w))
+    P.append(box("cone_f", V((0, 0, 0.018)), (0.37, 0.37, 0.036), r, cl, 0.012))
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.update()
+    for o in P: o.select_set(True)
+    bpy.context.view_layer.objects.active = P[0]; bpy.ops.object.convert(target="MESH"); bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = "cone_src"; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); return o
+def build_extra():
+    if not GR: build_graph()
+    PLACE.update(market=chain_near(240, -170, ("primary",), 900), i280=chain_near(766, -4309), crash=chain_near(420, -520))
+    # phones: a glowing dot over every car, and a soft ring that pulses out of it
+    cl = fresh("dots"); s_ = sphere("dot_src", V((0, 0, 0)), 1.0, inst_emit("dot_m"), cl, 12, 8); s_.visible_shadow = False; EX["dots"] = InstX("dots_i", s_, 14000, cl); EX["dots"].o.visible_shadow = False
+    n = 40; vs = [(r_ * math.cos(2 * math.pi * i / n), r_ * math.sin(2 * math.pi * i / n), 0) for r_ in (0.86, 1.0) for i in range(n)]
+    rg = mesh_obj("ring_src", vs, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], inst_emit("ring_m"), coll=cl); EX["rings"] = InstX("rings_i", rg, 3000, cl); EX["rings"].o.visible_shadow = False
+    # the web
+    cl = fresh("web"); s_ = sphere("node_src", V((0, 0, 0)), 1.0, inst_emit("node_m"), cl, 20, 12); EX["nodes"] = InstX("nodes_i", s_, len(GR["N"]) + 400, cl)
+    c_ = cyl("link_src", (0, 0, 0), (0, 0, 1), 1.0, inst_emit("link_m"), cl, 8, cap=False); EX["links"] = InstX("links_i", c_, len(GR["E"]), cl)
+    for k in ("nodes", "links"): EX[k].o.visible_shadow = False
+    # two more copies of the traffic layer: the past and the future, floating over the city
+    cl = fresh("layers"); EX["lay"] = []
+    for k in range(3):
+        me = SFH["tmesh"].copy(); mt = SFH["traffic"].copy(); mt.name = f"lay_m{k}"; me.materials.clear(); me.materials.append(mt); o = bpy.data.objects.new(f"lay{k}", me); cl.objects.link(o); o.visible_shadow = False; EX["lay"].append((o, me, mt))
+    # the Earth: city lights at night (Solar System Scope, CC BY 4.0, from NASA data), faint land colours, a thin blue air rim
+    cl = fresh("globe"); bpy.ops.mesh.primitive_uv_sphere_add(segments=192, ring_count=96, radius=1.0); g_ = bpy.context.object; g_.name = "earth"
+    for c in list(g_.users_collection): c.objects.unlink(g_)
+    cl.objects.link(g_)
+    for p in g_.data.polygons: p.use_smooth = True
+    m = bpy.data.materials.new("earth_m"); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; b = N["Principled BSDF"]
+    def tex(f): t_ = N.new("ShaderNodeTexImage"); t_.image = _img(os.path.join(ROOT, "models", "earth", f)); return t_
+    nt, dy = tex("night8k.jpg"), tex("day4k.jpg"); L.new(dy.outputs["Color"], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.6
+    gm = N.new("ShaderNodeGamma"); gm.inputs["Gamma"].default_value = 1.5; L.new(nt.outputs["Color"], gm.inputs["Color"]); L.new(gm.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 9.0; g_.data.materials.append(m)
+    at_ = sphere("air", V((0, 0, 0)), 1.018, None, cl, 128, 64); am = bpy.data.materials.new("air_m"); am.use_nodes = True; N = am.node_tree.nodes; L = am.node_tree.links; N.remove(N["Principled BSDF"])
+    lw = N.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.5; f_ = NM(N, "POWER", lw.outputs["Facing"], 3.0); e_ = N.new("ShaderNodeEmission"); e_.inputs["Color"].default_value = (0.2, 0.5, 1.0, 1)
+    L.new(NM(N, "MULTIPLY", f_, 0.9), e_.inputs["Strength"]); tr = N.new("ShaderNodeBsdfTransparent"); ad = N.new("ShaderNodeAddShader"); L.new(tr.outputs[0], ad.inputs[0]); L.new(e_.outputs[0], ad.inputs[1]); L.new(ad.outputs[0], N["Material Output"].inputs["Surface"])
+    at_.data.materials.clear(); at_.data.materials.append(am); sun_light("earth_sun", (0.8, 0.5, -0.25), 1.3, (0.8, 0.88, 1.0), cl, 1); EX["earth"] = g_
+    # the trip: two routes as bright ribbons over the streets (a slim one for low cameras, a wide one for high ones)
+    cl = fresh("route"); EX["rt"] = {}
+    for key in ("r1", "r2"):
+        m = bpy.data.materials.new("rt_" + key); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; N.remove(N["Principled BSDF"]); uv = N.new("ShaderNodeUVMap"); uu, _, _ = SEP(N, uv.outputs["UV"])
+        hd, j0, j1, jk, kk = (VAL(N, m, q, v) for q, v in (("head", 1.0), ("j0", 0.4), ("j1", 0.8), ("jam", 0.0), ("k", 1.0))); red = NM(N, "MULTIPLY", NM(N, "MULTIPLY", NM(N, "GREATER_THAN", uu, j0), NM(N, "LESS_THAN", uu, j1)), jk)
+        em = N.new("ShaderNodeEmission"); L.new(MIXC(N, red, (0.02, 0.22, 1.0), (1.0, 0.015, 0.01)), em.inputs["Color"]); em.inputs["Strength"].default_value = 2.2; tr = N.new("ShaderNodeBsdfTransparent"); mx = N.new("ShaderNodeMixShader")
+        L.new(NM(N, "MULTIPLY", NM(N, "LESS_THAN", uu, hd), kk), mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], N["Material Output"].inputs["Surface"])
+        P = GR[key]; n = int(P["L"][-1] / 12); Q = [sum((chain_at(P, P["L"][-1] * i / n + d_)[0] for d_ in (-9, 0, 9)), V()) / 3 for i in range(n + 1)]; O = []
+        for w, up in ((6.0, 0.9), (24.0, 9.0)):
+            rb = ribbon([(q.x, q.y) for q in Q], [q.z + up for q in Q], w); o = mesh_obj(f"rt_{key}_{w:.0f}", [tuple(p) for e in rb for p in e], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], m, coll=cl); u_ = o.data.uv_layers.new(name="UVMap").data; o.visible_shadow = False
+            for lp in o.data.loops: u_[lp.index].uv = ((lp.vertex_index // 2) / n, 0)
+            O.append(o)
+        EX["rt"][key] = (m, O)
+    # the crash: cones (instanced), two cars placed by hand, hazard lights
+    cl = fresh("rep"); EX["cones"] = Inst("cones_i", cone_src(cl), 80, cl); EX["rcars"] = InstX("rcars_i", CARS["src"], 120, cl); CARS["src"].hide_render = True
+    EX["haz"] = [point_light("haz", (0, 0, -50), 0.0, (1.0, 0.45, 0.05), cl, 0.1) for _ in range(4)]
+    # what the phone shows: our own map picture (no words: those are laid on later)
+    if "map" not in PH["imgs"]: PH["imgs"]["map"] = pil_img("scr_map", map_image())
+def map_image():
+    """The phone's map (720x1480), drawn from the same real roads: north up, the whole trip in view."""
+    im = _PI.new("RGB", (1440, 2960), (236, 238, 240)); d = _PD.Draw(im); X, Y = map_xy()
+    for pk in CJ["parks"]:
+        if len(pk) > 2: d.polygon([(X(p[0]) * 2, Y(p[1]) * 2) for p in pk], fill=(198, 226, 196))
+    for i in range(0, 1440, 12):   # the bay, from the height map
+        for j in range(0, 2960, 12):
+            if ELEV(*map_inv(i / 2, j / 2)) < 0.4: d.rectangle([i, j, i + 12, j + 12], fill=(160, 205, 236))
+    W5 = {"motorway": 15, "trunk": 12, "primary": 9, "secondary": 8, "tertiary": 6}
+    for ps in (0, 1):
+        for r in sorted(CJ["r"], key=lambda r: W5.get(r["c"], 3)):
+            w = W5.get(r["c"].replace("_link", ""), 3); big_ = r["c"].startswith(("motorway", "trunk"))
+            d.line([(X(p[0]) * 2, Y(p[1]) * 2) for p in r["p"]], fill=((214, 170, 70) if big_ else (205, 208, 214)) if ps == 0 else ((250, 214, 120) if big_ else (255, 255, 255)), width=w + (4 if ps == 0 else 0), joint="curve")
+    return im.resize((720, 1480), _PI.LANCZOS)
+MS = 0.178   # phone pixels per metre
+def map_xy(): return (lambda x: 360 + (x - 40) * MS), (lambda y: 600 - (y + 560) * MS)
+def map_inv(i, j): return (i - 360) / MS + 40, (600 - j) / MS - 560
+def route_px(P, n=90):
+    X, Y = map_xy(); L_ = P["L"][-1]; return [[round(X(p.x), 1), round(Y(p.y), 1)] for p in (chain_at(P, L_ * k / (n - 1))[0] for k in range(n))]
+
+# ---------------------------------------------------------------- per-frame setters
+G_, O_, R_, D_ = (0.08, 0.95, 0.3), (1.0, 0.42, 0.03), (1.0, 0.06, 0.04), (0.45, 0.01, 0.01)
+def spd_rgb(s): return G_ if s > 0.66 else O_ if s > 0.42 else R_ if s > 0.2 else D_
+def trip(key, k=1.0, head=1.0, jam=0.0, j0=0.45, j1=0.85, wide=False):
+    m, O = EX["rt"][key]; O[0].hide_render = wide or k <= 0; O[1].hide_render = not wide or k <= 0
+    for q, v in (("k", k), ("head", head), ("jam", jam), ("j0", j0), ("j1", j1)): setv(m, q, v)
+def dots(k=1.0, size=1.6, up=4.0, col=None, spd=True):
+    """A phone dot over each car placed by the last cars_state."""
+    P, VS = CARS["last"]; n = min(len(P), 14000)
+    if k <= 0: EX["dots"].set([]); return
+    C_ = [col or (0.35, 0.8, 1.0)] * n if not spd else [spd_rgb(clamp((v - 0.8) / 11.0)) for v in VS[:n]]
+    EX["dots"].set([(p[0], p[1], p[2] + up) for p in P[:n]], None, [(size * k,) * 3] * n, tile=C_, fx=[(1, 0, 0)] * n)
+def rings(t, C_, k=1.0, r=9.0, up=0.5, period=1.4, near=None, rad=300):
+    P = CARS["last"][0]; Q, S, F = [], [], []
+    for i, p in enumerate(P):
+        if near is not None and math.hypot(p[0] - near[0], p[1] - near[1]) > rad: continue
+        u = (t / period + (i * 0.618)) % 1.0; Q.append((p[0], p[1], p[2] + up)); S.append((0.5 + r * u,) * 3); F.append((k * (1 - u) ** 1.5, 0, 0))
+        if len(Q) >= 2999: break
+    EX["rings"].set(Q, None, S, tile=[C_] * len(Q), fx=F)
+def layer(i, k, z, spd_fn, hue=None, on_fn=None, st=4.0, key=None):
+    """One floating copy of the traffic layer. key: skip the repaint when nothing changed."""
+    o, me, mt = EX["lay"][i]; o.location = (0, 0, z); o.hide_render = k <= 0.002; setv(mt, "k", clamp(k)); setv(mt, "st", st)
+    if k <= 0.002 or (key is not None and EX.get(("key", i)) == key): return
+    EX[("key", i)] = key; c = {}; S, H, O = [], [], []
+    for ri in SFH["tid"]:
+        if ri not in c: c[ri] = (spd_fn(ri), hue(ri) if hue else 0.0, on_fn(ri) if on_fn else 1.0)
+        a_, b_, d_ = c[ri]; S.append(a_); H.append(b_); O.append(d_)
+    for nm, v in (("spd", S), ("hi", H), ("on", O)): me.attributes[nm].data.foreach_set("value", v)
+    me.update()
+def web(k, h, jam_t, t, node=5.0, link=1.1, col=(0.25, 0.65, 1.0)):
+    """The road network as a web, lifted h metres; k = drawn from the middle out (0..1); jam_t = steps the jam has reached."""
+    N_, E_, D = GR["N"], GR["E"], GR["D"]; C0 = GR["C0"]; far = 760.0; P, S, T_, F = [], [], [], []; Z = {}
+    pos = lambda i: V((N_[i][0], N_[i][1], GZ(*N_[i]) + 3 + h))
+    def hot(d): return clamp((jam_t - d) / 0.6)
+    def mixc(a, b, u): return tuple(lerp(x, y, u) for x, y in zip(a, b))
+    for i in GR["keep"]:
+        r = math.hypot(N_[i][0] - C0.x, N_[i][1] - C0.y) / far; a_ = clamp((k * 1.25 - r) / 0.12)
+        if a_ <= 0: continue
+        Z[i] = a_; H = hot(D.get(i, 99)); fl = math.exp(-((jam_t - D.get(i, 99)) / 0.35) ** 2) if jam_t > 0 else 0
+        P.append(tuple(pos(i))); S.append((node * a_ * (1 + 0.5 * H + 0.9 * fl),) * 3); T_.append(mixc(col, (1.0, 0.09, 0.03), H)); F.append((1.0 + 1.5 * fl, 0, 0))
+    # messages: small lights running along the links
+    for j, (a_, b_, ri) in enumerate(E_):
+        if j % 3 or a_ not in Z or b_ not in Z or len(P) >= EX["nodes"].n: continue
+        u = (t * 0.7 + j * 0.37) % 1.0; q = pos(a_).lerp(pos(b_), u); P.append(tuple(q)); S.append((node * 0.42,) * 3); T_.append((0.9, 0.95, 1.0)); F.append((1.4, 0, 0))
+    EX["nodes"].set(P, None, S, tile=T_, fx=F); P, Ro, S, T_, F = [], [], [], [], []
+    for a_, b_, ri in E_:
+        if a_ not in Z or b_ not in Z: continue
+        p, q = pos(a_), pos(b_); d = q - p
+        if d.length < 0.5: continue
+        H = hot(max(D.get(a_, 99), D.get(b_, 99))); P.append(tuple(p)); Ro.append(tuple(V((0, 0, 1)).rotation_difference(d.normalized()).to_euler())); w = link * min(Z[a_], Z[b_]) * (1 + 0.8 * H)
+        S.append((w, w, d.length)); T_.append(mixc(col, (1.0, 0.09, 0.03), H)); F.append((0.5 + 0.4 * H, 0, 0))
+    EX["links"].set(P, Ro, S, tile=T_, fx=F)
+def rcars(L, t, haz=()):
+    """Hand-placed cars [(x, y, z, heading rad, rgb, brake, head)]; haz = indices with blinking hazard lights."""
+    EX["rcars"].set([(x, y, z) for x, y, z, *_ in L], [(0, 0, a) for _, _, _, a, *_ in L], None, tile=[c[4] for c in L], fx=[(c[5], c[6], 0) for c in L])
+    bl = 1.0 if (t * 1.5) % 1.0 < 0.5 else 0.0
+    for i, l in enumerate(EX["haz"]):
+        if i < len(haz) * 2:
+            c = L[haz[i // 2]]; f = V((math.cos(c[3]), math.sin(c[3]), 0)); s = V((-f.y, f.x, 0)); l.location = V(c[:3]) - f * 2.45 + s * (0.7 if i % 2 else -0.7) + V((0, 0, 0.8)); l.data.energy = 60 * bl
+        else: l.data.energy = 0.0
+def sun_from(az):
+    """The real compass side the sun stands on (deg, 0 = north, 90 = east, 270 = west)."""
+    a = math.radians(az); d = V((-math.sin(a), -math.cos(a), -math.tan(math.radians(EX.get("elev", 5))))).normalized(); SFH["sun"].rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); SFH["sky"].sun_rotation = a
+def lit(k, az): EX["elev"] = k["elev"]; sky(**k); sun_from(az)
+def dusk(az=262.0, **k): lit({**dict(elev=15.0, strength=0.24, sun=11.0, sun_rgb=(1.0, 0.56, 0.27), night=0.45, fog=15000.0, fog_rgb=(0.72, 0.55, 0.45), win=1.2), **k}, az)
+def day(az=200.0, **k): lit({**dict(elev=38.0, azim=230.0, strength=0.22, sun=3.4, sun_rgb=(1.0, 0.95, 0.88), night=0.03, fog=7000.0, fog_rgb=(0.62, 0.72, 0.84), win=1.0), **k}, az)
+def nite(az=262.0, **k): lit({**dict(elev=-3.0, azim=300.0, strength=0.12, sun=0.0, night=0.7, fog=4200.0, fog_rgb=(0.05, 0.07, 0.13), win=1.6), **k}, az)
+def sfset(*more): show_only("sf", *more); world(dark=1.0, light=0.0)
+CAPY = 930 if LAND else 1400
+def eta(t, t0, t1, text, sub=None, color="#ffffff"): BIG(t, text, t0, t1, px=150, color=color, sub=sub)
+# ---------------------------------------------------------------- the shots (one per spoken line)
+def chain_near(x, y, cls=("motorway",), minlen=200):
+    best = None
+    for i, c in enumerate(CARS["ch"]):
+        if c["cls"] not in cls or c["L"][-1] < minlen: continue
+        for k, p in enumerate(c["P"]):
+            d = math.hypot(p.x - x, p.y - y)
+            if best is None or d < best[0]: best = (d, i, c["L"][k])
+    return best[1], best[2]
+def along(c, s, side=0.0, up=0.0):
+    p, d = chain_at(c, s); d = V((d.x, d.y, 0)).normalized(); return p + V((d.y, -d.x, 0)) * side + V((0, 0, up)), d
+def chase(c, s, back, side, up, ahead, fov, tup=2.0):
+    """A camera flying behind a point on the road, its heading smoothed over the bends."""
+    g = sum((along(c, s + ahead + q)[0] for q in (-30, -15, 0, 15, 30)), V()) / 5; b = sum((along(c, s - back + q, side)[0] for q in (-40, -20, 0, 20, 40)), V()) / 5
+    look(b + V((0, 0, up)), g + V((0, 0, tup)), PD(fov))
+def scr(t, **ui):
+    w, h, z = 0.0699 / 2, 0.1454 / 2, 0.0078 * 0.43 + 0.0001
+    ov("screen", pts=[list(PL(x, y, z)) for x, y in ((-w, h), (w, h), (w, -h), (-w, -h))], ui=ui, t0=-1, t1=9999)
+def room(t, **ui):
+    show_only("city"); world(dark=0.6, light=0.25, rotz=2.0); SFH["skymix"].inputs[0].default_value = 0.0; city_state(t, screen="map"); scr(t, **ui); W_["dof"] = HAND["phone_at"]
+def phone_view(d, dx=0.0, dy=0.0, fov=34, tilt=0.18):
+    n, f, s_ = HAND["frame"]; return PL(dx, -tilt * d + dy, d), PL(dx * 0.4, 0.004 + dy, 0), fov
+def look_phone(d, **k): p, g, fv = phone_view(d, **k); look_up(p, g, fv, HAND["frame"][1])
+PY = -0.017 if LAND else -0.034   # the phone stands a little high in the frame, clear of the captions
+ADDR = "450 Harbor Street"; MIN = "22 min"
+
+TRAIL = [("a_colors", 0.62), ("q_hook", 0.80), ("a_phones", 0.42), ("a_super", 0.72), ("a_gnn", 0.72), ("a_route", 0.45), ("a_reports", 0.45), ("a_scale", 0.35), ("a_colors", 0.9)]; TRAIL = [q for q in TRAIL if q[0] in PRESENT]   # (the short has no a_scale)
+def shot_at(t2):
+    st_ = [KT(k) for k, _ in GROUPS]; i = max(j for j in range(len(st_)) if j == 0 or t2 >= st_[j]); s1 = st_[i + 1] if i + 1 < len(st_) else DUR; GROUPS[i][1](t2, st_[i], s1)
+@group("t_intro")
+def s_intro(t, s0, s1):
+    """The trailer: the best moment of every chapter, cut fast (each is the real shot, at its own film time)."""
+    first = 1.25; step = (s1 - first) / (len(TRAIL) - 1); i = 0 if t < first else min(len(TRAIL) - 1, 1 + int((t - first) / step)); a = 0.0 if i == 0 else first + (i - 1) * step
+    k, u = TRAIL[i]; shot_at(min(FR(k, u) + (t - a) * 1.3, KE(k) - 0.05)); keep = [o for o in OV if o["k"] == "screen"]; OV.clear(); OV.extend(keep)
+    if i: fill(t, a, (255, 255, 255), 0.09)
+
+@group("q_hook")
+def s_hook(t, s0, s1):
+    k = "q_hook"; a, b = WW(k, "type", frac=0.05), WW(k, "address", frac=0.2) + 0.5; m = WW(k, "map", frac=0.3); e = WW(k, "twenty", frac=0.4)
+    n = int(round(clamp((t - a) / (b - a)) * len(ADDR))); room(t, typed=ADDR[:n], caret=t < m, route=ease(t, m, e), eta=MIN if t >= e else "", pop=clamp((t - e) / 0.25), dist=trip_mi())
+    f = WW(k, "how", frac=0.75); u = ease(t, s0, a + 0.7); w = ease(t, f - 0.3, s1)
+    p0, g0, fv0 = phone_view(0.62, dx=0.10, dy=PY, fov=38, tilt=0.42); p1, g1, fv1 = phone_view(0.335 if LAND else 0.36, dy=PY)
+    q = p0.lerp(p1, u); g = g0.lerp(g1, u); fv = lerp(fv0, fv1, u)
+    look_up(q, g, fv - 5 * w, HAND["frame"][1])
+def trip_mi(): return f"{GR['r1']['L'][-1] / 1609.34:.1f} mi"
+
+@group("a_phones")
+def s_phones(t, s0, s1):
+    k = "a_phones"; sfset("dots"); dusk(); ph = WW(k, "phones,", frac=0.4); mil = WW(k, "millions", frac=0.62); ev = WW(k, "every", frac=0.75)
+    c = CARS["ch"][PLACE["market"][0]]; s = PLACE["market"][1]; u = ease(t, mil - 0.9, s1 + 0.5)
+    p0, d = along(c, s, -2, 15); g0 = along(c, s + 75, 0, 3)[0]; p1 = V((-1150, -950, 950)); g1 = V((-60, 220, 0)); lp = math.exp(lerp(math.log(1), math.log(9), u)) / 9 if u > 0 else 1 / 9
+    v = (lp - 1 / 9) / (8 / 9); pp = p0 + d * 7 * (t - s0) * (1 - u); look(pp.lerp(p1, v) + V((0, 0, 120 * math.sin(math.pi * v))), (g0 + d * 7 * (t - s0) * (1 - u)).lerp(g1, sm(min(1, v * 2.2))), PD(lerp(48, 40, u)))
+    if "pick" not in EX: EX["pick"] = PICK(ph + 0.6, p0 + d * 7 * (ph + 0.6 - s0), d, p0)   # (before this frame's cars are placed)
+    dist = lerp(60, 1500, v); cars_state(t, spd_chain, near=(0, 200) if u > 0 else tuple(p0.xy), radius=2300 if u > 0 else 520)
+    on = ease(t, WW(k, "phones", frac=0.1) - 0.1, WW(k, "phones", frac=0.1) + 0.5); dots(on * (1 - 0.6 * ease(t, ev, ev + 1.2)), size=max(0.42, dist * 0.0034), up=2.6, spd=t > ph, col=(0.3, 0.75, 1.0))
+    rings(t, (0.3, 0.75, 1.0), k=on * (1 - v), r=6.0, up=0.4, near=tuple(pp.xy), rad=260)
+    traffic_state(ease(t, ev - 0.2, ev + 1.2), spd_rush)
+    if u < 0.02 and t > ph - 0.1:   # the speeds of the nearest cars, no names
+        P, VS = CARS["last"]; ids = CARS["ids"]
+        for j, q in enumerate(EX["pick"]):
+            if q in ids: i = ids.index(q); lab(t, (P[i][0], P[i][1], P[i][2] + 2.6), f"{VS[i] * 2.237:.0f} mph", ph + 0.25 * j, mil - 0.7, "#6cc8ff")
+def PICK(tp, pp, d, p0):
+    """Three cars ahead, well apart (so the tags do not crowd each other), chosen at one fixed moment: every render shard tags the same cars."""
+    cars_state(tp, spd_chain, near=tuple(p0.xy), radius=520); P = CARS["last"][0]; ids = CARS["ids"]; out = []
+    for r, i in sorted(((V(p) - pp).length, i) for i, p in enumerate(P[:len(ids)]) if (V(p) - pp).dot(d) > 14 and abs((V(p) - pp).cross(d).z) < 9):
+        if 20 < r < 95 and all((V(P[i]) - V(P[j])).length > 20 for j in out): out.append(i)
+        if len(out) == 3: break
+    return [ids[i] for i in out]
+
+@group("a_colors")
+def s_colors(t, s0, s1):
+    k = "a_colors"; sfset(); dusk(); gr, og, rd, dk = WW(k, "green", frac=0.2), WW(k, "orange", frac=0.42), WW(k, "red", frac=0.58), WW(k, "darker", frac=0.75)
+    cam(t, [(s0, (-900, -700, 760), (-120, 230, 0), 42), (lerp(s0, s1, 0.5), (-760, -420, 640), (-110, 300, 0), 42), (s1, (-600, -190, 520), (-90, 380, 0), 42)])
+    cars_state(t, spd_chain, near=(-100, 300), radius=1700); v = lambda q: ease(t, q - 0.15, q + 0.35)
+    ks = [v(gr), v(og), v(rd), v(dk)]
+    if t < gr - 0.15: ks = [1 - v(gr - 0.5)] * 4
+    traffic_state(1.0, spd_rush, on_fn=lambda ri: ks[0 if (s := spd_rush(ri)) > 0.66 else 1 if s > 0.42 else 2 if s > 0.2 else 3], st=1.7)
+    for q, q2, txt, c in ((gr, og, "NO DELAYS", "#3ef07a"), (og, rd, "SOME TRAFFIC", "#ffa23d"), (rd, dk, "SLOW", "#ff4a3d"), (dk, s1, "EVEN SLOWER", "#c81e1e")): BIG(t, txt, q, q2 - 0.05, color=c, px=96)
+
+@group("q_future")
+def s_future(t, s0, s1):
+    k = "q_future"; sfset("route"); dusk(); c = GR["r1"]; Lc = c["L"][-1]; tw = WW(k, "twenty", frac=0.35); lo = WW(k, "totally", frac=0.85); go = ease(t, tw - 0.6, s1 + 0.4)
+    q = sm(min(1, go * 2)); s = lerp(0.03, 0.58, go) * Lc + 11 * (t - s0); chase(c, s, lerp(55, 420, q), 0, lerp(26, 330, q), lerp(40, 260, go), 46)
+    cars_state(t, spd_chain, near=tuple(along(c, s)[0].xy), radius=1300, hero=(c, 0.03 * Lc + 11 * (t - s0), (1.0, 0.5, 0.02)))
+    jam = ease(t, lo - 0.9, lo + 0.1); trip("r1", jam=1.0 if jam > 0 else 0.0, j0=0.5, j1=lerp(0.5, 0.93, jam), wide=q > 0.55); trip("r2", 0.0)
+    m = 20 * sm(clamp((go - 0.05) / 0.85)); BIG(t, "RIGHT NOW" if m < 0.5 else f"+{m:.0f} MIN", s0, s1, px=100, color="#ffffff" if jam < 0.5 else "#ff5a4a")
+
+@group("a_history")
+def s_history(t, s0, s1):
+    k = "a_history"; sfset(); ci, s = PLACE["i280"]; c = CARS["ch"][ci]; six = WW(k, "six", frac=0.72); lt = WW(k, "fifteen", frac=0.82) - 0.45; mor = t < lt
+    if mor: lit(dict(elev=7.0, strength=0.24, sun=3.0, sun_rgb=(1.0, 0.72, 0.5), night=0.12, fog=5200.0, fog_rgb=(0.62, 0.62, 0.68), win=1.2), 80)
+    else: lit(dict(elev=16.0, strength=0.26, sun=3.2, sun_rgb=(1.0, 0.74, 0.45), night=0.1, fog=4600.0, fog_rgb=(0.66, 0.6, 0.54), win=1.2), 255)
+    u = (t - s0) / (s1 - s0); p, d = along(c, s, -16, 15); p += d * 26 * u; look(p, along(c, s + 120 + 26 * u, 4, 0)[0], PD(44))
+    cars_state(t, lambda c_: 0.97 if mor else 0.13, dens=0.8 if mor else 1.0, near=tuple(p.xy), radius=1200); traffic_state(0.42, lambda ri: 0.95 if mor else 0.15, on_fn=lambda ri: 1.0 if CJ["r"][ri]["c"].startswith("motorway") else 0.0, st=2.2)
+    fill(t, lt, (255, 236, 210), 0.22); h0 = WW(k, "history", frac=0.2)
+    ov("chart", t0=h0, t1=s1, prog=ease(t, h0, six + 0.2) * 0.12 + ease(t, lt - 0.3, lt + 0.8) * 0.88, curve=[[5, 66], [6, 65], [7, 61], [8, 44], [9, 40], [11, 52], [13, 50], [15, 34], [16, 21], [17, 16], [18, 18], [19, 36], [21, 58]], marks=[[6, 65, "6 AM", "65 mph"]] + ([[17, 16, "5 PM", "15-20 mph"]] if t > lt + 0.5 else []))
+
+@group("a_mix")
+def s_mix(t, s0, s1):
+    k = "a_mix"; sfset("layers"); nite(night=0.35); cars_state(t, spd_chain, near=(-100, 250), radius=900); pa, pr, fu = WW(k, "past", frac=0.1), WW(k, "present", frac=0.2), WW(k, "future", frac=0.4)
+    a = 0.13 * (t - s0) / (s1 - s0); g = V((-60, 300, 130)); r = 1350; look(g + V((-r * math.cos(0.72 + a), -r * math.sin(0.72 + a), 780)), g, PD(40))
+    mg = ease(t, fu - 0.6, fu + 0.5); H1, H2 = lerp(430, 0, mg), lerp(215, 0, mg); R1 = lambda ri: 1.0 if math.hypot(road_mid(ri)[0] + 60, road_mid(ri)[1] - 300) < 640 else 0.0
+    layer(0, ease(t, pa - 0.3, pa + 0.4) * (1 - ease(t, fu, fu + 0.5)), H1, lambda ri: spd_rush(ri, 0.8, 5), hue=lambda ri: 0.74 + 0.1 * (1 - spd_rush(ri, 1, 5)), on_fn=R1, key="past", st=1.4)
+    layer(1, ease(t, pr - 0.3, pr + 0.4) * (1 - ease(t, fu, fu + 0.5)), H2, spd_rush, hue=lambda ri: 0.52, on_fn=R1, key="now", st=1.4); layer(2, 0, 0, spd_rush); traffic_state(ease(t, fu, fu + 0.6), lambda ri: spd_rush(ri, 1.15, 9), on_fn=R1, st=1.7)
+    fill(t, fu + 0.15, (170, 220, 255), 0.18)
+    q = lambda z: (-60 + 600, 300 - 230, z)
+    lab(t, q(H1), "THE PAST", pa, fu - 0.3, "#b48cff"); lab(t, q(H2), "RIGHT NOW", pr, fu - 0.3, "#5fd8ff"); BIG(t, "THE FUTURE", fu + 0.2, s1, px=110)
+
+@group("a_super")
+def s_super(t, s0, s1):
+    k = "a_super"; sfset(); nite(night=0.4); sp = WW(k, "supersegments", frac=0.55); a = (t - s0) / (s1 - s0)
+    cam(t, [(s0, (-650, -520, 900), (-120, 300, 0), 42), (s1, (-330, -350, 640), (-90, 380, 0), 42)]); cars_state(t, spd_chain, near=(-100, 300), radius=1000)
+    C0 = GR["C0"]; ss, hu = GR["ss"], GR["hue"]; w = ease(t, sp - 0.7, sp + 1.0) * 1.3; main = ("primary", "secondary", "tertiary", "trunk", "motorway")
+    def hi(ri):
+        if CJ["r"][ri]["c"] not in main or ri not in ss: return 0.0
+        x, y = road_mid(ri); return hu[ss[ri]] if math.hypot(x - C0.x, y - C0.y) / 1500 < w else 0.0
+    traffic_state(1.0, spd_rush, hi_fn=hi, on_fn=lambda ri: 1.0 if CJ["r"][ri]["c"] in main else 0.35, st=1.6); BIG(t, "SUPERSEGMENTS", sp, s1, px=100, color="#9fe3ff")
+
+@group("a_gnn")
+def s_gnn(t, s0, s1):
+    k = "a_gnn"; sfset("web"); nite(night=0.22, win=0.9); wb = WW(k, "web", frac=0.28); jm = WW(k, "jam", frac=0.33); mn = WW(k, "main", frac=0.5); dl = WW(k, "delays", frac=0.8)
+    u = ease(t, s0, wb); a = 0.5 + 0.30 * (t - s0) / (s1 - s0); C0 = GR["C0"]; z = ease(t, jm - 1.0, jm + 1.2) * (1 - ease(t, mn + 1.4, mn + 3.6)); r = lerp(1180, 560, z); h = lerp(6, 110, u)
+    g = V((C0.x, C0.y, 60 + h * 0.6)); look(g + V((-r * math.cos(a), -r * math.sin(a), lerp(780, 400, z))), g, PD(42)); cars_state(t, spd_chain, near=tuple(C0.xy), radius=600)
+    jt = 0.0 if t < jm else mono([jm, jm + 0.8, mn, mn + 2.5, s1], [0.05, 0.5, 1.7, 5.0, 6.0], t); traffic_state(0.25 * (1 - u), spd_rush); web(ease(t, s0 - 0.6, wb), h, jt, t, node=lerp(6.0, 3.4, z), link=lerp(1.6, 0.9, z))
+    q = GR["N"][GR["side"][0]]; lab(t, (q[0], q[1], GZ(*q) + 3 + h), "a jam starts here", jm, mn + 0.8, "#ff5a4a")
+
+def globe(lon, lat, dist, fov=30, dx=0.0):
+    """The Earth seen from above (lon, lat), north up (UV sphere: u = 0.5 at lon 0, which is on local -x ... turned by the object)."""
+    show_only("globe"); world(dark=1.0, light=1.0, dark_rgb=(0.0012, 0.0016, 0.003)); SFH["skymix"].inputs[0].default_value = 0.0; EX["earth"].rotation_euler = (0, 0, 0)
+    d = GP(lon, lat); look(d * dist, V((0, 0, 0)), PD(fov))
+def GP(lon, lat, r=1.0): a, b = math.radians(lon), math.radians(lat); return V((math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), math.sin(b))) * r
+@group("a_50")
+def s_50(t, s0, s1):
+    k = "a_50"; nw = WW(k, "new", frac=0.5); n97 = WW(k, "ninety", frac=0.22) if "a_50" in PRESENT else s0 + 2; ff = WW(k, "fifty", frac=0.68)
+    if t < nw - 0.1:
+        sfset(); dusk(elev=10.0); cam(t, [(s0, (700, -900, 520), (0, 500, 60), 40), (nw, (350, -620, 420), (0, 560, 60), 40)]); cars_state(t, spd_chain, near=(0, 300), radius=1500); traffic_state(0.8, lambda ri: spd_rush(ri, 0.55), st=1.5)
+        ov("trips", t0=n97 - 0.9, t1=nw - 0.1, n=clamp((t - n97 + 0.6) / 1.1)); BIG(t, "97%+", n97 - 0.1, nw - 0.1, px=170, sub="of trips: arrival time already accurate", color="#3ef07a")
+    else:
+        sy, tk, be = WW(k, "sydney", frac=0.85), WW(k, "tokyo", frac=0.9), WW(k, "berlin", frac=0.96); K = [(nw - 0.1, 118, -8), (sy, 146, -16), (tk, 132, 24), (be + 0.1, 32, 40), (s1 + 0.4, 22, 42)]
+        xs = [q[0] for q in K]; globe(mono(xs, [q[1] for q in K], t), mono(xs, [q[2] for q in K], t), 5.2); fill(t, nw - 0.1, (120, 190, 255), 0.2); BIG(t, "UP TO 50%", ff - 0.2, s1, px=130, sub="more accurate")
+        for q, lo, la, nm in ((sy, 151.2, -33.9, "Sydney"), (tk, 139.7, 35.7, "Tokyo"), (be, 13.4, 52.5, "Berlin")): (lab(t, tuple(GP(lo, la, 1.004)), nm, q - 0.1, s1 if nm == "Berlin" else q + 1.5, "#ffd34d") if GP(lo, la).dot(W_["cam"].location.normalized()) > 0.3 else None)
+
+@group("a_route")
+def s_route(t, s0, s1):
+    k = "a_route"; sfset("route"); nite(night=0.4); cl_ = WW(k, "clog", frac=0.25); qu = WW(k, "quieter", frac=0.42); hw = WW(k, "highway", frac=0.6); sr = WW(k, "small", frac=0.68); gv = WW(k, "gravel", frac=0.9)
+    r1, r2 = GR["r1"], GR["r2"]; jam = ease(t, cl_ - 0.6, cl_ + 0.5); sw = ease(t, qu - 0.6, qu + 1.0); g = V((100, -350, 0)); h2 = V((560, -1750, 0))
+    cam(t, [(s0, g + V((-1500, -350, 2300)), g + V((40, 60, 0)), 42), (hw - 0.4, g + V((-1150, -650, 1950)), g + V((30, -40, 0)), 42), (s1, h2 + V((-900, -900, 900)), h2 + V((-60, 80, 0)), 42)])
+    cars_state(t, spd_chain, near=tuple(g.xy), radius=1300); trip("r1", 1.0 - 0.75 * sw, jam=1.0 if jam > 0 else 0.0, j0=0.18, j1=lerp(0.18, 0.62, jam), wide=True); trip("r2", 1.0 if sw > 0 else 0.0, head=lerp(0.02, 1.0, sw), wide=True)
+    lab(t, tuple(chain_at(r1, r1["L"][-1] * 0.36)[0]), "about to clog up", cl_ - 0.2, hw - 0.3, "#ff5a4a"); lab(t, tuple(chain_at(r2, r2["L"][-1] * 0.3)[0]), "quieter way", qu, hw - 0.3, "#5fb8ff")
+    ov("signs", t0=hw - 0.2, t1=s1, items=[["highway", True, hw], ["stops", False, sr], ["gravel", False, gv]])
+
+def queue_cars(t, tc, ahead=2, n=11, v=24.0, seed=4):
+    """Cars reaching a blocked road: each lane drives up and stops in line behind the crash (smooth braking)."""
+    ci, s = PLACE["crash"]; c = CARS["ch"][ci]; g = random.Random(seed); pal = CARS["pal"]; out = []; W = c["lanes"]
+    for ln in range(W):
+        side = (ln + 0.5 - W / 2) * 3.4
+        for k in range(n):
+            stop = s - (13 if ln in EX["blk"] else 15 + 3 * ln) - k * g.uniform(7.0, 8.6) - ln * 1.3; far = stop - v * (tc - t) - k * 17 - g.uniform(0, 9) if t < 1e9 else stop
+            T_ = tc + k * 0.62 + g.uniform(0, 0.4); x = T_ - t; q = stop - (v * x + 0 if x > 1.6 else v * 1.6 * (max(0, x) / 1.6) ** 2 if x > 0 else 0) - (0 if x <= 1.6 else 0)
+            if q < 5: continue
+            p, d = along(c, q, side); out.append((p.x, p.y, p.z, math.atan2(d.y, d.x), pal[g.randrange(len(pal))], 9.0 if x < 1.9 else 1.5, 4.0))
+    return out
+def crash_cars():
+    ci, s = PLACE["crash"]; c = CARS["ch"][ci]; W = c["lanes"]; side = (0.5 - W / 2) * 3.4; p, d = along(c, s, side); a = math.atan2(d.y, d.x); q, _ = along(c, s + 4.3, side + 1.0)
+    r_, _ = along(c, s + 12.5, (W / 2 - 1.5) * 3.4); EX["blk"] = {0, 1}; EX["stall"] = (r_.x, r_.y, r_.z, a, (0.02, 0.05, 0.18), 6.0, 2.0); return [(p.x, p.y, p.z, a - 0.16, (0.55, 0.03, 0.03), 0.0, 2.0), (q.x, q.y, q.z, a + 0.62, (0.75, 0.76, 0.78), 6.0, 2.0)]
+def cones(k=1.0):
+    ci, s = PLACE["crash"]; c = CARS["ch"][ci]; W = c["lanes"]; P = []
+    for i in range(12): p, _ = along(c, s - 12 + i * 2.2, (0.5 - W / 2) * 3.4 + 2.1 + 3.2 * sm(clamp(i / 3)) if i < 9 else (0.5 - W / 2) * 3.4 + 5.3); P.append(tuple(p))
+    n = int(len(P) * k); EX["cones"].set(P[:n], [(0, 0, i * 1.7) for i in range(n)])
+@group("a_reports")
+def s_reports(t, s0, s1):
+    k = "a_reports"; sfset("rep"); dusk(elev=14.0, night=0.35); cr, cn, st_, cl_ = WW(k, "crash", frac=0.18), WW(k, "construction", frac=0.26), WW(k, "stalled", frac=0.34), WW(k, "closed", frac=0.42); rp, wn, ct = WW(k, "report", frac=0.52), WW(k, "warns", frac=0.6), WW(k, "cities", frac=0.75)
+    ci, s = PLACE["crash"]; c = CARS["ch"][ci]; X = crash_cars(); Q = queue_cars(t, s0 - 6); rcars(X + [EX["stall"]] + Q, t, haz=(1, 2)); cones()
+    a, b = ease(t, s0, rp), ease(t, rp - 0.3, s1); p0, d = along(c, s + 27, 2.5, 6.5); p1, _ = along(c, s + 33, 4, 10.5); p2, _ = along(c, s + 90, 30, 85); g0 = along(c, s - 8, -2, 1)[0]
+    look(p0.lerp(p1, a).lerp(p2, b), g0.lerp(along(c, s - 150, 0, 0)[0], b), PD(lerp(44, 46, b))); cars_state(t, lambda c_: 0.7, near=(g0.x, g0.y), radius=700, skip={ci})
+    on = {ri for ri in c["ri"]}; traffic_state(ease(t, wn - 0.2, wn + 0.6), lambda ri: 0.14 if ri in on else 0.9, on_fn=lambda ri: 1.0 if CJ["r"][ri]["c"].startswith("motorway") else 0.0, st=1.4)
+    pin = lambda q, ic, t0, t1, up=3.2: ov("pin", p=list(q + V((0, 0, up))), icon=ic, t0=t0, t1=t1, color="#ff4a3d") if t0 <= t < t1 else None
+    L_ = c["lanes"]; side = (0.5 - L_ / 2) * 3.4
+    pin(along(c, s + 2, side)[0], "crash", cr, rp + 9); pin(along(c, s - 12, side + 2.4)[0], "cone", cn, rp, 1.6); pin(V(EX["stall"][:3]), "stalled", st_, rp, 2.4); pin(along(c, s + 13, side + 5)[0], "closed", cl_, rp, 1.6)
+    BIG(t, "CRASH AHEAD", wn, ct - 0.1, px=110, color="#ff5a4a"); ov("signs", t0=ct, t1=s1, items=[["speed", None, WW(k, "speed", frac=0.82)], ["toll", None, WW(k, "tolls", frac=0.9)], ["noentry", None, WW(k, "roads,", frac=0.95) if False else WW(k, "tolls", frac=0.9) + 0.55]])
+
+@group("a_covid")
+def s_covid(t, s0, s1):
+    k = "a_covid"; sfset(); day(); c = CARS["ch"][PLACE["market"][0]]; s = PLACE["market"][1]; u = (t - s0) / (s1 - s0); p, d = along(c, s + 60 * u, -2, 15 + 9 * u); look(p, along(c, s + 70 + 60 * u, 0, 3)[0], PD(48))
+    lk = WW(k, "lockdowns", frac=0.12); hf = WW(k, "half", frac=0.28); em = ease(t, lk - 0.2, hf); cars_state(t, lambda c_: 0.9, dens=0.12, near=tuple(p.xy), radius=700); traffic_state(0.0)
+    tr = WW(k, "trusting", frac=0.6); lw = WW(k, "last", frac=0.66); BIG(t, f"-{50 * em:.0f}%", lk, WW(k, "old", frac=0.35) + 0.6, px=170, sub="world traffic, 2020", color="#ff5a4a"); ov("weeks", t0=WW(k, "old", frac=0.35) + 0.7, t1=s1, fade=ease(t, tr - 0.4, tr + 0.5), glow=ease(t, lw, lw + 0.5))
+
+@group("a_scale")
+def s_scale(t, s0, s1):
+    k = "a_scale"; u = ease(t, s0 - 0.8, s1 + 0.5); globe(lerp(-104, -52, u), lerp(34, 26, u), math.exp(lerp(math.log(2.3), math.log(5.0), u)), fov=30); ob = WW(k, "one", frac=0.2); tw = WW(k, "two", frac=0.7)
+    n = 10 ** 9 * ease(t, ob - 0.5, ob + 0.9); BIG(t, f"{int(n):,}" if n < 1e9 else "1,000,000,000+", ob - 0.5, tw - 0.15, px=130, sub="kilometers driven every day"); BIG(t, "220+", tw, s1, px=170, sub="countries and territories")
+
+@group("q_wrong")
+def s_wrong(t, s0, s1):
+    j = WW("q_wrong", "wrong", frac=0.6); room(t, typed=ADDR, route=1.0, jam=ease(t, j - 0.4, j), eta=MIN if t < j else "31 min", pop=clamp((t - j) / 0.25) if t >= j else 1.0, late=t >= j, dist=trip_mi()); look_phone((0.35 if LAND else 0.33) - 0.03 * ease(t, s0, s1), dy=PY)
+
+@group("a_wrong")
+def s_crash(t, s0, s1):
+    k = "a_wrong"; sfset("rep", "dots"); dusk(elev=12.0, night=0.4); hp = WW(k, "happens", frac=0.3) + 0.15; dr = WW(k, "drivers", frac=0.62); up_ = WW(k, "updates", frac=0.82)
+    ci, s = PLACE["crash"]; c = CARS["ch"][ci]; X = crash_cars(); v = 24.0; w = t - hp
+    if w < 0:   # still driving: the two cars come in one behind the other
+        side = (0.5 - c["lanes"] / 2) * 3.4; A_, da = along(c, s + v * 1.12 * w, side); B_, db = along(c, s + 4.9 + v * 0.62 * w, side); X = [(A_.x, A_.y, A_.z, math.atan2(da.y, da.x), X[0][4], 1.5, 4), (B_.x, B_.y, B_.z, math.atan2(db.y, db.x), X[1][4], 7.0, 4)]
+    elif w < 0.5:
+        e = 1 - (1 - w / 0.5) ** 2; side = (0.5 - c["lanes"] / 2) * 3.4; B0, db = along(c, s + 4.9, side); a0 = math.atan2(db.y, db.x); b = X[1]; X[1] = (lerp(B0.x, b[0], e), lerp(B0.y, b[1], e), b[2], lerp(a0, b[3], e), *b[4:]); a_ = X[0]; X[0] = (*a_[:3], lerp(a0, a_[3], e), *a_[4:])
+    rcars(X + queue_cars(t, hp + 1.6), t, haz=(0, 1) if w > 1.2 else ()); EX["cones"].set([])
+    b = ease(t, hp + 1.8, s1); p0, d = along(c, s + 25, 3.0, 6.0); p2, _ = along(c, s + 170, 60, 170); g0 = along(c, s - 6, -1, 1)[0]; sh = 0.22 * math.exp(-w * 5) * math.sin(w * 60) if w > 0 else 0
+    look(p0.lerp(p2, b) + V((0, 0, sh)), g0.lerp(along(c, s - 230)[0], b), PD(lerp(42, 44, b))); cars_state(t, lambda c_: 0.75, near=(g0.x, g0.y), radius=800, skip={ci})
+    q = EX["last_r"] = [(x[0], x[1], x[2]) for x in queue_cars(t, hp + 1.6)]; on = ease(t, dr - 0.4, dr + 0.3)
+    P = [p for p in q]; EX["dots"].set([(p[0], p[1], p[2] + 3) for p in P], None, [(0.7 * on * (1 + 1.6 * b),) * 3] * len(P), tile=[(1.0, 0.1, 0.05)] * len(P), fx=[(1, 0, 0)] * len(P)); EX["rings"].set([(p[0], p[1], p[2] + 3) for p in P], None, [(1 + 9 * ((t * 0.8 + i * 0.618) % 1),) * 3 for i in range(len(P))], tile=[(1.0, 0.2, 0.1)] * len(P), fx=[(on * (1 - (t * 0.8 + i * 0.618) % 1), 0, 0) for i in range(len(P))])
+    ids = {ri for ri in c["ri"]}; traffic_state(ease(t, up_ - 0.8, up_), lambda ri: 0.14 if ri in ids else 0.9, on_fn=lambda ri: 1.0 if CJ["r"][ri]["c"].startswith("motorway") else 0.0, st=1.5)
+    if w > 0: fill(t, hp, (255, 255, 255), 0.07)
+    BIG(t, MIN, up_ - 0.6, up_ + 0.25, px=150); BIG(t, "31 min", up_ + 0.25, s1, px=170, color="#ff5a4a", sub="updated for everyone behind")
+
+@group("a_end")
+def s_end(t, s0, s1):
+    k = "a_end"; ob = WW(k, "orbi", frac=0.8); m, y, w = WW(k, "millions", frac=0.33), WW(k, "years", frac=0.45), WW(k, "ai", frac=0.55); lg = WW(k, "lucky", frac=0.25)
+    if t < lg + 0.5: room(t, typed=ADDR, route=1.0, eta=MIN, pop=1.0, dist=trip_mi()); look_phone((0.40 if LAND else 0.4) - 0.08 * ease(t, s0, lg + 0.5), dy=PY); return
+    sfset("web", "dots"); dusk(elev=7.0, sun=4.0, strength=0.22, night=0.8); cam(t, [(lg + 0.5, (-520, -420, 260), (-60, 420, 60), 42), (ob, (-1050, -820, 520), (40, 520, 90), 42), (DUR, (-1300, -1050, 640), (80, 560, 150), 42)])
+    cars_state(t, spd_chain, near=(-100, 250), radius=1900); traffic_state(ease(t, y - 0.3, y + 0.5), spd_rush, st=1.6); dots(ease(t, lg + 0.5, m + 0.2) * (1 - 0.75 * ease(t, y, y + 0.6)), size=3.0, up=4, spd=False)
+    k_ = ease(t, w - 0.2, w + 1.6); web(k_, 60 * k_, 0, t, node=5, link=1.3); fill(t, lg + 0.5, (170, 220, 255), 0.18)
 # ==== MAIN
 def state(t):
     OV.clear()
@@ -2913,6 +3492,7 @@ def state(t):
         if t >= s: idx = i
     s0 = starts[idx][0]; s1 = starts[idx + 1][0] if idx + 1 < len(starts) else DUR
     W_["dof"] = None
+    CARS["inst"].o.hide_render = False; traffic_state(0.0)
     starts[idx][1](t, s0, s1)
     cd = W_["cam"].data; cd.dof.use_dof = W_["dof"] is not None
     if cd.dof.use_dof: cd.dof.focus_distance = (W_["cam"].location - W_["dof"]).length; cd.dof.aperture_fstop = 2.2
@@ -2938,7 +3518,7 @@ def line_t(spec):
     return float(spec)
 if __name__ == "__main__":
     argv = sys.argv[1:]; cmd = argv[0] if argv else "still"
-    import time as _tm; _t0 = _tm.time(); build(); print("build", round(_tm.time() - _t0, 1), "s")
+    import time as _tm; _t0 = _tm.time(); build(); build_extra(); print("build", round(_tm.time() - _t0, 1), "s")
     if cmd == "still":
         ts = [line_t(x) for x in argv[1].split(",")]; rs = float(argv[2]) if len(argv) > 2 else 0.5; smp = int(argv[3]) if len(argv) > 3 else 16
         tag = os.environ.get("TESTCAM", "")
@@ -2949,6 +3529,16 @@ if __name__ == "__main__":
         os.makedirs(os.path.join(OUT, "frames"), exist_ok=True); os.makedirs(os.path.join(OUT, "ov"), exist_ok=True)
         for f in range(a, b):
             state(f / FPS); dump_ov(f / FPS, os.path.join(OUT, "ov", f"{f:05d}.json")); render_to(os.path.join(OUT, "frames", f"{f:05d}.png"), rs, smp)
+    elif cmd == "serve":   # builds once, then runs every job file dropped in argv[1] (stills while the shots are being tuned)
+        import glob as _g, traceback; d = argv[1]; open(os.path.join(d, "ready"), "w").close()
+        def _run(p):
+            q = p[:-4]; os.rename(p, q + ".run"); log = open(q + ".log", "w"); globals()["log"] = log
+            try: exec(compile(open(q + ".run").read(), q, "exec"), globals())
+            except Exception: log.write(traceback.format_exc())
+            log.close(); os.rename(q + ".run", q + ".done")
+        while True:
+            for _p in sorted(_g.glob(os.path.join(d, "*.job"))): _run(_p)
+            _tm.sleep(0.2)
     elif cmd == "probe":
         exec(open(argv[1]).read())
     elif cmd == "blend":

@@ -1,0 +1,1 @@
+../../maps-film/source/fetch_assets.py

@@ -1,0 +1,23 @@
+{
+ "events": [],
+ "vo": {
+  "t_intro": 0.3,
+  "q_hook": 4.522,
+  "a_phones": 9.514,
+  "a_colors": 21.651,
+  "q_future": 31.416,
+  "a_history": 36.746,
+  "a_mix": 50.338,
+  "a_super": 56.562,
+  "a_gnn": 64.465,
+  "a_50": 75.359,
+  "a_route": 87.075,
+  "a_reports": 98.275,
+  "a_covid": 110.186,
+  "a_scale": 120.848,
+  "q_wrong": 129.953,
+  "a_wrong": 131.346,
+  "a_end": 141.108
+ },
+ "duration": 156.94
+}

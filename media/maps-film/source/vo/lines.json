@@ -1,0 +1,108 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "t_intro",
+   "text": "Your map says twenty-two minutes, before you've even seen the road. So how does it know?",
+   "dur": 3.992,
+   "at": 0.3
+  },
+  {
+   "key": "q_hook",
+   "text": "You type an address, and the map says: twenty-two minutes. And most of the time, it's right. How can it see the future?",
+   "dur": 4.763,
+   "at": 4.522
+  },
+  {
+   "key": "a_phones",
+   "text": "It starts with phones. When people drive with location turned on, their phones share their speed, without names attached. Put millions together, and every road shows how fast it's moving, right now.",
+   "dur": 11.807,
+   "at": 9.514
+  },
+  {
+   "key": "a_colors",
+   "text": "That's where the colours come from. Green means no delays. Orange: some traffic. Red: slow. And the darker the red, the slower it is.",
+   "dur": 9.435,
+   "at": 21.651
+  },
+  {
+   "key": "q_future",
+   "text": "But right now isn't enough. Your drive takes twenty minutes. By the time you get there, that road could look totally different.",
+   "dur": 5.1,
+   "at": 31.416
+  },
+  {
+   "key": "a_history",
+   "text": "So the map also remembers. It keeps years of traffic history for every road. On one California freeway, cars do sixty-five miles an hour at six in the morning, and fifteen to twenty in the late afternoon.",
+   "dur": 13.261,
+   "at": 36.746
+  },
+  {
+   "key": "a_mix",
+   "text": "Mix the past with the present, and you can guess the future: how busy each road will be at the moment you reach it.",
+   "dur": 5.894,
+   "at": 50.338
+  },
+  {
+   "key": "a_super",
+   "text": "Then comes the AI. Google's DeepMind lab cut the roads into supersegments: chains of road that share lots of traffic.",
+   "dur": 7.573,
+   "at": 56.562
+  },
+  {
+   "key": "a_gnn",
+   "text": "A graph neural network sees those roads as a web. A jam on a side street can spill onto the main road, and the network learns how. It even predicts the delays at turns and merges.",
+   "dur": 10.564,
+   "at": 64.465
+  },
+  {
+   "key": "a_50",
+   "text": "Google says its arrival times were already right on over ninety-seven percent of trips. The new AI made them up to fifty percent more accurate in cities like Sydney, Tokyo and Berlin.",
+   "dur": 11.386,
+   "at": 75.359
+  },
+  {
+   "key": "a_route",
+   "text": "It picks your route too. If one way is about to clog up, it finds you a quieter one. It prefers a highway over small roads with lots of stops, and it avoids gravel and dirt.",
+   "dur": 10.87,
+   "at": 87.075
+  },
+  {
+   "key": "a_reports",
+   "text": "Drivers help as well. A crash, construction, a stalled car, a closed lane: people report them, and the map warns everyone behind. Cities add speed limits, tolls and closed roads.",
+   "dur": 11.581,
+   "at": 98.275
+  },
+  {
+   "key": "a_covid",
+   "text": "Then, in twenty twenty, lockdowns cut world traffic by up to half. Old habits stopped working overnight, so the map started trusting the last two to four weeks over anything older.",
+   "dur": 10.332,
+   "at": 110.186
+  },
+  {
+   "key": "a_scale",
+   "text": "Every day, people drive over one billion kilometres with Google Maps, in more than two hundred and twenty countries and territories.",
+   "dur": 8.775,
+   "at": 120.848
+  },
+  {
+   "key": "q_wrong",
+   "text": "So why is it sometimes wrong?",
+   "dur": 1.164,
+   "at": 129.953
+  },
+  {
+   "key": "a_wrong",
+   "text": "Because nobody can see a crash before it happens. When the unexpected hits, the map finds out from the drivers stuck in it, and updates the time for everyone else.",
+   "dur": 9.431,
+   "at": 131.346
+  },
+  {
+   "key": "a_end",
+   "text": "So next time it says twenty-two minutes, it's not a lucky guess. It's millions of drivers, years of history, and an AI that sees the city as a web. Orbi Transfer dot com. Now you know.",
+   "dur": 13.103,
+   "at": 141.108
+  }
+ ],
+ "duration": 156.34
+}

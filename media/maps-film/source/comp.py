@@ -72,6 +72,14 @@ class Painter:
         f = self.font(F800, 70 * self.k); bb = self.d.textbbox((0, 0), text, font=f, stroke_width=int(4 * self.k))
         tw = bb[2] - bb[0]; x = (self.img.width - tw) / 2 - bb[0]; y = self.CY * self.k - (bb[3] - bb[1]) / 2 - bb[1]
         self.d.text((x, y), text, font=f, fill=(255, 255, 255, 255), stroke_width=int(4 * self.k), stroke_fill=(0, 0, 0, 255))
+    def title(self, t, it):
+        """A layer title (edit.json): clean heavy type with a soft shadow and a fade; `grad` = top and bottom colour, `glow` a halo."""
+        al = fade(t, it["t0"], it["t1"], it.get("fade", 0.25)) if it["t0"] > 0 else min(1.0, (it["t1"] - t) / 0.12); u = min(1.0, (t - it["t0"]) / 0.5); s = 1 + 0.06 * (1 - u) ** 3; px = fitpx(self, it["text"], it["px"]) * s; f = self.font(F800, px * self.k)
+        from PIL import ImageFilter
+        bb = self.d.textbbox((0, 0), it["text"], font=f); w, h = bb[2] - bb[0], bb[3] - bb[1]; pad = int(70 * self.k); o = (pad - bb[0], pad - bb[1]); L = Image.new("L", (w + 2 * pad, h + 2 * pad), 0); ImageDraw.Draw(L).text(o, it["text"], font=f, fill=255); G = Image.new("RGBA", (1, L.height)); c0, c1 = (hexc(c) for c in it.get("grad", ["#ffffff", "#ffffff"]))
+        for y in range(L.height): q = min(1, max(0, (y - pad) / max(1, h))); G.putpixel((0, y), tuple(int(a + (b - a) * q) for a, b in zip(c0[:3], c1[:3])) + (255,))
+        R_ = Image.new("RGBA", L.size, (0, 0, 0, 0)); sh = L.filter(ImageFilter.MaxFilter(2 * int(3 * self.k) + 1)).filter(ImageFilter.GaussianBlur(9 * self.k)).point(lambda v: min(255, int(v * 1.5))); R_.paste((0, 0, 0, 255), (0, int(5 * self.k)), sh); T_ = G.resize(L.size); T_.putalpha(L); R_.alpha_composite(T_)
+        R_.putalpha(R_.getchannel("A").point(lambda v: int(v * max(0.0, al)))); self.img.alpha_composite(R_, (max(0, int(it.get("x", self.BW / 2) * self.k - R_.width / 2)), max(0, int(it["y"] * self.k - R_.height / 2)))); self.d = ImageDraw.Draw(self.img)
     def out(self): return self.img.resize((self.W, self.H), Image.LANCZOS)
 
 def fitpx(p, text, px, margin=70):
@@ -81,6 +89,109 @@ def fitpx(p, text, px, margin=70):
         if bb[2] - bb[0] <= (p.BW - 2 * margin) * p.k: break
         px -= 2
     return px
+# ---------------------------------------------------------------- this film's graphics
+def warp(p, im, q):
+    """Paste picture `im` onto the frame with its corners at q (tl, tr, br, bl; frame base px): the phone's screen."""
+    import numpy as np
+    Q = [p.P(c) for c in q]; x0, y0 = max(0, int(min(c[0] for c in Q)) - 2), max(0, int(min(c[1] for c in Q)) - 2); x1, y1 = min(p.img.width, int(max(c[0] for c in Q)) + 3), min(p.img.height, int(max(c[1] for c in Q)) + 3)
+    if x1 <= x0 or y1 <= y0 or any(c[2] <= 0 for c in q): return
+    M, v = [], []
+    for (X, Y), (u, w) in zip(Q, ((0, 0), (im.width, 0), (im.width, im.height), (0, im.height))):
+        X -= x0; Y -= y0; M += [[X, Y, 1, 0, 0, 0, -u * X, -u * Y], [0, 0, 0, X, Y, 1, -w * X, -w * Y]]; v += [u, w]
+    c = np.linalg.solve(np.array(M, float), np.array(v, float)); w_ = math.dist(Q[0], Q[1])   # shrink first when the phone is small on screen (no shimmer)
+    k = max(1.0, im.width / max(w_, 1))
+    if k > 1.4: n = im.resize((max(2, int(im.width / k)), max(2, int(im.height / k))), Image.LANCZOS); fx, fy = n.width / im.width, n.height / im.height; c = c * np.array([fx] * 3 + [fy] * 3 + [1, 1]); im = n
+    o = im.transform((x1 - x0, y1 - y0), Image.PERSPECTIVE, tuple(c), Image.BICUBIC); p.img.alpha_composite(o, (x0, y0)); p.d = ImageDraw.Draw(p.img)
+ROUTE = None
+def phone_ui(u):
+    """The words and the route on the phone's map (720 x 1480, see-through where the rendered map shows)."""
+    global ROUTE
+    if ROUTE is None: ROUTE = json.load(open(os.path.join(HERE, "route.json")))
+    k = 2; im = Image.new("RGBA", (720 * k, 1480 * k), (0, 0, 0, 0)); d = ImageDraw.Draw(im); F = lambda px, f=F800: ImageFont.truetype(f, int(px * k)); B = lambda *b: [q * k for q in b]
+    R_ = u.get("route", 0); n = len(ROUTE); jam = u.get("jam", 0)
+    if R_ > 0:
+        m = max(2, int(n * R_)); pts = [(x * k, y * k) for x, y in ROUTE[:m]]
+        for w, c in ((22, (20, 70, 170, 255)), (15, (52, 130, 255, 255))): d.line(pts, fill=c, width=w * k, joint="curve")
+        if jam > 0: a = int(n * 0.45); d.line([(x * k, y * k) for x, y in ROUTE[a:max(a + 2, int(a + (n * 0.85 - a) * jam))]], fill=(235, 45, 40, 255), width=15 * k, joint="curve")
+        x, y = ROUTE[0]; d.ellipse(B(x - 17, y - 17, x + 17, y + 17), fill=(255, 255, 255, 255), outline=(30, 40, 60, 255), width=6 * k)
+        if R_ > 0.97: x, y = ROUTE[-1]; d.polygon(B(x, y, x - 24, y - 44, x + 24, y - 44), fill=(225, 40, 50, 255)); d.ellipse(B(x - 32, y - 88, x + 32, y - 24), fill=(225, 40, 50, 255)); d.ellipse(B(x - 12, y - 68, x + 12, y - 44), fill=(255, 255, 255, 255))
+    ink = (24, 28, 38, 255); d.text((48 * k, 30 * k), "5:01", font=F(32), fill=ink)
+    for j in range(4): d.rounded_rectangle(B(590 + j * 15, 62 - 8 * j - 6, 600 + j * 15, 64), 2 * k, fill=ink)
+    d.rounded_rectangle(B(655, 38, 700, 62), 6 * k, outline=ink, width=3 * k); d.rectangle(B(660, 43, 688, 57), fill=ink)
+    d.rounded_rectangle(B(30, 94, 696, 198), 52 * k, fill=(30, 40, 60, 45)); d.rounded_rectangle(B(28, 88, 692, 190), 51 * k, fill=(255, 255, 255, 255))
+    x, y = 74, 132; d.ellipse(B(x - 16, y - 16, x + 14, y + 14), outline=(90, 100, 120, 255), width=6 * k); d.line(B(x + 10, y + 10, x + 24, y + 24), fill=(90, 100, 120, 255), width=7 * k)
+    tx = u.get("typed", ""); f = F(46); d.text((122 * k, 110 * k), tx or "Where to?", font=f, fill=ink if tx else (140, 148, 165, 255))
+    if u.get("caret") and (u["caret_t"] * 1.6) % 1 < 0.6: xx = 122 * k + d.textlength(tx, font=f) + 5 * k; d.rectangle([xx, 112 * k, xx + 4 * k, 164 * k], fill=(50, 120, 255, 255))
+    if u.get("eta"):
+        q = u.get("pop", 1); q = 1 - (1 - q) ** 3; dy = (1 - q) * 330; late = u.get("late"); d.rounded_rectangle(B(18, 1130 + dy, 702, 1530 + dy), 44 * k, fill=(30, 40, 60, 40)); d.rounded_rectangle(B(18, 1122 + dy, 702, 1530 + dy), 44 * k, fill=(255, 255, 255, 255))
+        d.text((56 * k, (1146 + dy) * k), u["eta"], font=F(120), fill=(214, 40, 36, 255) if late else (18, 140, 66, 255)); d.text((58 * k, (1296 + dy) * k), u.get("dist", ""), font=F(44), fill=(90, 98, 115, 255))
+        d.text((58 * k, (1354 + dy) * k), "slower than usual" if late else "fastest route", font=F(40, F75), fill=(90, 98, 115, 255)); d.rounded_rectangle(B(478, 1306 + dy, 664, 1408 + dy), 51 * k, fill=(36, 112, 245, 255)); d.text((571 * k, (1357 + dy) * k), "GO", font=F(54), fill=(255, 255, 255, 255), anchor="mm")
+    d.rounded_rectangle(B(260, 1452, 460, 1462), 5 * k, fill=(30, 34, 44, 220))
+    m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, im.width - 1, im.height - 1], 90 * k, fill=255); im.putalpha(Image.composite(im.getchannel("A"), Image.new("L", im.size, 0), m)); return im
+def icon(d, k, kind, cx, cy, s, al=255, col=(255, 255, 255)):
+    """Simple road signs, drawn (s = half size, px)."""
+    W_ = col + (al,); L_ = lambda *q, w=0.16: d.line([((cx + x * s), (cy + y * s)) for x, y in q], fill=W_, width=max(2, int(w * s)), joint="curve"); PG = lambda q, c=W_: d.polygon([(cx + x * s, cy + y * s) for x, y in q], fill=c); E = lambda x, y, r, c=W_: d.ellipse([cx + (x - r) * s, cy + (y - r) * s, cx + (x + r) * s, cy + (y + r) * s], fill=c)
+    car = lambda ox, oy, z, c=W_: (PG([(ox - .62 * z, oy + .2 * z), (ox - .6 * z, oy - .08 * z), (ox - .32 * z, oy - .14 * z), (ox - .16 * z, oy - .4 * z), (ox + .28 * z, oy - .4 * z), (ox + .42 * z, oy - .12 * z), (ox + .62 * z, oy - .04 * z), (ox + .64 * z, oy + .2 * z)], c), E(ox - .34 * z, oy + .2 * z, .15 * z, c), E(ox + .34 * z, oy + .2 * z, .15 * z, c))
+    if kind == "crash": car(-.36, .1, .72); car(.40, .1, .72); L_((-.0, -.62), (.02, -.32), w=.1); L_((-.3, -.52), (-.16, -.3), w=.1); L_((.32, -.52), (.18, -.3), w=.1)
+    elif kind == "cone": PG([(-.1, -.62), (.1, -.62), (.38, .4), (-.38, .4)]); PG([(-.58, .4), (.58, .4), (.58, .56), (-.58, .56)]); d.line([(cx - .21 * s, cy - .1 * s), (cx + .21 * s, cy - .1 * s)], fill=(230, 60, 50, al), width=int(.17 * s))
+    elif kind == "stalled": car(0, .12, 1.0); E(-.62, -.1, .1); E(.66, -.02, .1); L_((0, -.72), (0, -.46), w=.13)
+    elif kind == "closed": L_((-.45, -.45), (.45, .45), w=.2); L_((-.45, .45), (.45, -.45), w=.2)
+    elif kind == "highway": PG([(-.16, -.6), (-.02, -.6), (-.12, .6), (-.62, .6)]); PG([(.02, -.6), (.16, -.6), (.62, .6), (.12, .6)])
+def sign(p, kind, cx, cy, r, al, good):
+    """A round tile with a road sign, and a green tick or red cross under it."""
+    k = p.k; d = p.d; A = int(255 * al); f = lambda px: p.font(F800, px * k); X, Y, R_ = cx * k, cy * k, r * k; tx = lambda s_, px, c, dy=0: d.text((X, Y + dy * k), s_, font=f(px), fill=c + (A,), anchor="mm")
+    if kind == "highway": d.rounded_rectangle([X - R_, Y - R_, X + R_, Y + R_], 0.22 * R_, fill=(16, 110, 62, A), outline=(255, 255, 255, A), width=int(5 * k)); icon(d, k, "highway", X, Y, R_ * 0.95, A)
+    elif kind == "stops": q = [(X + R_ * 1.06 * math.cos(math.radians(22.5 + 45 * i)), Y + R_ * 1.06 * math.sin(math.radians(22.5 + 45 * i))) for i in range(8)]; d.polygon(q, fill=(200, 28, 36, A), outline=(255, 255, 255, A), width=int(6 * k)); tx("STOP", r * 0.62, (255, 255, 255))
+    elif kind == "gravel":
+        q = [(X, Y - R_ * 1.15), (X + R_ * 1.15, Y), (X, Y + R_ * 1.15), (X - R_ * 1.15, Y)]; d.polygon(q, fill=(248, 190, 30, A), outline=(20, 20, 20, A), width=int(6 * k)); tx("GRAVEL", r * 0.40, (20, 20, 20), -0.12 * r); tx("ROAD", r * 0.40, (20, 20, 20), 0.3 * r)
+    elif kind == "speed": d.rounded_rectangle([X - R_ * .82, Y - R_ * 1.05, X + R_ * .82, Y + R_ * 1.05], .14 * R_, fill=(255, 255, 255, A), outline=(20, 20, 20, A), width=int(6 * k)); tx("SPEED", r * .36, (20, 20, 20), -.66 * r); tx("LIMIT", r * .36, (20, 20, 20), -.3 * r); tx("35", r * .95, (20, 20, 20), .38 * r)
+    elif kind == "toll": d.rounded_rectangle([X - R_ * 1.02, Y - R_ * .8, X + R_ * 1.02, Y + R_ * .8], .16 * R_, fill=(24, 84, 180, A), outline=(255, 255, 255, A), width=int(6 * k)); tx("TOLL", r * .62, (255, 255, 255), -.24 * r); tx("$", r * .62, (255, 224, 90), .36 * r)
+    elif kind == "noentry": d.ellipse([X - R_, Y - R_, X + R_, Y + R_], fill=(200, 28, 36, A), outline=(255, 255, 255, A), width=int(6 * k)); d.rectangle([X - .68 * R_, Y - .18 * R_, X + .68 * R_, Y + .18 * R_], fill=(255, 255, 255, A))
+    if good is not None:
+        q = .3 * R_; bx, by = X + R_ * .82, Y + R_ * .82; d.ellipse([bx - q * 1.35, by - q * 1.35, bx + q * 1.35, by + q * 1.35], fill=((30, 175, 85, A) if good else (225, 45, 40, A)), outline=(255, 255, 255, A), width=int(4 * k)); w = int(.3 * q)
+        if good: d.line([(bx - .6 * q, by), (bx - .12 * q, by + .5 * q), (bx + .65 * q, by - .5 * q)], fill=(255, 255, 255, A), width=w, joint="curve")
+        else: d.line([(bx - .5 * q, by - .5 * q), (bx + .5 * q, by + .5 * q)], fill=(255, 255, 255, A), width=w); d.line([(bx - .5 * q, by + .5 * q), (bx + .5 * q, by - .5 * q)], fill=(255, 255, 255, A), width=w)
+def smooth(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
+def graphics(p, it, t, al):
+    k, d = p.k, p.d; A = int(255 * al); L = p.BW > p.BH; f = lambda px, q=F800: p.font(q, px * k)
+    if it["k"] == "screen": warp(p, phone_ui({**it["ui"], "caret_t": t}), it["pts2"])
+    elif it["k"] == "pin":
+        q = it["p2"]
+        if q[2] <= 0: return
+        u = min(1, (t - it["t0"]) / 0.35); s = 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2; r = 62 * k * max(0.02, s); X, Y = p.P(q); cy = Y - 1.7 * r; c = hexc(it["color"], A)
+        d.polygon([(X, Y), (X - .62 * r, cy + .78 * r), (X + .62 * r, cy + .78 * r)], fill=(255, 255, 255, A)); d.ellipse([X - r * 1.09, cy - r * 1.09, X + r * 1.09, cy + r * 1.09], fill=(255, 255, 255, A)); d.ellipse([X - r, cy - r, X + r, cy + r], fill=c); icon(d, k, it["icon"], X, cy, r * .78, A)
+    elif it["k"] == "signs":
+        n = len(it["items"]); r = 96 if L else 100; gap = 330 if L else 310; y = 270 if L else 470
+        for i, (kd, good, t0) in enumerate(it["items"]):
+            u = min(1, max(0, (t - t0) / 0.35))
+            if u > 0: s = 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2; sign(p, kd, p.BW / 2 + (i - (n - 1) / 2) * gap, y, max(2, r * s), al, good)
+    elif it["k"] == "chart":
+        x0, y0, w, h = (130, 190, 760, 250) if L else (110, 330, 860, 330); X = lambda q: (x0 + (q - 5) / 16 * w) * k; Y = lambda v: (y0 + h - v / 75 * h) * k
+        d.rounded_rectangle([(x0 - 60) * k, (y0 - 62) * k, (x0 + w + 40) * k, (y0 + h + 60) * k], 26 * k, fill=(10, 14, 24, int(190 * al)))
+        for v in (20, 40, 60): d.line([(X(5), Y(v)), (X(21), Y(v))], fill=(255, 255, 255, int(45 * al)), width=int(2 * k)); d.text((X(5) - 10 * k, Y(v)), str(v), font=f(24, F75), fill=(200, 210, 225, A), anchor="rm")
+        for q, s in ((6, "6 AM"), (9, "9"), (12, "NOON"), (15, "3"), (18, "6 PM"), (21, "9")): d.text((X(q), Y(0) + 26 * k), s, font=f(24, F75), fill=(200, 210, 225, A), anchor="mm")
+        d.text(((x0 - 36) * k, (y0 - 36) * k), "SPEED THROUGH THE DAY (mph) · illustration", font=f(26, F75), fill=(200, 210, 225, A), anchor="lm"); C = it["curve"]; end = 5 + 16 * it["prog"]; pts = []
+        for i in range(161):
+            q = 5 + 16 * i / 160
+            if q > end: break
+            j = max(m for m in range(len(C) - 1) if C[m][0] <= q); u = smooth((q - C[j][0]) / (C[j + 1][0] - C[j][0])); pts.append((q, C[j][1] + (C[j + 1][1] - C[j][1]) * u))
+        for a, b in zip(pts, pts[1:]): v = b[1]; d.line([(X(a[0]), Y(a[1])), (X(b[0]), Y(b[1]))], fill=((60, 235, 120) if v > 50 else (255, 165, 50) if v > 30 else (255, 70, 55)) + (A,), width=int(9 * k), joint="curve")
+        for q, v, s1, s2 in it["marks"]:
+            if q <= end: r = 13 * k; d.ellipse([X(q) - r, Y(v) - r, X(q) + r, Y(v) + r], fill=(255, 255, 255, A)); d.text((X(q) + (24 * k if q < 12 else 0), Y(v) - (4 if q < 12 else 44) * k), s2, font=f(44), fill=(255, 255, 255, A), anchor="lm" if q < 12 else "mm", stroke_width=int(3 * k), stroke_fill=(0, 0, 0, A))
+    elif it["k"] == "trips":   # 100 trips as little cars: 97 arrive on time
+        x0, y0, s = (140, 330, 56) if L else (150, 560, 80); n = it["n"]; bad = {23, 58, 86}
+        for i in range(100):
+            u = smooth(n * 14 - i * 0.13) if n < 1 else 1
+            if u <= 0: continue
+            cx, cy = (x0 + (i % 10) * s) * k, (y0 + (i // 10) * s) * k; c = (250, 75, 60) if i in bad else (60, 225, 115); a = int(A * u); z = s * .42 * k; d.rounded_rectangle([cx - z, cy - z, cx + z, cy + z], 9 * k, fill=(10, 16, 26, int(170 * u * al)))
+            q = [(-.62, .2), (-.6, -.08), (-.32, -.14), (-.16, -.4), (.28, -.4), (.42, -.12), (.62, -.04), (.64, .2)]; d.polygon([(cx + x * z * 1.15, cy + y * z * 1.15) for x, y in q], fill=c + (a,))
+            for x in (-.34, .34): d.ellipse([cx + (x - .17) * z * 1.15, cy + .05 * z, cx + (x + .17) * z * 1.15, cy + .43 * z], fill=c + (a,))
+    elif it["k"] == "weeks":   # one year of weeks: the old ones fade, the last four glow
+        x0, y0, sx, sy = (330, 170, 98, 84) if L else (130, 420, 63, 84); cols = 13 if L else 13; d.text((p.BW / 2 * k, (y0 - 66) * k), "TRAFFIC HISTORY, WEEK BY WEEK", font=f(36 if L else 38), fill=(255, 255, 255, A), anchor="mm", stroke_width=int(3 * k), stroke_fill=(0, 0, 0, A))
+        for i in range(52):
+            new = i >= 48; u = it["fade"]; g = it["glow"]; cx, cy = (x0 + (i % cols + .5) * sx) * k, (y0 + (i // cols + .5) * sy) * k; w, h = sx * .43 * k, sy * .41 * k; h2 = h * (1 + .12 * g * new)
+            c = (255, 205, 60) if new and g > .5 else (110, 180, 255); a = int(A * ((1 - .82 * u) if not new else 1)); d.rounded_rectangle([cx - w, cy - h2, cx + w, cy + h2], 9 * k, fill=c + (int(a * .85),), outline=(255, 255, 255, a) if new and g > 0 else None, width=int(4 * k))
+        if it["glow"] > 0.3: d.text((p.BW / 2 * k, (y0 + 4 * sy + 52) * k), "THE LAST 2-4 WEEKS COUNT MOST", font=f(44 if L else 46), fill=(255, 214, 80, int(A * it["glow"])), anchor="mm", stroke_width=int(4 * k), stroke_fill=(0, 0, 0, int(A * it["glow"])))
 def fade(t, t0, t1, f=0.3): return max(0.0, min(1.0, (t - t0) / f, (t1 - t) / f))
 PICTURE = ("fill", "bloom")   # overlay kinds that belong to the picture; all the rest is text / graphics, laid on later by kit/edit.py
 def draw(t, items, W, H, captions=True):
@@ -93,10 +204,13 @@ def draw(t, items, W, H, captions=True):
         if it["k"] == "counter":
             f = p.font(F800, fitpx(p, it["text"], it.get("px", 92)) * p.k); bb = p.d.textbbox((0, 0), it["text"], font=f); tw, th = bb[2] - bb[0], bb[3] - bb[1]
             x = it.get("x", p.BW / 2) * p.k; y = it.get("y", 300) * p.k; p.boxes.append((x - tw / 2 - 20 * p.k, y - 20 * p.k, x + tw / 2 + 20 * p.k, y + th + (90 if it.get("sub") else 30) * p.k))
-    for it in sorted(items, key=lambda i: 0 if i["k"] == "fill" else 1):
-        k = it["k"]; col = hexc(it.get("color", "#ffffff")); al = fade(t, it["t0"], it["t1"]); ca = col[:3] + (int(255 * al),)
+    for it in sorted(items, key=lambda i: {"fill": 0, "screen": 1}.get(i["k"], 2)):
+        k = it["k"]
+        if k == "title": p.title(t, it); continue
+        col = hexc(it.get("color", "#ffffff")); al = fade(t, it["t0"], it["t1"]); ca = col[:3] + (int(255 * al),)
         if al <= 0: continue
-        if k == "label":
+        if k in ("screen", "pin", "signs", "chart", "trips", "weeks"): graphics(p, it, t, al)
+        elif k == "label":
             q = it["p2"]
             if p.on(q):
                 X, Y = p.P(q); r = 9 * p.k
