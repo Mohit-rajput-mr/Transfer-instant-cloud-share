@@ -26,83 +26,107 @@
    "at": 21.651
   },
   {
+   "key": "b_sensors",
+   "text": "It wasn't always phones. When live traffic arrived in 2007, it covered about 30 American cities, using sensors along the roads. In 2009, phones joined in, and suddenly the city streets lit up too.",
+   "dur": 13.656,
+   "at": 31.416
+  },
+  {
+   "key": "b_cart",
+   "text": "You can even trick it. In 2020, a Berlin artist loaded 99 phones into a handcart, and walked down an empty street. The map saw 99 slow drivers, and turned the road red.",
+   "dur": 13.174,
+   "at": 45.402
+  },
+  {
    "key": "q_future",
    "text": "But right now isn't enough. Your drive takes twenty minutes. By the time you get there, that road could look totally different.",
    "dur": 5.1,
-   "at": 31.416
+   "at": 58.936
   },
   {
    "key": "a_history",
    "text": "So the map also remembers. It keeps years of traffic history for every road. On one California freeway, cars do sixty-five miles an hour at six in the morning, and fifteen to twenty in the late afternoon.",
    "dur": 13.261,
-   "at": 36.746
+   "at": 64.266
   },
   {
    "key": "a_mix",
    "text": "Mix the past with the present, and you can guess the future: how busy each road will be at the moment you reach it.",
    "dur": 5.894,
-   "at": 50.338
+   "at": 77.858
   },
   {
    "key": "a_super",
    "text": "Then comes the AI. Google's DeepMind lab cut the roads into supersegments: chains of road that share lots of traffic.",
    "dur": 7.573,
-   "at": 56.562
+   "at": 84.082
   },
   {
    "key": "a_gnn",
    "text": "A graph neural network sees those roads as a web. A jam on a side street can spill onto the main road, and the network learns how. It even predicts the delays at turns and merges.",
    "dur": 10.564,
-   "at": 64.465
+   "at": 91.985
   },
   {
    "key": "a_50",
    "text": "Google says its arrival times were already right on over ninety-seven percent of trips. The new AI made them up to fifty percent more accurate in cities like Sydney, Tokyo and Berlin.",
    "dur": 11.386,
-   "at": 75.359
+   "at": 102.879
   },
   {
    "key": "a_route",
    "text": "It picks your route too. If one way is about to clog up, it finds you a quieter one. It prefers a highway over small roads with lots of stops, and it avoids gravel and dirt.",
    "dur": 10.87,
-   "at": 87.075
+   "at": 114.595
+  },
+  {
+   "key": "b_eco",
+   "text": "It can even save you fuel. Google Maps looks for the route with fewer hills, less traffic, and a steadier speed. In two years, Google says, that saved as much carbon as taking half a million cars off the road for a year.",
+   "dur": 12.527,
+   "at": 125.795
   },
   {
    "key": "a_reports",
    "text": "Drivers help as well. A crash, construction, a stalled car, a closed lane: people report them, and the map warns everyone behind. Cities add speed limits, tolls and closed roads.",
    "dur": 11.581,
-   "at": 98.275
+   "at": 138.675
   },
   {
    "key": "a_covid",
    "text": "Then, in twenty twenty, lockdowns cut world traffic by up to half. Old habits stopped working overnight, so the map started trusting the last two to four weeks over anything older.",
    "dur": 10.332,
-   "at": 110.186
+   "at": 150.586
+  },
+  {
+   "key": "b_light",
+   "text": "And now it's helping fix the traffic itself. A project called Green Light studies how cars stop and go, then helps cities retime their traffic lights. Google says that can mean up to thirty percent fewer stops.",
+   "dur": 12.82,
+   "at": 161.248
   },
   {
    "key": "a_scale",
    "text": "Every day, people drive over one billion kilometres with Google Maps, in more than two hundred and twenty countries and territories.",
    "dur": 8.775,
-   "at": 120.848
+   "at": 174.408
   },
   {
    "key": "q_wrong",
    "text": "So why is it sometimes wrong?",
    "dur": 1.164,
-   "at": 129.953
+   "at": 183.513
   },
   {
    "key": "a_wrong",
    "text": "Because nobody can see a crash before it happens. When the unexpected hits, the map finds out from the drivers stuck in it, and updates the time for everyone else.",
    "dur": 9.431,
-   "at": 131.346
+   "at": 184.906
   },
   {
    "key": "a_end",
    "text": "So next time it says twenty-two minutes, it's not a lucky guess. It's millions of drivers, years of history, and an AI that sees the city as a web. Orbi Transfer dot com. Now you know.",
    "dur": 13.103,
-   "at": 141.108
+   "at": 194.668
   }
  ],
- "duration": 156.34
+ "duration": 209.9
 }

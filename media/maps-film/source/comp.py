@@ -192,6 +192,16 @@ def graphics(p, it, t, al):
             new = i >= 48; u = it["fade"]; g = it["glow"]; cx, cy = (x0 + (i % cols + .5) * sx) * k, (y0 + (i // cols + .5) * sy) * k; w, h = sx * .43 * k, sy * .41 * k; h2 = h * (1 + .12 * g * new)
             c = (255, 205, 60) if new and g > .5 else (110, 180, 255); a = int(A * ((1 - .82 * u) if not new else 1)); d.rounded_rectangle([cx - w, cy - h2, cx + w, cy + h2], 9 * k, fill=c + (int(a * .85),), outline=(255, 255, 255, a) if new and g > 0 else None, width=int(4 * k))
         if it["glow"] > 0.3: d.text((p.BW / 2 * k, (y0 + 4 * sy + 52) * k), "THE LAST 2-4 WEEKS COUNT MOST", font=f(44 if L else 46), fill=(255, 214, 80, int(A * it["glow"])), anchor="mm", stroke_width=int(4 * k), stroke_fill=(0, 0, 0, int(A * it["glow"])))
+def profile(p, it, t, al):
+    """Two routes seen from the side: real height above the sea along each way, drawn as the routes are drawn."""
+    k, d = p.k, p.d; A = int(255 * al); L = p.BW > p.BH; f = lambda px, q=F800: p.font(q, px * k); x0, y0, w, h = (120, 170, 700, 230) if L else (110, 330, 860, 300); top = max(max(it["ha"]), max(it["hb"])) * 1.12
+    d.rounded_rectangle([(x0 - 50) * k, (y0 - 66) * k, (x0 + w + 40) * k, (y0 + h + 34) * k], 26 * k, fill=(10, 14, 24, int(190 * al))); d.text(((x0 - 22) * k, (y0 - 36) * k), "THE SAME TRIP, SEEN FROM THE SIDE", font=f(26, F75), fill=(200, 210, 225, A), anchor="lm"); d.line([(x0 * k, (y0 + h) * k), ((x0 + w) * k, (y0 + h) * k)], fill=(255, 255, 255, int(90 * al)), width=int(2 * k))
+    for H, u, c, txt in ((it["ha"], it["pa"], (255, 140, 50), it["ta"]), (it["hb"], it["pb"], (70, 230, 120), it["tb"])):
+        n = len(H); m = int(u * (n - 1)); q = [((x0 + w * i / (n - 1)) * k, (y0 + h - H[i] / top * h) * k) for i in range(m + 1)]
+        if m < 2: continue
+        im = Image.new("RGBA", p.img.size, (0, 0, 0, 0)); ImageDraw.Draw(im).polygon(q + [(q[-1][0], (y0 + h) * k), (q[0][0], (y0 + h) * k)], fill=c + (int(60 * al),)); p.img.alpha_composite(im); d.line(q, fill=c + (A,), width=int(8 * k), joint="curve")
+        X, Y = q[-1]; r = 11 * k; d.ellipse([X - r, Y - r, X + r, Y + r], fill=(255, 255, 255, A))
+        if u > 0.75: j = max(range(n), key=lambda i: H[i]); a2 = int(A * min(1, (u - 0.75) / 0.2)); up = c[0] > 200; d.text(((x0 + w * (0.30 if up else 0.74)) * k, (y0 + (12 if up else h * 0.52)) * k), txt, font=f(36), fill=c + (a2,), anchor="mm", stroke_width=int(4 * k), stroke_fill=(0, 0, 0, a2))
 def fade(t, t0, t1, f=0.3): return max(0.0, min(1.0, (t - t0) / f, (t1 - t) / f))
 PICTURE = ("fill", "bloom")   # overlay kinds that belong to the picture; all the rest is text / graphics, laid on later by kit/edit.py
 def draw(t, items, W, H, captions=True):
@@ -209,7 +219,8 @@ def draw(t, items, W, H, captions=True):
         if k == "title": p.title(t, it); continue
         col = hexc(it.get("color", "#ffffff")); al = fade(t, it["t0"], it["t1"]); ca = col[:3] + (int(255 * al),)
         if al <= 0: continue
-        if k in ("screen", "pin", "signs", "chart", "trips", "weeks"): graphics(p, it, t, al)
+        if k == "profile": profile(p, it, t, al)
+        elif k in ("screen", "pin", "signs", "chart", "trips", "weeks"): graphics(p, it, t, al)
         elif k == "label":
             q = it["p2"]
             if p.on(q):

@@ -131,6 +131,28 @@ if "a_50" in T:
     for i in range(50): blip(880 + 9 * i, t1 + 0.026 * i, 0.010, -0.6 + 0.024 * i, 0.04)
     sfx(ding, t1 + 1.35, 0.04); hum(((82.4, 0.5), (123.5, 0.3), (246.9, 0.12)), 0.012, win(at("a_50", "new") or E["a_50"], E["a_50"]))
     for w in ("sydney", "tokyo", "berlin"): sfx(lambda t0: ping(1318.5, t0, 0.028, 0.2, 0.9), at("a_50", w))
+# ---- before phones: cars over the road sensors, each a soft electric tick; then the small streets light up one by one
+street("b_sensors", 0.034)
+if "b_sensors" in T:
+    t9 = at("b_sensors", "2009") or T["b_sensors"] + 0.68 * (E["b_sensors"] - T["b_sensors"]); tl = at("b_sensors", "lit") or E["b_sensors"] - 1
+    for i, t0 in enumerate(np.arange(T["b_sensors"] + 0.5, t9 - 0.6, 0.62)): ping(587.3 * 2 ** ((0, 7, 3, 10)[i % 4] / 12), t0 + rng.uniform(-0.12, 0.12), 0.016, (-0.4, 0.4, 0.0)[i % 3], 0.3)
+    for t0 in np.sort(rng.uniform(tl - 0.8, tl + 0.5, 46)): blip(rng.choice((1046.5, 1318.5, 1568, 1760)), t0, 0.007, rng.uniform(-0.8, 0.8), 0.06)
+# ---- the handcart: two steps a metre and a half, wooden wheels on asphalt, then ninety-nine cars that are not there, then red
+if "b_cart" in T:
+    a, b = T["b_cart"], E["b_cart"]; m = win(a, b, 0.4); bed(80, 420, 0.012, m); n1 = at("b_cart", "99", 1) or a + 0.72 * (b - a); rd = at("b_cart", "red") or b - 0.6; near_ = win(a, n1 + 0.6, 0.5)
+    rr = norm(bp(rng.standard_normal(N), 120, 900)) * (0.55 + 0.45 * np.abs(np.sin(2 * np.pi * 0.79 * tt)) ** 3) * near_; put(rr, 0, 0.020, 0.1)
+    for i, t0 in enumerate(np.arange(a + 0.25, n1 + 0.6, 0.57)): put(lpf(noise(0.09, 90, 2600), 1500) * dec(0.09, 48), t0, 0.055, (-0.12, 0.12)[i % 2]); put(noise(0.05, 700, 3000) * dec(0.05, 90), t0 + 0.23, 0.012, 0.15)
+    for i in range(33): blip(660 + 14 * i, n1 - 0.3 + 0.066 * i, 0.009, -0.7 + 0.042 * i, 0.05)
+    put(sweep(420, 120, 1.0) * env(int(1.0 * SR), 0.1, 0.5), rd - 0.25, 0.05); chord(rd - 0.1, (220, 233.1, 329.6), 1.2, 0.012)
+# ---- the fuel saver: one way strains uphill, the other hums along; then a field of silent cars
+if "b_eco" in T:
+    a = T["b_eco"]; bed(60, 420, 0.018, win(a, E["b_eco"])); put(sweep(150, 330, 1.5) * env(int(1.5 * SR), 0.3, 0.3), a + 0.2, 0.020, -0.3); sfx(lambda t0: (put(sweep(300, 520, 1.6) * env(int(1.6 * SR), 0.3, 0.4), t0 - 1.1, 0.020, 0.3), chord(t0, (523.25, 659.25, 784), 1.5, 0.011)), at("b_eco", "hills")); sfx(lambda t0: (whoosh(t0 - 1.0, 0.9, 0.09), ding(t0, 0.035)), at("b_eco", "half"))
+# ---- the traffic lights: a waiting street, then relays click green one after another and the engines pull away
+street("b_light", 0.026)
+if "b_light" in T:
+    sfx(lambda t0: chord(t0, (392, 493.9, 587.3), 1.4, 0.010), at("b_light", "green")); tr = at("b_light", "retime") or at("b_light", "re-time") or T["b_light"] + 0.58 * (E["b_light"] - T["b_light"])
+    for i in range(10): click(tr - 0.1 + 0.32 * i, 0.06, -0.3 + 0.06 * i); ping(659.25 * 2 ** ((0, 2, 4, 7, 9, 12, 14, 16, 19, 21)[i] / 12), tr - 0.08 + 0.32 * i, 0.020, -0.3 + 0.06 * i, 0.5)
+    m = win(tr + 0.2, E["b_light"], 0.8); bed(50, 260, 0.045, m); sfx(ding, at("b_light", "30%") or at("b_light", "30") or at("b_light", "thirty"), 0.045)
 # ---- the route: one jams, the other draws itself, three signs
 if "a_route" in T:
     sfx(lambda t0: put(sweep(360, 140, 0.9) * env(int(0.9 * SR), 0.1, 0.5), t0, 0.04), at("a_route", "clog", 0, -0.2)); sfx(lambda t0: put(sweep(300, 1100, 1.4) * env(int(1.4 * SR), 0.3, 0.4), t0, 0.022), at("a_route", "quieter", 0, -0.5))
