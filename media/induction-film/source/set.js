@@ -39,7 +39,7 @@ veg("yellow_onion", 0.5, 0.1, 0.3, 1, CT + 0.041); veg("yellow_onion", 0.6, 0.02
 // ---------- steel plate ----------
 const brushed = (() => { const t = H.canvasTex(512, 512, (g) => { g.fillStyle = "#808080"; g.fillRect(0, 0, 512, 512); H.reseed(3); for (let i = 0; i < 5200; i++) { const v = 90 + H.rnd() * 90; g.fillStyle = `rgba(${v},${v},${v},0.32)`; g.fillRect(H.rnd() * 512 - 80, H.rnd() * 512, 60 + H.rnd() * 220, 1); } }); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
 export const steel = (c = 0xb9bdc0, r = 0.62, o = {}) => metal(c, r, { roughnessMap: brushed, bumpMap: brushed, bumpScale: 0.25, ...o });
-export const plateMat = steel(0x9da2a6, 0.75, { emissive: 0xff3a08, emissiveIntensity: 0, transparent: true });
+export const plateMat = steel(0x9da2a6, 0.75, { emissive: 0xff6a10, emissiveIntensity: 0, transparent: true });
 export const plate = add(box(0.46, 0.008, 0.3, 0.003), plateMat, 0, CT + 0.004, OZ + 0.05);
 
 // ---------- horseshoe magnet: origin at the centre of its bend, poles along −y; N red, S blue, bare steel tips ----------

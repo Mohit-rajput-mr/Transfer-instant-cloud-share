@@ -10,8 +10,7 @@ const { V, clamp, lerp, smooth, ease, prog, win, at, end, fr, callout, hudEl, hu
 
 // ---------- light ----------
 H.key.position.set(2.2, 3.6, 2.6); H.key.target.position.set(0, 1, -0.1); Object.assign(H.key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 0.5, far: 9 }); H.key.shadow.camera.updateProjectionMatrix(); H.key.shadow.normalBias = 0.004; H.key.intensity = 2.9; H.hemi.intensity = 0.75; H.hemi.groundColor.set(0x5a4634);
-const fill = new THREE.DirectionalLight(0xffe9d2, 1.0); fill.position.set(-0.6, 1.5, 3); scene.add(fill); H.rimA.intensity = 0.9; H.rimB.intensity = 0.9;
-const heatL = new THREE.PointLight(0xff5a18, 0, 0.9, 1.6); K.add(heatL);
+const fill = new THREE.DirectionalLight(0xffe9d2, 1.55); fill.position.set(-0.6, 1.5, 3); scene.add(fill); H.rimA.intensity = 0.9; H.rimB.intensity = 0.9;
 
 // ---------- props ----------
 const mag = S.makeMagnet(), tall = S.makeStand(0.21), low = S.makeStand(0.045, 0.1); tall.position.set(0, CT, OZ); low.position.set(0, CT, OZ); COIL.position.set(0, CT + 0.0205, OZ); HOB.position.set(0, CT, OZ);
@@ -23,12 +22,12 @@ const ed = S.makeEddy([0.012, 0.021, 0.03], 26), ed2 = S.makeEddy([0.012, 0.021,
 // ---------- inside the steel: iron atoms (body-centred lattice) and electrons driven through them ----------
 const MIC = new THREE.Group(); scene.add(MIC); MIC.visible = false; const NX = 11, NY = 5, NZ = 4, AT = [];
 for (let c = 0; c < 2; c++) for (let x = 0; x < NX; x++) for (let y = 0; y < NY; y++) for (let z = 0; z < NZ; z++) AT.push(V((x - NX / 2 + 0.25 + c * 0.5), y - NY / 2 + 0.25 + c * 0.5, -(z + c * 0.5)));
-const atom = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 30, 20), new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.75, roughness: 0.3, clearcoat: 0.6 }), AT.length); atom.frustumCulled = false; AT.forEach((_, i) => atom.setColorAt(i, new THREE.Color(1, 1, 1))); MIC.add(atom);
-const aGlow = new THREE.InstancedMesh(new THREE.SphereGeometry(0.306, 20, 14), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), AT.length); aGlow.frustumCulled = false; AT.forEach((_, i) => aGlow.setColorAt(i, new THREE.Color(0, 0, 0))); MIC.add(aGlow);
-const NE = 90, eM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 14, 10), H.glow(0x66d9ff, 3), NE), tl = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.004, 1, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.8, 1.4), transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }), NE); eM.frustumCulled = tl.frustumCulled = false; MIC.add(eM, tl);
+const atom = new THREE.InstancedMesh(new THREE.SphereGeometry(0.25, 30, 20), new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.75, roughness: 0.3, clearcoat: 0.6 }), AT.length); atom.frustumCulled = false; AT.forEach((_, i) => atom.setColorAt(i, new THREE.Color(1, 1, 1))); MIC.add(atom);
+const aGlow = new THREE.InstancedMesh(new THREE.SphereGeometry(0.255, 20, 14), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), AT.length); aGlow.frustumCulled = false; AT.forEach((_, i) => aGlow.setColorAt(i, new THREE.Color(0, 0, 0))); MIC.add(aGlow);
+const NE = 90, eM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 14, 10), H.glow(0x55ccff, 3.2), NE), tl = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055, 0.006, 1, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.8, 1.4), transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }), NE); eM.frustumCulled = tl.frustumCulled = false; MIC.add(eM, tl);
 H.reseed(77); const E = [...Array(NE)].map(() => ({ y: (H.rnd() - 0.5) * NY, z: -0.1 - H.rnd() * 2.2, x: H.rnd() * NX, p: H.rnd() * 9, v: 2.2 + H.rnd() * 1.4 }));
 const mL = new THREE.PointLight(0xffffff, 14, 20, 1.4); mL.position.set(2, 3, 6); MIC.add(mL);
-const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = V(0, 1, 0), COLD = new THREE.Color(0xaab2ba), WARM = new THREE.Color(0xff7a3a), cc = new THREE.Color();
+const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = V(0, 1, 0), COLD = new THREE.Color(0x6d7780), WARM = new THREE.Color(0xff7a3a), cc = new THREE.Color();
 /** an electron's path: it drifts along x, swerving between atoms and bouncing off one every ~0.35 s */
 const ePos = (e, t) => { const s = t * e.v + e.x, k = Math.floor(s / 1.0), f = s / 1.0 - k, h = (i) => ((Math.sin((i + e.p * 13.7) * 91.7) * 43758.5) % 1 + 1) % 1 - 0.5; const y0 = h(k), y1 = h(k + 1), b = Math.sin(f * Math.PI); return V(((s % NX) + NX) % NX - NX / 2, clamp(e.y + lerp(y0, y1, f) * 0.9 + b * 0.18, -NY / 2, NY / 2), e.z + lerp(h(k + 50), h(k + 51), f) * 0.4); };
 function micro(t, heat) { const ps = E.map((e) => ePos(e, t)); const jig = 0.012 + 0.075 * heat;
@@ -40,7 +39,7 @@ function micro(t, heat) { const ps = E.map((e) => ePos(e, t)); const jig = 0.012
 // ---------- overlays ----------
 H.callouts({ mg: ["Strong magnet", "#ff5a4a"], pl: ["Steel plate", "#b9c4cc"], el: ["Electrons", "#6fdcff", "pushed by the moving field"], fe: ["Iron atoms", "#c9d2d8"], po: ["Steel pot", "#b9c4cc"], dr: ["Power drill", "#cfe04a"], co: ["Copper coil", "#e08a4a", "19 turns, no moving parts"], n: ["N", "#ff4a3a"], s: ["S", "#4a86ff"], hot: ["Pot: hot", "#ff8a2a"], cool: ["Coil: not the heater", "#6fdcff"], gl: ["Glass top", "#9fd0ff"], cu: ["Current", "#8fe0ff"] });
 const mono = `font:700 34px/1 M;letter-spacing:.06em;color:#dfe7ee`, big = `font:900 118px/1 D;font-stretch:112%;color:#fff;font-variant-numeric:tabular-nums`;
-const card = "left:90px;top:190px;width:900px;padding:34px 0 30px;border-radius:26px;background:rgba(10,13,17,.72);border:1.5px solid rgba(255,255,255,.16);text-align:center;box-sizing:border-box";
+const card = "position:absolute;left:90px;top:190px;width:900px;padding:34px 0 30px;border-radius:26px;background:rgba(10,13,17,.72);border:1.5px solid rgba(255,255,255,.16);text-align:center;box-sizing:border-box";
 hudEl("temp", `<div style="${card}"><div style="${mono}" id="tmk">SOUP</div><div style="${big};margin-top:14px" id="tmv"></div></div>`, { left: "0", top: "0" });
 hudEl("wave", `<div style="${card}"><div style="${mono}" id="wvk">CURRENT</div><div style="${big};margin-top:12px" id="wvv"></div><svg id="wvs" width="820" height="170" viewBox="0 0 820 170" style="margin-top:14px"><line x1="0" x2="820" y1="85" y2="85" stroke="#fff" stroke-opacity=".18" stroke-width="2"/><path id="wvp" fill="none" stroke="#6fdcff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg></div>`, { left: "0", top: "0" });
 const el = (id) => document.getElementById(id);
@@ -66,7 +65,7 @@ const cur = (t) => { const on = fr("l7", 0.62); if (t < on) return 0; if (t < at
 
 H.frame("Now you know", async (t) => {
   // ---- defaults (every frame sets everything: shards render out of order) ----
-  K.visible = true; MIC.visible = false; mag.visible = tall.visible = low.visible = G.visible = SP.visible = COIL.visible = HOB.visible = S.SOCK.visible = false; POT.visible = true; S.plate.visible = false; S.plateMat.opacity = 1; S.plateMat.emissiveIntensity = 0; S.heatU.value = 0; S.heatH.value = 0.05; heatL.intensity = 0; COIL.rotation.set(0, 0, 0); COIL.position.set(0, CT + 0.0205, OZ); COIL.scale.setScalar(1);
+  K.visible = true; MIC.visible = false; mag.visible = tall.visible = low.visible = G.visible = SP.visible = COIL.visible = HOB.visible = S.SOCK.visible = false; POT.visible = true; S.plate.visible = false; S.plateMat.opacity = 1; S.plateMat.emissiveIntensity = 0; S.heatU.value = 0; S.heatH.value = 0.05; COIL.rotation.set(0, 0, 0); COIL.position.set(0, CT + 0.0205, OZ); COIL.scale.setScalar(1);
   S.coilGeo.setDrawRange(0, Infinity); S.coilTint(0, 0); S.field(0, 0, 0); S.charges(0, 0); ed.upd(P0, 0, 0); ed2.upd(P0, 0, 0); edP.upd(P0, 0, 0); H.backdrop.visible = true; H.envK.value = 1; H.bloom.strength = 0.32; H.r.toneMappingExposure = 1.12;
   S.VEG.forEach(([g, p, r]) => { g.position.copy(p); g.rotation.copy(r); }); S.board.position.y = CT; K.position.set(0, 0, 0);
   let boil = 0, st = 0, jit = 0; const potAt = (h) => POT.position.set(0, CT + h, OZ);
@@ -77,28 +76,28 @@ H.frame("Now you know", async (t) => {
     mag.position.copy(o(x - 0.01, 0.108, 0.045)); mag.rotation.set(0, 0, -x * 1.4);
     CK.stand(t, { lean: 0.36, twist: x * 0.5 }); CK.face(o(0, 0, 0.05), 0.5); CK.fist("R", mag.position.clone().add(V(0.034 * Math.sin(-mag.rotation.z), 0.034, 0)), V(Math.cos(mag.rotation.z), Math.sin(mag.rotation.z), 0), V(0, -1, 0), V(-0.9, -0.5, -0.4)); CK.rest("L");
     S.plateMat.emissiveIntensity = 0.16 * smooth(prog(t, 1.2, e));
-    if (t < 2.7) mv(t, 0, 2.7, [V(0.5, 1.62, 1.05), V(0, 1.16, -0.2)], [V(0.36, 1.45, 0.78), V(0, 1.08, -0.14)], 38); else mv(t, 2.7, e, [V(0.3, 1.12, 0.34), V(0, 0.985, -0.1)], [V(0.14, 1.1, 0.3), V(0, 0.98, -0.1)], 36);
-    callout("mg", t, 0.5, 2.6, mag.position, 270, 470); callout("pl", t, 1.0, 2.6, o(0.16, 0.008, 0.12), 760, 1080);
+    if (t < 2.7) mv(t, 0, 2.7, [V(0.5, 1.62, 1.35), V(0, 1.3, -0.25)], [V(0.42, 1.52, 1.12), V(0, 1.24, -0.22)], 38); else mv(t, 2.7, e, [V(0.3, 1.2, 0.56), V(-0.01, 0.985, -0.1)], [V(0.14, 1.17, 0.5), V(-0.01, 0.98, -0.1)], 37);
+    callout("mg", t, 0.5, 2.6, mag.position.clone().add(V(-0.034, -0.03, 0.012)), 235, 1120); callout("pl", t, 1.0, 2.6, o(0.16, 0.008, 0.12), 830, 1130);
   } else if (t < A("l3") + 0.15) {                                     // ===== l2: electrons run in circles (x-ray of the plate)
     S.plate.visible = mag.visible = true; POT.visible = false; const a = A("l2") - 0.1, b = A("l3") + 0.15, sp = 1.1, x = 0.085 * Math.sin(TAU * sp * t);
     mag.position.copy(o(x, 0.108, 0.045)); mag.rotation.set(0, 0, 0); CK.stand(t, { lean: 0.36, twist: x * 0.5 }); CK.face(o(0, 0, 0.05), 0.5); CK.fist("R", mag.position.clone().add(V(0, 0.034, 0)), V(1, 0, 0), V(0, -1, 0), V(-0.9, -0.5, -0.4)); CK.rest("L");
     const k = smooth(prog(t, a + 0.7, a + 1.5)); S.plateMat.opacity = 1 - 0.55 * k; S.plateMat.emissiveIntensity = 0.16;
     for (const [q, s] of [[ed, -1], [ed2, 1]]) q.upd(V(mag.position.x + s * 0.034, CT + 0.0095, mag.position.z), s * x * 62, k);
-    const zm = ease(prog(t, b - 0.55, b)); mv(t, a, b - 0.5, [V(0.2, 1.17, 0.27), V(0, 0.965, -0.1)], [V(0.1, 1.14, 0.17), V(0, 0.95, -0.095)], 36); if (zm > 0) H.look(H.cam.position.clone().lerp(o(0.02, 0.03, 0.09), zm), V(0, 0.95, -0.095).lerp(o(0, 0.0, 0.05), zm), lerp(36, 28, zm));
+    const zm = ease(prog(t, b - 0.55, b)); mv(t, a, b - 0.5, [V(0.2, 1.22, 0.46), V(0, 0.965, -0.1)], [V(0.1, 1.2, 0.36), V(0, 0.955, -0.095)], 38); if (zm > 0) H.look(H.cam.position.clone().lerp(o(0.02, 0.03, 0.09), zm), V(0, 0.95, -0.095).lerp(o(0, 0.0, 0.05), zm), lerp(38, 28, zm));
     callout("el", t, fr("l2", 0.42), b - 0.5, V(mag.position.x + 0.034, CT + 0.0095, mag.position.z + 0.03), 700, 1090);
   } else if (t < A("l4") - 0.1) {                                      // ===== l3: crashing into atoms = heat
-    const a = A("l3") + 0.15, b = A("l4") - 0.1, u = prog(t, a, b); K.visible = false; MIC.visible = true; H.envK.value = 0.8; H.bloom.strength = 0.42; micro(t, smooth(prog(t, fr("l3", 0.4), fr("l3", 0.95))));
+    const a = A("l3") + 0.15, b = A("l4") - 0.1, u = prog(t, a, b); K.visible = false; CK.P.root.visible = false; MIC.visible = true; H.envK.value = 0.55; H.bloom.strength = 0.42; micro(t, smooth(prog(t, fr("l3", 0.4), fr("l3", 0.95))));
     H.look(V(lerp(-2.4, -0.6, u), lerp(1.5, 0.6, u), lerp(6.4, 4.7, ease(u))), V(lerp(-0.6, 0.2, u), 0, -1), 42); callout("fe", t, a + 0.35, fr("l3", 0.52), V(0.25 - 0.5 + 0.0, 1.75, 0), 300, 420); callout("el", t, a + 1.0, fr("l3", 0.55), ePos(E[3], t), 720, 1060);
     H.flash(t, a, 0.75, 5, "#ffd9b8");
   } else if (t < A("l5") - 0.1) {                                      // ===== l4: under a pot
     const a = A("l4") - 0.1, b = A("l5") - 0.1; tall.visible = mag.visible = true; potAt(0.21); const x = 0.045 * Math.sin(TAU * 2.6 * t); magUnder(-0.055 + x, 0.11); CK.stand(t, { lean: 0.3, twist: 0.1 + x * 0.6 }); CK.face(POT.position, 0.55); CK.fist("R", mag.position.clone().add(V(-0.034, 0, 0)), V(0, 1, 0), V(0, 0, -1), V(-1, -0.4, 0.1)); CK.rest("L");
-    const h = smooth(prog(t, fr("l4", 0.3), b)); S.heatU.value = 0.75 * h; S.heatH.value = 0.03 + 0.03 * h; boil = 0.25 * h; st = 0.5 * h; heatL.position.copy(o(0, 0.19, 0)); heatL.intensity = 0.25 * h;
-    if (t < fr("l4", 0.42)) mv(t, a, fr("l4", 0.42), [V(0.5, 1.45, 0.85), V(0, 1.14, -0.15)], [V(0.42, 1.38, 0.72), V(0, 1.12, -0.15)], 38); else mv(t, fr("l4", 0.42), b, [V(0.24, 1.09, 0.4), V(-0.02, 1.1, -0.14)], [V(0.12, 1.06, 0.36), V(-0.02, 1.1, -0.14)], 38);
-    callout("po", t, a + 0.5, fr("l4", 0.42), POT.position.clone().add(V(0.12, 0.08, 0)), 800, 560);
+    const h = smooth(prog(t, fr("l4", 0.3), b)); S.heatU.value = 0.75 * h; S.heatH.value = 0.03 + 0.03 * h; boil = 0.25 * h; st = 0.5 * h;
+    if (t < fr("l4", 0.42)) mv(t, a, fr("l4", 0.42), [V(0.5, 1.5, 1.35), V(-0.02, 1.32, -0.2)], [V(0.42, 1.42, 1.1), V(-0.02, 1.27, -0.2)], 38); else mv(t, fr("l4", 0.42), b, [V(0.24, 1.09, 0.4), V(-0.02, 1.1, -0.14)], [V(0.12, 1.06, 0.36), V(-0.02, 1.1, -0.14)], 38);
+    callout("po", t, a + 0.5, fr("l4", 0.42), POT.position.clone().add(V(0.12, 0.08, 0)), 880, 860);
   } else if (t < A("l6") - 0.15) {                                     // ===== l5: the arm gives up
     const a = A("l5") - 0.1, b = A("l6") - 0.15; tall.visible = mag.visible = true; potAt(0.21); const tire = smooth(prog(t, a + 0.4, fr("l5", 0.8))), f = lerp(2.4, 0.45, tire), x = lerp(0.045, 0.016, tire) * Math.sin(TAU * (2.4 * (t - a) - (2.4 - f) * 0.5 * (t - a))) ; magUnder(-0.055 + x, lerp(0.11, 0.055, tire));
-    CK.stand(t, { lean: lerp(0.3, 0.46, tire), twist: 0.1 + x, side: 0.1 * tire, breathe: 1 + 1.4 * tire }); CK.face(V(lerp(0, 0.35, tire), lerp(1.1, 0.95, tire), 0.35), 0.6); CK.fist("R", mag.position.clone().add(V(-0.034, 0, 0)), V(0, 1, 0), V(0, 0, -1), V(-1, -0.6, 0.1)); CK.rest("L");
-    mv(t, a, b, [V(0.42, 1.42, 1.0), V(0, 1.2, -0.2)], [V(0.32, 1.4, 0.86), V(0, 1.2, -0.2)], 38); const tv = 20 + 0.3 * prog(t, a, b); temp(win(t, a + 0.25, b - 0.05), "SOUP AFTER ALL THAT WAVING", tv.toFixed(1) + " °C", "#8fd8ff");
+    CK.stand(t, { lean: lerp(0.3, 0.34, tire), twist: 0.1 + x, side: 0.1 * tire, breathe: 1 + 1.4 * tire }); CK.face(V(lerp(0, 0.35, tire), lerp(1.1, 0.95, tire), 0.35), 0.6); CK.fist("R", mag.position.clone().add(V(-0.034, 0, 0)), V(0, 1, 0), V(0, 0, -1), V(-1, -0.6, 0.1)); CK.rest("L");
+    mv(t, a, b, [V(0.42, 1.45, 1.42), V(-0.02, 1.36, -0.2)], [V(0.32, 1.42, 1.3), V(-0.02, 1.36, -0.2)], 38); const tv = 20 + 0.3 * prog(t, a, b); temp(win(t, a + 0.25, b - 0.05), "SOUP AFTER ALL THAT WAVING", tv.toFixed(1) + " °C", "#8fd8ff");
   } else if (t < A("l7") - 0.1) {                                      // ===== l6: a power drill does it
     const a = A("l6") - 0.15, b = A("l7") - 0.1, on = smooth(clamp((t - a - 0.7) / 0.8)); tall.visible = mag.visible = G.visible = true; potAt(0.21);
     const n = (k) => Math.sin(t * k) + 0.6 * Math.sin(t * k * 1.71 + 1); const sx = 0.0016 * on; G.position.copy(o(-0.232 + sx * n(130), 0.034 + sx * n(151), sx * n(141))); G.rotation.set(0, Math.PI / 2, 0); G.updateMatrixWorld(true);
@@ -106,7 +105,7 @@ H.frame("Now you know", async (t) => {
     CK.stand(t, { lean: 0.26, twist: 0.05 }); CK.face(POT.position.clone().add(V(-0.1, -0.05, 0)), 0.6); C.rightOnGrip(CK.P, G, { trig: 1 }); CK.rest("L", 0.34);
     if (on > 0.02) { POT.position.x += 0.0013 * on * n(120); POT.position.y += 0.0012 * on * Math.abs(n(99)); jit = on; S.VEG.forEach(([g, p], i) => { g.position.y = p.y + 0.004 * on * Math.abs(Math.sin(t * 47 + i * 2)); g.rotation.y += t * 0.5 * on * (i % 2 ? 1 : -1); }); }
     const h = smooth(prog(t, a + 1.2, b)); S.heatU.value = 0.6 * h; S.heatH.value = 0.045; boil = 0.3 * h; st = 0.4 * h;
-    const m1 = fr("l6", 0.36), m2 = fr("l6", 0.72); if (t < m1) mv(t, a, m1, [V(0.35, 1.45, 0.98), V(-0.08, 1.14, -0.15)], [V(0.25, 1.38, 0.82), V(-0.08, 1.1, -0.15)], 38); else if (t < m2) mv(t, m1, m2, [V(0.02, 1.1, 0.34), V(-0.11, 1.05, -0.14)], [V(-0.03, 1.08, 0.28), V(-0.1, 1.045, -0.14)], 40); else mv(t, m2, b, [V(0.55, 1.35, 0.75), V(0.12, 1.08, -0.1)], [V(0.4, 1.4, 0.95), V(0.0, 1.16, -0.15)], 38);
+    const m1 = fr("l6", 0.36), m2 = fr("l6", 0.72); if (t < m1) mv(t, a, m1, [V(0.35, 1.48, 1.3), V(-0.08, 1.31, -0.2)], [V(0.27, 1.42, 1.12), V(-0.09, 1.27, -0.2)], 38); else if (t < m2) mv(t, m1, m2, [V(0.02, 1.1, 0.34), V(-0.11, 1.05, -0.14)], [V(-0.03, 1.08, 0.28), V(-0.1, 1.045, -0.14)], 40); else mv(t, m2, b, [V(0.62, 1.25, 0.8), V(0.13, 1.08, -0.05)], [V(0.42, 1.42, 1.2), V(-0.02, 1.3, -0.2)], 38);
     H.cam.position.x += 0.0018 * on * n(83); H.cam.position.y += 0.0018 * on * n(97); callout("dr", t, a + 0.3, m1 - 0.1, G.localToWorld(V(0, 0.07, 0.02)), 260, 1080);
     if (on > 0.3) { H.trail.enabled = true; H.trail.uniforms.damp.value = 0.6; H.trailSteps = 4; H.trailDt = 1 / 150; }
   } else if (t < A("l9") - 0.05) {                                     // ===== l7 + l8: a flat coil; a steady magnet heats nothing
@@ -122,7 +121,7 @@ H.frame("Now you know", async (t) => {
   } else if (t < A("l10") - 0.05) {                                    // ===== l9: flip the current
     const a = A("l9") - 0.05, b = A("l10") - 0.05, B = Bs(t), sw = t < A("l9") + 0.9 ? 1 : B; COIL.visible = low.visible = true; potAt(0.045); S.charges(chargeAt(t) * 0.05, 1); S.coilTint(sw, 0.8); S.field(sw, 1, chargeAt(t) * 0.35);
     const h = smooth(prog(t, a + 1.4, b)); S.heatU.value = 0.65 * h; S.heatH.value = 0.022 + 0.02 * h; edP.upd(o(0, 0.043, 0), -chargeAt(t) * 3, h > 0 ? 1 : 0); boil = 0.15 * h; st = 0.25 * h; CK.stand(t, { lean: 0.22 }); CK.face(o(0, 0.05, 0), 0.6); CK.rest("L"); CK.rest("R");
-    mv(t, a, b, [V(0.36, 1.02, 0.5), V(0, 0.99, -0.14)], [V(-0.12, 1.0, 0.48), V(0, 0.985, -0.14)], 36); const N = sw >= 0; callout("n", t, a + 0.9, b, o(0.0, N ? 0.028 : 0.005, 0.1), 250, N ? 1010 : 1100); callout("s", t, a + 0.9, b, o(0.03, N ? 0.005 : 0.028, 0.1), 830, N ? 1100 : 1010);
+    mv(t, a, b, [V(0.4, 1.06, 0.66), V(0, 0.965, -0.12)], [V(-0.12, 1.04, 0.62), V(0, 0.962, -0.12)], 37); const N = sw >= 0; callout("n", t, a + 0.9, b, o(0.0, N ? 0.028 : 0.005, 0.1), 250, N ? 1010 : 1100); callout("s", t, a + 0.9, b, o(0.03, N ? 0.005 : 0.028, 0.1), 830, N ? 1100 : 1010);
     wave(win(t, a + 0.7, b), "CURRENT", sw >= 0 ? "THIS WAY" : "THAT WAY", 2.4, FL * (t - a) * 1.0);
   } else if (t < A("l11") - 0.1) {                                     // ===== l10: wall power, and the buzz
     const a = A("l10") - 0.05, m = fr("l10", 0.55), b = A("l11") - 0.1;
@@ -133,19 +132,19 @@ H.frame("Now you know", async (t) => {
       mv(t, m, b, [V(0.32, 1.5, 1.12), V(0, 1.3, -0.2)], [V(0.24, 1.48, 0.98), V(0, 1.3, -0.2)], 38); H.cam.position.x += 0.0012 * n(190) * q; H.cam.position.y += 0.0012 * n(171) * q; }
   } else if (t < A("l12") - 0.1) {                                     // ===== l11: speed it up past hearing
     const a = A("l11") - 0.1, b = A("l12") - 0.1, u = ease(prog(t, a + 0.5, fr("l11", 0.6))), hz = 50 * (24000 / 50) ** u; COIL.visible = low.visible = true; potAt(0.045); const vis = lerp(1.6, 7, u), c = Math.sin(TAU * vis * (t - a)); const q = 1 - smooth(prog(u, 0.55, 0.9)); POT.position.x += 0.001 * Math.sin(t * 207) * q; jit = q;
-    S.coilTint(c, lerp(0.8, 0.5, u)); S.field(c, 1, t * 0.2); S.heatU.value = lerp(0.6, 0.95, u); S.heatH.value = lerp(0.04, 0.05, u); boil = lerp(0.35, 0.8, u); st = lerp(0.4, 0.8, u); edP.upd(o(0, 0.043, 0), Math.sin(TAU * vis * (t - a)) * 1.2, 1); heatL.position.copy(o(0, 0.03, 0.16)); heatL.intensity = 0.12 * u;
-    CK.stand(t, { lean: 0.2 }); CK.face(o(0, 0.1, 0), 0.6); CK.rest("L"); CK.rest("R"); mv(t, a, b, [V(0.3, 1.1, 0.52), V(0, 1.0, -0.14)], [V(0.05, 1.06, 0.44), V(0, 0.995, -0.14)], 37);
+    S.coilTint(c, lerp(0.8, 0.5, u)); S.field(c, 1, t * 0.2); S.heatU.value = lerp(0.6, 0.95, u); S.heatH.value = lerp(0.04, 0.05, u); boil = lerp(0.35, 0.8, u); st = lerp(0.4, 0.8, u); edP.upd(o(0, 0.043, 0), Math.sin(TAU * vis * (t - a)) * 1.2, 1);
+    CK.stand(t, { lean: 0.2 }); CK.face(o(0, 0.1, 0), 0.6); CK.rest("L"); CK.rest("R"); mv(t, a, b, [V(0.32, 1.1, 0.7), V(0, 0.97, -0.12)], [V(0.05, 1.07, 0.6), V(0, 0.965, -0.12)], 37);
     wave(win(t, a + 0.1, b), hz > 20000 ? "TOO HIGH TO HEAR" : "TIMES A SECOND", Math.round(hz < 1000 ? hz : Math.round(hz / 100) * 100).toLocaleString("en-US"), lerp(3, 90, u ** 1.6), t * lerp(1.6, 4, u));
   } else if (t < A("l13") - 0.1) {                                     // ===== l12: silence; the pot is the heater
-    const a = A("l12") - 0.1, b = A("l13") - 0.1; COIL.visible = low.visible = true; potAt(0.045); S.heatU.value = 1; S.heatH.value = 0.055; boil = 1; st = 1; edP.upd(o(0, 0.043, 0), t * 9, 1); heatL.position.copy(o(0, 0.03, 0.16)); heatL.intensity = 0.16; S.field(Math.sin(t * 40), 0.35, t * 0.2);
-    CK.stand(t, { lean: 0.22 }); CK.face(POT.position.clone().add(V(0, 0.12, 0)), 0.55); CK.rest("L"); stir(t); const m = fr("l12", 0.3); if (t < m) mv(t, a, m, [V(0.34, 1.5, 0.85), V(0, 1.18, -0.18)], [V(0.3, 1.46, 0.76), V(0, 1.16, -0.18)], 38); else mv(t, m, b, [V(0.26, 0.985, 0.42), V(0, 0.985, -0.14)], [V(0.1, 0.975, 0.36), V(0, 0.985, -0.14)], 36);
+    const a = A("l12") - 0.1, b = A("l13") - 0.1; COIL.visible = low.visible = true; potAt(0.045); S.heatU.value = 1; S.heatH.value = 0.055; boil = 1; st = 1; edP.upd(o(0, 0.043, 0), t * 9, 1); S.field(Math.sin(t * 40), 0.35, t * 0.2);
+    CK.stand(t, { lean: 0.22 }); CK.face(POT.position.clone().add(V(0, 0.12, 0)), 0.55); CK.rest("L"); stir(t); const m = fr("l12", 0.3); if (t < m) mv(t, a, m, [V(0.34, 1.5, 0.85), V(0, 1.18, -0.18)], [V(0.3, 1.46, 0.76), V(0, 1.16, -0.18)], 38); else mv(t, m, b, [V(0.3, 1.0, 0.56), V(0, 0.972, -0.12)], [V(0.1, 0.985, 0.48), V(0, 0.972, -0.12)], 37);
     callout("cool", t, fr("l12", 0.42), b, o(0.04, 0.02, 0.09), 640, 1110); callout("hot", t, fr("l12", 0.6), b, o(-0.06, 0.07, 0.105), 260, 420);
   } else {                                                             // ===== l13 + end: glass on top = the cooker
     const a = A("l13") - 0.1, s1 = ease(prog(t, a + 0.35, a + 1.5)), drop = ease(prog(t, a + 1.45, a + 2.0)); HOB.visible = true; COIL.visible = s1 < 1 || t < a + 2.6; const { b, g, p } = HOB.userData; const fade = smooth(prog(t, a + 1.9, a + 2.6));
     b.visible = p.visible = fade > 0.02 ? true : false; HOB.position.set(0, CT, OZ); g.position.set((1 - s1) * 0.62, 0.046, 0.03); p.material.opacity = fade; b.position.y = 0.02 - (1 - fade) * 0.05; S.hobGlass.opacity = lerp(0.42, 1, fade); COIL.position.y = CT + 0.0205 + 0.012 * s1;
-    potAt(lerp(lerp(0.045, 0.17, ease(prog(t, a, a + 0.45))), 0.0495, drop)); low.visible = t < a + 0.25; const k = drop; S.heatU.value = lerp(0.55, 0.9, k); S.heatH.value = 0.035; boil = lerp(0.5, 1, k); st = lerp(0.6, 1, k); heatL.position.copy(o(0, 0.1, 0.16)); heatL.intensity = 0.1 * k;
+    potAt(lerp(lerp(0.045, 0.17, ease(prog(t, a, a + 0.45))), 0.0495, drop)); low.visible = t < a + 0.25; const k = drop; S.heatU.value = lerp(0.55, 0.9, k); S.heatH.value = 0.035; boil = lerp(0.5, 1, k); st = lerp(0.6, 1, k);
     CK.stand(t, { lean: 0.22 }); CK.face(POT.position.clone().add(V(0, 0.12, 0)), 0.5);
-    if (t < a + 2.0) { for (const [sd, s] of [["R", -1], ["L", 1]]) CK.fist(sd, POT.position.clone().add(V(s * 0.16, 0.111, 0)), V(0, 0, 1), V(-s * 0.2, -1, 0), V(s, -0.4, 0), 1.35); } else { CK.rest("L", 0.33); stir(t); }
+    if (t < a + 2.0) { for (const [sd, s] of [["R", -1], ["L", 1]]) CK.fist(sd, POT.position.clone().add(V(s * 0.16, 0.111, 0)), V(0, 0, s), V(-s * 0.2, -1, 0), V(s, -0.4, 0), 1.35); } else { CK.rest("L", 0.33); stir(t); }
     if (t < a + 2.1) mv(t, a, a + 2.1, [V(0.4, 1.24, 0.66), V(0.03, 1.03, -0.12)], [V(0.36, 1.22, 0.6), V(0, 1.03, -0.12)], 38); else mv(t, a + 2.1, end("l13") + 1.0, [V(0.42, 1.42, 0.86), V(0, 1.12, -0.16)], [V(0.2, 1.46, 0.98), V(0, 1.18, -0.18)], 38);
     callout("gl", t, a + 0.7, a + 1.9, o(g.position.x + 0.12, 0.05, 0.2), 780, 1090);
   }
