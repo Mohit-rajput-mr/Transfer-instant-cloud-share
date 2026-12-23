@@ -6,6 +6,7 @@
 #   layers   on / off: voice, crowd, effects, music, captions, titles, images
 #   volume   voice, crowd, effects, music (1 = as mixed)
 #   captions {"y": 1400, "size": 1.0};  their words and times come from vo/words.json (kit/revoice.py changes a spoken line)
+#            "at": [{"t0", "t1", "y"}] moves them for a while, when they would cover something that matters
 #   titles   [{"text", "t0", "t1", "y", "px", "grad": [top, bottom], "tilt", "shake"}] on a 1080x1920 (or 1920x1080) frame
 #   images   [{"file", "t0", "t1", "x", "y", "w", "opacity"}] a logo / sticker (png), x y = its centre
 #   look     {"exposure": stops, "contrast": 1, "saturation": 1, "warmth": -1..1} for the whole film
@@ -25,8 +26,8 @@ if any(p["to"] > q["from"] + 1e-6 for p, q in zip(SH, SH[1:])): sys.exit("edit.j
 for f in glob.glob(os.path.join(a.ov, "**", "ov_*.json"), recursive=True) if a.ov else []: OV.update({int(k): v for k, v in json.load(open(f)).items()})
 probe = lambda e, *x: subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", *x, "-show_entries", f"stream={e}", "-of", "csv=p=0", a.clean], text=True).strip().strip(",").split(",")
 W, H, r = probe("width,height,r_frame_rate")[:3]; W, H = int(W), int(H); FPS = int(r.split("/")[0]) / int(r.split("/")[1]); N = int(probe("nb_read_packets", "-count_packets")[0]); BASE = 1920 if W > H else 1080
-cs = C.get("captions", {}); _init, _cap = comp.Painter.__init__, getattr(comp.Painter, "caption", None)
-def painter(self, w, h): _init(self, w, h); self.CY = cs.get("y", getattr(self, "CY", 0))
+cs = C.get("captions", {}); NOW = [0.0]; _init, _cap = comp.Painter.__init__, getattr(comp.Painter, "caption", None)
+def painter(self, w, h): _init(self, w, h); self.CY = next((m["y"] for m in cs.get("at", []) if m["t0"] <= NOW[0] < m["t1"]), cs.get("y", getattr(self, "CY", 0)))
 def caption(self, *q_):   # size: the caption is drawn as designed, then scaled about its own line; each film's caption() has its own arguments
     s = cs.get("size", 1.0)
     if s == 1: return _cap(self, *q_)
@@ -51,7 +52,7 @@ def times():
 IM = {}
 def layer(t):
     """Everything written on the picture at film time t: (box, premultiplied colour, 1 - alpha), or None."""
-    f = int(t * FPS + 1e-4)
+    f = int(t * FPS + 1e-4); NOW[0] = t
     if f < FIRST: return None
     it = [{"k": "title", **x} for x in C.get("titles", []) if on("titles") and x["t0"] <= t < x["t1"]] + OV.get(f, []); cap = on("captions"); im = None
     if it or (cap and any(c[0] <= t < c[1] for c in comp.CH)): im = comp.draw(t, it, W, H, captions=cap)
