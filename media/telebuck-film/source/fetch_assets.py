@@ -1,7 +1,7 @@
 # Downloads everything the film uses into assets/ (not committed; the render workflow runs this too):
 # Poly Haven (CC0) textures, HDRIs and models · Objaverse / Sketchfab models (CC BY, listed in models.json) ·
 # Microsoft Rocketbox people and motion clips (MIT).
-import concurrent.futures as cf, glob, json, os, shutil, subprocess, sys, urllib.request
+import concurrent.futures as cf, glob, json, os, shutil, subprocess, sys, time, urllib.request
 _o = urllib.request.build_opener(); _o.addheaders = [("User-Agent", "film-asset-fetch/1.0")]; urllib.request.install_opener(_o)
 TEX = ["asphalt_02", "laminate_floor_02", "plastered_wall_04", "rusty_metal_02", "metal_plate_02", "concrete_floor_worn_001", "corrugated_iron_02", "wood_table_001", "fabric_pattern_07"]
 HDRI = ["photo_studio_01", "kloofendal_48d_partly_cloudy_puresky", "industrial_sunset_puresky"]
@@ -11,11 +11,18 @@ PH = ["metal_office_desk", "desk_lamp_arm_01", "office_notepads", "clipboard", "
 def get(url, path):
     if os.path.exists(path): return
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    for k in range(4):
-        try: urllib.request.urlretrieve(url, path + ".part"); os.replace(path + ".part", path); print("got", path, flush=True); return
-        except Exception as e: err = e
+    for k in range(9):   # the hosts sometimes time out for a minute or two: wait longer each time
+        try:
+            with urllib.request.urlopen(url, timeout=120) as r, open(path + ".part", "wb") as o: shutil.copyfileobj(r, o); n = r.headers.get("Content-Length")
+            if n and os.path.getsize(path + ".part") != int(n): raise IOError("cut short")
+            os.replace(path + ".part", path); print("got", path, flush=True); return
+        except Exception as e: err = e; print("retry", k + 1, url, e, flush=True); time.sleep(min(60, 3 * 2 ** k))
     raise SystemExit(f"{url}: {err}")
-def files(a): return json.load(urllib.request.urlopen(f"https://api.polyhaven.com/files/{a}"))
+def files(a):
+    for k in range(6):
+        try: return json.load(urllib.request.urlopen(f"https://api.polyhaven.com/files/{a}", timeout=60))
+        except Exception as e: err = e; time.sleep(3 * 2 ** k)
+    raise SystemExit(f"{a}: {err}")
 def tex(a):
     f = files(a)
     for m, key in (("Diffuse", "diff"), ("nor_gl", "nor"), ("Rough", "rough")):

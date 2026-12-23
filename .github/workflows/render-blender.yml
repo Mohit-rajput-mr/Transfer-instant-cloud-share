@@ -64,7 +64,8 @@ jobs:
       - name: fetch assets (Poly Haven CC0, Rocketbox MIT) + WWI restyle
         run: |
           pip install -q pillow numpy
-          cd "media/${{ needs.plan.outputs.film }}/source" && python fetch_assets.py | tail -n 3
+          set -o pipefail   # a failed download stops the run here instead of rendering without the model
+          cd "media/${{ needs.plan.outputs.film }}/source" && python fetch_assets.py | tail -n 12
           du -sh assets
       - uses: actions/upload-artifact@v4
         with:
