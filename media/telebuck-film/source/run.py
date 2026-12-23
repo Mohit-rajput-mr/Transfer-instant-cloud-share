@@ -1,6 +1,6 @@
 # The frame loop shared by every command: which shot is on, its state, the overlay dump, the render; plus the job server.
 def state(t):
-    OV.clear(); starts = [(0.0 if i == 0 else KT(k), fn) for i, (k, fn) in enumerate(GROUPS)]; idx = max(i for i, (s, _) in enumerate(starts) if t >= s or i == 0)
+    OV.clear(); starts = [(0.0 if i == 0 else KT(k), fn) for i, (k, fn) in enumerate(GROUPS)]; first = min(KT(k) for k, _ in GROUPS); idx = max(i for i, (s, _) in enumerate(starts) if max(t, first) >= s)   # before the first word: the first shot this cut really has
     s0 = starts[idx][0]; s1 = min([s for s, _ in starts[idx + 1:] if s > s0] or [DUR]); W_["dof"] = None; NOW["t"] = t; reset_state(); starts[idx][1](t, s0, s1)
     cd = W_["cam"].data; cd.dof.use_dof = W_["dof"] is not None
     if cd.dof.use_dof: g, f_ = W_["dof"]; cd.dof.focus_distance = max(0.01, (W_["cam"].location - V(g)).length); cd.dof.aperture_fstop = f_
