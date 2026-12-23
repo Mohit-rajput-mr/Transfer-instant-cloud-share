@@ -1,0 +1,90 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "m_hook",
+   "text": "This order is about to disappear. Five suspects. One of them lost it.",
+   "at": 0.3,
+   "dur": 5.389
+  },
+  {
+   "key": "m_tue",
+   "text": "Tuesday, 9 a.m. A customer sends a message. 24 tons of beams, by Friday. Keep your eye on it.",
+   "at": 5.889,
+   "dur": 7.587
+  },
+  {
+   "key": "m_paper",
+   "text": "Sales reads it, and writes it down on paper.",
+   "at": 13.776,
+   "dur": 3.128
+  },
+  {
+   "key": "m_sheet",
+   "text": "Later, someone types it into the spreadsheet. The one on their own laptop.",
+   "at": 17.154,
+   "dur": 3.809
+  },
+  {
+   "key": "m_call",
+   "text": "Then somebody calls the yard. It is very loud in the yard.",
+   "at": 21.263,
+   "dur": 3.619
+  },
+  {
+   "key": "m_board",
+   "text": "So the yard boss wipes off last week, and writes what he heard on the whiteboard.",
+   "at": 25.332,
+   "dur": 5.773
+  },
+  {
+   "key": "m_friday",
+   "text": "Friday, 8 a.m. The truck is here. The beams are not.",
+   "at": 31.455,
+   "dur": 4.088
+  },
+  {
+   "key": "m_guess",
+   "text": "So, who lost the order? The chat? The paper? The spreadsheet? The phone call? Or the whiteboard? Pick one, now.",
+   "at": 36.043,
+   "dur": 7.267
+  },
+  {
+   "key": "m_twist",
+   "text": "So nobody lost the order. Everybody had a piece of it. Nobody had the whole thing.",
+   "at": 44.91,
+   "dur": 6.115
+  },
+  {
+   "key": "s_same",
+   "text": "Now play the same week again. Same factory. Same people. One change: there is only one place to put the order.",
+   "at": 51.525,
+   "dur": 7.971
+  },
+  {
+   "key": "s_friday",
+   "text": "Friday, 8 a.m. The truck is here. And so are the beams.",
+   "at": 59.995,
+   "dur": 4.131
+  },
+  {
+   "key": "p_demo",
+   "text": "And those screens are not movie magic. They're a live demo, called ForgeOS. We typed in this exact order to film it.",
+   "at": 64.726,
+   "dur": 7.629
+  },
+  {
+   "key": "p_try",
+   "text": "But don't take our word for it. Open the demo. Type in an order. And try to lose it.",
+   "at": 72.705,
+   "dur": 5.411
+  },
+  {
+   "key": "a_end",
+   "text": "Telebuck dot com. Software that runs your business.",
+   "at": 78.566,
+   "dur": 4.156
+  }
+ ],
+ "duration": 85.12
+}

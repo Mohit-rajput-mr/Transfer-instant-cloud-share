@@ -1,0 +1,28 @@
+{
+ "layers": {
+  "voice": true,
+  "effects": true,
+  "music": true,
+  "captions": true,
+  "titles": true,
+  "images": true
+ },
+ "volume": {
+  "voice": 1.0,
+  "effects": 1.0,
+  "music": 1.0
+ },
+ "captions": {
+  "y": 950,
+  "size": 0.92
+ },
+ "titles": [],
+ "images": [],
+ "look": {
+  "exposure": 0.22,
+  "contrast": 1.1,
+  "saturation": 1.1
+ },
+ "shots": [],
+ "text_from": 0
+}

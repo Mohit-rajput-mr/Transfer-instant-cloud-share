@@ -1,0 +1,1 @@
+../../telebuck-film/source/fetch_assets.py

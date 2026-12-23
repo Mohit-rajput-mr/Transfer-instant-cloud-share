@@ -1,0 +1,20 @@
+{
+ "events": [],
+ "vo": {
+  "m_hook": 0.3,
+  "m_tue": 5.889,
+  "m_paper": 13.776,
+  "m_sheet": 17.154,
+  "m_call": 21.263,
+  "m_board": 25.332,
+  "m_friday": 31.455,
+  "m_guess": 36.043,
+  "m_twist": 44.91,
+  "s_same": 51.525,
+  "s_friday": 59.995,
+  "p_demo": 64.726,
+  "p_try": 72.705,
+  "a_end": 78.566
+ },
+ "duration": 85.72
+}

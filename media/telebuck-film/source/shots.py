@@ -20,6 +20,7 @@ def reset_state():
     for q in H["thumbs"].values(): q.location.z = -40
     H["logo"].location.z = -40; place(H["big"]["root"], VX + V((0, 0, 1.56))); place(H["phone_v"]["root"], (0, 0, -40)); [setattr(o, "hide_render", True) for o in H.get("shards", [])]; [setattr(o, "hide_render", True) for o in H.get("vprops", {}).values()]
     for o in H["rows"]: o.hide_render = False
+    for o in H["shopscreen"]: o.hide_render = NOW["t"] < KT("s_same")   # the screen on the shop floor only exists in the good week
     show(H["board_m"], board_now(NOW["t"])); show(H["pad_m"], pim("pad1", lambda: art.paper(1.0)) if NOW["t"] >= KT("m_paper") else pim("pad_0", lambda: art.paper(0.0))); show(H["phone"]["scr"], pim("chat0", lambda: art.chat())); place(H["mug"], H["ds"] + V((-0.62, 0.1, T_)), (0, 0, 1.0)); H["lap"].hide_render = H["lap_q"].hide_render = False; H["lap"].location = H["lap0"]; place(H["phone"]["root"], H["ds"] + V((-0.42, 0.3, T_ + 0.0045)), (0, 0, math.pi - 0.22)); place(H["phone_o"]["root"], (0, 0, -40)); place(H["ch"][0], H["ds"] + V((-0.1, 0.85, 0)), (0, 0, 0.1)); [show(H["mon"][i]["scr"], pim("desk_scr", None)) for i in (0, 1)]
     H["pen"].hide_render = True; H["ch"][0].hide_render = H["ch"][1].hide_render = False; H["hook"].location = (12.4, 9.5, 4.2)
 def capm(n): return pim("cap_" + n, lambda: art.cap(n))
@@ -94,7 +95,7 @@ def sheet_ticket(t, tc, x=0.0):
 TRAILER = [("m_friday", 0.62), ("m_board", 0.95), ("s_same", 0.42), ("m_guess", 0.35), ("s_truck", 0.6)]
 @group("t_intro")
 def s_intro(t, s0, s1):
-    k = "t_intro"; n = WW(k, "nearly", frac=0.3); r = WW(k, "the", 0, frac=0.6); r = WW(k, "reason", frac=0.62) - 0.15; m0 = WW(k, "covid", frac=0.45) + 0.35
+    k = "t_intro"; n = WW(k, "nearly", frac=0.3); r = WW(k, "the", 0, frac=0.6); r = WW(k, "reason", frac=0.62) - 0.15; m0 = 1.7
     if m0 <= t < r and r - m0 > 0.6:
         i = min(len(TRAILER) - 1, int((t - m0) / (r - m0) * len(TRAILER))); peek(*[(q, u + 0.05 * ((t - m0) / (r - m0) * len(TRAILER) - i)) for q, u in TRAILER][i]); return
     show_only("sheet"); black(); rows_state(t + 2, 5.5)
@@ -166,7 +167,7 @@ def s_tue(t, s0, s1):
     turn_head(H["sales"], g, ease(t, m, m + 0.5)); desk_order(t, o, span(t, o - 0.1, o + 0.7))
     if t < m + 0.25: CAM(t, [(s0, H["ds"] + V((1.5, -1.9, 1.75)), H["ds"] + V((-0.2, 0.7, 1.05)), 40), (m + 0.25, H["ds"] + V((0.95, -1.35, 1.6)), H["ds"] + V((-0.25, 0.5, 0.98)), 38)])
     else: CAM(t, [(m + 0.25, g + V((0.10, 0.36, 0.42)), g + V((0, 0.02, 0.0)), 34), (o, g + V((0.12, 0.44, 0.36)), g + V((0, 0.0, 0.05)), 34), (e, g + V((0.20, 0.66, 0.34)), g + V((0, 0, 0.17)), 34), (s1, g + V((0.10, 0.60, 0.30)), g + V((0, 0, 0.2)), 32)], dof=(g + V((0, 0.02, 0.0 if t < o else 0.2)), 5)); (vis(H["sales"], False), setattr(H["ch"][0], "hide_render", True)) if t >= m + 0.25 else None
-    say(t, "TUESDAY · 9 A.M.", s0 + 0.1, m, px=96); say(t, "24 tons · by Friday", o + 0.3, e, px=104, color="#ff9a4d")
+    say(t, "TUESDAY · 9 A.M.", s0 + 0.1, m, px=96); say(t, "SUSPECT 1 · THE CHAT", m + 0.25, o + 0.25, px=84); say(t, "24 tons · by Friday", o + 0.3, e, px=104, color="#ff9a4d")
 @group("m_paper")
 def s_paper(t, s0, s1):
     k = "m_paper"; show_only("office"); office_light(); w = WW(k, "writes", frac=0.4); kk = span(t, w - 0.1, s1 - 0.25); n = int(round(kk * 32)); show(H["pad_m"], pim(f"pad_{n}", lambda: art.paper(n / 32))); sit_office(t, "f_sit_table_idle_neutral_01")
@@ -237,7 +238,7 @@ def board_cards(t, on=None, pop=None):
     for i, c in enumerate(H["cards"]):
         s = 1.0 if pop is None or pop < 0 else back((t - pop - i * 0.16) / 0.3); c["root"].scale = (max(1e-3, s),) * 3; mat_val(c["hl"], 0.0 if on is None or on.get(i, 0) <= 0 else 7.0 * on[i])
     for i, o in enumerate(H["strings"]): o.hide_render = pop is not None and pop >= 0 and t < pop + 0.95 + i * 0.06
-def board_cam(t, a, b): CAM(t, [(a, BX + V((0.25, -3.5, 0.1)), BX + V((0, 0, 0)), 34), (b, BX + V((-0.1, -3.1, 0.0)), BX, 34)] if LAND else [(a, BX + V((0.2, -3.6, 0.1)), BX, 31), (b, BX + V((-0.1, -3.2, 0.0)), BX, 31)])
+def board_cam(t, a, b): CAM(t, [(a, BX + V((0.25, -3.5, 0.1)), BX + V((0, 0, 0)), 34), (b, BX + V((-0.1, -3.1, 0.0)), BX, 34)] if LAND else [(a, BX + V((0.2, -3.9, 0.3)), BX + V((0, 0, 0.22)), 32), (b, BX + V((-0.1, -3.5, 0.2)), BX + V((0, 0, 0.22)), 32)])
 @group("m_guess")
 def s_guess(t, s0, s1):
     k = "m_guess"; show_only("board"); T = [WW(k, "chat", frac=0.3), WW(k, "paper", frac=0.42), WW(k, "spreadsheet", frac=0.54), WW(k, "phone", frac=0.66), WW(k, "whiteboard", frac=0.78)]; pk = WW(k, "pick", frac=0.88); on = {}
@@ -272,7 +273,7 @@ def s_rewind(t, s0, s1):
 def s_half(t, s0, s1):
     k = "m_half"; b = WW(k, "and", frac=0.52) - 0.1; show_only("hall"); day(); truck(-30); crew(t, driver=False, stock=False)
     if t < b:
-        act(H["yard"], "m_cell_phone_talk_01", t, loc=(9.4, 5.2, 0), rz=-20); phone_hand(H["yard"], "R", H["yphone"]); sparks(t, (13.1, 6.4, 1.1), 1.0); hb = bone_head(H["yard"]["arm"], "Bip01 Head"); CAM(t, [(s0, (10.35, 3.6, 1.66), hb + V((0.05, 0, 0.03)), 36), (b, (10.1, 3.9, 1.64), hb + V((0.03, 0, 0.04)), 34)], 0.02); say(t, '"24 ···ons of ···ams by ···day"', s0 + 0.15, b, px=96); return
+        act(H["yard"], "m_cell_phone_talk_01", t, loc=(9.4, 5.2, 0), rz=-20); phone_hand(H["yard"], "R", H["yphone"]); sparks(t, (13.1, 6.4, 1.1), 1.0); hb = bone_head(H["yard"]["arm"], "Bip01 Head"); CAM(t, [(s0, (10.35, 3.6, 1.66), hb + V((0.05, 0, 0.03)), 36), (b, (10.1, 3.9, 1.64), hb + V((0.03, 0, 0.04)), 34)], 0.02); say(t, '“24 ···ons of ···ams by ···day”', s0 + 0.15, b, px=96); return
     vis(H["yard"], False); kb = (24, 28); show(H["board_m"], pim(f"board_{kb}", lambda: art.board(1.0, wipe=1.0))); x = WW(k, "beams", frac=0.93) - 0.06; g = V((8.87, 9.62, 1.37)); CAM(t, [(b, g + V((0.7, -2.6, 0.2)), g, 36), (x, g + V((0.55, -2.35, 0.16)), g, 36)] if t < x else [(x, g + V((0.12, -1.55, 0.05)), g + V((0, 0, 0.02)), 36), (s1, g + V((0.08, -1.42, 0.04)), g + V((0, 0, 0.02)), 36)])
 def build_shards():
     """The order card torn into five pieces that fit each other."""
@@ -294,10 +295,10 @@ def s_twist(t, s0, s1):
     for o in H["bigparts"]: o.hide_render = True
     Z = 1.35; tear = 1 - (1 - span(t, e, e + 0.8)) ** 3; far = ease(t, n, s1); lbl = ["the date", "the amount", "the customer", "half a call", "one word"]
     for i, o in enumerate(H["shards"]):
-        o.hide_render = False; a = (i - 2); q = tear * (0.32 + 0.5 * far); rr = random.Random(i + 3); pos = V((o["cx"] + a * q * (1.0 if LAND else 0.42), -0.25 * tear * rr.uniform(-1, 1), Z + tear * (0.16 * (-1) ** i if LAND else (2 - i) * 0.42) * (1 + 0.4 * far) + 0.02 * math.sin(t * 1.6 + i)))
+        o.hide_render = False; a = (i - 2); q = tear * (0.32 + 0.5 * far); rr = random.Random(i + 3); up = i % 2 == 0; pos = V((o["cx"] + a * (q if LAND else 0.12 * tear), -0.2 * tear * rr.uniform(-1, 1), Z + tear * ((0.1 if up else -0.1) if LAND else (0.3 if up else -0.36)) + 0.02 * math.sin(t * 1.6 + i)))
         place(o, VX + pos, (0.12 * tear * rr.uniform(-1, 1), 0.2 * tear * rr.uniform(-1, 1), 0.5 * tear * rr.uniform(-1, 1) + 0.1 * math.sin(t + i) * tear)); 
-        if t >= e + 0.5: lab(t, VX + pos + V((0, 0, -0.66)), lbl[i], e + 0.5 + i * 0.09, s1)
-    D = 1.0 if LAND else 1.35; CAM(t, [(s0, VX + V((0, -2.9 * D, Z + 0.1)), VX + V((0, 0, Z)), 38), (e, VX + V((0, -2.5 * D, Z + 0.1)), VX + V((0, 0, Z)), 38), (s1, VX + V((0.4, -3.6 * D, Z + 0.3)), VX + V((0, 0, Z)), 40)]); say(t, "NOBODY LOST IT", s0 + 0.2, e, px=130); say(t, "nobody had the whole thing", n, s1, px=100, color="#ff9a4d")
+        if t >= e + 0.5: lab(t, VX + pos + V((0, 0, -0.62 if LAND or not up else 0.64)), lbl[i], e + 0.5 + i * 0.09, s1)
+    D = 1.0 if LAND else 1.35; CAM(t, [(s0, VX + V((0, -2.9 * D, Z + 0.1)), VX + V((0, 0, Z)), 38), (e, VX + V((0, -2.5 * D, Z + 0.1)), VX + V((0, 0, Z)), 38), (s1, VX + V((0.3, -4.1 if LAND else -3.6, Z + 0.25)), VX + V((0, 0, Z - 0.08)), 40)]); say(t, "NOBODY LOST IT", s0 + 0.2, e, px=130); say(t, "nobody had the whole thing", n, s1, px=100, color="#ff9a4d")
 def paper_pile(t, n, a, dt, c, w=0.55, d=0.22):
     P, R_ = [], []; r = random.Random(12)
     for i in range(n):
@@ -329,7 +330,7 @@ def s_same(t, s0, s1):
     if t < f: return rewind(t, s0, f, [("m_friday", 0.95, 0.1), ("m_sheet", 0.9, 0.2), ("m_tue", 0.9, 0.3)])
     show_only("office"); office_light(1.0 - 0.45 * ease(t, f, o)); sit_office(t, "f_sit_table_idle_look_around", "m_sit_table_idle_neutral_01"); c = OX + V((0.05, 0.15, 1.62)); a = f - 0.3; b = pl_ - 0.15; swirl(t, a, b, c); q = ease(t, o - 0.4, b); cl_ = ease(t, pl_ - 0.05, pl_ + 0.55); m = mon_pt(0, 0, 0.32); pc = c.lerp(m, cl_) + V((0, 0, 0.35 * math.sin(cl_ * math.pi))); r = (0.03 + 0.17 * q) * (1 - 0.9 * cl_) * (1 + 0.06 * math.sin(t * 23)); H["core"].location = pc if cl_ < 0.99 else V((0, 0, -50)); H["core"].scale = (r,) * 3; H["core_l"].location = pc; H["core_l"].data.energy = 260 * q * (1 - cl_)
     turn_head(H["sales"], pc, ease(t, f, f + 0.6)); turn_head(H["plan"], pc, ease(t, f + 0.1, f + 0.7)); on = t > pl_ + 0.5; show(H["mon"][0]["scr"], capm("a01") if on else pim("desk_scr", None)); H["lap"].location.z = -60 if t > f + 0.3 else H["lap"].location.z; H["lap_q"].hide_render = t > f + 0.3
-    if t < pl_ + 0.1: CAM(t, [(f, OX + V((0.0, -4.0, 1.5)), OX + V((0, 0.7, 1.15)), 48), (b, OX + V((-0.6, -3.0, 1.35)), OX + V((0, 0.6, 1.4)), 48)])
+    if t < pl_ + 0.1: CAM(t, [(f, OX + V((0.0, -4.0 if LAND else -3.0, 1.5)), OX + V((0, 0.7, 1.15)), 48), (b, OX + V((-0.6 if LAND else -0.25, -3.0 if LAND else -1.7, 1.35)), OX + V((0, 0.6, 1.4)), 48)])
     else: H["ch"][0].hide_render = True; vis(H["sales"], False); CAM(t, [(pl_ + 0.1, m + V((-0.75, 1.5, 0.3)), m, 40), (s1, m + V((-0.2, 0.85, 0.08)), m, 36)])
     say(t, "ONE PLACE", pl_ + 0.1, s1, px=150)
 def trail_line(t, pts, a, b, cl, key, r=0.012):
@@ -345,8 +346,8 @@ def s_flow(t, s0, s1):
     show_only("hall"); day(); truck(-30); crew(t, driver=False)
     if t < sh:
         u = ease(t, st, sh); act(H["stock"], "m_documents_check", t, loc=(10.0, 8.6, 0), rz=205); p = V((lerp(8.6, 11.0, u), lerp(7.6, 8.45, u), 1.55 + 0.1 * math.sin(t * 3))); put(H["tk_hall"], p, (0, 0, -0.2), 0.9); trail_line(t, [(4, 3.5, 1.2), (7, 6.2, 1.9), (9.4, 8.0, 1.5), (11.2, 8.5, 1.5)], st - 0.2, sh, "hall", "stock"); turn_head(H["stock"], p, 0.9); CAM(t, [(st, (8.2, 4.4, 1.6), (10.6, 9.2, 1.35), 42), (sh, (8.9, 5.0, 1.6), (11.0, 9.4, 1.35), 42)]); [H["trail"][q][0].__setattr__("hide_render", True) for q in H["trail"] if q != "stock"]; return
-    [v[0].__setattr__("hide_render", True) for v in H["trail"].values()]; show(H["shop_scr"], capm("b01") if t < mk + 0.45 else capm("b02"));  act(H["shop"], "m_work_mid", t, loc=(12.05, 7.55, 0), rz=158) ; S_ = H["shop"]; sp = H["shop"]; g = V((11.3, 8.3, 1.55)); u = ease(t, mk, mk + 0.4) * (1 - ease(t, mk + 0.7, mk + 1.2)); hold(sp, "R", g + V((0.32, -0.42, -0.12 + 0.1 * u)), (0.5, -0.2, -0.8)) if u > 0.02 else None; turn_head(sp, g, 0.9)
-    CAM(t, [(sh, (13.6, 5.4, 1.85), g + V((0.15, 0, -0.05)), 40), (mk, (12.6, 6.3, 1.75), g + V((0.05, 0, 0)), 36), (s1, (12.15, 6.85, 1.66), g, 34)]); say(t, "CUT ✓", mk + 0.5, s1, px=130, color="#6fe08a")
+    [v[0].__setattr__("hide_render", True) for v in H["trail"].values()]; show(H["shop_scr"], capm("c03"));  act(H["shop"], "m_work_mid", t, loc=(12.05, 7.55, 0), rz=158) ; S_ = H["shop"]; sp = H["shop"]; g = V((11.3, 8.3, 1.55)); u = ease(t, mk, mk + 0.4) * (1 - ease(t, mk + 0.7, mk + 1.2)); hold(sp, "R", g + V((0.32, -0.42, -0.12 + 0.1 * u)), (0.5, -0.2, -0.8)) if u > 0.02 else None; turn_head(sp, g, 0.9)
+    CAM(t, [(sh, (13.6, 5.4, 1.85), g + V((0.15, 0, -0.05)), 40), (mk, (12.6, 6.3, 1.75), g + V((0.05, 0, 0)), 36), (s1, (12.15, 6.85, 1.66), g, 34)]); say(t, "CUT · DONE", mk + 0.5, s1, px=130, color="#6fe08a")
 def big_cam(t, a, b, x0=0.0, z0=0.0, x1=0.0, z1=0.0, d0=3.2, d1=2.0, yaw0=-0.35, yaw1=0.0, fov=38):
     """Moves on the big monitor: (x, z) = where on its face (metres from its centre)."""
     D = 1.0 if LAND else 1.0; f = lambda x, z, d, y: VX + V((x + math.sin(y) * d, -math.cos(y) * d, 1.56 + z + 0.12 * d / 3)); CAM(t, [(a, f(x0, z0, d0 * D, yaw0), VX + V((x0, 0, 1.56 + z0)), fov), (b, f(x1, z1, d1 * D, yaw1), VX + V((x1, 0, 1.56 + z1)), fov)])
@@ -432,20 +433,20 @@ def s_who(t, s0, s1):
     if t < a: u = ease(t, s0 + 0.1, s0 + 0.7); place(H["logo"], VX + V((0, 0, 1.5))); mat_val(H["logo"].data.materials[0], 1.6 * u); D = 1.0 if LAND else 1.8; CAM(t, [(s0, VX + V((-0.5, -4.6 * D, 1.6)), VX + V((0, 0, 1.45)), 40), (a, VX + V((0.3, -4.1 * D, 1.55)), VX + V((0, 0, 1.45)), 40)]); return
     i = max([j for j, x in enumerate(T) if t >= x - 0.12] or [0]); X = [j * 2.05 for j in range(5)]
     for j, (w, n) in enumerate(W5): thumb(n, (X[j], 0.0 if j != i else -0.25 * ease(t, T[j] - 0.12, T[j] + 0.1), 1.35), 0.0, back((t - T[j] + 0.3) / 0.35))
-    p = lambda j: (X[j], 0); keys = [(T[j] - 0.12, VX + V((X[j] - 0.5, -3.2 if LAND else -3.6, 1.6)), VX + V((X[j], 0, 1.35)), 36) for j in range(5)] + [(s1, VX + V((X[4] - 3.6, -7.2 if LAND else -9, 2.4)), VX + V((X[2] + 0.2, 0, 1.3)), 42)]; CAM(t, keys); say(t, ["SHOPS", "CLINICS", "GYMS", "HOTELS", "FACTORIES"][i], T[i] - 0.05, T[i + 1] - 0.05 if i < 4 else s1, px=130)
+    p = lambda j: (X[j], 0); keys = [x for j in range(5) for x in ((T[j] - 0.1, VX + V((X[j] - 0.4, -2.0 if LAND else -3.6, 1.5)), VX + V((X[j], 0, 1.42)), 36), ((T[j + 1] - 0.34) if j < 4 else T[4] + 0.55, VX + V((X[j] - 0.15, -1.9 if LAND else -3.4, 1.48)), VX + V((X[j], 0, 1.42)), 36))] + [(max(T[4] + 1.1, s1 - 0.35), VX + V((X[2] + 0.3, -11.5, 2.0)), VX + V((X[2], 0, 1.35)), 50)]; CAM(t, keys); say(t, ["SHOPS", "CLINICS", "GYMS", "HOTELS", "FACTORIES"][i], T[i] - 0.05, T[i + 1] - 0.05 if i < 4 else s1, px=130)
 @group("p_more")
 def s_more(t, s0, s1):
     k = "p_more"; a = WW(k, "phone", frac=0.24) - 0.1; b = WW(k, "and", frac=0.4) - 0.1; show_only("void"); black(); [setattr(o, "hide_render", True) for o in H["bigparts"]]
     if t < a:
-        L = ["ember-oak-restaurant", "ironforge-gym", "the-aurelian-hotel", "lumen-dental-studio-dental", "atelier-vey-retail", "bloom-coffee-cafe", "volt-cars-auto", "nestfinder-realestate", "plane-architects-architecture"]; [thumb(n, ((j % 3 - 1) * 1.75, 0.2 * (j % 2), 0.75 + (j // 3) * 1.12), 0.0, back((t - s0 + 0.3 - j * 0.05) / 0.3)) for j, n in enumerate(L)]; CAM(t, [(s0, VX + V((-1.4, -4.4 if LAND else -6, 1.4)), VX + V((0, 0, 1.75)), 42), (a, VX + V((0.6, -4.9 if LAND else -6.6, 1.9)), VX + V((0, 0, 1.8)), 42)]); say(t, "WEBSITES", s0, a, px=130); return
-    if t < b: [thumb(n, ((j - 1) * 1.0, -0.12 * (j == 1), 1.25), (1 - j) * 0.22, back((t - a + 0.2 - j * 0.1) / 0.35)) for j, n in enumerate(("munch-food-delivery-app", "roomy-hotel-booking-app", "nova-banking-wallet-app"))]; CAM(t, [(a, VX + V((0.8, -3.2 if LAND else -4.6, 1.2)), VX + V((0, 0, 1.25)), 40), (b, VX + V((-0.4, -3.5 if LAND else -5, 1.4)), VX + V((0, 0, 1.25)), 40)]); say(t, "APPS", a, b, px=130); return
-    q = H["vprops"]["bub"]; q.hide_render = False; place(q, VX + V((0, 0, 1.4)), (0, 0, 0.12 * math.sin(t * 1.2)), back((t - b + 0.1) / 0.35)); CAM(t, [(b, VX + V((-0.5, -2.7 if LAND else -4.4, 1.5)), VX + V((0, 0, 1.4)), 40), (s1, VX + V((0.3, -2.3 if LAND else -4.0, 1.45)), VX + V((0, 0, 1.4)), 40)]); say(t, "00:04 A.M.", WW(k, "midnight", frac=0.75) - 0.2, s1, px=130)
+        L = ["ember-oak-restaurant", "ironforge-gym", "the-aurelian-hotel", "lumen-dental-studio-dental", "atelier-vey-retail", "bloom-coffee-cafe", "volt-cars-auto", "nestfinder-realestate", "plane-architects-architecture"]; [thumb(n, ((j % 3 - 1) * 1.75, 0.2 * (j % 2), 0.75 + (j // 3) * 1.12), 0.0, back((t - s0 + 0.3 - j * 0.05) / 0.3)) for j, n in enumerate(L)]; CAM(t, [(s0, VX + V((-1.1, -3.6 if LAND else -6, 1.4)), VX + V((0, 0, 1.75)), 42), (a, VX + V((0.5, -4.1 if LAND else -6.6, 1.9)), VX + V((0, 0, 1.8)), 42)]); say(t, "WEBSITES", s0, a, px=130); return
+    if t < b: [thumb(n, ((j - 1) * 1.0, -0.12 * (j == 1), 1.25), (1 - j) * 0.22, back((t - a + 0.2 - j * 0.1) / 0.35)) for j, n in enumerate(("munch-food-delivery-app", "roomy-hotel-booking-app", "nova-banking-wallet-app"))]; CAM(t, [(a, VX + V((0.6, -2.3 if LAND else -4.6, 1.2)), VX + V((0, 0, 1.25)), 40), (b, VX + V((-0.3, -2.6 if LAND else -5, 1.4)), VX + V((0, 0, 1.25)), 40)]); say(t, "APPS", a, b, px=130); return
+    q = H["vprops"]["bub"]; q.hide_render = False; place(q, VX + V((0, 0, 1.4)), (0, 0, 0.12 * math.sin(t * 1.2)), back((t - b + 0.1) / 0.35)); CAM(t, [(b, VX + V((-0.4, -2.0 if LAND else -4.4, 1.5)), VX + V((0, 0, 1.4)), 40), (s1, VX + V((0.25, -1.75 if LAND else -4.0, 1.45)), VX + V((0, 0, 1.4)), 40)]); say(t, "00:04 A.M.", WW(k, "midnight", frac=0.75) - 0.2, s1, px=130)
 @group("p_how")
 def s_how(t, s0, s1):
-    k = "p_how"; a = WW(k, "then", 0, frac=0.24) - 0.1; b = WW(k, "and", frac=0.52) - 0.1; show_only("void"); black(); [setattr(o, "hide_render", True) for o in H["bigparts"]]
-    if t < a: P = H["phone_v"]; show(P["scr"], pim("callimg", call_img)); sh = 0.05 * math.sin(t * 46) * (0.5 + 0.5 * math.sin(t * 7)); place(P["root"], VX + V((0, 0, 1.4)), (math.pi / 2, sh, 0), 8.0); CAM(t, [(s0, VX + V((-0.8, -2.9 if LAND else -3.4, 1.5)), VX + V((0, 0, 1.4)), 40), (a, VX + V((0.1, -2.6 if LAND else -3.1, 1.45)), VX + V((0, 0, 1.4)), 40)]); say(t, "1 · FREE CALL", s0 + 0.2, a, px=110); return
-    if t < b: q = H["vprops"]["plan"]; q.hide_render = False; f = WW(k, "fixed", frac=0.42) - 0.2; u = back((t - a + 0.05) / 0.35); place(q, VX + V((0, 0, 1.45)), (0, 0, 0.5 * (1 - ease(t, a, a + 0.6))), u); CAM(t, [(a, VX + V((-0.3, -2.4 if LAND else -2.9, 1.7)), VX + V((0, 0, 1.45)), 40), (f, VX + V((0, -2.0 if LAND else -2.6, 1.4)), VX + V((0, 0, 1.4)), 40), (b, VX + V((0.05, -1.35 if LAND else -1.9, 1.24)), VX + V((0, 0, 1.24)), 40)]); say(t, "2 · A WRITTEN PLAN", a + 0.1, f + 0.1, px=110); return
-    q = H["vprops"]["cal"]; q.hide_render = False; f = WW(k, "friday", frac=0.68) - 0.1; n = min(4, int(max(0, (t - f) / 0.32 + 1))) if t >= f else 0; show(q.data.materials[0], pim(f"cal{n}", lambda: cal_img(n))); place(q, VX + V((0, 0, 1.4)), (0, 0, -0.1), back((t - b + 0.05) / 0.35)); CAM(t, [(b, VX + V((-0.7, -2.8 if LAND else -4.6, 1.6)), VX + V((0, 0, 1.4)), 40), (s1, VX + V((0.35, -2.4 if LAND else -4.1, 1.45)), VX + V((0.1, 0, 1.4)), 40)]); say(t, "3 · EVERY FRIDAY", f, s1, px=110)
+    k = "p_how"; dx = -0.62 if LAND else 0.0; hw = dict(px=88, x=520, y=430) if LAND else dict(px=110); a = WW(k, "then", 0, frac=0.24) - 0.1; b = WW(k, "and", frac=0.52) - 0.1; show_only("void"); black(); [setattr(o, "hide_render", True) for o in H["bigparts"]]
+    if t < a: P = H["phone_v"]; show(P["scr"], pim("callimg", call_img)); sh = 0.05 * math.sin(t * 46) * (0.5 + 0.5 * math.sin(t * 7)); place(P["root"], VX + V((0, 0, 1.4)), (math.pi / 2, sh, 0), 8.0); CAM(t, [(s0, VX + V((-0.6 + dx, -2.3 if LAND else -3.4, 1.5)), VX + V((dx, 0, 1.4)), 40), (a, VX + V((0.1 + dx, -1.95 if LAND else -3.1, 1.45)), VX + V((dx, 0, 1.4)), 40)]); say(t, "1 · FREE CALL", s0 + 0.2, a, **hw); return
+    if t < b: q = H["vprops"]["plan"]; q.hide_render = False; f = WW(k, "fixed", frac=0.42) - 0.2; u = back((t - a + 0.05) / 0.35); place(q, VX + V((0, 0, 1.45)), (0, 0, 0.5 * (1 - ease(t, a, a + 0.6))), u); CAM(t, [(a, VX + V((-0.3 + dx, -2.4 if LAND else -2.9, 1.7)), VX + V((dx, 0, 1.45)), 40), (f, VX + V((0 + dx, -2.0 if LAND else -2.6, 1.4)), VX + V((dx, 0, 1.4)), 40), (b, VX + V((0.05 + dx, -1.75 if LAND else -1.9, 1.24)), VX + V((dx, 0, 1.3)), 40)]); say(t, "2 · A WRITTEN PLAN", a + 0.1, f + 0.1, **hw); return
+    q = H["vprops"]["cal"]; q.hide_render = False; f = WW(k, "friday", frac=0.68) - 0.1; n = min(4, int(max(0, (t - f) / 0.32 + 1))) if t >= f else 0; show(q.data.materials[0], pim(f"cal{n}", lambda: cal_img(n))); place(q, VX + V((0, 0, 1.4)), (0, 0, -0.1), back((t - b + 0.05) / 0.35)); CAM(t, [(b, VX + V((-0.6 + dx, -3.0 if LAND else -4.6, 1.6)), VX + V((dx, 0, 1.4)), 40), (s1, VX + V((0.3 + dx, -2.7 if LAND else -4.1, 1.45)), VX + V((0.1 + dx, 0, 1.4)), 40)]); say(t, "3 · EVERY FRIDAY", f, s1, **hw)
 def call_img(who="Telebuck", col=(255, 122, 0)):
     from PIL import ImageDraw; im = Image.new("RGB", (720, 1480), (14, 14, 17)); d = ImageDraw.Draw(im); F = art.F; d.ellipse((230, 260, 490, 520), fill=col); d.text((360, 390), who[0], font=F("SpaceGrotesk", 170, 700), fill="white", anchor="mm"); d.text((360, 610), who, font=F("Inter", 72, 650), fill="white", anchor="mm"); d.text((360, 690), "calling...", font=F("Inter", 42, 450), fill=(160, 164, 176), anchor="mm"); d.ellipse((90, 1160, 270, 1340), fill=(216, 58, 48)); d.ellipse((450, 1160, 630, 1340), fill=(46, 180, 92)); return im
 @group("p_own")
@@ -458,7 +459,7 @@ def s_own(t, s0, s1):
             u = span(t, s0 - 0.6 + i * 0.045, s0 + 0.55 + i * 0.045); p0 = VX + V((r.uniform(-5, 5), r.uniform(-7, -3.4), r.uniform(0.6, 3.6))); an = r.uniform(-2, 2)
             if 0 < u < 1: q = p0.lerp(G + V((r.uniform(-1, 1), 0, r.uniform(-0.5, 0.5))), u ** 1.8); f.hide_render = c.hide_render = False; place(e, q, (an * (1 - u), an * 0.6 * (1 - u), an * (1 - u)), 0.55 * (1 - 0.75 * u))
         big_cam(t, s0, a, 0, 0, 0, 0, 5.2, 4.2, -0.5, -0.2, 40); return
-    [setattr(o, "hide_render", True) for o in H["bigparts"]]; q = H["vprops"]["code"]; q.hide_render = False; al = WW(k, "all", frac=0.9) - 0.1; place(q, VX + V((0, 0, 1.45)), (0, 0, 0.4 * (1 - ease(t, a, a + 0.6))), back((t - a + 0.05) / 0.35)); CAM(t, [(a, VX + V((-0.6, -3.1 if LAND else -5.0, 1.6)), VX + V((0, 0, 1.45)), 40), (al, VX + V((0, -2.5 if LAND else -4.5, 1.45)), VX + V((0, 0, 1.42)), 40), (s1, VX + V((0.05, -2.0 if LAND else -4.1, 1.25)), VX + V((0, 0, 1.2)), 40)])
+    [setattr(o, "hide_render", True) for o in H["bigparts"]]; q = H["vprops"]["code"]; q.hide_render = False; al = WW(k, "all", frac=0.9) - 0.1; place(q, VX + V((0, 0, 1.45)), (0, 0, 0.4 * (1 - ease(t, a, a + 0.6))), back((t - a + 0.05) / 0.35)); CAM(t, [(a, VX + V((-0.5, -2.6 if LAND else -5.0, 1.6)), VX + V((0, 0, 1.45)), 40), (al, VX + V((0, -2.2 if LAND else -4.5, 1.45)), VX + V((0, 0, 1.42)), 40), (s1, VX + V((0.05, -1.75 if LAND else -4.1, 1.25)), VX + V((0, 0, 1.2)), 40)])
 @group("p_try")
 def s_try(t, s0, s1):
     k = "p_try"; o = WW(k, "open", frac=0.42) - 0.1; y = WW(k, "type", frac=0.58) - 0.1; l = WW(k, "try", frac=0.76) - 0.1; lo = WW(k, "lose", frac=0.9)
@@ -467,7 +468,7 @@ def s_try(t, s0, s1):
     # the order is thrown off the edge of the giant spreadsheet - and is back on the screen
     if t < lo + 0.32:
         show_only("sheet", "void"); black(); rows_state(t, 3.0); u = span(t, l, lo + 0.32); T = H["tk_v"]; put(T, SX + V((lerp(-1.6, 0.6, u), lerp(1.6, -3.4, u), 1.5 + 2.6 * u - 6.5 * u * u)), (u * 5, 0.5 * u, u * 2), 2.6); CAM(t, [(l, SX + V((-4.2, -6.4, 2.2)), SX + V((0.2, -0.6, 0.6)), 48), (lo + 0.32, SX + V((-3.6, -6.6, 1.2)), SX + V((0.4, -2.2, -1.6)), 50)]); return
-    show_only("void"); black(); show(H["big"]["scr"], capm("b00")); u = back((t - lo - 0.32) / 0.4); x, z = PXZ(560, 322); put(H["tk_v"], VX + V((x + 0.75, -0.35 - 0.9 * (1 - clamp(u)), 1.56 + z - 0.5)), (0, 0, 0.2 * math.sin(t * 3)), 1.35 * u); big_cam(t, lo + 0.32, s1, 0, 0.1, 0, 0.1, 2.6, 2.9, 0.1, -0.1); say(t, "still there", lo + 0.45, s1, px=130, color="#6fe08a")
+    show_only("void"); black(); show(H["big"]["scr"], capm("b00")); u = back((t - lo - 0.32) / 0.4); x, z = PXZ(560, 322); put(H["tk_v"], VX + V((x + 0.95, -0.35 - 0.9 * (1 - clamp(u)), 1.56 + z - 0.3)), (0, 0, 0.2 * math.sin(t * 3)), 1.35 * u); big_cam(t, lo + 0.32, s1, 0, 0.1, 0, 0.1, 2.6, 2.9, 0.1, -0.1); say(t, "still there", lo + 0.45, s1, px=130, color="#6fe08a")
 @group("a_end")
 def s_end(t, s0, s1):
     show_only("void"); black(); [setattr(o, "hide_render", True) for o in H["bigparts"]]; k = "a_end"; w = WW(k, "software", frac=0.4); place(H["logo"], VX + V((0, 0, 1.62))); u = ease(t, s0 - 0.1, s0 + 0.45); mat_val(H["logo"].data.materials[0], 1.7 * u); D = 1.0 if LAND else 1.75; CAM(t, [(s0, VX + V((-0.35, -3.5 * D, 1.62)), VX + V((0, 0, 1.5)), 40), (DUR, VX + V((0.12, -4.5 * D, 1.66)), VX + V((0, 0, 1.45)), 40)])

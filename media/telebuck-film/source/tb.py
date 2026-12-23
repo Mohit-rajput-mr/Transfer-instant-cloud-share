@@ -195,7 +195,7 @@ def build_hall():
     rob = glb("weldrobot", cl, keep=lambda o: "33SG" not in o.data.materials[0].name, mw=SC(0.0072)); H["robot"] = rob; place(rob, (14.6, 7.2, 0), (0, 0, math.radians(200)))
     paint_rect("cell", 12.2, 5.0, 16.9, 9.2, 0.08, yel, cl); b3 = dup(b, cl, (0, 0, -50)); H["cutbeam"] = mesh_obj("cutbeam", *ibeam_mesh("c", 4.2), steel, coll=cl); H["cutbeam"].location = (13.1, 7.0, 0.95)
     for y in (5.6, 8.4): box("trestle", (13.1, y, 0.42), (0.5, 0.1, 0.82), fr, cl, 0.008)
-    place(ph("tool_cart", cl), (11.2, 5.0, 0), (0, 0, 0.4)); place(ph("portable_welding_cart", cl), (16.2, 9.9, 0), (0, 0, 2.4)); place(ph("drill_press_01", cl), (16.6, 4.2, 0.62), (0, 0, -1.4)); place(ph("metal_tool_chest", cl), (16.6, 4.25, 0), (0, 0, -1.57), 0.95)
+    place(ph("tool_cart", cl), (15.4, 1.6, 0), (0, 0, 1.2)); place(ph("portable_welding_cart", cl), (16.2, 9.9, 0), (0, 0, 2.4)); place(ph("drill_press_01", cl), (16.6, 4.2, 0.62), (0, 0, -1.4)); place(ph("metal_tool_chest", cl), (16.6, 4.25, 0), (0, 0, -1.57), 0.95)
     place(ph("industrial_storage_cart", cl), (9.6, 16.6, 0), (0, 0, 0.1)); place(ph("steel_frame_shelves_03", cl), (15.0, 17.9, 0)); bar = ph("Barrel_01", cl); place(bar, (8.75, 10.3, 0)); dup(bar, cl, (9.35, 10.1, 0), 70); place(ph("korean_fire_extinguisher_01", cl), (8.7, 0.62, 0.25))
     place(ground(glb("pallet", cl, mw=SC(0.0033))), (9.9, 2.2, 0), (0, 0, 2.2))
     # whiteboard by the yard, its face drawn per frame
@@ -203,7 +203,7 @@ def build_hall():
     face = quad("wb_face", 1.73, 1.136, bm_, cl); face.location = (-0.03, 0.735, 1.37); face.rotation_euler = (math.radians(-6), 0, 0); r = bpy.data.objects.new("wbroot", None); cl.objects.link(r); wb.parent = r; face.parent = r; H["wb"] = r; place(r, (8.9, 8.9, 0), (0, 0, math.radians(0)))
     mk = glb("marker", cl, mw=SC(0.0029)); H["marker"] = mk; mk.hide_render = True
     # shop-floor screen on a column arm, big enough to read
-    scr = pic_mat("shop_scr", pim("cap_c03", lambda: art.cap("c03")), 1.3, 0.08, 1.0); H["shop_scr"] = scr; sr = bpy.data.objects.new("shopscreen", None); cl.objects.link(sr); q = quad("shop_q", 1.28, 0.72, scr, cl); q.location.y = -0.032; bz = box("shop_bz", (0, 0, 0), (1.34, 0.055, 0.78), flat("bez", (0.012, 0.012, 0.014), 0.35), cl, 0.008); pole = box("shop_pole", (0, 0.05, -0.95), (0.09, 0.06, 1.2), fr, cl, 0.006); base = box("shop_base", (0, 0.05, -1.53), (0.6, 0.5, 0.03), fr, cl, 0.006)
+    scr = pic_mat("shop_scr", pim("cap_c03", lambda: art.cap("c03")), 1.3, 0.08, 1.0); H["shop_scr"] = scr; sr = bpy.data.objects.new("shopscreen", None); cl.objects.link(sr); q = quad("shop_q", 1.28, 0.72, scr, cl); q.location.y = -0.032; bz = box("shop_bz", (0, 0, 0), (1.34, 0.055, 0.78), flat("bez", (0.012, 0.012, 0.014), 0.35), cl, 0.008); pole = box("shop_pole", (0, 0.05, -0.95), (0.09, 0.06, 1.2), fr, cl, 0.006); base = box("shop_base", (0, 0.05, -1.53), (0.6, 0.5, 0.03), fr, cl, 0.006); H["shopscreen"] = [q, bz, pole, base]
     for o in (q, bz, pole, base): o.parent = sr
     H["shop"] = sr; place(sr, (11.3, 8.3, 1.55), (0, 0, math.radians(35)))
     # crane hook with slings (moves with the load)
@@ -245,7 +245,7 @@ def build_office():
         r = bpy.data.objects.new(f"monr{i}", None); cl.objects.link(r); o = mon if i == 0 else dup(mon, cl, (0, 0, 0)); o.location = (0, 0, 0); o.parent = r; m = pic_mat(f"mon{i}", pim("desk_scr", lambda: art.sheet(0.0, title="stock_new_v3")), 1.0, 0.1, 0.8); q2 = quad(f"mons{i}", 0.545, 0.347, m, cl); q2.location = (0, -0.0078, 0.323); q2.parent = r; place(r, d + V((dx, 0.12, T)), (0, 0, math.radians(180 + (12 if i == 0 else -14)))); H["mon"].append(dict(root=r, scr=m))
     lap = glb("laptop", cl, mw=SC(0.0106)); H["lap"] = lap; H["lap_scr"] = pic_mat("lap_scr", pim("sheet_0", lambda: art.sheet(0.0)), 1.0, 0.12, 0.7); lq = quad("lap_q", 0.305, 0.1905, H["lap_scr"], cl); lq.location = (0, 0.1032, 0.1125); lq.parent = lap; H["lap_q"] = lq; place(lap, dp + V((-0.12, 0.28, T)), (0, 0, math.pi)); H["lap0"] = lap.location.copy()
     H["phone_o"] = phone("ophone", cl, pim("dark", lambda: Image.new("RGB", (72, 148), (20, 60, 40))))
-    ch = glb("chair", cl); H["ch"] = [place(ch, ds + V((-0.1, 0.85, 0)), (0, 0, 0.1)), dup(ch, cl, dp + V((-0.1, 0.85, 0)), -6)]
+    ch = ground(glb("chair", cl)); H["ch"] = [place(ch, ds + V((-0.1, 0.85, 0)), (0, 0, 0.1)), dup(ch, cl, dp + V((-0.1, 0.85, 0)), -6)]
     kb = glb("kbmouse", cl, mw=SC(0.0415)); place(kb, ds + V((0.56, 0.36, T)), (0, 0, math.pi)); lampd = ph("desk_lamp_arm_01", cl); place(lampd, ds + V((-0.82, -0.12, T + 0.09)), (0, 0, 2.6)); mg = glb("mug", cl); H["mug"] = mg; place(mg, ds + V((-0.62, 0.1, T)), (0, 0, 1.0))
     dph = glb("deskphone2", cl, mw=SC(0.8) @ TR(0, 0, 0)); H["dph"] = dph; tick(); lo = min(v.co.z for v in dph.data.vertices); dph.data.transform(TR(0, 0, -lo)); place(dph, dp + V((-0.72, 0.12, -60)), (0, 0, math.pi + 0.3))
     sup = ph("stationery_supplies", cl, keep=lambda o: "pencil" in o.name or "eraser" in o.name); ground(sup, False); place(sup, ds + V((-0.36, -0.14, T)), (0, 0, 0.6)); pen = ph("stationery_supplies", cl, keep=lambda o: "pen_blue" in o.name, name="pen"); H["pen"] = pen
@@ -260,6 +260,7 @@ def build_office():
     for li, lp in enumerate(ps.data.loops): co = ps.data.vertices[lp.vertex_index].co; uv[li].uv = (co.x / 0.21 + 0.5, co.y / 0.297 + 0.5)
     H["papers"] = Inst("papers", ps, 260, cl); H["tk_off"] = ticket_obj("tk_off", cl, 0.2); H["core"] = sphere("core", (0, 0, -50), 1.0, val_emit("core_m", (1.0, 0.42, 0.1), 9.0), cl, 32, 16); H["core_l"] = point_light("core_l", (0, 0, -50), 0.0, (1.0, 0.5, 0.2), cl, 0.15)
     H["olight"] = [area_light("ol", O + V((x, -0.6, 2.95)), O + V((x, -0.6, 0)), 1.6, 110, (1.0, 0.95, 0.88), cl, sy=0.5) for x in (-2, 2)]; H["owin"] = area_light("owin", O + V((0, 3.6, 2.3)), O + V((0, -1, 0.6)), 9.5, 330, (0.9, 0.95, 1.0), cl, sy=2.2)
+    for l in H["olight"] + [H["owin"]]: l.visible_glossy = False   # no lamp mirrored in the desks and screens
     avatar("sales", "sales", cl, ds + V((-0.1, 0.72, 0)), 0); avatar("plan", "plan", cl, dp + V((-0.1, 0.72, 0)), 0); H["T"] = T
 
 # ================================================================ SET: the case board
@@ -315,12 +316,19 @@ def rows_state(t, v=6.0, s0=0.0, fall_from=0.0, edge=0.0):
             w = -q / v; g = 9.8 * 0.55; ty = edge - RH * 0.5 * min(1, w * 3) - w * 1.5 * RH; o.location = SX + V((rn.uniform(-1, 1) * w * 0.7, ty, -0.5 * g * w * w)); o.rotation_euler = (min(2.6, w * 2.4) + w * rn.uniform(-0.3, 0.6), w * rn.uniform(-0.35, 0.35), w * rn.uniform(-0.2, 0.2))
 
 # ================================================================ SET: the dark studio for the real screens and the logo
+def backdrop_img():
+    """The studio wall: Telebuck's violet and orange as two soft pools of light behind a faint dot grid."""
+    import numpy as np
+    w, h = 2400, 900; y, x = np.mgrid[0:h, 0:w].astype(np.float32); im = np.zeros((h, w, 3), np.float32) + np.array([9, 8, 14], np.float32)
+    for cx, cy, sx, sy, c in ((820, 640, 420, 260, (92, 50, 214)), (1560, 700, 400, 220, (228, 92, 22)), (1200, 560, 900, 420, (26, 20, 48))): im += np.exp(-((x - cx) / sx) ** 2 - ((y - cy) / sy) ** 2)[..., None] * np.array(c, np.float32) * 0.42
+    g = ((x % 24 - 12) ** 2 + (y % 24 - 12) ** 2 < 5)[..., None]; im = im * np.where(g, 1.55, 1.0); im += np.random.default_rng(1).normal(0, 1.2, im.shape); return Image.fromarray(np.clip(im, 0, 255).astype(np.uint8))
 def build_void():
     cl = coll("void"); O = VX; fl = flat("vfloor", (0.012, 0.012, 0.014), 0.16, 0.0); mesh_obj("vfloor", [O + V(p) for p in ((-40, -30, 0), (40, -30, 0), (40, 60, 0), (-40, 60, 0))], [(0, 1, 2, 3)], fl, coll=cl)
     bz = flat("vbez", (0.01, 0.01, 0.012), 0.25, 0.3); alu = flat("valu", (0.35, 0.36, 0.38), 0.28, 1.0); r = bpy.data.objects.new("bigmon", None); cl.objects.link(r); m = pic_mat("bigscr", pim("cap_a00", lambda: art.cap("a00")), 1.15, 0.12, 0.6); H["big"] = dict(root=r, scr=m)
     P = [quad("bigq", 3.2, 1.8, m, cl), box("bigb", (0, 0.035, 0), (3.28, 0.05, 1.88), bz, cl, 0.012), box("bign", (0, 0.12, -1.1), (0.34, 0.06, 0.9), alu, cl, 0.01), box("bigf", (0, 0.1, -1.53), (1.2, 0.7, 0.03), alu, cl, 0.01)]
     for o in P: o.parent = r
     place(r, O + V((0, 0, 1.56)))
+    bd = quad("backdrop", 40.0, 15.0, pic_mat("backdrop_m", pim("backdrop", backdrop_img), 1.0, 0.9), cl); bd.location = O + V((0, 8.5, 7.4))
     H["bigparts"] = P; H["wall"] = []; th = sorted(f for f in os.listdir(os.path.join(ROOT, "thumbs")) if f.endswith(".jpg")) if os.path.isdir(os.path.join(ROOT, "thumbs")) else []
     H["thumbs"] = {}
     for f in th:
