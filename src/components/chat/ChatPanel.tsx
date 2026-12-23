@@ -51,7 +51,7 @@ export default function ChatPanel({ link }: { link?: string }) {
   };
 
   return (
-    <main className="ch-panel">
+    <main className={`ch-panel ${first || token ? "ch-talk" : "ch-intro"}`}>
       <header className="ch-head">
         {first ? <button className="ch-ic" onClick={() => setFirst(null)} aria-label="Back to my message"><LuArrowLeft /></button> : <span className="ch-face"><HoodFace /></span>}
         <div className="ch-who">
@@ -62,42 +62,45 @@ export default function ChatPanel({ link }: { link?: string }) {
         <button className="ch-ic" onClick={() => leaveChat(() => router.push("/"))} aria-label="Close chat"><LuX /></button>
       </header>
 
-      {first ? (
-        <Details files={first.files.length} onBegin={begin} />
-      ) : token ? (
-        t ? (
-          <>
-            <Messages me="v" t={t} older={older} onMore={more} fileUrl={(id, save) => `/api/chat/file?t=${token}&f=${id}${save ? "&save" : ""}`}>
-              {mailed !== null && (
-                <div className="ch-kept">
-                  <b>Thank you, {t.first}. I got it.</b>
-                  <p>{mailed ? <>Your private link to this chat is in your inbox at <b>{t.email}</b>. My replies go there too.</> : <>Keep your private link to this chat, so you can come back to it from any device.</>}</p>
-                  <CopyLink token={token} wide />
+      {/* the same figure from the first word to the last: it never reloads between the steps */}
+      <div className="ch-body">
+        <Hooded />
+        <div className="ch-main">
+          {first ? (
+            <Details files={first.files.length} onBegin={begin} />
+          ) : token ? (
+            t ? (
+              <>
+                <Messages me="v" t={t} older={older} onMore={more} fileUrl={(id, save) => `/api/chat/file?t=${token}&f=${id}${save ? "&save" : ""}`}>
+                  {mailed !== null && (
+                    <div className="ch-kept">
+                      <b>Thank you, {t.first}. I got it.</b>
+                      <p>{mailed ? <>Your private link to this chat is in your inbox at <b>{t.email}</b>. My replies go there too.</> : <>Keep your private link to this chat, so you can come back to it from any device.</>}</p>
+                      <CopyLink token={token} wide />
+                    </div>
+                  )}
+                </Messages>
+                {err && <p className="ch-err bar" role="status">{err}</p>}
+                <Composer key={token} autoFocus placeholder="Write a message" room={CHAT_BYTES - t.bytes} onSend={sender(call!, refresh)} />
+              </>
+            ) : (
+              <p className="ch-wait" role="status">{err || "Opening your chat…"}</p>
+            )
+          ) : (
+            <>
+              <div className="ch-say">
+                <h2>Hi, I built this Sh**t.</h2>
+                <p>I&apos;m a real human, not a bot, and I have time for you. When I&apos;m online I answer within seconds.</p>
+                {gone && <p className="ch-err" role="status">That chat was removed. You can start a new one here.</p>}
+                <div className="ch-ask">
+                  {ASK.map((q) => <button key={q} type="button" onClick={() => setDraft({ text: q, n: Date.now() })}>{q}</button>)}
                 </div>
-              )}
-            </Messages>
-            {err && <p className="ch-err bar" role="status">{err}</p>}
-            <Composer key={token} autoFocus placeholder="Write a message" room={CHAT_BYTES - t.bytes} onSend={sender(call!, refresh)} />
-          </>
-        ) : (
-          <p className="ch-wait" role="status">{err || "Opening your chat…"}</p>
-        )
-      ) : (
-        <>
-          <div className="ch-intro">
-            <Hooded />
-            <div className="ch-say">
-              <h2>Hi, I built this Sh**t.</h2>
-              <p>I&apos;m a real human, not a bot, and I have time for you. When I&apos;m online I answer within seconds.</p>
-              {gone && <p className="ch-err" role="status">That chat was removed. You can start a new one here.</p>}
-              <div className="ch-ask">
-                {ASK.map((q) => <button key={q} type="button" onClick={() => setDraft({ text: q, n: Date.now() })}>{q}</button>)}
               </div>
-            </div>
-          </div>
-          <Composer autoFocus draft={draft} placeholder="Ask me anything" onSend={async (text, files) => (setFirst({ text, files }), false)} />
-        </>
-      )}
+              <Composer autoFocus draft={draft} placeholder="Ask me anything" onSend={async (text, files) => (setFirst({ text, files }), false)} />
+            </>
+          )}
+        </div>
+      </div>
     </main>
   );
 }
