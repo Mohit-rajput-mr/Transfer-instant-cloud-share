@@ -1,0 +1,19 @@
+const {chromium}=require('playwright');const D=process.argv[2]+'/';(async()=>{const b=await chromium.launch();
+const c=await b.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1.5});const p=await c.newPage();await p.clock.install({time:new Date('2026-11-10T09:04:00')});
+const U='http://localhost:8123/erp/forgeos-steel-erp/';const snap=async(n,w=3500)=>{await p.clock.runFor(w);await p.waitForTimeout(220);await p.screenshot({path:D+n+'.jpg',type:'jpeg',quality:92});};
+const run=async()=>{for(let i=0;i<14;i++){await p.clock.runFor(500);await p.waitForTimeout(30)}};const go=async h=>{const names={dash:'Dashboard',products:'Inventory',work:'Production',machines:'Maintenance',report:'Reports'};await p.locator('aside >> text='+names[h]).first().click().catch(async e=>{console.log('nav',h,e.message.slice(0,60));await p.evaluate(h=>{location.hash=h},h)});await p.waitForTimeout(150);await p.evaluate(()=>scrollTo(0,0));await run()};
+await p.goto(U+'#sales');await run();await snap('a00',600);
+await p.locator('button',{hasText:'New sales order'}).first().click();await snap('a01');
+const L=n=>p.locator(`[name="${n}"]`).last();
+await L('customer').selectOption({label:'Monarch Build Group'});await snap('a02',300);
+await L('product').selectOption({label:'I-Beam 200'});await snap('a03',300);
+await L('qty').fill('2');await snap('a04',100);await L('qty').fill('24');await snap('a05',100);
+await L('amount').fill('48550');await snap('a06',100);await L('status').selectOption({label:'confirmed'});await snap('a07',300);
+await p.locator('button',{hasText:/^Create$/}).click();await snap('a08',700);
+await p.clock.runFor(6000);await p.evaluate(()=>{const e=[...document.querySelectorAll('tr')].find(x=>/SO-1049/.test(x.innerText));let c=e.parentElement;while(c&&!(c.scrollHeight>c.clientHeight+20&&/auto|scroll/.test(getComputedStyle(c).overflowY)))c=c.parentElement;const y=e.getBoundingClientRect().top-300;(c||document.scrollingElement).scrollBy({top:y,behavior:'instant'});return [c&&c.className,y]});await snap('b00');
+await p.locator('button',{hasText:/^Kanban$/}).first().click();await p.clock.runFor(1500);await p.evaluate(()=>{const e=document.querySelector('.kc');let c=e.parentElement;while(c&&!(c.scrollHeight>c.clientHeight+20&&/auto|scroll/.test(getComputedStyle(c).overflowY)))c=c.parentElement;const y=e.getBoundingClientRect().top-90;(c||document.scrollingElement).scrollBy({top:y,behavior:'instant'});return [c&&c.className,y]});await snap('b01');
+const mv=async st=>{const r=await p.evaluate(st=>{const cd=[...document.querySelectorAll('[draggable=true]')].find(x=>/SO-1049/.test(x.innerText));const co=[...document.querySelectorAll('.kc')].find(x=>x.innerText.startsWith(st));if(!cd||!co)return 'no';const dt=new DataTransfer();const f=(e,t)=>e.dispatchEvent(new DragEvent(t,{bubbles:true,cancelable:true,dataTransfer:dt}));f(cd,'dragstart');const tg=co.querySelector('[draggable=true]')||co;f(tg,'dragenter');f(tg,'dragover');f(tg,'drop');f(cd,'dragend');return 'ok'},st);console.log(st,r)};
+await mv('Dispatched');await snap('b02',500);await p.clock.runFor(5000);await snap('b03');await mv('Delivered');await snap('b04',500);
+await go('products');await snap('c01',6000);await p.evaluate(()=>{const e=[...document.querySelectorAll('tr')].find(x=>/I-Beam 200/.test(x.innerText));let c=e.parentElement;while(c&&!(c.scrollHeight>c.clientHeight+20&&/auto|scroll/.test(getComputedStyle(c).overflowY)))c=c.parentElement;const y=e.getBoundingClientRect().top-330;(c||document.scrollingElement).scrollBy({top:y,behavior:'instant'});return [c&&c.className,y]});await snap('c02',4000);
+
+await b.close()})()

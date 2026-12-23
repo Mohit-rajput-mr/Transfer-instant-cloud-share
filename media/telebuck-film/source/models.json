@@ -1,0 +1,114 @@
+{
+ "truck_daf": {
+  "name": "Truck DAF CF 75.310",
+  "uid": "2f2ced3e54f24b4f8bee695e3261bd30",
+  "dir": "000-054",
+  "lic": "CC BY 4.0",
+  "by": "Max"
+ },
+ "trailer_semi": {
+  "name": "Semi Trailer",
+  "uid": "f507a422e9344e76934c5fbf06eb81d7",
+  "dir": "000-009",
+  "lic": "CC BY 4.0",
+  "by": "NoblecatSoft"
+ },
+ "forklift": {
+  "name": "forklift",
+  "uid": "73d21c990e634589b0c130777751be28",
+  "dir": "000-092",
+  "lic": "CC BY 4.0",
+  "by": "mohammad6511"
+ },
+ "deskphone2": {
+  "name": "Desk phone scan",
+  "uid": "3c0cd4b426c7403c908d4d00d4bc4a1a",
+  "dir": "000-017",
+  "lic": "CC BY 4.0",
+  "by": "elaughli"
+ },
+ "monitor_lcd": {
+  "name": "LCD Monitor",
+  "uid": "3d316350a1fe4401a2b55fcf2396470f",
+  "dir": "000-003",
+  "lic": "CC BY 4.0",
+  "by": "anila.shakya"
+ },
+ "chair": {
+  "name": "Office chair",
+  "uid": "af2f07d06f6349158c1d24d87f5ceb95",
+  "dir": "000-119",
+  "lic": "CC BY 4.0",
+  "by": "AHMED KCHIKICH"
+ },
+ "chair_mesh": {
+  "name": "Ergonomic mesh office chair",
+  "uid": "cd5ef0305d8545dd8cd934ebb99cf7d5",
+  "dir": "000-046",
+  "lic": "CC BY 4.0",
+  "by": "guillaumecrz"
+ },
+ "whiteboard": {
+  "name": "Whiteboard",
+  "uid": "1675efa75ddd4609960f7a3b08349e28",
+  "dir": "000-127",
+  "lic": "CC BY 4.0",
+  "by": "EwanLejkowski"
+ },
+ "marker": {
+  "name": "Berol Whiteboard Marker",
+  "uid": "b66dd1d68d4a4afeabbb71065e7ba526",
+  "dir": "000-147",
+  "lic": "CC BY 4.0",
+  "by": "Muhammad Rahman"
+ },
+ "kbmouse": {
+  "name": "Mouse and Keyboard",
+  "uid": "c63ee81b71ff45b68a778101b4df3d46",
+  "dir": "000-013",
+  "lic": "CC BY 4.0",
+  "by": "gorzi"
+ },
+ "mug": {
+  "name": "MUG - CUP",
+  "uid": "371febc7198f40179b9b84e60bfcf1ab",
+  "dir": "000-093",
+  "lic": "CC BY 4.0",
+  "by": "YouniqueĪdeaStudio"
+ },
+ "weldrobot": {
+  "name": "IRB 2400 Industrial Robot (UPDATED)",
+  "uid": "7d43d485dbc342cb9359cb68a9dfa93a",
+  "dir": "000-008",
+  "lic": "CC BY 4.0",
+  "by": "RJGonzalez23"
+ },
+ "factory": {
+  "name": "Tanır Makina Factory Building",
+  "uid": "ff70f7f34bfe4cd495c5fbf93b78f64d",
+  "dir": "000-104",
+  "lic": "CC BY 4.0",
+  "by": "benhur taşkın"
+ },
+ "pallet": {
+  "name": "Simple Warehouse Pallet Hand Truck",
+  "uid": "fea97b85ce194a9b9c4e79fc242e1034",
+  "dir": "000-079",
+  "lic": "CC BY 4.0",
+  "by": "jpo1703"
+ },
+ "copier": {
+  "name": "MFP Office Printer",
+  "uid": "d55f6fca7c3d45c883bbff770672970d",
+  "dir": "000-081",
+  "lic": "CC BY 4.0",
+  "by": "Red Fox / nokillnando"
+ },
+ "laptop": {
+  "name": "Laptop",
+  "uid": "7d870e900889481395b4a575b9fa8c3e",
+  "dir": "000-080",
+  "lic": "CC BY 4.0",
+  "by": "Aullwen"
+ }
+}

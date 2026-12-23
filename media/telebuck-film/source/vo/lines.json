@@ -1,0 +1,192 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "t_intro",
+   "text": "In 2020, England lost track of nearly 16,000 Covid cases. The reason? Files that were too full.",
+   "at": 0.3,
+   "dur": 7.907
+  },
+  {
+   "key": "q_full",
+   "text": "Some spreadsheet data got too big to load. So the extra cases were just left out. And for days, nobody noticed.",
+   "at": 8.457,
+   "dur": 7.459
+  },
+  {
+   "key": "q_rare",
+   "text": "And that kind of mistake isn't rare. When researchers checked real company spreadsheets, more than eight in ten had errors.",
+   "at": 16.215,
+   "dur": 7.373
+  },
+  {
+   "key": "q_you",
+   "text": "Now think about your own business. Where does an order live, right now? In a chat? On a sticky note? In a file called: final, final, two?",
+   "at": 23.939,
+   "dur": 9.635
+  },
+  {
+   "key": "m_case",
+   "text": "So here's a mystery. A steel factory. One order. And five suspects. We made this factory up. But you might recognize it.",
+   "at": 33.973,
+   "dur": 7.757
+  },
+  {
+   "key": "m_tue",
+   "text": "Tuesday, 9 a.m. A customer sends a message. 24 tons of beams, by Friday. Keep your eye on it.",
+   "at": 42.081,
+   "dur": 7.587
+  },
+  {
+   "key": "m_paper",
+   "text": "Sales reads it, and writes it down on paper.",
+   "at": 49.967,
+   "dur": 3.128
+  },
+  {
+   "key": "m_sheet",
+   "text": "Later, someone types it into the spreadsheet. The one on their own laptop.",
+   "at": 53.345,
+   "dur": 3.809
+  },
+  {
+   "key": "m_call",
+   "text": "Then somebody calls the yard. It is very loud in the yard.",
+   "at": 57.455,
+   "dur": 3.619
+  },
+  {
+   "key": "m_board",
+   "text": "So the yard boss wipes off last week, and writes what he heard on the whiteboard.",
+   "at": 61.523,
+   "dur": 5.773
+  },
+  {
+   "key": "m_friday",
+   "text": "Friday, 8 a.m. The truck is here. The beams are not.",
+   "at": 67.647,
+   "dur": 4.088
+  },
+  {
+   "key": "m_cost",
+   "text": "The customer is calling. A building site is waiting for steel. And everyone in the office is looking at everyone else.",
+   "at": 72.235,
+   "dur": 6.904
+  },
+  {
+   "key": "m_guess",
+   "text": "So, who lost the order? The chat? The paper? The spreadsheet? The phone call? Or the whiteboard? Pick one, now.",
+   "at": 79.539,
+   "dur": 7.267
+  },
+  {
+   "key": "m_rewind",
+   "text": "Okay, let's rewind. The chat had the date, under 40 newer messages. The paper had the amount, under a coffee cup. The spreadsheet had everything, on a laptop that went home on Wednesday.",
+   "at": 88.405,
+   "dur": 11.939
+  },
+  {
+   "key": "m_half",
+   "text": "The yard heard about half of it. And the whiteboard? It just said: beams.",
+   "at": 100.644,
+   "dur": 5.283
+  },
+  {
+   "key": "m_twist",
+   "text": "So nobody lost the order. Everybody had a piece of it. Nobody had the whole thing.",
+   "at": 106.427,
+   "dur": 6.115
+  },
+  {
+   "key": "m_grow",
+   "text": "And nobody plans it this way. You start with one spreadsheet. Then a second one, for stock. Then a group chat. Then a sticky note that says: don't trust the spreadsheet.",
+   "at": 113.041,
+   "dur": 11.512
+  },
+  {
+   "key": "s_same",
+   "text": "Now play the same week again. Same factory. Same people. One change: there is only one place to put the order.",
+   "at": 125.003,
+   "dur": 7.971
+  },
+  {
+   "key": "s_flow",
+   "text": "The message becomes order 1049. Once. Sales sees it. The stockroom sees it. The shop floor sees it on a screen, and marks it when it's cut.",
+   "at": 133.474,
+   "dur": 10.488
+  },
+  {
+   "key": "s_alert",
+   "text": "If steel runs low, it shows up before anybody runs out. And if something is late, you know on Tuesday. Not on Friday.",
+   "at": 144.312,
+   "dur": 8.056
+  },
+  {
+   "key": "s_truck",
+   "text": "The truck gets booked right there, on the same order. And nobody has to call anybody.",
+   "at": 152.718,
+   "dur": 5.667
+  },
+  {
+   "key": "s_boss",
+   "text": "And the boss? Checks it from the couch.",
+   "at": 158.735,
+   "dur": 2.381
+  },
+  {
+   "key": "s_friday",
+   "text": "Friday, 8 a.m. The truck is here. And so are the beams.",
+   "at": 161.466,
+   "dur": 4.131
+  },
+  {
+   "key": "p_demo",
+   "text": "And those screens are not movie magic. They're a live demo, called ForgeOS. We typed in this exact order to film it.",
+   "at": 166.197,
+   "dur": 7.629
+  },
+  {
+   "key": "p_click",
+   "text": "You can click it yourself. Open the dashboard. Move a job across the board. Break something, if you like. It's a demo.",
+   "at": 174.176,
+   "dur": 6.584
+  },
+  {
+   "key": "p_who",
+   "text": "It's made by Telebuck: a small studio that builds software around the way your business already works. Shops. Clinics. Gyms. Hotels. Factories.",
+   "at": 181.11,
+   "dur": 10.915
+  },
+  {
+   "key": "p_more",
+   "text": "Websites, too. Phone apps. And chat helpers that answer your customers at midnight, while you sleep.",
+   "at": 192.375,
+   "dur": 6.691
+  },
+  {
+   "key": "p_how",
+   "text": "It starts with a free call. Then a plan, in writing, with a fixed price. And then, every Friday, you get to see it working.",
+   "at": 199.415,
+   "dur": 9.016
+  },
+  {
+   "key": "p_own",
+   "text": "Years of old spreadsheets? They can be imported. And when it's finished, the code is yours. All of it.",
+   "at": 208.781,
+   "dur": 6.072
+  },
+  {
+   "key": "p_try",
+   "text": "But don't take our word for it. Open the demo. Type in an order. And try to lose it.",
+   "at": 215.203,
+   "dur": 5.411
+  },
+  {
+   "key": "a_end",
+   "text": "Telebuck dot com. Software that runs your business.",
+   "at": 221.064,
+   "dur": 4.156
+  }
+ ],
+ "duration": 227.62
+}
