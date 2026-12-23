@@ -1,0 +1,115 @@
+{
+ "wide": [
+  {
+   "name": "A. The Covid spreadsheet",
+   "len": "3:48",
+   "says": "Opens on the true story: England lost track of nearly 16,000 cases because files were too full.",
+   "poster": "/_blob/d7fd6cc0106234c22b4cb7c3f7fdeeb1",
+   "full": {
+    "file": "telebuck-wide-a-1080p.mp4",
+    "parts": [
+     "/_blob/c66c85f39c91c354399a637415317e67",
+     "/_blob/e9e3bf7ad7a448f9d8e9ea5547235bdf",
+     "/_blob/b84157a1861461b623d1528fd54c4e8d",
+     "/_blob/a382a5a87570771bd94539055e7ae373",
+     "/_blob/89946c3d9311a8e21920afbc05304ef2",
+     "/_blob/8f2ea31c9b980c82869e242ba0e94b4d",
+     "/_blob/48cd00b5ccffad831d4a1c978c01a84d"
+    ],
+    "total": 186870436
+   },
+   "small": {
+    "file": "telebuck-wide-a-720p.mp4",
+    "parts": [
+     "/_blob/7af19c686802ace6e74349b2cf2b5cdd"
+    ],
+    "total": 31494824
+   }
+  },
+  {
+   "name": "B. Who lost it?",
+   "len": "3:11",
+   "says": "Straight into the mystery: this order is about to disappear, and there are five suspects.",
+   "poster": "/_blob/2d73705acdccc315bcf1c72def2e92b3",
+   "full": {
+    "file": "telebuck-wide-b-1080p.mp4",
+    "parts": [
+     "/_blob/2598c9e7138ce470d7d0ec83be01717f",
+     "/_blob/ecd59011fd315698b24e793fe05dca13",
+     "/_blob/b666fd4042518888caf5959ba51d523f",
+     "/_blob/142b73903bcc685cbaf4027e60f2fa41",
+     "/_blob/70df0662cdfd7914ba201c16ec737b02"
+    ],
+    "total": 137403197
+   },
+   "small": {
+    "file": "telebuck-wide-b-720p.mp4",
+    "parts": [
+     "/_blob/7422d35e2b8f79d7b5a82907396c4403"
+    ],
+    "total": 26339660
+   }
+  },
+  {
+   "name": "C. Try to lose it",
+   "len": "3:19",
+   "says": "Opens with the dare: open the live demo, type in an order, and try to lose it.",
+   "poster": "/_blob/503978176794beba1bf2f285fdcfb65b",
+   "full": {
+    "file": "telebuck-wide-c-1080p.mp4",
+    "parts": [
+     "/_blob/151118d964208d76acdf53539a4b98cb",
+     "/_blob/4c008d1bc6e688ab6edabd5fab71e517",
+     "/_blob/ab77d0a936a49f36fa8834a7fc2f8af0",
+     "/_blob/f2ac1083560530f3d8db45837cc5ed27",
+     "/_blob/bd45b05d27e83678831f134cb39d521b"
+    ],
+    "total": 148805259
+   },
+   "small": {
+    "file": "telebuck-wide-c-720p.mp4",
+    "parts": [
+     "/_blob/c81ec365b33b93ddc780a1d539dab838"
+    ],
+    "total": 27458576
+   }
+  }
+ ],
+ "short": {
+  "poster": "/_blob/3c93cb58b37093b4d77687a530b4fcde",
+  "full": {
+   "file": "telebuck-short-1080p.mp4",
+   "parts": [
+    "/_blob/bb2eeafc7d27e698d1b97cad265aebf7",
+    "/_blob/7c99f689fc1b589c71534bb337d06d96",
+    "/_blob/81996771b8100f0b2bd0aabc17f28005",
+    "/_blob/a0d1c2e73d51b6c4b74872d66ef1d410"
+   ],
+   "total": 95230351
+  },
+  "small": {
+   "file": "telebuck-short-720p.mp4",
+   "parts": [
+    "/_blob/fdeab47ed200978db3e94450e63376f8"
+   ],
+   "total": 19816377
+  },
+  "name": "Short",
+  "len": "1:25",
+  "says": "The whole mystery in 1:25, upright for YouTube Shorts, Reels and TikTok."
+ },
+ "thumbs": [
+  {
+   "url": "/_blob/3fc80d455ad9941349b4b1ca782d4e2e",
+   "alt": "Wide thumbnail 1"
+  },
+  {
+   "url": "/_blob/5924695db1be1c15b2344bed79b96b36",
+   "alt": "Wide thumbnail 2"
+  },
+  {
+   "url": "/_blob/8fecc9cc2b34bce7270ee051619720ff",
+   "alt": "Short thumbnail"
+  }
+ ]
+}
