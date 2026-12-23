@@ -3641,7 +3641,7 @@ PY = -0.017 if LAND else -0.034   # the phone stands a little high in the frame,
 ADDR = "450 Harbor Street"; MIN = "22 min"
 
 TRAIL = [("a_colors", 0.62), ("q_hook", 0.80), ("a_phones", 0.42), ("a_super", 0.72), ("a_gnn", 0.72), ("a_route", 0.45), ("a_reports", 0.45), ("a_scale", 0.35), ("a_colors", 0.9)]
-if "b_cart" in PRESENT: TRAIL[3] = ("b_cart", 0.50); TRAIL[8] = ("b_light", 0.80)   # TRAIL2: the long cut shows its own chapters too
+if "b_cart" in PRESENT: TRAIL[3] = ("b_cart", 0.515); TRAIL[8] = ("b_light", 0.80)   # TRAIL2: the long cut shows its own chapters too
 TRAIL = [q for q in TRAIL if q[0] in PRESENT]   # (the short has no a_scale)
 def shot_at(t2):
     st_ = [KT(k) for k, _ in GROUPS]; i = max(j for j in range(len(st_)) if j == 0 or t2 >= st_[j]); s1 = st_[i + 1] if i + 1 < len(st_) else DUR; GROUPS[i][1](t2, st_[i], s1)
