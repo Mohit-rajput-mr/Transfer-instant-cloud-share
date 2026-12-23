@@ -1,0 +1,90 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "l1",
+   "text": "Wave a strong magnet over a steel plate, really fast, and the plate gets warm. No flame. No touching.",
+   "dur": 7.011,
+   "at": 0.35
+  },
+  {
+   "key": "l2",
+   "text": "Here's why. A moving magnet pushes the electrons inside the metal, and they start running in circles.",
+   "dur": 5.859,
+   "at": 7.76
+  },
+  {
+   "key": "l3",
+   "text": "Steel is a rough road for electrons. They keep crashing into atoms, and every crash turns into heat.",
+   "dur": 6.349,
+   "at": 13.97
+  },
+  {
+   "key": "l4",
+   "text": "So swap the plate for a steel pot, and in theory, a magnet could boil your soup.",
+   "dur": 4.835,
+   "at": 20.77
+  },
+  {
+   "key": "l5",
+   "text": "In real life, your arm gives up long before the water gets warm.",
+   "dur": 3.917,
+   "at": 26.0
+  },
+  {
+   "key": "l6",
+   "text": "Fine. Let a power drill do it. Now the magnet is fast, but it roars, it rattles, and nobody wants that next to dinner.",
+   "dur": 7.203,
+   "at": 30.52
+  },
+  {
+   "key": "l7",
+   "text": "The clever fix has no moving parts. Take a flat coil of copper wire. Send a current through it, and the coil becomes a magnet.",
+   "dur": 8.44,
+   "at": 38.32
+  },
+  {
+   "key": "l8",
+   "text": "But a steady current makes a steady magnet. And a magnet that never changes heats nothing.",
+   "dur": 5.849,
+   "at": 47.11
+  },
+  {
+   "key": "l9",
+   "text": "So don't move the magnet. Flip the current. Each time it turns around, north and south swap places.",
+   "dur": 7.203,
+   "at": 53.46
+  },
+  {
+   "key": "l10",
+   "text": "The power in your wall already does that, fifty or sixty times a second. But at that speed, the pot buzzes like an angry bee.",
+   "dur": 9.259,
+   "at": 61.07
+  },
+  {
+   "key": "l11",
+   "text": "So engineers sped it up, past twenty thousand times a second. That is too high for human ears.",
+   "dur": 6.667,
+   "at": 70.82
+  },
+  {
+   "key": "l12",
+   "text": "Silence. And look what gets hot. Not the coil. The pot itself is the heater.",
+   "dur": 5.556,
+   "at": 77.99
+  },
+  {
+   "key": "l13",
+   "text": "Cover the coil with glass, and you have an induction cooker. A magnet doing all the waving for you.",
+   "dur": 7.037,
+   "at": 83.95
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "dur": 2.593,
+   "at": 91.58
+  }
+ ],
+ "duration": 96.58
+}
