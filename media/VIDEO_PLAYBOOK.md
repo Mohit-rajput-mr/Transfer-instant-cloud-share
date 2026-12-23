@@ -27,6 +27,9 @@ Work like a video editor: the 3D render is only the bottom layer. Never draw a w
   the hero image, bright contrast), then fast cuts (~0.5–1 s each) of the film's best shots, with punchy sound, so the viewer
   sees the whole journey in 5 seconds and wants to stay. No slow intro, no logo first.
 - **5–35 s = the hook pays off fast:** the question, why it matters to the viewer, and the first "wow" visual.
+- **Long-form landscape (16:9) is ALWAYS longer than 3:00 (owner 2026-12-23, hard rule): plan its script for 3:20–4:00+.** Under 3 minutes the owner does not accept it as a
+  long-form video. Too short? Add new facts and new scenes; never slow the voice, stretch shots or pad. Write the long script first, then mark the lines the Short leaves out (`"short": false` in script.json).
+  Check the finished file: `ffprobe` length > 180 s is part of QC.
 - **Portrait (9:16) cut is never longer than 2:58.** Plan the short script to ~2:50 so no trimming is needed.
 
 ## OPENING LINE (owner 2026-11-19)

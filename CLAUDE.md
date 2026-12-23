@@ -18,7 +18,8 @@
   logos, voice, crowd, effects, music, colour, speed, cuts and zooms live in `<film>/source/edit.json` and are laid on afterwards
   (`media/kit/edit.py`); a spoken line is changed with `media/kit/revoice.py`. A wording / pronunciation / name / sound / colour / timing change must
   never cause a re-render. See `media/VIDEO_PLAYBOOK.md` → "LAYERS".
-- **Every film (owner 2026-12-20, hard rule):** first 5 s = thumbnail-style frame + fast trailer of the whole film; portrait cut ≤ 2:58. See `media/VIDEO_PLAYBOOK.md` → "FIRST 5 SECONDS".
+- **Every film (owner 2026-12-20, hard rule):** first 5 s = thumbnail-style frame + fast trailer of the whole film; portrait cut ≤ 2:58.
+  **Long-form landscape (16:9) is ALWAYS longer than 3:00 (owner 2026-12-23, hard rule)** — aim for 3:20+, with real new content, never slowed down or padded. See `media/VIDEO_PLAYBOOK.md` → "FIRST 5 SECONDS".
 - **Engine video (any engine film / new version)?** Follow `media/ENGINE_FILM_RULES.md` (owner 2026-12-05, hard rule): same
   layout, only engines change; NO metal vibration; slight bass; every engine its own researched voice; we supervise the sound.
 - **Owner sent a YouTube link?** `python3 media/kit/yt_look.py <url> <dir>` (transcript + chapters + small frames every ~2 s), then `node media/kit/yt_watch.cjs <url> <dir> [step]` (plays it in the sandbox browser: sharp 720p frame every step s). Download itself is blocked from the cloud.
