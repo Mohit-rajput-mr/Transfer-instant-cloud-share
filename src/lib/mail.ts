@@ -1,11 +1,35 @@
 import { createTransport } from "nodemailer";
+import { openText, sealText } from "./chat-seal";
 import { rpc } from "./server";
 
-// Email from the site itself, sent by the owner's own Gmail with an "app password". Off until GMAIL_APP_PASSWORD is set in
-// Vercel. Every failure is kept for HQ > Chat (orbit_chat_mail_error), so a revoked password never goes unseen.
-const USER = process.env.GMAIL_USER || "transferorbi@gmail.com";
-const pass = () => (process.env.GMAIL_APP_PASSWORD || "").replace(/\s/g, ""); // Google shows it in groups of four
-export const mailOn = () => !!pass();
+// Email from the site itself, sent by the owner's own Gmail with an "app password": the one saved in HQ > Chat
+// (sealed, migration 049), else GMAIL_APP_PASSWORD. Off without either. Every failure is kept for HQ > Chat (orbit_chat_mail_error), so a revoked password never goes unseen.
+export const MAIL_USER = process.env.GMAIL_USER || "transferorbi@gmail.com";
+const tidy = (s: string) => s.replace(/\s/g, ""); // Google shows it in groups of four
+const pass = async () => openText(await rpc<string | null>("orbit_chat_pass", {})) || tidy(process.env.GMAIL_APP_PASSWORD || "");
+export const mailOn = async () => !!(await pass());
+
+const gmail = (pw: string) => createTransport({
+  host: "smtp.gmail.com", port: 465, secure: true, auth: { user: MAIL_USER, pass: pw },
+  connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000,
+});
+const refused = (e: unknown) => (e as { code?: string })?.code === "EAUTH";
+
+/** HQ > Chat: tries the password with Gmail and keeps it only if Gmail takes it ("" forgets it). Returns what is wrong, or "". */
+export async function savePass(raw: string): Promise<string> {
+  const pw = tidy(raw);
+  if (pw) {
+    if (!/^[a-z]{16}$/i.test(pw)) return "An app password is 16 letters. This is not your normal Gmail password.";
+    try {
+      await gmail(pw).verify();
+    } catch (e) {
+      console.error("gmail check", (e as { code?: string })?.code);
+      return refused(e) ? `Gmail didn't accept it. Make a new app password while logged in as ${MAIL_USER}, then paste it here.` : "Gmail didn't answer. Try again in a minute.";
+    }
+  }
+  await rpc("orbit_chat_pass", { p_pass: pw && sealText(pw) });
+  return "";
+}
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export interface Mail { title: string; lines: string[]; button: [string, string]; foot: string }
@@ -17,20 +41,18 @@ export function mailHtml(m: Mail) {
 
 /** true once the mail service took it; never throws (a chat message must not fail because of its email) */
 export async function sendMail(to: string[], subject: string, m: Mail): Promise<boolean> {
-  if (!mailOn()) return false;
   try {
+    const pw = await pass();
+    if (!pw) return false;
     if (!(await rpc<boolean>("orbit_chat_mail", {}))) throw new Error("200 chat emails sent today: the rest wait, so Gmail does not block the account");
-    await createTransport({
-      host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: pass() },
-      connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000,
-    }).sendMail({
-      from: { name: "Orbi Transfer", address: USER }, to: to.map((address) => ({ name: "", address })), subject,
+    await gmail(pw).sendMail({
+      from: { name: "Orbi Transfer", address: MAIL_USER }, to: to.map((address) => ({ name: "", address })), subject,
       html: mailHtml(m), text: `${m.title}\n\n${m.lines.join("\n\n")}\n\n${m.button[0]}: ${m.button[1]}\n\n${m.foot}`,
     });
     return true;
   } catch (e) {
     console.error("mail", e);
-    await rpc("orbit_chat_mail_error", { p_error: /EAUTH/.test(String((e as { code?: string })?.code)) ? "Gmail refused the app password: make a new one and update GMAIL_APP_PASSWORD in Vercel" : e instanceof Error ? e.message : "failed" }).catch(() => {});
+    await rpc("orbit_chat_mail_error", { p_error: refused(e) ? "Gmail refused the app password. Connect Gmail again." : e instanceof Error ? e.message : "failed" }).catch(() => {});
     return false;
   }
 }

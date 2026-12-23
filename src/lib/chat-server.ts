@@ -1,9 +1,10 @@
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { clean, newId, rpc } from "./server";
 import { CHAT_BYTES, CHAT_FILES, CHAT_TEXT, chatParts, isChatPic, validChatId, type ChatFile, type ChatThread } from "./chat-shared";
 import { abortMultipart, completeMultipart, presign, r2On, removeObjects, startMultipart, storedSize } from "./r2";
 import { sendMail } from "./mail";
+import { openText, sealText } from "./chat-seal";
 import { SITE } from "./seo";
 
 // The owner's chat (migration 048). One conversation = one id; its private link carries id + a keyed hash of it, so the
@@ -11,25 +12,6 @@ import { SITE } from "./seo";
 type Who = "v" | "o";
 
 const SECRET = () => process.env.ORBIT_SECRET!;
-const key = () => createHash("sha256").update(`${SECRET()}:chat-text`).digest();
-export const sealText = (s: string) => {
-  const iv = randomBytes(12);
-  const c = createCipheriv("aes-256-gcm", key(), iv);
-  const body = Buffer.concat([c.update(s, "utf8"), c.final()]);
-  return Buffer.concat([iv, c.getAuthTag(), body]).toString("base64");
-};
-export const openText = (v: unknown) => {
-  if (typeof v !== "string" || !v) return "";
-  try {
-    const b = Buffer.from(v, "base64");
-    const d = createDecipheriv("aes-256-gcm", key(), b.subarray(0, 12));
-    d.setAuthTag(b.subarray(12, 28));
-    return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
-  } catch {
-    return "";
-  }
-};
-
 const sig = (id: string) => createHmac("sha256", SECRET()).update(`chat:${id}`).digest("hex").slice(0, 32);
 export const chatToken = (id: string) => `${id}-${sig(id)}`;
 /** the conversation a link opens, or null */
@@ -169,6 +151,19 @@ async function mailOwner(p: Person, first: boolean, text: string, files: string[
     button: ["Reply in HQ", `${SITE}/admin/chat?c=${p.id}`],
     foot: "Sent by the chat on orbitransfer.com.",
   });
+}
+
+/** right after Gmail was connected: a real email to the alert addresses; who got it, or null */
+export async function mailTest(): Promise<string | null> {
+  const to = (await rpc<string>("orbit_chat_notify", {})).split(/[\s,;]+/).filter(Boolean);
+  if (!to.length) return null;
+  const ok = await sendMail(to, "Your chat emails work", {
+    title: "Your chat emails work.",
+    lines: ["From now on you get an email here when someone writes to you, and visitors get their private chat link and your replies."],
+    button: ["Open HQ chat", `${SITE}/admin/chat`],
+    foot: "Sent by the chat on orbitransfer.com.",
+  });
+  return ok ? to.join(", ") : null;
 }
 
 /** every 5 minutes (/api/reap): emails for messages still unread, files that never became a message */
