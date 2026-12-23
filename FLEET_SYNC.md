@@ -20,6 +20,10 @@ Every agent, every task: root cause, fix the pattern everywhere, verify real beh
 
 ## Defect log (running list — keep it current; newest first)
 
+- 2026-12-23 · CHANGED chat page (owner): the 3D hoodie stays while talking: left of the conversation from 1000 px (and on a phone held sideways), above it on
+  narrower screens; one Hooded instance for all steps (intro, details, thread), so it never reloads. Fixed on the way: message box off-screen in phone landscape.
+  Tested on a production build: chat e2e 18/18, page checks 14/14, figure + thread at 8 screen sizes, drag while chatting.
+
 - 2026-12-22 · CHANGED chat is its own full-viewport page (owner): every nav button is a link to /chat (app/chat/page.tsx, components/chat/ChatPage + ChatPanel);
   the pop-up panel is gone, ChatDock only checks for replies. Close = back to the page before (lib/chat.ts openChat / leaveChat). While a file is still being
   saved the chat opens in a new tab, so the upload is not cut off (chatStay, set by Void). Files dropped anywhere on the page attach.
