@@ -64,7 +64,7 @@ let Bint = null; const chargeAt = (t) => { if (!Bint) { Bint = [0]; for (let i =
 const cur = (t) => { const on = fr("l7", 0.62); if (t < on) return 0; if (t < at("l9") + 0.9) return clamp((t - on) / 0.5); if (t < at("l10")) return Bs(t); return Math.sin(TAU * 1.6 * (t - at("l10"))); };
 
 H.frame("Now you know", async (t) => {
-  // ---- defaults (every frame sets everything: shards render out of order) ----
+  low.position.x = 0;   // ---- defaults (every frame sets everything: shards render out of order) ----
   K.visible = true; MIC.visible = false; mag.visible = tall.visible = low.visible = G.visible = SP.visible = COIL.visible = HOB.visible = S.SOCK.visible = false; POT.visible = true; S.plate.visible = false; S.plateMat.opacity = 1; S.plateMat.emissiveIntensity = 0; S.heatU.value = 0; S.heatH.value = 0.05; COIL.rotation.set(0, 0, 0); COIL.position.set(0, CT + 0.0205, OZ); COIL.scale.setScalar(1);
   S.coilGeo.setDrawRange(0, Infinity); S.coilTint(0, 0); S.field(0, 0, 0); S.charges(0, 0); ed.upd(P0, 0, 0); ed2.upd(P0, 0, 0); edP.upd(P0, 0, 0); H.backdrop.visible = true; H.envK.value = 1; H.bloom.strength = 0.32; H.r.toneMappingExposure = 1.12;
   S.VEG.forEach(([g, p, r]) => { g.position.copy(p); g.rotation.copy(r); }); S.board.position.y = CT; K.position.set(0, 0, 0);
@@ -111,8 +111,8 @@ H.frame("Now you know", async (t) => {
   } else if (t < A("l9") - 0.05) {                                     // ===== l7 + l8: a flat coil; a steady magnet heats nothing
     const a = A("l7") - 0.1, m = A("l8") - 0.1, b = A("l9") - 0.05; COIL.visible = true; const i = cur(t), k = smooth(clamp(i)); potAt(0.045); POT.visible = low.visible = t >= m;
     CK.stand(t, { lean: t < m ? 0.16 : 0.24 }); CK.face(o(0, 0.05, 0), 0.6); if (t < m) CK.rest("R"); CK.rest("L");
-    if (t < m) { const g = ease(prog(t, fr("l7", 0.22), fr("l7", 0.56))); S.coilGeo.setDrawRange(0, Math.floor(S.coilN * Math.max(0.002, 1 - 0) * g / 3) * 3); COIL.visible = g > 0.01; S.charges(chargeAt(t) * 0.05, k); S.coilTint(1, k * 0.55); S.field(1, k, t * 0.35);
-      mv(t, a, m, [V(0.34, 1.42, 0.62), V(0, 0.96, -0.12)], [V(0.12, 1.32, 0.38), V(0, 0.95, -0.13)], 38, 40); callout("co", t, fr("l7", 0.34), fr("l7", 0.62), o(0.06, 0.02, 0.05), 640, 1090); callout("cu", t, fr("l7", 0.62), fr("l7", 0.8), o(0.12, 0.004, 0.04), 780, 1080);
+    if (t < m) { const g = ease(prog(t, fr("l7", 0.03), fr("l7", 0.42))); S.coilGeo.setDrawRange(0, Math.floor(S.coilN * Math.max(0.002, 1 - 0) * g / 3) * 3); COIL.visible = g > 0.01; S.charges(chargeAt(t) * 0.05, k); S.coilTint(1, k * 0.55); S.field(1, k, t * 0.35);
+      mv(t, a, m, [V(0.34, 1.42, 0.62), V(0, 0.96, -0.12)], [V(0.12, 1.32, 0.38), V(0, 0.95, -0.13)], 38, 40); callout("co", t, fr("l7", 0.3), fr("l7", 0.6), o(0.06, 0.02, 0.05), 640, 1090); callout("cu", t, fr("l7", 0.62), fr("l7", 0.8), o(0.12, 0.004, 0.04), 780, 1080);
       callout("n", t, fr("l7", 0.8), m, o(0, 0.13, 0), 540, 420); }
     else { S.charges(chargeAt(t) * 0.05, 1); S.coilTint(1, 0.55); S.field(1, 0.9, 0.2); const q = prog(t, m, b);   // field frozen
       // he checks the pot: a flat hand above the soup
@@ -142,9 +142,9 @@ H.frame("Now you know", async (t) => {
   } else {                                                             // ===== l13 + end: glass on top = the cooker
     const a = A("l13") - 0.1, s1 = ease(prog(t, a + 0.35, a + 1.5)), drop = ease(prog(t, a + 1.45, a + 2.0)); HOB.visible = true; COIL.visible = s1 < 1 || t < a + 2.6; const { b, g, p } = HOB.userData; const fade = smooth(prog(t, a + 1.9, a + 2.6));
     b.visible = p.visible = fade > 0.02 ? true : false; HOB.position.set(0, CT, OZ); g.position.set((1 - s1) * 0.62, 0.046, 0.03); p.material.opacity = fade; b.position.y = 0.02 - (1 - fade) * 0.05; S.hobGlass.opacity = lerp(0.42, 1, fade); COIL.position.y = CT + 0.0205 + 0.012 * s1;
-    potAt(lerp(lerp(0.045, 0.17, ease(prog(t, a, a + 0.45))), 0.0495, drop)); low.visible = t < a + 0.25; const k = drop; S.heatU.value = lerp(0.55, 0.9, k); S.heatH.value = 0.035; boil = lerp(0.5, 1, k); st = lerp(0.6, 1, k);
+    potAt(lerp(lerp(0.045, 0.17, ease(prog(t, a, a + 0.45))), 0.0495, drop)); low.visible = t < a + 0.8; low.position.x = -1.3 * ease(prog(t, a + 0.1, a + 0.8)); const k = drop; S.heatU.value = lerp(0.55, 0.9, k); S.heatH.value = 0.035; boil = lerp(0.5, 1, k); st = lerp(0.6, 1, k);
     CK.stand(t, { lean: 0.22 }); CK.face(POT.position.clone().add(V(0, 0.12, 0)), 0.5);
-    if (t < a + 2.0) { for (const [sd, s] of [["R", -1], ["L", 1]]) CK.fist(sd, POT.position.clone().add(V(s * 0.16, 0.111, 0)), V(0, 0, s), V(-s * 0.2, -1, 0), V(s, -0.4, 0), 1.35); } else { CK.rest("L", 0.33); stir(t); }
+    if (t < a + 2.1) { for (const [sd, s] of [["R", -1], ["L", 1]]) CK.fist(sd, POT.position.clone().add(V(s * 0.16, 0.111, 0)), V(0, 0, s), V(-s * 0.2, -1, 0), V(s, -0.4, 0), 1.35); } else { CK.rest("L", 0.33); stir(t); }
     if (t < a + 2.1) mv(t, a, a + 2.1, [V(0.4, 1.24, 0.66), V(0.03, 1.03, -0.12)], [V(0.36, 1.22, 0.6), V(0, 1.03, -0.12)], 38); else mv(t, a + 2.1, end("l13") + 1.0, [V(0.42, 1.42, 0.86), V(0, 1.12, -0.16)], [V(0.2, 1.46, 0.98), V(0, 1.18, -0.18)], 38);
     callout("gl", t, a + 0.7, a + 1.9, o(g.position.x + 0.12, 0.05, 0.2), 780, 1090);
   }

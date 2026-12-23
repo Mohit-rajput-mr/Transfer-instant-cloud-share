@@ -46,7 +46,7 @@ while t < b - 0.1: place(clank(700 + 500 * rng.random()), t, 0.035 + 0.05 * rng.
 t = a + 1.3
 while t < b - 0.1: place(knock(240 + 90 * rng.random()), t, 0.1, 0.6); t += rng.uniform(0.09, 0.2)
 # l7: copper unrolls into a spiral, then the current switches on
-a, b = fr("l7", 0.22), fr("l7", 0.56); w = bp(noise, 2600, 7800) * (0.55 + 0.45 * np.sin(TAU * 13 * T)) * seg(a, b, 0.2, 0.2); bed(w, 0.05)
+a, b = fr("l7", 0.03), fr("l7", 0.42); w = bp(noise, 2600, 7800) * (0.55 + 0.45 * np.sin(TAU * 13 * T)) * seg(a, b, 0.2, 0.2); bed(w, 0.05)
 place(clank(1500), b, 0.12); place(tick(900), fr("l7", 0.62), 0.9); place(swish(0.6, 300, 3), fr("l7", 0.62) - 0.05, 0.5)
 # l7–l8: steady magnet = one flat, unchanging tone; pot goes on
 bed((np.sin(TAU * 120 * T) + 0.3 * np.sin(TAU * 240 * T)) * seg(fr("l7", 0.62), at("l9") + 0.85, 0.5, 0.05), 0.028); place(clank(430), at("l8") - 0.08, 0.42)
@@ -67,7 +67,7 @@ def bubbles(a, b, rate, g):
     t = a
     while t < b: d = rng.uniform(0.02, 0.05); x = np.arange(int(d * SR)) / SR; f = rng.uniform(260, 820); place(np.sin(TAU * f * (x + 4 * x * x)) * np.sin(np.linspace(0, np.pi, len(x))), t, g * rng.uniform(0.4, 1), rng.uniform(-0.4, 0.4)); t += rng.exponential(1 / rate)
 bubbles(fr("l11", 0.6), at("l12"), 16, 0.05); bubbles(at("l12") - 0.1, at("l13"), 34, 0.09); bubbles(at("l13"), D["duration"] - 0.9, 34, 0.085); bed(bp(noise, 300, 1800) * seg(at("l12") - 0.1, D["duration"] - 0.5, 0.5, 0.6), 0.010)
-for a, b in [(at("l12"), at("l13") - 0.1), (at("l13") + 2.0, end("l13") + 0.6)]:
+for a, b in [(at("l12"), at("l13") - 0.1), (at("l13") + 2.1, end("l13") + 0.6)]:
     t = a
     while t < b: place(ring([640, 1210], 0.12, 34), t, 0.05, 0.2); t += TAU / 2.6 / 2
 # l13: glass slides over, pot lands, touch beep
