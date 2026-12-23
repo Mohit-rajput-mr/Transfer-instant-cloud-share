@@ -52,7 +52,7 @@ def times():
 IM = {}
 def layer(t):
     """Everything written on the picture at film time t: (box, premultiplied colour, 1 - alpha), or None."""
-    f = int(t * FPS + 1e-4); NOW[0] = t
+    f = int(t * FPS + 1e-4); NOW[0] = next((c[0] for c in getattr(comp, "CH", []) if c[0] <= t < c[1]), t)   # a caption keeps one place for its whole life
     if f < FIRST: return None
     it = [{"k": "title", **x} for x in C.get("titles", []) if on("titles") and x["t0"] <= t < x["t1"]] + OV.get(f, []); cap = on("captions"); im = None
     if it or (cap and any(c[0] <= t < c[1] for c in comp.CH)): im = comp.draw(t, it, W, H, captions=cap)
