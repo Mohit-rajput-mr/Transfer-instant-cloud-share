@@ -404,8 +404,17 @@ def code_img():
         for j in range(r.randrange(2, 5)): w = r.randrange(80, 300); d.rounded_rectangle((x, y, x + w, y + 24), 8, fill=r.choice(C)); x += w + 26
         y += 52
     d.rounded_rectangle((60, 800, 1540, 950), 28, fill=art.OR); d.text((800, 875), "Owner: you", font=F("SpaceGrotesk", 96, 700), fill="white", anchor="mm"); return im
-def bub_img():
-    from PIL import ImageDraw; im = Image.new("RGB", (960, 600), (16, 18, 24)); d = ImageDraw.Draw(im); F = art.F; d.text((40, 28), "00:04", font=F("Inter", 40, 600), fill=(150, 156, 170)); d.rounded_rectangle((40, 110, 640, 260), 40, fill=(44, 48, 58)); d.text((80, 156), "Are you open Sunday?", font=F("Inter", 46, 500), fill="white"); d.rounded_rectangle((230, 310, 920, 520), 40, fill=art.OR); d.text((270, 346), "Yes, 10 to 4. Want me", font=F("Inter", 50, 600), fill="white"); d.text((270, 416), "to book you a table?", font=F("Inter", 50, 600), fill="white"); return im
+BUBS = (("t", ("Are you open Sunday?",)), ("m", ("Yes, 10 to 4. Want me", "to book you a table?")), ("t", ("Yes please! For two.",)), ("m", ("Done. Table for two,", "Sunday at noon.")))
+def bub_img(n=2, typing=False):
+    """The chat helper's window with the first n messages (and the three typing dots), newest at the bottom."""
+    from PIL import ImageDraw; im = Image.new("RGB", (960, 600), (16, 18, 24)); d = ImageDraw.Draw(im); F = art.F; M = [(s, tx) for s, tx in BUBS[:n]] + ([(BUBS[n][0], None)] if typing else [])
+    h = lambda tx: 90 if tx is None else 40 + 62 * len(tx); y = 110 + min(0, 440 - sum(h(tx) + 24 for _, tx in M))
+    for s, tx in M:
+        w = 170 if tx is None else 80 + max(int(d.textlength(l, font=F("Inter", 48, 560))) for l in tx); x = 40 if s == "t" else 920 - w; d.rounded_rectangle((x, y, x + w, y + h(tx)), 38, fill=art.OR if s == "m" else (44, 48, 58))
+        for r, l in enumerate(tx or ()): d.text((x + 40, y + 18 + 62 * r), l, font=F("Inter", 48, 560), fill="white")
+        if tx is None: [d.ellipse((x + 42 + 34 * r, y + 36, x + 60 + 34 * r, y + 54), fill="white") for r in range(3)]
+        y += h(tx) + 24
+    d.rectangle((0, 0, 960, 92), fill=(24, 27, 35)); d.text((40, 24), "12:04 AM", font=F("Inter", 40, 600), fill=(170, 176, 190)); return im
 def cursor(t, keys, z=0.0):
     """The mouse pointer over the big monitor: keys = [(t, page x, page y)]."""
     c = H["vprops"]["cur"]; H["vprops"]["curw"].hide_render = c.hide_render = False
@@ -430,6 +439,8 @@ def thumb(n, loc, rz=0.0, s=1.0, tilt=0.0): q = H["thumbs"][n]; place(q, VX + V(
 @group("p_who")
 def s_who(t, s0, s1):
     k = "p_who"; show_only("void"); black(); [setattr(o, "hide_render", True) for o in H["bigparts"]]; W5 = [("shops", "shelf-retail-pos-erp"), ("clinics", "carelink-clinic-crm"), ("gyms", "pulse-gym-member-crm"), ("hotels", "staylog-hotel-pms"), ("factories", "forgeos-steel-erp")]; T = [WW(k, w, frac=0.68 + 0.07 * i) for i, (w, _) in enumerate(W5)]; a = T[0] - 0.25
+    bw = [WW(k, "builds", frac=0.31) - 0.1, WW(k, "around", frac=0.39) - 0.05, WW(k, "your", frac=0.5) - 0.1]   # what it builds: the paper folding, the office, the truck
+    if bw[0] <= t < a: n = 0 if t < bw[1] else 1 if t < bw[2] else 2; e = (bw + [a])[n + 1]; p_, x, y = (("s_same", 0.58, 0.74), ("s_flow", 0.42, 0.5), ("s_truck", 0.3, 0.62))[n]; peek(p_, lerp(x, y, (t - bw[n]) / (e - bw[n]))); return
     if t < a: u = ease(t, s0 + 0.1, s0 + 0.7); place(H["logo"], VX + V((0, 0, 1.5))); mat_val(H["logo"].data.materials[0], 1.6 * u); D = 1.0 if LAND else 1.8; CAM(t, [(s0, VX + V((-0.5, -4.6 * D, 1.6)), VX + V((0, 0, 1.45)), 40), (a, VX + V((0.3, -4.1 * D, 1.55)), VX + V((0, 0, 1.45)), 40)]); return
     i = max([j for j, x in enumerate(T) if t >= x - 0.12] or [0]); X = [j * 2.05 for j in range(5)]
     for j, (w, n) in enumerate(W5): thumb(n, (X[j], 0.0 if j != i else -0.25 * ease(t, T[j] - 0.12, T[j] + 0.1), 1.35), 0.0, back((t - T[j] + 0.3) / 0.35))
@@ -440,7 +451,7 @@ def s_more(t, s0, s1):
     if t < a:
         L = ["ember-oak-restaurant", "ironforge-gym", "the-aurelian-hotel", "lumen-dental-studio-dental", "atelier-vey-retail", "bloom-coffee-cafe", "volt-cars-auto", "nestfinder-realestate", "plane-architects-architecture"]; [thumb(n, ((j % 3 - 1) * 1.75, 0.2 * (j % 2), 0.75 + (j // 3) * 1.12), 0.0, back((t - s0 + 0.3 - j * 0.05) / 0.3)) for j, n in enumerate(L)]; CAM(t, [(s0, VX + V((-1.1, -3.6 if LAND else -6, 1.4)), VX + V((0, 0, 1.75)), 42), (a, VX + V((0.5, -4.1 if LAND else -6.6, 1.9)), VX + V((0, 0, 1.8)), 42)]); say(t, "WEBSITES", s0, a, px=130); return
     if t < b: [thumb(n, ((j - 1) * 1.0, -0.12 * (j == 1), 1.25), (1 - j) * 0.22, back((t - a + 0.2 - j * 0.1) / 0.35)) for j, n in enumerate(("munch-food-delivery-app", "roomy-hotel-booking-app", "nova-banking-wallet-app"))]; CAM(t, [(a, VX + V((0.6, -2.3 if LAND else -4.6, 1.2)), VX + V((0, 0, 1.25)), 40), (b, VX + V((-0.3, -2.6 if LAND else -5, 1.4)), VX + V((0, 0, 1.25)), 40)]); say(t, "APPS", a, b, px=130); return
-    q = H["vprops"]["bub"]; q.hide_render = False; place(q, VX + V((0, 0, 1.4)), (0, 0, 0.12 * math.sin(t * 1.2)), back((t - b + 0.1) / 0.35)); CAM(t, [(b, VX + V((-0.4, -2.0 if LAND else -4.4, 1.5)), VX + V((0, 0, 1.4)), 40), (s1, VX + V((0.25, -1.75 if LAND else -4.0, 1.45)), VX + V((0, 0, 1.4)), 40)]); say(t, "00:04 A.M.", WW(k, "midnight", frac=0.75) - 0.2, s1, px=130)
+    q = H["vprops"]["bub"]; q.hide_render = False; g = (s1 - b) / 4.2; n, ty = max(x for x in ((0.0, 1, False), (0.45, 1, True), (1.0, 2, False), (1.95, 3, False), (2.35, 3, True), (2.85, 4, False)) if t - b >= x[0] * g or x[0] == 0)[1:]; show(q.data.materials[0], pim(f"bub{n}{ty}", lambda: bub_img(n, ty))); place(q, VX + V((0, 0, 1.4)), (0, 0, 0.12 * math.sin(t * 1.2)), back((t - b + 0.1) / 0.35)); dx = -0.42 if LAND else 0.0; CAM(t, [(b, VX + V((-0.4 + dx, -2.2 if LAND else -4.4, 1.5)), VX + V((dx, 0, 1.4)), 40), (s1, VX + V((0.25 + dx, -1.95 if LAND else -4.0, 1.45)), VX + V((dx, 0, 1.4)), 40)]); say(t, "12:04 A.M.", WW(k, "midnight", frac=0.75) - 0.2, s1, **(dict(px=104, x=430, y=430) if LAND else dict(px=130)))
 @group("p_how")
 def s_how(t, s0, s1):
     k = "p_how"; dx = -0.62 if LAND else 0.0; hw = dict(px=88, x=520, y=430) if LAND else dict(px=110); a = WW(k, "then", 0, frac=0.24) - 0.1; b = WW(k, "and", frac=0.52) - 0.1; show_only("void"); black(); [setattr(o, "hide_render", True) for o in H["bigparts"]]

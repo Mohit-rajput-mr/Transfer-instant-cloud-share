@@ -112,7 +112,7 @@ if L("m_hook"):
     thud(b, 0.32)
 # ---- a soft whoosh under every change of chapter
 for k in T:
-    if k not in ("t_intro", "m_hook", "m_guess", "m_half"): whoosh(T[k] - 0.04, 0.7, 0.05)
+    if k not in ("t_intro", "m_hook", "c_try", "m_guess", "m_half"): whoosh(T[k] - 0.04, 0.7, 0.05)
 # ---- the case
 if L("m_case"):
     f = at("m_case", "five") or T["m_case"] + 3; factory(T["m_case"], f - 0.1, 0.05); welding(T["m_case"], f - 0.1); clang(T["m_case"] + 1.1, 0.035, 0.5)
@@ -173,14 +173,14 @@ if L("p_click"):
     for w in ("open", "move", "break"): sfx(lambda t0: click(t0 + 0.12, 0.17), at("p_click", w))
     sfx(lambda t0: (put(noise(0.4, 1500, 9000) * dec(0.4, 12), t0 + 0.28, 0.12), thud(t0 + 0.28, 0.2)), at("p_click", "break")); sfx(ding, at("p_click", "demo"), 0.05)
 if L("p_who"):
-    sfx(lambda t0: (thud(t0 - 0.05, 0.2), chord(t0, (261.6, 392, 523.25), 2.0, 0.018)), at("p_who", "telebuck"))
+    sfx(lambda t0: (thud(t0 - 0.05, 0.2), chord(t0, (261.6, 392, 523.25), 2.0, 0.018)), at("p_who", "telebuck")); [sfx(lambda t0: whoosh(t0 - 0.08, 0.35, 0.07), at("p_who", w)) for w in ("builds", "around", "your")]
     for i, w in enumerate(("shops", "clinics", "gyms", "hotels", "factories")): sfx(lambda t0, i=i: (whoosh(t0, 0.35, 0.09), pop(t0 - 0.02, 0.08, 0, 420 + 60 * i)), at("p_who", w))
-if L("p_more"): [pop(T["p_more"] + 0.05 * i, 0.05, rng.uniform(-0.6, 0.6), 480 + 20 * i) for i in range(9)]; sfx(lambda t0: [pop(t0 + 0.1 * i, 0.07, 0, 520 + 60 * i) for i in range(3)], at("p_more", "phone")); sfx(lambda t0: (pop(t0 + 0.05, 0.08, -0.2, 620), pop(t0 + 0.9, 0.08, 0.2, 740)), at("p_more", "chat"))
+if L("p_more"): [pop(T["p_more"] + 0.05 * i, 0.05, rng.uniform(-0.6, 0.6), 480 + 20 * i) for i in range(9)]; sfx(lambda t0: [pop(t0 + 0.1 * i, 0.07, 0, 520 + 60 * i) for i in range(3)], at("p_more", "phone")); sfx(lambda t0: [pop(t0 - 0.1 + x * (nxt("p_more") - t0 + 0.1) / 4.2, 0.08, p, f) for x, p, f in ((0.0, -0.2, 620), (1.0, 0.2, 740), (1.95, -0.2, 620), (2.85, 0.2, 830))], at("p_more", "and"))
 if L("p_how"):
     a = T["p_how"]; [put((tone(440, 0.3) + tone(480, 0.3)) * env(int(0.3 * SR), 0.05, 0.05), a + 0.1 + 0.6 * i, 0.03) for i in range(2)]; sfx(lambda t0: (paper(t0, 0.10), thud(t0 + 0.05, 0.1)), at("p_how", "plan")); sfx(lambda t0: scribble(t0, t0 + 0.6, 0.05), at("p_how", "fixed")); sfx(lambda t0: [(pop(t0 + 0.32 * i, 0.09, 0, 520 + 70 * i)) for i in range(4)], at("p_how", "friday", 0, -0.1))
 if L("p_own"): a = T["p_own"]; [paper(a - 0.2 + 0.05 * i, 0.045, rng.uniform(-0.8, 0.8)) for i in range(50)]; sfx(lambda t0: (thud(t0, 0.14), ding(t0 + 0.05, 0.05)), at("p_own", "yours"))
-if L("p_try"):
-    sfx(lambda t0: click(t0 + 0.1, 0.17), at("p_try", "open")); a = at("p_try", "type") or T["p_try"] + 3; [key(a + 0.11 * i, 0.07) for i in range(9)]; l = at("p_try", "try") or a + 1.4; lo = at("p_try", "lose") or l + 0.6; whoosh(lo + 0.2, 1.0, 0.16); put(sweep(900, 200, 0.6) * env(int(0.6 * SR), 0.1, 0.4), l + 0.1, 0.05); thud(lo + 0.42, 0.3); ding(lo + 0.5, 0.09)
+for k in [x for x in ("p_try", "c_try") if L(x)]:   # c_try: the "don't take our word for it" opening
+    sfx(lambda t0: click(t0 + 0.1, 0.17), at(k, "open")); a = at(k, "type") or T[k] + 3; [key(a + 0.11 * i, 0.07) for i in range(9)]; l = at(k, "try") or a + 1.4; lo = at(k, "lose") or l + 0.6; whoosh(lo + 0.2, 1.0, 0.16); put(sweep(900, 200, 0.6) * env(int(0.6 * SR), 0.1, 0.4), l + 0.1, 0.05); thud(lo + 0.42, 0.3); ding(lo + 0.5, 0.09)
 if L("a_end"): t0 = T["a_end"]; thud(t0 - 0.05, 0.34); chord(t0, (130.8, 196, 261.6, 392, 523.25), 5.0, 0.022); ding(t0 + 0.1, 0.05)
 
 def wr(path, a):
