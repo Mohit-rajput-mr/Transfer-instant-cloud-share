@@ -23,7 +23,8 @@ describe("owner chat", () => {
     expect([1, CHAT_PART, CHAT_PART + 1].map(chatParts)).toEqual([1, 1, 2]);
   });
   it("a link opens only its own chat; text is sealed and comes back", async () => {
-    const { chatOf, chatToken, sealText, openText } = await import("./chat-server");
+    const { chatOf, chatToken } = await import("./chat-server");
+    const { sealText, openText } = await import("./chat-seal");
     const a = chatToken("abcdefgh2345"), b = chatToken("abcdefgh2346");
     expect(chatOf(a)).toBe("abcdefgh2345");
     expect(a.split("-")[1]).not.toBe(b.split("-")[1]);

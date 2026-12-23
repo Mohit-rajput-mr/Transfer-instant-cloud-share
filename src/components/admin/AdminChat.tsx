@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LuArrowLeft, LuBell, LuTrash2 } from "react-icons/lu";
+import { LuArrowLeft, LuBell, LuCheck, LuTrash2, LuX } from "react-icons/lu";
 import { Composer, Messages, sender, useThread } from "@/components/chat/Thread";
 import { caller, ChatError } from "@/lib/chat";
 import { CHAT_BYTES, type ChatRow } from "@/lib/chat-shared";
@@ -8,7 +8,7 @@ import { formatBytes } from "@/lib/client";
 
 // HQ "Chat": everyone who wrote through "Chat with me", newest first, and the open conversation next to it.
 // The list loads 40 at a time as it scrolls. While this page is open visitors see "Online now".
-type List = { chats: ChatRow[]; total: number; unread: number; mailOn: boolean; state: { notify: string; sent: number; error: string | null } };
+type List = { chats: ChatRow[]; total: number; unread: number; mailOn: boolean; mailUser: string; state: { notify: string; sent: number; error: string | null } };
 const api = caller("/api/admin/chat");
 const when = (iso: string) => {
   const d = new Date(iso), s = (Date.now() - d.getTime()) / 1000;
@@ -23,10 +23,15 @@ export default function AdminChat() {
   const [rest, setRest] = useState<ChatRow[]>([]); // pages after the first
   const [end, setEnd] = useState(false);
   const [q, setQ] = useState(""), [ask, setAsk] = useState(""), [unread, setUnread] = useState(false);
-  const [err, setErr] = useState(""), [open, setOpen] = useState<string | null>(null), [setup, setSetup] = useState(false);
+  const [err, setErr] = useState(""), [open, setOpen] = useState<string | null>(null), [setup, setSetup] = useState(false), [gmail, setGmail] = useState(false);
 
   // an email's "Reply in HQ" link opens its chat (?c=)
-  useEffect(() => setOpen(new URLSearchParams(location.search).get("c")), []);
+  // ?gmail opens the window for the app password
+  useEffect(() => {
+    const u = new URLSearchParams(location.search);
+    setOpen(u.get("c"));
+    setGmail(u.has("gmail"));
+  }, []);
   const pick = (id: string | null) => {
     setOpen(id);
     history.replaceState(history.state, "", id ? `?c=${id}` : location.pathname);
@@ -80,9 +85,10 @@ export default function AdminChat() {
             <button className={unread ? "on" : ""} onClick={() => setUnread(true)}>Unread {d?.unread ?? ""}</button>
             <button className={setup ? "on" : ""} onClick={() => setSetup(!setup)} aria-expanded={setup} aria-label="Email alerts" title="Email alerts"><LuBell /></button>
           </div>
-          {d && !d.mailOn && <p className="hqc-warn">Emails are off: add GMAIL_APP_PASSWORD in Vercel, then redeploy.</p>}
-          {d?.mailOn && d.state.error && <p className="hqc-warn">Last email problem: {d.state.error}</p>}
-          {setup && d && <Alerts notify={d.state.notify} sent={d.state.sent} onSaved={load} />}
+          {d && !d.mailOn && <p className="hqc-warn">Emails are off. <button onClick={() => setGmail(true)}>Connect Gmail</button></p>}
+          {d?.mailOn && d.state.error && <p className="hqc-warn">Last email problem: {d.state.error} <button onClick={() => setGmail(true)}>Connect Gmail</button></p>}
+          {setup && d && <Alerts notify={d.state.notify} sent={d.state.sent} onSaved={load} onGmail={() => setGmail(true)} />}
+          {gmail && d && <Gmail on={d.mailOn} user={d.mailUser} onSaved={load} onClose={() => setGmail(false)} />}
           {err && <p className="hqc-warn">{err}</p>}
         </div>
         <div className="hqc-rows" onScroll={(e) => void more(e.currentTarget)}>
@@ -129,14 +135,62 @@ function Talk({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
   );
 }
 
-function Alerts({ notify, sent, onSaved }: { notify: string; sent: number; onSaved: () => void }) {
+function Alerts({ notify, sent, onSaved, onGmail }: { notify: string; sent: number; onSaved: () => void; onGmail: () => void }) {
   const [v, setV] = useState(notify), [msg, setMsg] = useState("");
   return (
     <form className="hqc-alerts" onSubmit={(e) => (e.preventDefault(), void api("notify", { to: v }).then(() => (setMsg("Saved"), onSaved()), (x: ChatError) => setMsg(x.message)))}>
       <label htmlFor="hqc-to">Email me about new messages at</label>
       <input id="hqc-to" className="hq-input" value={v} onChange={(e) => (setV(e.target.value), setMsg(""))} placeholder="one@mail.com, two@mail.com" />
       <button className="pill solid">Save</button>
-      <small role="status">{msg || `${sent} of 200 chat emails sent today`}</small>
+      <small role="status">{msg || `${sent} of 200 chat emails sent today`} · <button type="button" onClick={onGmail}>Gmail</button></small>
     </form>
+  );
+}
+
+/** the window for the Gmail app password: checked with Gmail right away, then a test email */
+function Gmail({ on, user, onSaved, onClose }: { on: boolean; user: string; onSaved: () => void; onClose: () => void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  const [v, setV] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [done, setDone] = useState("");
+  useEffect(() => {
+    box.current?.showModal();
+    document.getElementById("hqc-pw")?.focus();
+  }, []);
+  const save = async (pass: string) => {
+    if (busy) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const { sent } = await api<{ sent: string | null }>("gmail", { pass });
+      setV("");
+      setDone(!pass ? "Gmail is disconnected. No chat emails go out." : sent ? `Connected. I just sent a test email to ${sent}.` : "Connected, but no test email went out. Check your alert address under the bell.");
+      onSaved();
+    } catch (x) {
+      setErr(x instanceof ChatError ? x.message : "Something went wrong. Try again.");
+    }
+    setBusy(false);
+  };
+  return (
+    <dialog ref={box} className="hqc-gmail" onClose={onClose} aria-labelledby="hqc-gm">
+      <header><h2 id="hqc-gm">Connect Gmail</h2><button className="ch-ic" onClick={() => box.current?.close()} aria-label="Close"><LuX /></button></header>
+      {done ? (
+        <>
+          <p className="ok" role="status"><LuCheck aria-hidden />{done}</p>
+          <button className="ch-cta" onClick={() => box.current?.close()}>Done</button>
+        </>
+      ) : (
+        <form onSubmit={(e) => (e.preventDefault(), void save(v))}>
+          <ol>
+            <li>Log in to Google as <b>{user}</b>, with 2-Step Verification on.</li>
+            <li>Make a password at <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords</a>.</li>
+            <li>Paste its 16 letters here.</li>
+          </ol>
+          <label htmlFor="hqc-pw">App password</label>
+          <input id="hqc-pw" className="hq-input" type="password" autoComplete="off" value={v} onChange={(e) => (setV(e.target.value), setErr(""))} placeholder="16 letters" readOnly={busy} aria-invalid={!!err} />
+          {err && <p className="ch-err" role="alert">{err}</p>}
+          <button className="ch-cta" disabled={busy || !v.trim()}>{busy ? "Checking with Gmail…" : "Connect"}</button>
+          <small>{on ? <>Connected now. A new password replaces the old one. <button type="button" disabled={busy} onClick={() => void save("")}>Disconnect</button></> : "It is stored encrypted and never shown again."}</small>
+        </form>
+      )}
+    </dialog>
   );
 }
