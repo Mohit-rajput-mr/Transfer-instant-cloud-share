@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Telebuck film</title>
+<meta name="claude:search" content="The Telebuck promo film, ready to watch and download: a mystery about a steel order that disappears, in a wide YouTube version with three different openings to compare, and a vertical Short. Also holds thumbnails and copy-ready YouTube titles, description and credits.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120d33;--deep:#0a0720;--ink:#fff;--mute:#c3bdec;--acc:#ff6a1a;--line:#3a3272}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(24px,4vw,56px) max(4vw,16px)}section>*{max-width:1180px;margin-inline:auto}
+.top{background:var(--deep)}.orange{background:var(--acc);color:#1b0a00}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:20px}
+p{margin:0 0 16px;max-width:68ch}.mute{color:var(--mute)}
+.screen{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9}.screen.tall{aspect-ratio:9/16;max-width:360px;width:100%}
+.screen img,.screen video{width:100%;height:100%;display:block;object-fit:contain}
+.play{position:absolute;inset:0;margin:auto;width:88px;height:88px;border-radius:50%;border:0;background:var(--acc);color:#1b0a00;font-size:32px;cursor:pointer}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.pick button{text-align:start;background:transparent;border:2px solid var(--line);border-radius:12px;color:var(--ink);padding:14px 16px;font:inherit;cursor:pointer;min-height:44px}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--deep);border-color:var(--ink)}.pick b{display:block;font:700 18px/1.2 "Space Grotesk",sans-serif;margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.btn{background:var(--acc);color:#1b0a00;border:0;border-radius:10px;padding:12px 20px;font:600 16px Inter,sans-serif;cursor:pointer;min-height:48px;text-decoration:none;display:inline-flex;align-items:center}
+.btn.two{background:transparent;color:var(--ink);border:2px solid var(--line)}.btn[disabled]{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}.status{min-height:24px;margin-top:8px;color:var(--mute);font-size:14px}
+.short{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,5vw,64px);align-items:center}
+.thumbs{display:grid;grid-template-columns:16fr 16fr 5.06fr;gap:12px;margin-top:18px}.thumbs img{width:100%;display:block;border-radius:8px}
+pre{white-space:pre-wrap;background:#fff;color:#1b0a00;border-radius:10px;padding:16px;font:14px/1.5 Inter,sans-serif;overflow-wrap:anywhere;max-height:340px;overflow:auto}
+@media(max-width:700px){.pick,.short{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<section class="top"><h1>The order that disappeared</h1><p class="mute">The Telebuck film. Pick an opening, watch, then save the one you like.</p>
+<div class="screen" id="wide"></div><div class="pick" id="pick"></div><div class="row" id="wrow"></div><div class="status" id="wst" role="status"></div></section>
+<section><div class="short"><div class="screen tall" id="tall"></div><div><h2>The Short</h2><p class="mute" id="stext"></p><div class="row" id="srow"></div><div class="status" id="sst" role="status"></div>
+<p class="mute"><b>iPhone:</b> after saving, open Files, then Downloads, tap the video, Share, Save Video. <b>Android:</b> it appears in your gallery.</p></div></div></section>
+<section class="orange"><h2>Paste this on YouTube</h2><p>The model credits are required by their licence, so keep them in the description.</p><pre id="yt" tabindex="0"></pre><div class="row"><button class="btn" id="copy" style="background:#1b0a00;color:#fff">Copy text</button><span id="cst" role="status"></span></div></section>
+<section><h2>Thumbnails</h2><p class="mute">Press and hold (phone) or right-click (computer) to save one.</p><div class="thumbs" id="thumbs"></div></section>
+<script>
+{
+const D = /*DATA*/null;
+const $ = (i) => document.getElementById(i), el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
+const mb = (n) => `${Math.round(n / 1e6)} MB`; const cache = {}; let dl = null; window.claude?.use?.("downloads").then((d) => { dl = d; }).catch(() => {});
+async function blob(f, st) {   // files are stored in parts (32 MB each); joined back into the exact MP4
+  if (cache[f.file]) return cache[f.file]; const c = []; let got = 0;
+  for (const u of f.parts) { const r = await fetch(u); if (!r.ok || !r.body) throw new Error("fetch"); const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; c.push(value); got += value.length; st.textContent = `Loading ${Math.round(got / f.total * 100)}% of ${mb(f.total)}`; } }
+  return (cache[f.file] = new Blob(c, { type: "video/mp4" }));
+}
+function screen(box, v, st) {
+  const b = el("button", { className: "play", textContent: "▶" }); b.setAttribute("aria-label", "Play " + v.name); box.replaceChildren(el("img", { src: v.poster, alt: v.name }), b);
+  b.onclick = async () => { const m = el("video", { controls: true, playsInline: true, preload: "auto", poster: v.poster }), f = v.small; box.replaceChildren(m); st.textContent = "Loading…"; m.onplaying = m.onloadeddata = () => { st.textContent = ""; };
+    const whole = async () => { try { m.src = URL.createObjectURL(await blob(f, st)); st.textContent = ""; m.play().catch(() => {}); } catch { st.textContent = "Couldn't load the video. Check the connection and try again."; screen(box, v, st); } };
+    if (f.parts.length === 1) { m.addEventListener("error", whole, { once: true }); m.src = f.parts[0]; m.play().catch(() => { st.textContent = "Tap play on the video."; }); } else whole(); };
+}
+function saves(row, v, st) {
+  row.replaceChildren(...[[v.full, "Save 1080p", "btn"], [v.small, "Save 720p", "btn two"]].map(([f, t, c]) => { const b = el("button", { className: c, textContent: `${t} (${mb(f.total)})` });
+    b.onclick = async () => { if (!dl) { st.textContent = "Saving isn't available in this view. Open this page in the Claude app or a browser."; return; } b.disabled = true;
+      try { const x = await blob(f, st); st.textContent = "Confirm the save…"; await dl.save({ filename: f.file, data: x }); st.textContent = "Saved."; } catch (e) { st.textContent = e?.code === "declined" ? "Save cancelled." : e?.code === "too_large" ? "Too big for this app. Try the 720p file." : "Couldn't save here. Try the 720p file, or open this page in a browser."; } b.disabled = false; }; return b; }));
+}
+let cur = 0; const pick = (i) => { cur = i; [...$("pick").children].forEach((b, j) => b.setAttribute("aria-pressed", j === i)); $("wst").textContent = ""; screen($("wide"), D.wide[i], $("wst")); saves($("wrow"), D.wide[i], $("wst")); };
+$("pick").append(...D.wide.map((v, i) => { const b = el("button", {}, el("b", { textContent: `${v.name} · ${v.len}` }), v.says); b.onclick = () => pick(i); return b; })); pick(0);
+screen($("tall"), D.short, $("sst")); saves($("srow"), D.short, $("sst")); $("stext").textContent = D.short.says;
+$("yt").textContent = D.yt; $("copy").onclick = async () => { try { await navigator.clipboard.writeText(D.yt); $("cst").textContent = "Copied"; } catch { getSelection().selectAllChildren($("yt")); $("cst").textContent = "Selected: copy it now"; } };
+$("thumbs").append(...D.thumbs.map((t) => el("img", { src: t.url, alt: t.alt })));
+}
+</script></body></html>
