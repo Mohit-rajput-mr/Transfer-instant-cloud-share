@@ -22,6 +22,7 @@ b = fr(A[rest]["at"]); sh = (n - b) / FPS; lines = [first] + [{**l, "at": round(
 json.dump({"sr": L["sr"], "lines": lines, "duration": round(L["duration"] + sh, 2)}, open(os.path.join(src, "vo/lines.json"), "w"), indent=1); json.dump(WD, open(os.path.join(src, "vo/words.json"), "w"))
 for l in lines:
     if l["key"] != "c_try": link(os.path.join(HERE, "../../telebuck-film-short/source/vo" if l["key"] == "m_hook" else "vo", l["key"] + ".wav"), os.path.join(src, "vo", l["key"] + ".wav"))
-os.makedirs(os.path.join(out, "ov"), exist_ok=True); O = {f: hov.get(f + ha, []) for f in range(n)}; O.update({f - b + n: v for f, v in wide.items() if f >= b}); json.dump(O, open(os.path.join(out, "ov/ov_all.json"), "w"))
+os.makedirs(os.path.join(out, "ov"), exist_ok=True); mv = lambda v, d: [{**x, "t0": x["t0"] + d, "t1": x["t1"] + d} for x in v]   # titles fade by film time, so their times move with their frames
+O = {f: mv(hov.get(f + ha, []), -ha / FPS) for f in range(n)}; O.update({f - b + n: mv(v, sh) for f, v in wide.items() if f >= b}); assert all(x["t0"] <= f / FPS + 0.05 and f / FPS <= x["t1"] + 0.05 for f, v in O.items() for x in v), "a title is outside its own time"; json.dump(O, open(os.path.join(out, "ov/ov_all.json"), "w"))
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", head, "-i", clean, "-filter_complex", f"[0:v]trim=start_frame={ha}:end_frame={ha + n},setpts=PTS-STARTPTS[a];[1:v]trim=start_frame={b},setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1[v]", "-map", "[v]", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", os.path.join(out, "clean.mp4")], check=True)
 print(which, "opening", n, "frames, film", round(L["duration"] + sh, 1), "s")
