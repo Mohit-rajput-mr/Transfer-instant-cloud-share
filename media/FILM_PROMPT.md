@@ -24,6 +24,7 @@ It was written from the real mistakes made on the engine and mouse films. Do not
 ## 2. Mistakes we made, and the rule that prevents each one
 
 ### Hands and fingers (the worst glitches — the owner saw every one)
+- **Rocketbox: turn the head BEFORE placing the hands.** The clavicles are children of the neck, so a later head turn drags both arms off the object (induction film, 2026-12-23).
 | Mistake | Why it happened | Rule / fix |
 |---|---|---|
 | Fingers went **inside** the mouse | Hand placed from fixed offsets; nothing checked the surface | **Contact solver, always**: measure the skinned hand vertices against the object's real shape every frame; palm rests on it, each finger stops at ~0.4 mm. Code: `mouse-film/source/person.js` (`handOnMouse`, `clearance`, `mouseSD`; on branch `claude/vigilant-franklin-aubsyh` until the mouse film is merged). |

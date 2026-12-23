@@ -19,6 +19,7 @@ Last updated: 2026-10-17 (2nd session: A–D done + deployed).
 Every agent, every task: root cause, fix the pattern everywhere, verify real behaviour, report honestly, keep this log.
 
 ## Defect log (running list — keep it current; newest first)
+- 2026-12-23 · media/induction-film v1 (NEW; owner reference: a Short on boiling water without fire). 94.2 s, 1080x1920, 30 fps, rendered on GitHub (release induction-film-v1, 40 chunks). Fixed: hands floated beside the magnet because the head was turned after the IK (Rocketbox clavicles hang under the neck); empty table before the coil; stand popped out of view. Tests: all 14 voice lines passed the Whisper check, 2826/2826 frames, contact sheets of the whole film. The 3 spinning-drill chunks took up to ~45 min (motion-blur sub-frames, job limit 60): use more chunks for such shots.
 
 - 2026-12-23 · CHANGED chat page (owner): the 3D hoodie stays while talking: left of the conversation from 1000 px (and on a phone held sideways), above it on
   narrower screens; one Hooded instance for all steps (intro, details, thread), so it never reloads. Fixed on the way: message box off-screen in phone landscape.
