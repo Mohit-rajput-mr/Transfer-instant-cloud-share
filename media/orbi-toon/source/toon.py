@@ -111,6 +111,7 @@ def paint(p, eye, lamps=(), key=(1.05, 1.0, .93), shade=(.56, .52, .74), rim=Non
     eye = np.asarray(eye, np.float32); V = eye - P; z = np.linalg.norm(V, axis=2); z = np.where(a > .5, z, 60); V = V / np.maximum(z, 1e-3)[..., None]
     N = N / np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-3)
     glow, gloss, wt = prp[..., 0:1], prp[..., 1], prp[..., 2]
+    soft = cv2.dilate((wt < -.3).astype(np.float32), np.ones((5, 5))); wt = np.where(wt < -.3, .9, wt)       # lashes and hair cards: hardly any ink
     # --- flat light with one soft in-between step
     t = (.86 * sstep(.05, .10, p['lit']) + .14 * sstep(.52, .60, p['lit']))[..., None]
     C = alb * (np.float32(shade) + (np.float32(key) - np.float32(shade)) * t)
@@ -135,6 +136,7 @@ def paint(p, eye, lamps=(), key=(1.05, 1.0, .93), shade=(.56, .52, .74), rim=Non
     bold = np.maximum(sstep(.10, .30, edges(lid, r2, 'id')), sstep(.03, .07, edges(lz, r2, 'z'))) * sstep(.35, .7, w1)
     ln = np.maximum(thin * (.55 + .45 * w1), bold)
     ln = ln * sstep(.3, .9, cv2.dilate(a, np.ones((3, 3))))
+    ln = ln * (1 - .86 * cv2.GaussianBlur(soft, (0, 0), 1.2))
     st = int(frame) // 3; q = np.random.default_rng(st); jx, jy = [cv2.resize(q.standard_normal((9, 16)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC) * .45 * k for _ in range(2)]
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); ln = cv2.remap(ln.astype(np.float32), xx + jx, yy + jy, cv2.INTER_LINEAR)
     base = cv2.erode(np.clip(alb, 0, 1).astype(np.float32), np.ones((3, 3))); ic = base * .20 + np.float32([.035, .02, .06]) * (1 - .4 * w1[..., None])

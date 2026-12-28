@@ -219,11 +219,13 @@ class Hero:
             # arms
             Hn = dict(p=(sg * .235, .055, .705), d=(sg * .05, .10, -1), n=(-sg, .15, 0), curl=.32, pole=(sg * .5, -1, -.25), spread=.3); Hn.update(hands.get(e, {})); so = cen(np.array(.80)) + tl(.8) * sg * .150 - u * .004; wr = W(Hn['p']) if 'w' not in Hn else np.asarray(Hn['w'], float)
             el, wr = s.ik(so, wr, .222, .212, D(Hn['pole'])); P = s.limb(so, el, wr, n, .20); P = np.concatenate([[so - tl(.8) * sg * .035], P, [P[-1]]]); q0 = np.linspace(0, 1, len(P)); q = np.linspace(0, 1, n + 6); P = np.stack([np.interp(q, q0, P[:, i]) for i in range(3)], 1)
-            r = np.interp(q, [0, .03, .16, .5, .8, .97, 1], [0, .058, .071, .058, .056, .050, 0]) * (1 + .045 * np.sin(q * 52) * np.exp(-((q - .53) / .10) ** 2) + .05 * np.sin(q * 70) * np.exp(-((q - .9) / .06) ** 2)); s.T('arm' + e, P, r, up=f * .9 + l * .1 + u * .2)
+            r = np.interp(q, [0, .03, .16, .5, .8, .97, 1], [0, .058, .071, .058, .056, .050, 0]) * (1 + .045 * np.sin(q * 52) * np.exp(-((q - .53) / .10) ** 2) + .05 * np.sin(q * 70) * np.exp(-((q - .9) / .06) ** 2)); s.T('arm' + e, P, r * s.AR, up=f * .9 + l * .1 + u * .2)
             sh = nrm(P[-2] - P[-6]); b1 = nrm(np.cross(sh, f * .8 + l * .6)); b2 = np.cross(sh, b1)
             for k, off_, rr, wd in (('cuff', 0, .044, .017), ('band', -.075, .054, .008)): s.T(k + e, P[-2] + sh * off_ + b1 * (rr * np.cos(a_))[:, None] + b2 * (rr * np.sin(a_))[:, None], .010 if k == 'cuff' else .006, wd, up=sh, sq=3, closed=True)
             s.hand(e, P[-1] + sh * .012, D(Hn['d']), D(Hn['n']), Hn['curl'], Hn['spread'])
         # head: looks where told, sits on the neck
         s.face(**face); hb = nb + u * .062 + f * .010; M4 = Matrix.Translation(hb) @ Matrix(np.r_[np.c_[l, -f, u, np.zeros(3)], [[0, 0, 0, 1]]].tolist()) @ Euler((hpitch, hroll, hyaw), 'ZXY' if False else 'XYZ').to_matrix().to_4x4() @ Matrix.Scale(HS, 4) @ Matrix.Translation((0, .10, .34))
         for o in s.hl: o.matrix_world = M4
-        s.M = M4; return M4
+        s.M = M4; s.extra(surf=surf, W=W, D=D, u=u, f=f, l=l, nb=nb, tl=tl, tf=tf, C=C, hyaw=hyaw, hpitch=hpitch, hroll=hroll, t=t); return M4
+    AR = 1.; FK = 0.
+    def extra(s, **k): pass
