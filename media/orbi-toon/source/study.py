@@ -13,11 +13,12 @@ def notes(path):
     C[:, w // 2 - 46:w // 2 + 46] *= 1 - .20 * np.exp(-(np.linspace(-2.2, 2.2, 92)) ** 2)[None, :, None]; cv2.imwrite(path, np.uint8(np.clip(C[..., ::-1], 0, 1) * 255))
 def study(tmp):
     g = Geo(); W1 = '#e6d3b6'; WD, WD2 = '#a5683f', '#7c4a30'
-    g.box((0, 1.32, 1.4), (7, .08, 3.0), W1); g.box((0, 1.27, .08), (7, .05, .16), '#f1e6d0')
+    for i in range(12): g.box((0, 1.2 - i * .26, -.03), (14, .255, .06), tuple(np.array(hexc('#9a6440')) * (1 + .03 * (-1) ** i)))
+    g.box((1.5, 1.32, 1.4), (10, .08, 3.0), W1); g.box((1.5, 1.27, .08), (10, .05, .16), '#f1e6d0')
     # window on the left with the evening town
     c = np.array([-.98, 1.27, 1.52]); img = os.path.join(tmp, 'sky2.png'); sky(img); w, h = .50, .62
     mesh('sky2', [c + (-w, 0, -h), c + (w, 0, -h), c + (w, 0, h), c + (-w, 0, h)], [(0, 1, 2, 3)], (0, 0, 0), None, (1, 0, 0), False, img, [(.12, .0), (.92, .0), (.92, .99), (.12, .99)])
-    for dx, dz, a, b in ((0, h, w + .06, .045), (0, -h, w + .10, .055), (-w, 0, .045, h + .04), (w, 0, .045, h + .04), (0, 0, .018, h), (0, .05, w, .018)): g.box(c + (dx, -.02, dz), (2 * a, .07, 2 * b), '#f6ecd8')
+    for i, (dx, dz, a, b) in enumerate(((0, h, w + .06, .045), (0, -h, w + .10, .055), (-w, 0, .045, h + .04), (w, 0, .045, h + .04), (0, 0, .018, h), (0, .05, w, .018))): g.box(c + (dx, -.02 - .006 * i, dz), (2 * a, .07, 2 * b), '#f6ecd8')
     for sd in (-1, 1):                                                                                             # curtains
         x = np.linspace(0, 1, 40); P = np.array([[c[0] + sd * (w + .02 + .24 * k), 1.20 + .022 * np.sin(k * 32), 0] for k in x]); V = np.concatenate([P + (0, 0, z) for z in (2.32, 1.6, .82)]); g.add(V, grid_faces(3, 40, False), '#d9764a', smooth=True)
     g.cyl(c + (-w - .34, -.09, h + .19), c + (w + .34, -.09, h + .19), .016, '#7c4a30')
@@ -65,5 +66,5 @@ def study(tmp):
     for p in (j1, j2): g.cyl(p + (0, -.018, 0), p + (0, .018, 0), .020, '#d9a441', prp=(0, .9, 0))
     ax = nrm(AIM - LAMP); prof = ((-.075, .0), (-.075, .026), (-.045, .040), (.005, .088), (.055, .112), (.062, .112), (.052, .104), (.0, .078), (-.03, .030)); a = np.linspace(0, 2 * np.pi, 34, endpoint=False); s1 = nrm(np.cross(ax, (0, 1, 0))); s2 = np.cross(ax, s1); V = [LAMP + ax * z + (s1 * np.cos(q) + s2 * np.sin(q)) * r for z, r in prof for q in a]; F = grid_faces(len(prof), 34); col = [hexc('#2f6f86') if i // 34 < 5 else hexc('#ffe9b0') for i in range(len(F))]
     g.add(V, F, '#2f6f86', smooth=True); g.c[-len(F):] = col; g.p[-len(F):] = [(0, 0, 0) if i // 34 < 5 else (.8, 0, 0) for i in range(len(F))]; q = np.linspace(-np.pi / 2, np.pi / 2, 14); g.lathe([(.036 * np.cos(t), .036 * np.sin(t)) for t in q], LAMP + ax * .030, '#fffbe6', prp=(1, 0, 0))
-    lamps = [(LAMP + ax * .16, (1.0, .74, .40), .42, .55), (P(0, .1, .16), (.55, .85, 1.0), .22, .45), ((-1.0, .9, 1.5), (.50, .45, .95), .6, .18)]
+    lamps = [(LAMP + ax * .16, (1.0, .74, .40), .42, .34), (P(0, .1, .16), (.55, .85, 1.0), .22, .45), ((-1.0, .9, 1.5), (.50, .45, .95), .6, .18)]
     g.build('study'); return lamps

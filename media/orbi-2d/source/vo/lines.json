@@ -1,0 +1,24 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "a",
+   "text": "Every video starts like this. One desk. One notebook. And one good idea.",
+   "dur": 5.773,
+   "at": 0.35
+  },
+  {
+   "key": "b",
+   "text": "Then I turn it into simple pictures, so anyone can follow.",
+   "dur": 2.893,
+   "at": 6.62
+  },
+  {
+   "key": "c",
+   "text": "So, send me the script. I'll take it from here.",
+   "dur": 2.637,
+   "at": 10.02
+  }
+ ],
+ "duration": 15.05
+}
