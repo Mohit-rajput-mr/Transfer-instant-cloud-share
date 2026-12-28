@@ -121,6 +121,7 @@ def draw(t, items, W, H, captions=True):
     for it in sorted(items, key=lambda i: {"fill": 0, "rewind": 1}.get(i["k"], 2)):
         q = it["k"]
         if q == "title": p.title(t, it); continue
+        if q == "pov": continue   # a look laid on the picture itself (inspection), nothing to draw
         al = fade(t, it["t0"], it["t1"])
         if al <= 0: continue
         if q == "fill": p.d.rectangle([0, 0, p.img.width, p.img.height], fill=tuple(it["rgb"]) + (int(255 * it["alpha"]),))
