@@ -15,7 +15,7 @@ for n in ("lines", "words"):   # what the picture was rendered with
 ln = L[i]; text = a.text or ln["text"]; say = a.say or (S.get(a.key, {}).get("say") if text == ln["text"] else None)
 job = {"key": a.key, "text": text, "emo": a.emo or S.get(a.key, {}).get("emo", 0.95), "gap": 0.2, **({"say": say} if say else {}), **({"voice": S[a.key]["voice"]} if "voice" in S.get(a.key, {}) else {})}
 with tempfile.TemporaryDirectory(dir="vo") as T:
-    os.makedirs(f"{T}/vo"); os.symlink(os.path.realpath("kit"), f"{T}/kit"); json.dump([job], open(f"{T}/script.json", "w"))
+    os.makedirs(f"{T}/vo"); os.symlink(os.path.realpath("kit"), f"{T}/kit"); [os.symlink(os.path.realpath(x), f"{T}/{x}") for x in ("voices",) if os.path.exists(x)]; json.dump([job], open(f"{T}/script.json", "w"))
     subprocess.run([sys.executable, "kit/vo.py", a.key], cwd=T, check=True, env={**os.environ, "SEED": a.seed}); y, sr = sf.read(f"{T}/vo/{a.key}.wav")
 end = L[i + 1]["at"] if i + 1 < len(L) else D["duration"]; room = max(end - ln["at"] - 0.10, ln["dur"]); k = len(y) / sr / room
 if k > 1.12: sys.exit(f"'{text}' takes {len(y) / sr:.1f} s and the film has {room:.1f} s there: use fewer words (nothing was changed)")

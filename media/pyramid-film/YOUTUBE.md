@@ -11,7 +11,18 @@ A passage only 20 centimeters wide climbs deep into the Great Pyramid, and ends 
 Most scenes are 3D reconstructions and are marked as such. Everything marked "REAL PHOTO" is a real photograph.
 
 Chapters
-CHAPTERS_HERE
+0:00 The passage no human can enter
+0:36 Why send a robot?
+1:02 Meet Djedi
+1:05 Into the shaft
+1:42 The stone with two copper pins
+1:58 A camera behind the stone
+2:07 The red marks
+3:06 A different team, a different mystery
+3:21 The Big Void
+3:43 Particles from space
+4:45 What nobody knows yet
+5:00 Two mysteries, one pyramid
 
 Sources
 Djedi robot expedition: https://www.realrobotics.co.uk/2020/03/01/the-djedi-project-part-2/ and https://robotics.leeds.ac.uk/case-studies/djedi-robot-archaeological-expedition/
