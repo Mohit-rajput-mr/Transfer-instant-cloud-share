@@ -1,0 +1,30 @@
+{
+ "laptop": {
+  "name": "Laptop",
+  "uid": "7d870e900889481395b4a575b9fa8c3e",
+  "dir": "000-080",
+  "lic": "CC BY 4.0",
+  "by": "Aullwen"
+ },
+ "mug": {
+  "name": "MUG - CUP",
+  "uid": "371febc7198f40179b9b84e60bfcf1ab",
+  "dir": "000-093",
+  "lic": "CC BY 4.0",
+  "by": "Younique\u012adeaStudio"
+ },
+ "monitor_lcd": {
+  "name": "LCD Monitor",
+  "uid": "3d316350a1fe4401a2b55fcf2396470f",
+  "dir": "000-003",
+  "lic": "CC BY 4.0",
+  "by": "anila.shakya"
+ },
+ "chair_mesh": {
+  "name": "Ergonomic mesh office chair",
+  "uid": "cd5ef0305d8545dd8cd934ebb99cf7d5",
+  "dir": "000-046",
+  "lic": "CC BY 4.0",
+  "by": "guillaumecrz"
+ }
+}
