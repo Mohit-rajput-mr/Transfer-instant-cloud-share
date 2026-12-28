@@ -13,10 +13,8 @@ Most scenes are 3D reconstructions and are marked as such. Everything marked "RE
 Chapters
 0:00 The passage no human can enter
 0:36 Why send a robot?
-1:02 Meet Djedi
-1:05 Into the shaft
+1:05 Djedi enters the shaft
 1:42 The stone with two copper pins
-1:58 A camera behind the stone
 2:07 The red marks
 3:06 A different team, a different mystery
 3:21 The Big Void
