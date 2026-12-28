@@ -1,0 +1,24 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "hi",
+   "text": "Oh, hi! I'm Orbi.",
+   "dur": 1.88,
+   "at": 0.35
+  },
+  {
+   "key": "code",
+   "text": "Every bit of me is made with code. Even this moon.",
+   "dur": 2.812,
+   "at": 2.68
+  },
+  {
+   "key": "go",
+   "text": "So, where should we go first?",
+   "dur": 1.959,
+   "at": 5.99
+  }
+ ],
+ "duration": 10.35
+}

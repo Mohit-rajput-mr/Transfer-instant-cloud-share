@@ -1,0 +1,5 @@
+[
+ {"key": "hi",   "text": "Oh, hi! I'm Orbi.", "emo": 1.0, "gap": 0.45, "voice": "default"},
+ {"key": "code", "text": "Every bit of me is made with code. Even this moon.", "emo": 0.95, "gap": 0.5, "voice": "default"},
+ {"key": "go",   "text": "So, where should we go first?", "emo": 1.0, "gap": 0.6, "voice": "default"}
+]
