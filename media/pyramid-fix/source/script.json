@@ -1,0 +1,402 @@
+[
+ {
+  "key": "h_passage",
+  "text": "Deep inside the Great Pyramid, there is a passage no human being can enter.",
+  "emo": 0.6,
+  "gap": 0.55,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "h_block",
+  "text": "It is only twenty centimeters wide. And at the far end, something is blocking the way.",
+  "emo": 0.6,
+  "gap": 0.5,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "h_what",
+  "text": "So what is on the other side?",
+  "emo": 0.7,
+  "gap": 1.1,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "p_open",
+  "text": "This is where it begins: a small square hole, in the wall of the Queen's Chamber.",
+  "emo": 0.55,
+  "gap": 0.3,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "p_paper",
+  "text": "It's about as wide as a sheet of paper. And it climbs into solid stone for more than sixty meters.",
+  "emo": 0.55,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "p_hidden",
+  "text": "The builders even hid the entrance. It stayed sealed behind this wall until 1872.",
+  "emo": 0.6,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land",
+  "say": "The builders even hid the entrance. It stayed sealed behind this wall until eighteen seventy-two."
+ },
+ {
+  "key": "p_why",
+  "text": "But why build a passage, and then hide it?",
+  "emo": 0.7,
+  "gap": 0.8,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "r_name",
+  "text": "No person could go in and look. So a team of engineers sent this. Its name is Djedi.",
+  "emo": 0.55,
+  "gap": 0.35,
+  "voice": "voices/narr.wav",
+  "cut": "land",
+  "say": "No person could go in and look. So a team of engineers sent this. Its name is Jeddy."
+ },
+ {
+  "key": "r_grip",
+  "text": "The back grips the walls. The body stretches. The front grips. And the back catches up. It climbs like an inchworm.",
+  "emo": 0.5,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "r_pads",
+  "text": "Soft pads protect the stone, because these walls are around four and a half thousand years old.",
+  "emo": 0.5,
+  "gap": 0.35,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "r_see",
+  "text": "But what would its camera see up there?",
+  "emo": 0.65,
+  "gap": 0.7,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "d_steep",
+  "text": "Ten meters. Thirty meters. The shaft rises more steeply than a staircase. And the light only reaches so far.",
+  "emo": 0.55,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "d_cable",
+  "text": "One cable carries the pictures back to the team below. If the robot jams, nobody can climb up to get it.",
+  "emo": 0.6,
+  "gap": 0.5,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "d_stop",
+  "text": "Then, more than sixty meters in, the passage simply stops.",
+  "emo": 0.65,
+  "gap": 1.0,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "s_slab",
+  "text": "A slab of polished limestone. And, coming out of it, two copper pins.",
+  "emo": 0.55,
+  "gap": 0.5,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "s_before",
+  "text": "Earlier robots had made it this far. One found the slab in 1993. Another, in 2002, drilled a small hole through it.",
+  "emo": 0.5,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land",
+  "say": "Earlier robots had made it this far. One found the slab in nineteen ninety-three. Another, in two thousand and two, drilled a small hole through it."
+ },
+ {
+  "key": "s_ahead",
+  "text": "But that camera could only look straight ahead. All it saw was a second stone.",
+  "emo": 0.55,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "s_corner",
+  "text": "So what was hiding in the space between them?",
+  "emo": 0.7,
+  "gap": 0.7,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "c_snake",
+  "text": "Djedi carried a camera about as thin as a pencil, on a neck that bends like a snake.",
+  "emo": 0.5,
+  "gap": 0.35,
+  "voice": "voices/narr.wav",
+  "cut": "land",
+  "say": "Jeddy carried a camera about as thin as a pencil, on a neck that bends like a snake."
+ },
+ {
+  "key": "c_through",
+  "text": "It slipped through the old hole, into a space not much deeper than your hand. And then, it turned, and looked down.",
+  "emo": 0.6,
+  "gap": 1.5,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "m_paint",
+  "text": "Paint.",
+  "emo": 0.7,
+  "gap": 1.3,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "m_red",
+  "text": "Red marks, made by a human hand, and left in the dark for thousands of years.",
+  "emo": 0.6,
+  "gap": 0.9,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "m_who",
+  "text": "Who made them? And what were they trying to say?",
+  "emo": 0.7,
+  "gap": 0.8,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "e_line",
+  "text": "Look closely. There is a long red line. And beside it, three small figures.",
+  "emo": 0.5,
+  "gap": 0.7,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "e_mason",
+  "text": "Builders used red paint like this to mark their stones. Some researchers read these figures as numbers. If they're right, this could be a mason's measurement.",
+  "emo": 0.5,
+  "gap": 0.35,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "e_proof",
+  "text": "But nobody has proved it.",
+  "emo": 0.6,
+  "gap": 0.6,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "e_back",
+  "text": "Then the camera looked back at the slab. Behind it, the copper pins end in tiny loops. And even this hidden side was polished smooth.",
+  "emo": 0.55,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "e_never",
+  "text": "Why polish a surface that nobody would ever see?",
+  "emo": 0.7,
+  "gap": 0.7,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "e_second",
+  "text": "And that second stone? The work stopped in 2011. We still don't know what is behind it.",
+  "emo": 0.6,
+  "gap": 0.6,
+  "voice": "voices/narr.wav",
+  "cut": "land",
+  "say": "And that second stone? The work stopped in twenty eleven. We still don't know what is behind it."
+ },
+ {
+  "key": "e_else",
+  "text": "If one narrow shaft could hide all this, what else is the pyramid hiding?",
+  "emo": 0.7,
+  "gap": 1.0,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "v_team",
+  "text": "Years later, a completely separate team asked that question. They didn't use a robot. They looked through the stone itself.",
+  "emo": 0.55,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "v_found",
+  "text": "And above the Grand Gallery, the largest passage in the pyramid, they found something nobody had ever seen.",
+  "emo": 0.65,
+  "gap": 0.6,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "v_void",
+  "text": "Emptiness. At least thirty meters long.",
+  "emo": 0.7,
+  "gap": 0.9,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "v_how",
+  "text": "But how do you find an empty space inside millions of tons of rock, without opening it?",
+  "emo": 0.65,
+  "gap": 0.5,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "u_space",
+  "text": "The answer came from space. Every second, tiny particles hit the top of our atmosphere, and shatter into showers of new ones. Some of those are called muons.",
+  "emo": 0.5,
+  "gap": 0.3,
+  "voice": "voices/narr.wav",
+  "cut": "land",
+  "say": "The answer came from space. Every second, tiny particles hit the top of our atmosphere, and shatter into showers of new ones. Some of those are called myoo-ons."
+ },
+ {
+  "key": "u_hand",
+  "text": "About one goes through your hand every second. You never feel it.",
+  "emo": 0.55,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "u_stone",
+  "text": "Stone stops some of them. Empty space doesn't. So if you put a detector under the pyramid, and count for months, a hidden space shows up as extra hits.",
+  "emo": 0.5,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "u_three",
+  "text": "They used three different kinds of detector. All three pointed to the same place.",
+  "emo": 0.6,
+  "gap": 0.45,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "u_trust",
+  "text": "But can you trust a picture made of particles?",
+  "emo": 0.7,
+  "gap": 0.5,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "u_nfc",
+  "text": "The same method also pointed to a smaller space, behind the north face. In 2023, a tiny camera went in through a gap in the stones.",
+  "emo": 0.55,
+  "gap": 0.6,
+  "voice": "voices/narr.wav",
+  "cut": "land",
+  "say": "The same method also pointed to a smaller space, behind the north face. In twenty twenty-three, a tiny camera went in through a gap in the stones."
+ },
+ {
+  "key": "u_real",
+  "text": "This is the real picture. The corridor was there.",
+  "emo": 0.65,
+  "gap": 1.1,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "b_big",
+  "text": "And the Big Void is far larger. Longer than two city buses, and hanging in the dark above the Grand Gallery.",
+  "emo": 0.55,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "b_room",
+  "text": "So is it another chamber?",
+  "emo": 0.7,
+  "gap": 0.7,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "k_unknown",
+  "text": "Nobody knows. It could be one space, or several. It could be level, or sloping. It may simply be part of how the pyramid was built.",
+  "emo": 0.5,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "k_none",
+  "text": "There is no evidence of a tomb, or of treasure. And there is no known way in.",
+  "emo": 0.55,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "k_sound",
+  "text": "In 2026, a new team began checking it with sound waves. When we made this film, they had not published a result.",
+  "emo": 0.5,
+  "gap": 0.6,
+  "voice": "voices/narr.wav",
+  "cut": "land",
+  "say": "In twenty twenty-six, a new team began checking it with sound waves. When we made this film, they had not published a result."
+ },
+ {
+  "key": "z_two",
+  "text": "So a robot found marks behind a stone, in a shaft too small for any person. And particles from space found a void that nobody has ever entered.",
+  "emo": 0.55,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "z_one",
+  "text": "Two separate discoveries. One pyramid.",
+  "emo": 0.6,
+  "gap": 0.6,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "z_ask",
+  "text": "After four and a half thousand years, what else could still be hidden inside the Great Pyramid?",
+  "emo": 0.7,
+  "gap": 0.3,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ }
+]

@@ -1,0 +1,60 @@
+# The script, one line per beat. (key, caption text, how it is spoken or None, emotion, pause after)
+import json
+L = [
+ ("h_passage", "Deep inside the Great Pyramid, there is a passage no human being can enter.", None, .6, .55),
+ ("h_block", "It is only twenty centimeters wide. And at the far end, something is blocking the way.", None, .6, .5),
+ ("h_what", "So what is on the other side?", None, .7, 1.1),
+ ("p_open", "This is where it begins: a small square hole, in the wall of the Queen's Chamber.", None, .55, .3),
+ ("p_paper", "It's about as wide as a sheet of paper. And it climbs into solid stone for more than sixty meters.", None, .55, .4),
+ ("p_hidden", "The builders even hid the entrance. It stayed sealed behind this wall until 1872.", "The builders even hid the entrance. It stayed sealed behind this wall until eighteen seventy-two.", .6, .4),
+ ("p_why", "But why build a passage, and then hide it?", None, .7, .8),
+ ("r_name", "No person could go in and look. So a team of engineers sent this. Its name is Djedi.", "No person could go in and look. So a team of engineers sent this. Its name is Jeddy.", .55, .35),
+ ("r_grip", "The back grips the walls. The body stretches. The front grips. And the back catches up. It climbs like an inchworm.", None, .5, .4),
+ ("r_pads", "Soft pads protect the stone, because these walls are around four and a half thousand years old.", None, .5, .35),
+ ("r_see", "But what would its camera see up there?", None, .65, .7),
+ ("d_steep", "Ten meters. Thirty meters. The shaft rises more steeply than a staircase. And the light only reaches so far.", None, .55, .4),
+ ("d_cable", "One cable carries the pictures back to the team below. If the robot jams, nobody can climb up to get it.", None, .6, .5),
+ ("d_stop", "Then, more than sixty meters in, the passage simply stops.", None, .65, 1.0),
+ ("s_slab", "A slab of polished limestone. And, coming out of it, two copper pins.", None, .55, .5),
+ ("s_before", "Earlier robots had made it this far. One found the slab in 1993. Another, in 2002, drilled a small hole through it.", "Earlier robots had made it this far. One found the slab in nineteen ninety-three. Another, in two thousand and two, drilled a small hole through it.", .5, .4),
+ ("s_ahead", "But that camera could only look straight ahead. All it saw was a second stone.", None, .55, .4),
+ ("s_corner", "So what was hiding in the space between them?", None, .7, .7),
+ ("c_snake", "Djedi carried a camera about as thin as a pencil, on a neck that bends like a snake.", "Jeddy carried a camera about as thin as a pencil, on a neck that bends like a snake.", .5, .35),
+ ("c_through", "It slipped through the old hole, into a space not much deeper than your hand. And then, it turned, and looked down.", None, .6, 1.5),
+ ("m_paint", "Paint.", None, .7, 1.3),
+ ("m_red", "Red marks, made by a human hand, and left in the dark for thousands of years.", None, .6, .9),
+ ("m_who", "Who made them? And what were they trying to say?", None, .7, .8),
+ ("e_line", "Look closely. There is a long red line. And beside it, three small figures.", None, .5, .7),
+ ("e_mason", "Builders used red paint like this to mark their stones. Some researchers read these figures as numbers. If they're right, this could be a mason's measurement.", None, .5, .35),
+ ("e_proof", "But nobody has proved it.", None, .6, .6),
+ ("e_back", "Then the camera looked back at the slab. Behind it, the copper pins end in tiny loops. And even this hidden side was polished smooth.", None, .55, .4),
+ ("e_never", "Why polish a surface that nobody would ever see?", None, .7, .7),
+ ("e_second", "And that second stone? The work stopped in 2011. We still don't know what is behind it.", "And that second stone? The work stopped in twenty eleven. We still don't know what is behind it.", .6, .6),
+ ("e_else", "If one narrow shaft could hide all this, what else is the pyramid hiding?", None, .7, 1.0),
+ ("v_team", "Years later, a completely separate team asked that question. They didn't use a robot. They looked through the stone itself.", None, .55, .4),
+ ("v_found", "And above the Grand Gallery, the largest passage in the pyramid, they found something nobody had ever seen.", None, .65, .6),
+ ("v_void", "Emptiness. At least thirty meters long.", None, .7, .9),
+ ("v_how", "But how do you find an empty space inside millions of tons of rock, without opening it?", None, .65, .5),
+ ("u_space", "The answer came from space. Every second, tiny particles hit the top of our atmosphere, and shatter into showers of new ones. Some of those are called muons.", "The answer came from space. Every second, tiny particles hit the top of our atmosphere, and shatter into showers of new ones. Some of those are called myoo-ons.", .5, .3),
+ ("u_hand", "About one goes through your hand every second. You never feel it.", None, .55, .4),
+ ("u_stone", "Stone stops some of them. Empty space doesn't. So if you put a detector under the pyramid, and count for months, a hidden space shows up as extra hits.", None, .5, .4),
+ ("u_three", "They used three different kinds of detector. All three pointed to the same place.", None, .6, .45),
+ ("u_trust", "But can you trust a picture made of particles?", None, .7, .5),
+ ("u_nfc", "The same method also pointed to a smaller space, behind the north face. In 2023, a tiny camera went in through a gap in the stones.", "The same method also pointed to a smaller space, behind the north face. In twenty twenty-three, a tiny camera went in through a gap in the stones.", .55, .6),
+ ("u_real", "This is the real picture. The corridor was there.", None, .65, 1.1),
+ ("b_big", "And the Big Void is far larger. Longer than two city buses, and hanging in the dark above the Grand Gallery.", None, .55, .4),
+ ("b_room", "So is it another chamber?", None, .7, .7),
+ ("k_unknown", "Nobody knows. It could be one space, or several. It could be level, or sloping. It may simply be part of how the pyramid was built.", None, .5, .4),
+ ("k_none", "There is no evidence of a tomb, or of treasure. And there is no known way in.", None, .55, .4),
+ ("k_sound", "In 2026, a new team began checking it with sound waves. When we made this film, they had not published a result.", "In twenty twenty-six, a new team began checking it with sound waves. When we made this film, they had not published a result.", .5, .6),
+ ("z_two", "So a robot found marks behind a stone, in a shaft too small for any person. And particles from space found a void that nobody has ever entered.", None, .55, .4),
+ ("z_one", "Two separate discoveries. One pyramid.", None, .6, .6),
+ ("z_ask", "After four and a half thousand years, what else could still be hidden inside the Great Pyramid?", None, .7, .3),
+]
+out = []
+for k, t, s, e, g in L:
+    d = {"key": k, "text": t, "emo": e, "gap": g, "voice": "voices/narr.wav", "cut": "land"}
+    if s: d["say"] = s
+    out.append(d)
+json.dump(out, open("script.json", "w"), indent=1, ensure_ascii=False)
+print(len(out), "lines", sum(len((d.get("say") or d["text"]).split()) for d in out), "words", round(sum(d["gap"] for d in out), 1), "s pauses")

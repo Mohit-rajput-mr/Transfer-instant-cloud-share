@@ -1,0 +1,533 @@
+{
+ "layers": {
+  "voice": true,
+  "effects": true,
+  "music": true,
+  "captions": true,
+  "titles": true,
+  "photos": true
+ },
+ "volume": {
+  "voice": 1.0,
+  "effects": 1.0,
+  "music": 1.0
+ },
+ "captions": {
+  "y": 962,
+  "size": 0.68
+ },
+ "titles": [
+  {
+   "k": "note",
+   "text": "3D RECONSTRUCTION",
+   "t0": 5.0,
+   "t1": 13.73,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "3D RECONSTRUCTION OF THE DJEDI ROBOT",
+   "t0": 43.31,
+   "t1": 47.29,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "3D RECONSTRUCTION",
+   "t0": 65.92,
+   "t1": 68.32,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "3D RECONSTRUCTION",
+   "t0": 86.49,
+   "t1": 92.41,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "3D RECONSTRUCTION BASED ON THE 2011 IMAGES",
+   "t0": 129.34,
+   "t1": 134.52,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "3D RECONSTRUCTION BASED ON THE 2011 IMAGES",
+   "t0": 139.43,
+   "t1": 145.35,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "SCIENTIFIC VISUALISATION",
+   "t0": 211.95,
+   "t1": 223.4,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "SCIENTIFIC VISUALISATION",
+   "t0": 264.48,
+   "t1": 272.36,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  Giza from the Space Station",
+   "t0": 16.01,
+   "t1": 18.06,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "NASA, ISS032-E-009123, 2012",
+   "t0": 16.01,
+   "t1": 18.06,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  Queen's Chamber, 1909",
+   "t0": 29.62,
+   "t1": 32.14,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "J. & M. Edgar, 1910, public domain",
+   "t0": 29.62,
+   "t1": 32.14,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  the Great Pyramid, north face",
+   "t0": 36.84,
+   "t1": 40.12,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "Scientific Reports 2025, 10.1038/s41598-025-29081-4, CC BY 4.0",
+   "t0": 36.84,
+   "t1": 40.12,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  particle detector in the entrance corridor",
+   "t0": 187.69,
+   "t1": 191.01,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "Procureur, Morishima et al., Nature Communications 2023, CC BY 4.0",
+   "t0": 187.69,
+   "t1": 191.01,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  gas detector inside the pyramid",
+   "t0": 190.86,
+   "t1": 192.62,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "Procureur, Morishima et al., Nature Communications 2023, CC BY 4.0",
+   "t0": 190.86,
+   "t1": 192.62,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  Grand Gallery, 1909",
+   "t0": 195.43,
+   "t1": 198.53,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "J. & M. Edgar, 1910, public domain",
+   "t0": 195.43,
+   "t1": 198.53,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  north face of the Great Pyramid",
+   "t0": 205.25,
+   "t1": 211.7,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "Hajotthu, Wikimedia Commons, CC BY 3.0",
+   "t0": 205.25,
+   "t1": 211.7,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  film that records particle tracks",
+   "t0": 239.17,
+   "t1": 241.05,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "Procureur, Morishima et al., Nature Communications 2023, CC BY 4.0",
+   "t0": 239.17,
+   "t1": 241.05,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  electronic gas detector",
+   "t0": 240.95,
+   "t1": 242.18,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "Procureur, Morishima et al., Nature Communications 2023, CC BY 4.0",
+   "t0": 240.95,
+   "t1": 242.18,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  the stones above the entrance",
+   "t0": 251.92,
+   "t1": 254.4,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "Hajotthu, Wikimedia Commons, CC BY 3.0",
+   "t0": 251.92,
+   "t1": 254.4,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  scientist examining those stones",
+   "t0": 254.25,
+   "t1": 256.24,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "Scientific Reports 2025, 10.1038/s41598-025-91115-8, CC BY 4.0",
+   "t0": 254.25,
+   "t1": 256.24,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  the camera went in here",
+   "t0": 256.19,
+   "t1": 259.13,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "Procureur, Morishima et al., Nature Communications 2023, CC BY 4.0",
+   "t0": 256.19,
+   "t1": 259.13,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  camera picture from inside the hidden corridor",
+   "t0": 259.38,
+   "t1": 264.27,
+   "at": "tl",
+   "color": "#ffb347"
+  },
+  {
+   "k": "note",
+   "text": "Scientific Reports 2025, 10.1038/s41598-025-91115-8, CC BY 4.0",
+   "t0": 259.38,
+   "t1": 264.27,
+   "at": "bl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "year",
+   "text": "20 cm",
+   "t0": 6.78,
+   "t1": 8.72,
+   "sub": "wide"
+  },
+  {
+   "k": "year",
+   "text": "60 m +",
+   "t0": 28.01,
+   "t1": 29.57,
+   "sub": "of solid stone"
+  },
+  {
+   "k": "year",
+   "text": "1872",
+   "t0": 35.06,
+   "t1": 36.89,
+   "sub": "the hidden opening is found",
+   "y": 860
+  },
+  {
+   "k": "year",
+   "text": "10 m",
+   "t0": 65.92,
+   "t1": 66.6,
+   "sub": "",
+   "y": 860
+  },
+  {
+   "k": "year",
+   "text": "30 m",
+   "t0": 66.65,
+   "t1": 68.22,
+   "sub": "",
+   "y": 860
+  },
+  {
+   "k": "year",
+   "text": "1993",
+   "t0": 95.61,
+   "t1": 98.16,
+   "sub": "the robot Upuaut finds the slab",
+   "y": 860
+  },
+  {
+   "k": "year",
+   "text": "2002",
+   "t0": 98.31,
+   "t1": 102.62,
+   "sub": "Pyramid Rover drills through",
+   "y": 860
+  },
+  {
+   "k": "year",
+   "text": "30 m +",
+   "t0": 203.11,
+   "t1": 204.75,
+   "sub": "at least"
+  },
+  {
+   "k": "year",
+   "text": "2017",
+   "t0": 186.64,
+   "t1": 187.84,
+   "sub": "a separate investigation",
+   "y": 860
+  },
+  {
+   "k": "title",
+   "text": "ORBI FILMS",
+   "t0": 322.51,
+   "t1": 324.76,
+   "y": 500,
+   "px": 104,
+   "fade": 0.5
+  },
+  {
+   "k": "title",
+   "text": "orbi.films",
+   "t0": 322.81,
+   "t1": 324.76,
+   "y": 610,
+   "px": 40,
+   "fade": 0.5
+  }
+ ],
+ "images": [],
+ "photos": [
+  {
+   "file": "photos/orbit.jpg",
+   "t0": 15.86,
+   "t1": 18.16,
+   "mode": "full",
+   "fade": 0.35,
+   "from": [
+    0.47,
+    0.5,
+    0.92
+   ],
+   "to": [
+    0.452,
+    0.482,
+    0.24
+   ]
+  },
+  {
+   "file": "photos/queen1909.jpg",
+   "t0": 29.47,
+   "t1": 32.24,
+   "mode": "print",
+   "fade": 0.4
+  },
+  {
+   "file": "photos/north.jpg",
+   "t0": 36.69,
+   "t1": 40.22,
+   "mode": "full",
+   "fade": 0.4,
+   "from": [
+    0.5,
+    0.45,
+    0.93
+   ],
+   "to": [
+    0.5,
+    0.45,
+    0.62
+   ]
+  },
+  {
+   "file": "photos/det_f.jpg",
+   "t0": 187.54,
+   "t1": 191.11,
+   "mode": "print",
+   "fade": 0.4
+  },
+  {
+   "file": "photos/det_h.jpg",
+   "t0": 190.71,
+   "t1": 192.72,
+   "mode": "print",
+   "fade": 0.4
+  },
+  {
+   "file": "photos/gallery1909.jpg",
+   "t0": 195.28,
+   "t1": 198.63,
+   "mode": "print",
+   "fade": 0.4,
+   "zoom": [
+    1.0,
+    1.1
+   ]
+  },
+  {
+   "file": "photos/entrance.jpg",
+   "t0": 205.1,
+   "t1": 211.8,
+   "mode": "full",
+   "fade": 0.4,
+   "from": [
+    0.5,
+    0.8,
+    0.96
+   ],
+   "to": [
+    0.42,
+    0.24,
+    0.8
+   ]
+  },
+  {
+   "file": "photos/det_e.jpg",
+   "t0": 239.02,
+   "t1": 241.15,
+   "mode": "print",
+   "fade": 0.35
+  },
+  {
+   "file": "photos/det_g.jpg",
+   "t0": 240.8,
+   "t1": 242.28,
+   "mode": "print",
+   "fade": 0.35
+  },
+  {
+   "file": "photos/entrance.jpg",
+   "t0": 251.77,
+   "t1": 254.5,
+   "mode": "full",
+   "fade": 0.4,
+   "from": [
+    0.46,
+    0.36,
+    0.9
+   ],
+   "to": [
+    0.37,
+    0.24,
+    0.36
+   ]
+  },
+  {
+   "file": "photos/measure.jpg",
+   "t0": 254.1,
+   "t1": 256.34,
+   "mode": "print",
+   "fade": 0.4
+  },
+  {
+   "file": "photos/chevron.jpg",
+   "t0": 256.04,
+   "t1": 259.23,
+   "mode": "print",
+   "fade": 0.4,
+   "zoom": [
+    1.0,
+    1.12
+   ]
+  },
+  {
+   "file": "photos/corridor.jpg",
+   "t0": 259.23,
+   "t1": 264.38,
+   "mode": "print",
+   "fade": 0.12,
+   "zoom": [
+    1.0,
+    1.14
+   ]
+  }
+ ],
+ "look": {
+  "exposure": 0.08,
+  "contrast": 1.06,
+  "saturation": 1.04
+ },
+ "shots": [],
+ "text_from": 0
+}

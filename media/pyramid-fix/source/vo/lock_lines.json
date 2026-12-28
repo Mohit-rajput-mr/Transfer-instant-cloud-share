@@ -1,0 +1,300 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "h_passage",
+   "text": "Deep inside the Great Pyramid, there is a passage no human being can enter.",
+   "at": 0.3,
+   "dur": 5.432
+  },
+  {
+   "key": "h_block",
+   "text": "It is only twenty centimeters wide. And at the far end, something is blocking the way.",
+   "at": 6.282,
+   "dur": 5.752
+  },
+  {
+   "key": "h_what",
+   "text": "So what is on the other side?",
+   "at": 12.534,
+   "dur": 2.573
+  },
+  {
+   "key": "p_open",
+   "text": "This is where it begins: a small square hole, in the wall of the Queen's Chamber.",
+   "at": 16.207,
+   "dur": 5.667
+  },
+  {
+   "key": "p_paper",
+   "text": "It's about as wide as a sheet of paper. And it climbs into solid stone for more than sixty meters.",
+   "at": 22.174,
+   "dur": 7.096
+  },
+  {
+   "key": "p_hidden",
+   "text": "The builders even hid the entrance. It stayed sealed behind this wall until 1872.",
+   "at": 29.67,
+   "dur": 6.819
+  },
+  {
+   "key": "p_why",
+   "text": "But why build a passage, and then hide it?",
+   "at": 36.889,
+   "dur": 2.979
+  },
+  {
+   "key": "r_name",
+   "text": "No person could go in and look. So a team of engineers sent this. Its name is Djedi.",
+   "at": 40.667,
+   "dur": 6.627
+  },
+  {
+   "key": "r_grip",
+   "text": "The back grips the walls. The body stretches. The front grips. And the back catches up. It climbs like an inchworm.",
+   "at": 47.644,
+   "dur": 8.312
+  },
+  {
+   "key": "r_pads",
+   "text": "Soft pads protect the stone, because these walls are around four and a half thousand years old.",
+   "at": 56.356,
+   "dur": 6.136
+  },
+  {
+   "key": "r_see",
+   "text": "But what would its camera see up there?",
+   "at": 62.842,
+   "dur": 2.381
+  },
+  {
+   "key": "d_steep",
+   "text": "Ten meters. Thirty meters. The shaft rises more steeply than a staircase. And the light only reaches so far.",
+   "at": 65.923,
+   "dur": 7.629
+  },
+  {
+   "key": "d_cable",
+   "text": "One cable carries the pictures back to the team below. If the robot jams, nobody can climb up to get it.",
+   "at": 73.953,
+   "dur": 6.584
+  },
+  {
+   "key": "d_stop",
+   "text": "Then, more than sixty meters in, the passage simply stops.",
+   "at": 81.037,
+   "dur": 4.451
+  },
+  {
+   "key": "s_slab",
+   "text": "A slab of polished limestone. And, coming out of it, two copper pins.",
+   "at": 86.487,
+   "dur": 5.923
+  },
+  {
+   "key": "s_before",
+   "text": "Earlier robots had made it this far. One found the slab in 1993. Another, in 2002, drilled a small hole through it.",
+   "at": 92.91,
+   "dur": 9.507
+  },
+  {
+   "key": "s_ahead",
+   "text": "But that camera could only look straight ahead. All it saw was a second stone.",
+   "at": 102.817,
+   "dur": 5.261
+  },
+  {
+   "key": "s_corner",
+   "text": "So what was hiding in the space between them?",
+   "at": 108.478,
+   "dur": 2.765
+  },
+  {
+   "key": "c_snake",
+   "text": "Djedi carried a camera about as thin as a pencil, on a neck that bends like a snake.",
+   "at": 111.943,
+   "dur": 6.136
+  },
+  {
+   "key": "c_through",
+   "text": "It slipped through the old hole, into a space not much deeper than your hand. And then, it turned, and looked down.",
+   "at": 118.429,
+   "dur": 7.459
+  },
+  {
+   "key": "m_paint",
+   "text": "Paint.",
+   "at": 127.388,
+   "dur": 0.653
+  },
+  {
+   "key": "m_red",
+   "text": "Red marks, made by a human hand, and left in the dark for thousands of years.",
+   "at": 129.341,
+   "dur": 5.176
+  },
+  {
+   "key": "m_who",
+   "text": "Who made them? And what were they trying to say?",
+   "at": 135.417,
+   "dur": 3.213
+  },
+  {
+   "key": "e_line",
+   "text": "Look closely. There is a long red line. And beside it, three small figures.",
+   "at": 139.431,
+   "dur": 5.923
+  },
+  {
+   "key": "e_mason",
+   "text": "Builders used red paint like this to mark their stones. Some researchers read these figures as numbers. If they're right, this could be a mason's measurement.",
+   "at": 146.053,
+   "dur": 10.659
+  },
+  {
+   "key": "e_proof",
+   "text": "But nobody has proved it.",
+   "at": 157.062,
+   "dur": 1.741
+  },
+  {
+   "key": "e_back",
+   "text": "Then the camera looked back at the slab. Behind it, the copper pins end in tiny loops. And even this hidden side was polished smooth.",
+   "at": 159.403,
+   "dur": 9.165
+  },
+  {
+   "key": "e_never",
+   "text": "Why polish a surface that nobody would ever see?",
+   "at": 168.969,
+   "dur": 3.725
+  },
+  {
+   "key": "e_second",
+   "text": "And that second stone? The work stopped in 2011. We still don't know what is behind it.",
+   "at": 173.394,
+   "dur": 6.093
+  },
+  {
+   "key": "e_else",
+   "text": "If one narrow shaft could hide all this, what else is the pyramid hiding?",
+   "at": 180.087,
+   "dur": 5.453
+  },
+  {
+   "key": "v_team",
+   "text": "Years later, a completely separate team asked that question. They didn't use a robot. They looked through the stone itself.",
+   "at": 186.541,
+   "dur": 7.928
+  },
+  {
+   "key": "v_found",
+   "text": "And above the Grand Gallery, the largest passage in the pyramid, they found something nobody had ever seen.",
+   "at": 194.869,
+   "dur": 6.456
+  },
+  {
+   "key": "v_void",
+   "text": "Emptiness. At least thirty meters long.",
+   "at": 201.925,
+   "dur": 2.424
+  },
+  {
+   "key": "v_how",
+   "text": "But how do you find an empty space inside millions of tons of rock, without opening it?",
+   "at": 205.249,
+   "dur": 6.2
+  },
+  {
+   "key": "u_space",
+   "text": "The answer came from space. Every second, tiny particles hit the top of our atmosphere, and shatter into showers of new ones. Some of those are called muons.",
+   "at": 211.949,
+   "dur": 11.448
+  },
+  {
+   "key": "u_hand",
+   "text": "About one goes through your hand every second. You never feel it.",
+   "at": 223.697,
+   "dur": 4.344
+  },
+  {
+   "key": "u_stone",
+   "text": "Stone stops some of them. Empty space doesn't. So if you put a detector under the pyramid, and count for months, a hidden space shows up as extra hits.",
+   "at": 228.441,
+   "dur": 10.275
+  },
+  {
+   "key": "u_three",
+   "text": "They used three different kinds of detector. All three pointed to the same place.",
+   "at": 239.115,
+   "dur": 6.072
+  },
+  {
+   "key": "u_trust",
+   "text": "But can you trust a picture made of particles?",
+   "at": 245.637,
+   "dur": 2.616
+  },
+  {
+   "key": "u_nfc",
+   "text": "The same method also pointed to a smaller space, behind the north face. In 2023, a tiny camera went in through a gap in the stones.",
+   "at": 248.753,
+   "dur": 10.232
+  },
+  {
+   "key": "u_real",
+   "text": "This is the real picture. The corridor was there.",
+   "at": 259.585,
+   "dur": 3.789
+  },
+  {
+   "key": "b_big",
+   "text": "And the Big Void is far larger. Longer than two city buses, and hanging in the dark above the Grand Gallery.",
+   "at": 264.475,
+   "dur": 7.885
+  },
+  {
+   "key": "b_room",
+   "text": "So is it another chamber?",
+   "at": 272.76,
+   "dur": 1.869
+  },
+  {
+   "key": "k_unknown",
+   "text": "Nobody knows. It could be one space, or several. It could be level, or sloping. It may simply be part of how the pyramid was built.",
+   "at": 275.329,
+   "dur": 9.571
+  },
+  {
+   "key": "k_none",
+   "text": "There is no evidence of a tomb, or of treasure. And there is no known way in.",
+   "at": 285.3,
+   "dur": 5.837
+  },
+  {
+   "key": "k_sound",
+   "text": "In 2026, a new team began checking it with sound waves. When we made this film, they had not published a result.",
+   "at": 291.537,
+   "dur": 8.099
+  },
+  {
+   "key": "z_two",
+   "text": "So a robot found marks behind a stone, in a shaft too small for any person. And particles from space found a void that nobody has ever entered.",
+   "at": 300.236,
+   "dur": 10.659
+  },
+  {
+   "key": "z_one",
+   "text": "Two separate discoveries. One pyramid.",
+   "at": 311.295,
+   "dur": 3.064
+  },
+  {
+   "key": "z_ask",
+   "text": "After four and a half thousand years, what else could still be hidden inside the Great Pyramid?",
+   "at": 314.959,
+   "dur": 6.797
+  }
+ ],
+ "duration": 324.26
+}
