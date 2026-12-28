@@ -1,7 +1,7 @@
 # The frame loop shared by every command: which shot is on, its state, the overlay dump, the render; plus the job server.
 def state(t):
     OV.clear(); starts = [(0.0 if i == 0 else KT(k), fn) for i, (k, fn) in enumerate(GROUPS)]; first = min(KT(k) for k, _ in GROUPS); idx = max(i for i, (s, _) in enumerate(starts) if max(t, first) >= s)   # before the first word: the first shot this cut really has
-    s0 = starts[idx][0]; s1 = min([s for s, _ in starts[idx + 1:] if s > s0] or [DUR]); W_["dof"] = None; NOW["t"] = t; reset_state(); starts[idx][1](t, s0, s1)
+    s0 = starts[idx][0]; s1 = min([s for s, _ in starts[idx + 1:] if s > s0] or [DUR]); W_["dof"] = None; NOW["t"] = t; NOW["s0"] = s0; reset_state(); starts[idx][1](t, s0, s1)
     cd = W_["cam"].data; cd.dof.use_dof = W_["dof"] is not None
     if cd.dof.use_dof: g, f_ = W_["dof"]; cd.dof.focus_distance = max(0.01, (W_["cam"].location - V(g)).length); cd.dof.aperture_fstop = f_
 def line_t(spec):
@@ -13,7 +13,7 @@ if __name__ == "__main__":
     import time as _tm; _t0 = _tm.time(); build(); print("build", round(_tm.time() - _t0, 1), "s", flush=True)
     if cmd == "still":
         ts = [line_t(x) for x in argv[1].split(",")]; rs = float(argv[2]) if len(argv) > 2 else 0.5; smp = int(argv[3]) if len(argv) > 3 else 16
-        for t in ts: _t1 = _tm.time(); state(t); dump_ov(t, os.path.join(OUT, f"still_{t:06.2f}.json")); render_to(os.path.join(OUT, f"still_{t:06.2f}.png"), rs, smp); print("frame", t, round(_tm.time() - _t1, 1), "s", flush=True)
+        for t in ts: _t1 = _tm.time(); state(t); dump_ov(t, os.path.join(OUT, f"still_{t:06.2f}.json")); render_to(os.path.join(OUT, f"still_{t:06.2f}.png"), rs, smp); print("frame", argv[1].split(",")[ts.index(t)], t, round(_tm.time() - _t1, 1), "s", flush=True)
     elif cmd == "frames":
         a, b = int(argv[1]), int(argv[2]); rs = float(argv[3]) if len(argv) > 3 else 1.0; smp = int(argv[4]) if len(argv) > 4 else 32
         os.makedirs(os.path.join(OUT, "frames"), exist_ok=True); os.makedirs(os.path.join(OUT, "ov"), exist_ok=True)

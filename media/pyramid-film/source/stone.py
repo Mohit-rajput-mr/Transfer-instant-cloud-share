@@ -71,7 +71,7 @@ def marks_image():
     n = np.asarray(A_.filter(ImageFilter.GaussianBlur(3)), dtype=np.float32) / 255; rs = np.random.default_rng(5)
     g = np.zeros((H_, W_), np.float32)
     for s, w in ((9, 0.35), (26, 0.35), (90, 0.3)): g += w * np.asarray(Image.fromarray((rs.random((H_ // s + 2, W_ // s + 2)) * 255).astype(np.uint8)).resize((W_, H_), Image.BICUBIC), dtype=np.float32) / 255
-    al = np.clip((n * 1.35 - g * 0.95) * 2.6, 0, 1) * (0.62 + 0.38 * g); c = np.zeros((H_, W_, 4), np.uint8); c[..., 0] = 128 + 34 * g; c[..., 1] = 38 + 26 * g; c[..., 2] = 22 + 20 * g; c[..., 3] = (al * 235).astype(np.uint8); return Image.fromarray(c, "RGBA")
+    al = np.clip((n * 1.35 - g * 1.12) * 2.2, 0, 1) * (0.62 + 0.38 * g); c = np.zeros((H_, W_, 4), np.uint8); c[..., 0] = 128 + 34 * g; c[..., 1] = 38 + 26 * g; c[..., 2] = 22 + 20 * g; c[..., 3] = (al * 235).astype(np.uint8); return Image.fromarray(c, "RGBA")
 def chip(d, k, seed, q, amp):   # how much stone has broken off near an edge (d = distance to the edge)
     w = 0.004 + 0.010 * max(0, nz(q * 23, seed)) + 0.012 * max(0, nz(q * 7, seed + 9)) ** 2; return -amp * (1 - d / w) ** 2 if d < w else 0.0
 def build_shaft(cl, y0=-2.0):
@@ -128,13 +128,14 @@ def build_door(cl):
         lump("loop%d" % i, [(x, yb - 0.003, 0.158)] + ring[1:] + ([(x, yb - 0.002, 0.1565)] if i == 0 else []), [0.0021 + 0.0005 * (i == 1) * (k % 3) for k in range(len(ring) + (1 if i == 0 else 0))], cop, 1.0, 30 + i, sub=6, amp=0.25 + 0.2 * i)
         lump("morb%d" % i, [(x - 0.004, yb + 0.0002, 0.150), (x, yb + 0.0016, 0.157), (x + 0.003, yb + 0.0002, 0.165)], [0.003, 0.0062 if i else 0.0040, 0.003], mor, 0.25, 40 + i, amp=0.5)
     # ---- the hidden space
-    fine = 0.0018; D = YB - YS - TS; y0 = YS + TS; wl = limestone("ch_wall", scale=0.30, tone=(0.62, 0.565, 0.47), mixv=0.5, pits=0.35, tool=0.10, tool_ang=0.9, stain=0.25, bumpd=0.0011)
+    fine = 0.0018; D = YB - YS - TS; y0 = YS + TS; wl = limestone("ch_wall", scale=0.30, tone=(0.62, 0.565, 0.47), mixv=0.5, pits=0.35, tool=0.03, tool_ang=0.9, stain=0.25, bumpd=0.0011)
     hh = lambda sd: lambda a, b, p: 0.0011 * fbm(p.y * 12, (p.x + p.z) * 12, sd) + 0.0003 * nz(p.y * 110, (p.x + p.z) * 110, sd)
     n = int(D / fine); w = int(HT / fine); sheet("ch_L", (-HW, y0, -0.004), (0, D, 0), (0, 0, HT + 0.008), n, w, wl, cl, hh(51)); S["near"].append(sheet("ch_R", (HW, y0, -0.004), (0, D, 0), (0, 0, HT + 0.008), n, w, wl, cl, hh(52), flip=True)); sheet("ch_C", (-HW - 0.004, y0, HT), (0, D, 0), (2 * HW + 0.008, 0, 0), n, w, wl, cl, hh(53))
     pim = pil_img("marks", marks_image()); fm = limestone("ch_floor", tex="worn_rock_natural_01", scale=0.34, tint=(1.18, 1.10, 1.0), tone=(0.55, 0.48, 0.39), mixv=0.55, pits=0.7, stain=0.35, bumpd=0.0011, paint=pim)
     S["marks"] = sheet("ch_floor", (-HW, y0 - 0.0005, 0), (0, D + 0.004, 0), (2 * HW, 0, 0), n, w, fm, cl, lambda a, b, p: 0.0016 * fbm(p.y * 16, p.x * 16, 61) + 0.0006 * nz(p.y * 90, p.x * 90, 8), uv=True, flip=True)
     rg = limestone("second", tex="worn_rock_natural_01", scale=0.42, tint=(1.22, 1.06, 0.80), tone=(0.52, 0.42, 0.28), mixv=0.4, pits=0.9, stain=0.5, bumpd=0.0022)
     S["second"] = sheet("second", (-HW - 0.012, YB, -0.004), (2 * HW + 0.024, 0, 0), (0, 0, HT + 0.012), 150, 140, rg, cl, lambda a, b, p: 0.0085 * fbm(p.x * 13, p.z * 13, 71, 5) + 0.0022 * nz(p.x * 55, p.z * 55, 5) + 0.004 * abs(nz(p.x * 22, p.z * 9, 3)), flip=False)
+    bk = sheet("cutb", (HW + 0.001, YB + 0.002, -0.004), (0, 0.8, 0), (0, 0, HT + 0.008), 40, 20, S["mat"]["cut"], cl, lambda a, b, p: 0.008 * fbm(p.y * 4, p.z * 4, 77) - 0.01 * max(0, 1 - a / 0.03)); S["cutf"].append(bk)
     # crumbs and dust lying behind the slab, mostly on the right
     rd = random.Random(8); cm = limestone("crumb", tex="worn_rock_natural_01", scale=0.05, tone=(0.60, 0.53, 0.43), mixv=0.5, pits=0.4, stain=0.3, bumpd=0.0004); proto = []
     for k in range(5):

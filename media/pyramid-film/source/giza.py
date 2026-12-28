@@ -71,7 +71,7 @@ def build_giza(cl, west_only=False, sides="NESW", name="gz"):
         if west_only and p[0] > -1: continue
         P.append((*p, zz + s * 0.22)); Q.append((r2.uniform(0, 6), r2.uniform(0, 6), r2.uniform(0, 6))); SC.append((s, s * r2.uniform(0.6, 1.3), s * r2.uniform(0.5, 0.9))); KD.append(r2.randrange(9))
     print("blocks", len(P)); m = Multi(name, prot, P, Q, SC, KD, cl); vs, fs = [], []; z = 0; inner = rock_mat("gz_in" + name, tone=(0.30, 0.24, 0.17))   # a dark inner body, so no light leaks between the blocks
-    for (zz, ha) in ((-2, BASE / 2 - 3.6), (TOPZ - 1.5, BASE / 2 - TOPZ / SLOPE - 3.6 + 1.0)): ha = max(0.4, ha); x1 = -0.9 if west_only else ha; vs += [(-ha, -ha, zz), (x1, -ha, zz), (x1, ha, zz), (-ha, ha, zz)]
+    for (zz, ha) in ((-2, BASE / 2 - 3.6), (TOPZ - 1.5, BASE / 2 - TOPZ / SLOPE - 3.6 + 1.0)): ha = max(0.4, ha); x1 = -9.0 if west_only else ha; vs += [(-ha, -ha, zz), (x1, -ha, zz), (x1, ha, zz), (-ha, ha, zz)]
     fs = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)]; mesh_obj(name + "_core", vs, fs, inner, coll=cl); return m
 def neighbours(cl, src):
     """Khafre (behind, to the south-west, with its smooth cap of casing) and Menkaure, copies of the same masonry at their true size and place."""
@@ -125,15 +125,32 @@ def section_maps(W_=6144, y0=-190.0, z0=-46.0, span=380.0, zspan=190.0):
         g = np.zeros((H_, W_), np.float32); a = 1.0; t = 0
         for i in range(o): c = max(1, int(s / 2 ** i)); g += a * np.asarray(Image.fromarray((rs.random((H_ // c + 3, W_ // c + 3)) * 255).astype(np.uint8)).resize((W_, H_), Image.BICUBIC), np.float32) / 255; t += a; a *= 0.62
         return g / t
-    fine, mid = ns(22, 4), ns(300, 5); z = 0.0; base = np.array([0.50, 0.435, 0.34], np.float32)
+    fine, mid = ns(22, 4), ns(300, 5); z = 0.0; base = np.array([0.30, 0.255, 0.195], np.float32)
     for h in G["hs"]:
         a, b = int((z - z0) * m), int((z + h - z0) * m); half = BASE / 2 - z / SLOPE; y = -half - 2
         while y < half + 2:
             w = rs.uniform(1.0, 2.6); q0, q1 = int((y - y0) * m), int((y + w - y0) * m); C[a:b, q0:q1] = base * rs.uniform(0.70, 1.12) * (1 + rs.uniform(-0.05, 0.05, 3)); B[a:b, q0:q1] = rs.uniform(0.35, 0.75); j = max(1, int(0.045 * m * rs.uniform(0.6, 2.4))); C[a:b, q0:q0 + j] *= 0.30; B[a:b, q0:q0 + j] = 0.05; y += w
         C[a:a + max(1, int(0.045 * m)), :] *= 0.36; B[a:a + max(1, int(0.045 * m)), :] = 0.05; z += h
-    g0 = int(-z0 * m); C[:g0] = np.array([0.40, 0.335, 0.25]) ; lay = np.sin((np.arange(g0)[:, None] / m) * 2.3 + 3.0 * mid[:g0]) * 0.10; C[:g0] *= (0.95 + lay)[..., None]; B[:g0] = 0.5 + lay * 1.5
+    g0 = int(-z0 * m); C[:g0] = np.array([0.22, 0.18, 0.135]) ; lay = np.sin((np.arange(g0)[:, None] / m) * 2.3 + 3.0 * mid[:g0]) * 0.10; C[:g0] *= (0.95 + lay)[..., None]; B[:g0] = 0.5 + lay * 1.5
     C *= (0.62 + 0.76 * fine)[..., None] * (0.72 + 0.56 * mid)[..., None]; B = B * 0.75 + fine * 0.35
     to = lambda a: Image.fromarray((np.clip(a, 0, 1)[::-1] * 255).astype(np.uint8)); return to(np.clip(C, 0, 1) ** (1 / 2.2)), to(B), (y0, z0, span, zspan)
+def grow_line(nm, pts, r, rgb, cl):
+    """A glowing line that can grow along its length: G['grow'][name] = (material, strength node, growth node)."""
+    pts = [V(p) for p in pts]; L_ = [0]
+    for a, b in zip(pts, pts[1:]): L_.append(L_[-1] + (b - a).length)
+    Q = []; n = 60
+    for i in range(n + 1):
+        s = L_[-1] * i / n; k = max(j for j in range(len(pts) - 1) if L_[j] <= s + 1e-9); Q.append(pts[k].lerp(pts[k + 1], (s - L_[k]) / (L_[k + 1] - L_[k])))
+    o = tube_mesh(nm, Q, r, None, cl, 8); o.data.materials.clear(); at_ = o.data.attributes.new("u", "FLOAT", "POINT"); at_.data.foreach_set("value", [(i // 8) / n for i in range(len(o.data.vertices))]); m = bpy.data.materials.new(nm); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; N.remove(N["Principled BSDF"]); a = N.new("ShaderNodeAttribute"); a.attribute_name = "u"; gv = N.new("ShaderNodeValue"); gv.outputs[0].default_value = 1.0; sv = N.new("ShaderNodeValue"); sv.outputs[0].default_value = 1.0; lt = N.new("ShaderNodeMath"); lt.operation = "LESS_THAN"; link(nt, a.outputs["Fac"], lt.inputs[0]); link(nt, gv.outputs[0], lt.inputs[1])
+    em = N.new("ShaderNodeEmission"); em.inputs[0].default_value = (*rgb, 1); link(nt, sv.outputs[0], em.inputs[1]); tr = N.new("ShaderNodeBsdfTransparent"); mx = N.new("ShaderNodeMixShader"); link(nt, lt.outputs[0], mx.inputs[0]); link(nt, tr.outputs[0], mx.inputs[1]); link(nt, em.outputs[0], mx.inputs[2]); link(nt, mx.outputs[0], N["Material Output"].inputs["Surface"]); o.data.materials.append(m); return (o, sv, gv)
+def line_set(nm, s=0.0, u=1.0):
+    o, sv, gv = G["shafts"][nm]; o.hide_render = s <= 0; sv.outputs[0].default_value = s; gv.outputs[0].default_value = u
+def void_set(k=0.0, tilt=0.0, split=0.0, bright=1.0):
+    """The Big Void's cloud: k strength; tilt radians (0 level .. 26 deg like the gallery); split 0 = one space, 1 = several."""
+    vo = G["voids"]; ys = (0.0, -0.62, 0.62)
+    for i, o in enumerate(vo):
+        o.hide_render = k * (1 if i == 0 else split) <= 0.002; s = lerp(1.0, 0.36, split); d = ys[i] * 20.5; o.location = (XC + 1.0, VOID[0] + d * math.cos(tilt), VOID[1] - d * math.sin(tilt)); o.scale = (4.5, 20.5 * (s if i == 0 else 0.30), 6.6 * lerp(1, 0.8, split)); o.rotation_euler.x = -tilt
+        mat_val(o.data.materials[0], k * 0.12 * bright * (1 if i == 0 else split))
 def build_cut(cl):
     from robot import curve2d; G.setdefault("hs", courses()); z = 0.0; L_, R_ = [], []
     for h in G["hs"]: hw = BASE / 2 - z / SLOPE - 2.4; L_ += [(-hw, z), (-hw, z + h)]; R_ += [(hw, z), (hw, z + h)]; z += h
@@ -141,7 +158,7 @@ def build_cut(cl):
     ci, bi, (y0, z0, sp, zs) = section_maps(); m = bpy.data.materials.new("section"); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; b = N["Principled BSDF"]; uv = N.new("ShaderNodeUVMap")
     t1 = N.new("ShaderNodeTexImage"); t1.image = pil_img("sec_c", ci); t2 = N.new("ShaderNodeTexImage"); t2.image = pil_img("sec_b", bi); t2.image.colorspace_settings.name = "Non-Color"
     for t in (t1, t2): link(nt, uv.outputs[0], t.inputs["Vector"])
-    bp = N.new("ShaderNodeBump"); bp.inputs["Distance"].default_value = 0.30; bp.inputs["Strength"].default_value = 0.9; link(nt, t2.outputs["Color"], bp.inputs["Height"]); link(nt, bp.outputs[0], b.inputs["Normal"]); link(nt, t1.outputs["Color"], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.95; b.inputs["Specular IOR Level"].default_value = 0.2
+    bp = N.new("ShaderNodeBump"); bp.inputs["Distance"].default_value = 0.55; bp.inputs["Strength"].default_value = 1.0; link(nt, t2.outputs["Color"], bp.inputs["Height"]); link(nt, bp.outputs[0], b.inputs["Normal"]); link(nt, t1.outputs["Color"], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.95; b.inputs["Specular IOR Level"].default_value = 0.2
     o = curve2d("section", [outer] + holes, 0.04, 0.0, m, cl, axis="X"); o.location.x = XC; me = o.data; [me.uv_layers.remove(q_) for q_ in list(me.uv_layers)]; U = me.uv_layers.new(name="UVMap")
     for lp in me.loops: q = me.vertices[lp.vertex_index].co; U.data[lp.index].uv = ((q.y - y0) / sp, (q.z - z0) / zs)
     inn = limestone("cav", scale=1.4, tone=(0.66, 0.58, 0.46), mixv=0.5, pits=0.3, stain=0.3, unit=8, bumpd=0.004); G["cavlights"] = []
@@ -149,11 +166,13 @@ def build_cut(cl):
         d = {"queen": 2.9, "king": 5.2, "gallery": 1.05, "sub": 6}.get(nm, 0.9 if not nm.startswith("rel") else 5); n = len(P); vs = [(XC + 0.02, *p) for p in P] + [(XC - d, *p) for p in P]; mesh_obj("cv_" + nm, vs, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n, 2 * n))], inn, coll=cl)
         k = {"gallery": 7, "desc": 9, "asc": 4, "hpass": 5}.get(nm, 1)
         for i in range(k):
-            u = (i + 0.5) / k; a, b_ = V((0, *P[0])), V((0, *P[1])); c = a.lerp(b_, u); hh = P[-1][1] - P[0][1]; q = point_light("cvl", (XC - d * 0.35, c.y, c.z + min(3.0, hh * 0.55)), {"gallery": 60, "queen": 90, "king": 110}.get(nm, 26 if k == 1 else 16), (1.0, 0.80, 0.55), cl, 0.12); G["cavlights"].append((q, q.data.energy, nm))
+            u = (i + 0.5) / k; a, b_ = V((0, *P[0])), V((0, *P[1])); c = a.lerp(b_, u); hh = P[-1][1] - P[0][1]; q = point_light("cvl", (XC - d * 0.35, c.y, c.z + min(3.0, hh * 0.55)), {"gallery": 90, "queen": 130, "king": 160, "sub": 120}.get(nm, 45 if k == 1 else 22), (1.0, 0.70, 0.40), cl, 0.12); G["cavlights"].append((q, q.data.energy, nm))
     G["shafts"] = {}
-    for nm, P in (("QS", QS), ("QN", QN), ("KS", KS), ("KN", KN)): mt = val_emit("line_" + nm, (1.0, 0.62, 0.26) if nm[0] == "Q" else (0.75, 0.72, 0.66), 1.0); tube_mesh("sl_" + nm, [(XC + 0.10, *p) for p in P], 0.17, mt, cl, 8); G["shafts"][nm] = mt
+    for nm, P in (("QS", QS), ("QN", QN), ("KS", KS), ("KN", KN)): G["shafts"][nm] = grow_line("sl_" + nm, [(XC + 0.10, *p) for p in P], 0.17, (1.0, 0.62, 0.26) if nm[0] == "Q" else (0.75, 0.72, 0.66), cl)
     # the Big Void: no sharp walls, because its true shape is unknown: a soft cool cloud where the three detectors agree
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1.0); me = bpy.data.meshes.new("void"); bm.to_mesh(me); bm.free(); vo = bpy.data.objects.new("void", me); cl.objects.link(vo); vo.location = (XC + 1.0, *VOID); vo.scale = (4.5, 20.5, 6.6)
     vm = bpy.data.materials.new("voidm"); vm.use_nodes = True; nt = vm.node_tree; N = nt.nodes; N.remove(N["Principled BSDF"]); tc = N.new("ShaderNodeTexCoord"); ln = N.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; link(nt, tc.outputs["Object"], ln.inputs[0]); mr = N.new("ShaderNodeMapRange"); mr.interpolation_type = "SMOOTHERSTEP"; mr.inputs["From Min"].default_value = 1.0; mr.inputs["From Max"].default_value = 0.35; link(nt, ln.outputs["Value"], mr.inputs["Value"])
     n = N.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 2.6; n.inputs["Detail"].default_value = 3; link(nt, tc.outputs["Object"], n.inputs["Vector"]); r2 = N.new("ShaderNodeMapRange"); r2.inputs["From Min"].default_value = 0.30; r2.inputs["From Max"].default_value = 0.65; r2.inputs["To Min"].default_value = 0.35; link(nt, n.outputs["Fac"], r2.inputs["Value"]); mu = N.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; link(nt, mr.outputs[0], mu.inputs[0]); link(nt, r2.outputs[0], mu.inputs[1]); val = N.new("ShaderNodeValue"); val.outputs[0].default_value = 0.0; vm["val"] = val.name; m2 = N.new("ShaderNodeMath"); m2.operation = "MULTIPLY"; link(nt, mu.outputs[0], m2.inputs[0]); link(nt, val.outputs[0], m2.inputs[1])
-    ve = N.new("ShaderNodeEmission"); ve.inputs["Color"].default_value = (0.28, 0.62, 1.0, 1); link(nt, m2.outputs[0], ve.inputs["Strength"]); ab = N.new("ShaderNodeVolumeAbsorption"); ab.inputs["Color"].default_value = (0.02, 0.04, 0.08, 1); link(nt, m2.outputs[0], ab.inputs["Density"]); ad = N.new("ShaderNodeAddShader"); link(nt, ve.outputs[0], ad.inputs[0]); link(nt, ab.outputs[0], ad.inputs[1]); link(nt, ad.outputs[0], N["Material Output"].inputs["Volume"]); me.materials.append(vm); G["void"] = vm; G["voido"] = vo
+    ve = N.new("ShaderNodeEmission"); ve.inputs["Color"].default_value = (0.28, 0.62, 1.0, 1); link(nt, m2.outputs[0], ve.inputs["Strength"]); ab = N.new("ShaderNodeVolumeAbsorption"); ab.inputs["Color"].default_value = (0.02, 0.04, 0.08, 1); link(nt, m2.outputs[0], ab.inputs["Density"]); ad = N.new("ShaderNodeAddShader"); link(nt, ve.outputs[0], ad.inputs[0]); link(nt, ab.outputs[0], ad.inputs[1]); link(nt, ad.outputs[0], N["Material Output"].inputs["Volume"]); me.materials.append(vm); G["voids"] = [vo]
+    for i in (1, 2): o2 = vo.copy(); o2.data = me.copy(); cl.objects.link(o2); m2_ = vm.copy(); o2.data.materials.clear(); o2.data.materials.append(m2_); G["voids"].append(o2)
+    void_set(0)

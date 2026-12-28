@@ -184,3 +184,23 @@ def pose_snake(out, yaw=0.0, pitch=0.0, z=0.080, x=0.0, light=0.0):
     sn = R["snake"]; sn.location = (x, 0.060 + out, z); m = Matrix.Identity(4); n = len(R["vert"]); st = Euler((pitch / (n + 1), 0, yaw / (n + 1)), "XYZ").to_matrix().to_4x4()
     for e in R["vert"]: m = m @ st; e.matrix_local = m @ Matrix.Translation((0, 0.0022, 0)); m = m @ Matrix.Translation((0, 0.0058, 0))
     m = m @ st; R["head"].matrix_local = m; R["slight"].data.energy = 0.32 * light; mat_val(R["M"]["sled"], 30.0 * light); bpy.context.view_layer.update()
+
+def tail(lim=None, fall=(0, 0, -1), floor=None, side=(0.35, -0.94, 0)):
+    """The cables behind the robot. lim: local distance behind the rear axle where the track ends; from there they hang down and run over the floor."""
+    M = R["root"].matrix_world; Mi = M.inverted()
+    for k in ("cable", "cable2"):
+        if R[k].type == "CURVE":   # once: the drawn curve becomes a fine mesh tube that can hang and bend
+            o = R[k]; o.data.resolution_u = 48; bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); n = bpy.data.objects.new(k, me); o.users_collection[0].objects.link(n); n.parent = o.parent; n.matrix_basis = o.matrix_basis.copy(); n.matrix_parent_inverse = o.matrix_parent_inverse.copy(); bpy.data.objects.remove(o, do_unlink=True); R[k] = n
+        me = R[k].data
+        if k + "0" not in R: R[k + "0"] = [v.co.copy() for v in me.vertices]; R[k + "m"] = R[k].matrix_basis.copy()
+        O = R[k + "0"]; rear = R["car"][0].location.y; out = []
+        for p in O:
+            if lim is None or p.y > -lim: out.append(p); continue
+            s = -p.y - lim; a = V((p.x, -lim + rear, p.z)); w = M @ a; h = max(0.02, w.z - (floor if floor is not None else 0.008)); b = 0.09
+            if s < b * 1.5708: th = s / b; bk = (M.to_3x3() @ V((0, -1, 0))); bk.z = 0; bk.normalize(); q = w + bk * b * math.sin(th) + V((0, 0, -b * (1 - math.cos(th))))
+            else:
+                bk = (M.to_3x3() @ V((0, -1, 0))); bk.z = 0; bk.normalize(); q = w + bk * b + V((0, 0, -b)); r = s - b * 1.5708
+                if r < h - b: q.z -= r
+                else: q.z = w.z - h; q += V(side).normalized() * (r - h + b) + V((0.03 * math.sin(r * 5), 0.02 * math.sin(r * 7), 0))
+            l = Mi @ q; l.y -= rear; out.append(l)
+        me.vertices.foreach_set("co", [c for v in out for c in v]); me.update()
