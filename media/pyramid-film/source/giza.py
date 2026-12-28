@@ -86,7 +86,7 @@ def neighbours(cl, src):
     o = mesh_obj("cap", P, F, rock_mat("gz_cap", scale=9, unit=30, tone=(0.60, 0.53, 0.43)), smooth=True, coll=cl); o.location = (-334, -354, 6)
 def build_desert(cl, cut=False):
     """The plateau: wind-worn sand and gravel with real relief, a paved strip at the foot, low ridges on the horizon."""
-    g = pbr("desert", "sandy_gravel_02", 2.6, tint=(1.30, 1.26, 1.17)); nt = g.node_tree; N = nt.nodes; b = N["Principled BSDF"]; c = b.inputs["Base Color"].links[0].from_socket; tc = next(n for n in N if n.type == "TEX_COORD")
+    g = pbr("desert", "sandy_gravel_02", 2.6, tint=(1.20, 1.23, 1.02)); nt = g.node_tree; N = nt.nodes; b = N["Principled BSDF"]; c = b.inputs["Base Color"].links[0].from_socket; tc = next(n for n in N if n.type == "TEX_COORD")
     for s, a, rgb in ((0.012, 0.75, (0.72, 0.64, 0.54)), (0.09, 0.55, (0.80, 0.74, 0.66)), (0.7, 0.4, (0.74, 0.70, 0.64))):
         n = N.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = s; n.inputs["Detail"].default_value = 7; link(nt, tc.outputs["Object"], n.inputs["Vector"]); mr = N.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = 0.4; mr.inputs["From Max"].default_value = 0.65; mr.inputs["To Max"].default_value = a; link(nt, n.outputs["Fac"], mr.inputs["Value"])
         q = N.new("ShaderNodeMix"); q.data_type = "RGBA"; q.blend_type = "MULTIPLY"; link(nt, mr.outputs[0], q.inputs["Factor"]); link(nt, c, q.inputs["A"]); q.inputs["B"].default_value = (*rgb, 1); c = q.outputs["Result"]
@@ -166,7 +166,7 @@ def build_cut(cl):
         d = {"queen": 2.9, "king": 5.2, "gallery": 1.05, "sub": 6}.get(nm, 0.9 if not nm.startswith("rel") else 5); n = len(P); vs = [(XC + 0.02, *p) for p in P] + [(XC - d, *p) for p in P]; mesh_obj("cv_" + nm, vs, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n, 2 * n))], inn, coll=cl)
         k = {"gallery": 7, "desc": 9, "asc": 4, "hpass": 5}.get(nm, 1)
         for i in range(k):
-            u = (i + 0.5) / k; a, b_ = V((0, *P[0])), V((0, *P[1])); c = a.lerp(b_, u); hh = P[-1][1] - P[0][1]; q = point_light("cvl", (XC - d * 0.35, c.y, c.z + min(3.0, hh * 0.55)), {"gallery": 90, "queen": 130, "king": 160, "sub": 120}.get(nm, 45 if k == 1 else 22), (1.0, 0.70, 0.40), cl, 0.12); G["cavlights"].append((q, q.data.energy, nm))
+            u = (i + 0.5) / k; a, b_ = V((0, *P[0])), V((0, *P[1])); c = a.lerp(b_, u); hh = P[-1][1] - P[0][1]; q = point_light("cvl", (XC - d * 0.35, c.y, c.z + min(3.0, hh * 0.55)), {"gallery": 90, "queen": 130, "king": 160, "sub": 120}.get(nm, 45 if k == 1 else 22), (1.0, 0.70, 0.40), cl, 0.12 if nm != "gallery" else 0.55); G["cavlights"].append((q, q.data.energy, nm))
     G["shafts"] = {}
     for nm, P in (("QS", QS), ("QN", QN), ("KS", KS), ("KN", KN)): G["shafts"][nm] = grow_line("sl_" + nm, [(XC + 0.10, *p) for p in P], 0.17, (1.0, 0.62, 0.26) if nm[0] == "Q" else (0.75, 0.72, 0.66), cl)
     # the Big Void: no sharp walls, because its true shape is unknown: a soft cool cloud where the three detectors agree

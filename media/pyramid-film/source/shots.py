@@ -25,6 +25,11 @@ def s_block(t, s0, s1):
 @group("h_what")
 def s_what(t, s0, s1): shaft(); pose_robot(YE - 0.75, 0, 0.75); u = sm(span(t, s0, s1)); CAM(t, [(s0, (0.01, YS - 0.50, 0.110), (0, YS, 0.100), 42), (s1, (HO[0], YS - 0.055, HO[1] + 0.006), (HO[0], YS + 0.1, HO[1]), 34)]); EXP(0.35 - 0.7 * ease(t, s1 - 0.9, s1)); pov(0.7)
 
+def tag(p, text, t0, t1, dx=90, dy=-90): ov("label", p=list(p), text=text, t0=t0, t1=t1, dx=dx, dy=dy) if t0 <= NOW["t"] < t1 else None      # a name with a thin line, on the cutaway
+def names(t0, t1, *w):
+    """Labels on the cutaway: Q = Queen's Chamber, G = Grand Gallery, V = the void, S = the shaft."""
+    A = dict(Q=((XC, 0, 23.5), "Queen's Chamber", -100, 90), G=((XC, 24, 34), "Grand Gallery", 120, 110), V=((XC, 18, 62), "The Big Void", 110, -120), S=((XC, QS[2][0] * 0.55, (QS[2][1] + 24) * 0.5), "Djedi's shaft", -120, -70), K=((XC, -11, 46), "King's Chamber", -100, -60))
+    for x in w: p, n, dx, dy = A[x]; tag(p, n, t0, t1, dx, dy)
 @group("p_open")
 def p_open(t, s0, s1):
     m = WW("p_open", "a", 0, frac=0.45) - 0.05
@@ -37,7 +42,7 @@ def p_paper(t, s0, s1):
     else: cut(); line_set("QS", 5.0, ease(t, m + 0.2, s1 - 0.6)); CAM(t, [(m, (62, -2, 30), (0, -6, 27), 34), (s1, (112, -14, 46), (0, -26, 42), 38)])
 @group("p_hidden")
 def p_hidden(t, s0, s1):
-    h = WW("p_hidden", "eighteen", frac=0.78) if "eighteen" in str(WORDS.get("p_hidden", "")) else WW("p_hidden", "1872", frac=0.78); queen(False); STNQ("SEAL"); EXP(0.35); fl = 1 + 0.10 * noise.noise(V((t * 6, 0, 0))); H["qkey"].data.energy = 75 * fl; H["qkey"].data.color = (1, 0.70, 0.42); seal(max(0.0, t - h))
+    h = WW("p_hidden", "eighteen", frac=0.78) if "eighteen" in str(WORDS.get("p_hidden", "")) else WW("p_hidden", "1872", frac=0.78); queen(False); STNQ("SEAL"); EXP(0.35); fl = 1 + 0.10 * noise.noise(V((t * 6, 0, 0))); H["qkey"].data.energy = 75 * fl; H["qkey"].data.color = (1, 0.80, 0.58); seal(max(0.0, t - h))
     CAM(t, [(s0, (-0.95, -1.30, 1.62), (0.0, -2.6, 1.56), 40), (s1, (-0.55, -1.72, 1.60), (0.0, -2.6, 1.55), 38)], shake=0.004)
 @group("p_why")
 def p_why(t, s0, s1): queen(False); H["qkey"].data.energy = 85; H["qkey"].data.color = (1.0, 0.86, 0.68); CAM(t, [(s0, (-0.28, -1.85, 1.60), (0, -2.6, 1.57), 36), (s1, (0.0, -2.38, 1.575), (0, -3.4, 1.572), 30)])
@@ -57,9 +62,9 @@ def gaitwords(t):
     return 0.0
 @group("r_grip")
 def r_grip(t, s0, s1):
-    lab_(); m = WW("r_grip", "It", frac=0.80) - 0.1; u = gaitwords(t); M = rig_matrix(); robot_at(M); pose_robot(0.50, u, 0.6); robot.tail(0.50 + gait(u)[0], side=(-1, -0.35, 0)); vis(H["b2"], False); vis(H["a2"], False); y = 0.50 + 0.17
+    lab_(); m = WW("r_grip", "It", frac=0.80) - 0.1; u = gaitwords(t); M = rig_matrix(); robot_at(M); pose_robot(0.64, u, 0.6); robot.tail(0.64 + gait(u)[0], side=(-1, -0.35, 0)); vis(H["b2"], False); vis(H["a2"], False); y = 0.64 + 0.17
     if t < m: g = M @ V((0, y, 0.09)); CAM(t, [(s0, g + V((-0.98, -0.30, 0.16)), g, 32), (m, g + V((-0.88, -0.10, 0.12)), g + V((0, 0.02, 0.01)), 30)])
-    else: vis(H["b2"], True); vis(H["a2"], False); act(H["b2"], "f_idle_look_around_01", t, loc=(-0.55, 0.95, 0), rz=60); g = M @ V((0, y + 0.2, 0.10)); lin(t, m, s1, g + V((0.80, -1.15, 0.12)), g + V((0.95, -1.35, 0.16)), g, f0=36)
+    else: vis(H["b2"], True); vis(H["a2"], False); act(H["b2"], "f_idle_look_around_01", t, loc=(-0.55, 0.95, 0), rz=60); g = M @ V((0, y + 0.2, 0.10)); lin(t, m, s1, g + V((0.50, -1.38, 0.33)), g + V((0.68, -1.56, 0.36)), g, f0=36)
 @group("r_pads")
 def r_pads(t, s0, s1):
     m = WW("r_pads", "because", frac=0.45) - 0.1; shaft(); c = 1.75; u = clamp((t - s0 - 0.45) / 1.1) * 0.12 if t < m else (t - m) * 0.55; pose_robot(c, u, 1.0); y = ROB["y"][0]
@@ -173,15 +178,15 @@ def e_else(t, s0, s1): m = WW("e_else", "what", frac=0.55); cut(lerp(0.35, 1.0, 
 
 @group("v_team")
 def v_team(t, s0, s1):
-    m = WW("v_team", "They", 0, frac=0.5) - 0.1; gz("dusk")
+    m = WW("v_team", "They", 0, frac=0.5) - 0.1; gz("dusk", (0.84, -0.17, -0.40))
     if t < m: lin(t, s0, m, (-250, 290, 24), (-262, 272, 27), (20, -30, 48), f0=38)
     else: lin(t, m, s1, (-24, 150, 7), (-20, 143, 9), (0, 60, 62), f0=46)
 @group("v_found")
-def v_found(t, s0, s1): cut(0.8, 1.0); [setattr(l.data, "energy", e * (4.0 if n == "gallery" else 0.5)) for l, e, n in G["cavlights"]]; CAM(t, [(s0, (74, 34, 30), (0, 20, 36), 36), (s1, (96, 30, 48), (0, 16, 48), 38)])
+def v_found(t, s0, s1): names(WW("v_found", "they", frac=0.6), s1, "G");  cut(0.8, 1.0); [setattr(l.data, "energy", e * (4.0 if n == "gallery" else 0.5)) for l, e, n in G["cavlights"]]; CAM(t, [(s0, (74, 34, 30), (0, 20, 36), 36), (s1, (96, 30, 48), (0, 16, 48), 38)])
 @group("v_void")
-def v_void(t, s0, s1): cut(0.55, 0.8); void_set(ease(t, s0 - 0.1, s0 + 1.6)); CAM(t, [(s0, (96, 30, 48), (0, 16, 48), 38), (s1, (80, 24, 56), (0, 17, 54), 38)])
+def v_void(t, s0, s1): names(s0 - 1, s1, "G"); names(s0 + 1.1, s1 + 1, "V");  cut(0.55, 0.8); void_set(ease(t, s0 - 0.1, s0 + 1.6)); CAM(t, [(s0, (96, 30, 48), (0, 16, 48), 38), (s1, (80, 24, 56), (0, 17, 54), 38)])
 @group("v_how")
-def v_how(t, s0, s1): m = WW("v_how", "inside", frac=0.45) - 0.1; gz(); lin(t, s0, s1, (28, 129, 3.0), (20, 128, 4.4), (2, 88, 38), f0=48)
+def v_how(t, s0, s1): m = WW("v_how", "inside", frac=0.45) - 0.1; gz("day", (0.80, -0.34, -0.50)); EXP(-1.0); lin(t, s0, s1, (28, 129, 3.0), (20, 128, 4.4), (2, 88, 38), f0=48)
 
 def earth(): show_only("EARTH"); world(0, 0, 1, 0); EXP(0.0)
 def spot(): d = V((0.30, -0.80, 0.52)).normalized(); return d, d * (ER + 1.9)        # where the particle meets the air
@@ -199,7 +204,7 @@ def u_space(t, s0, s1):
     CAM(t, [(s0, p + d * 9 - x * 16 + V((0, 0, 9)), p + d * 1.5, 36), (hit, p + d * 4.0 - x * 9.5 + V((0, 0, 4.0)), p + d * 1.2, 34), (tm + 0.2, p + d * 1.9 - x * 6.4 + V((0, 0, 1.6)), p - d * 0.5, 34), (s1, p + d * 1.1 - x * 5.2 + V((0, 0, 0.9)), p - d * 0.95, 36)], up=tuple(d))
 @group("u_hand")
 def u_hand(t, s0, s1):
-    gz("dusk"); STNQ("HAND"); P = H["hand"]; O = V((150, 210, 0)); act(P, "m_idle_breathe_01", t, loc=O, rz=150); G_ = O + V((0.30, 0.46, 1.24)); hold(P, "R", G_, (-0.4, -0.2, -0.8)); turn_head(P, G_ + V((0.1, 0.1, 0.02))); twist(P["arm"], "Bip01 R Forearm", "Bip01 R Hand", 1.5); hb = bone_head(P["arm"], "Bip01 R Hand"); H["rainh"].set(t, hb, (0.30, 0.30), hb.z + 1.4, hb.z - 1.2, ln=0.6, w=0.0014, speed=2.6, k=0.7); lin(t, s0, s1, hb + V((0.95, 0.60, 0.24)), hb + V((0.80, 0.56, 0.20)), hb + V((-0.05, -0.02, 0.05)), f0=36, dof=(hb, 3.5)); EXP(-1.1)
+    gz("dusk"); STNQ("HAND"); P = H["hand"]; O = V((150, 210, 0)); act(P, "m_idle_breathe_01", t, loc=O, rz=150); G_ = O + V((0.30, 0.46, 1.24)); hold(P, "R", G_, (-0.4, -0.2, -0.8)); turn_head(P, G_ + V((0.1, 0.1, 0.02))); twist(P["arm"], "Bip01 R Forearm", "Bip01 R Hand", 1.5); hb = bone_head(P["arm"], "Bip01 R Hand"); H["rainh"].set(t, hb, (0.30, 0.30), hb.z + 1.4, hb.z - 1.2, ln=0.6, w=0.0014, speed=2.6, k=0.35); lin(t, s0, s1, hb + V((1.18, 0.74, 0.26)), hb + V((0.98, 0.66, 0.21)), hb + V((-0.05, -0.02, 0.10)), f0=36, dof=(hb, 3.5)); EXP(-1.1)
 def stopper(p0, d, r):
     """How far a muon gets: the more stone on its way, the sooner it may stop; the void costs it nothing."""
     if abs(p0.x) > 60: return 1e9
@@ -218,18 +223,19 @@ def u_stone(t, s0, s1):
     else: show_only("HAND"); vis(H["hand"], False); EXP(0.0); world(0, 0, 1, 0); plate_at(span(t, b, s1 - 0.8)); H["film"].location = (0, 0, 0); lin(t, b, s1, (0.10, -1.35, 0.02), (0.02, -1.05, 0.01), (0, 0, 0), f0=40)
 @group("u_three")
 def u_three(t, s0, s1):
+    names(WW("u_three", "pointed", frac=0.6), s1, "V")
     m = WW("u_three", "All", frac=0.5); cut(0.55, 0.7); void_set(0.35 + 0.65 * ease(t, m + 0.6, m + 1.6)); vis(H["hand"], True)
-    for i in range(3): a = s0 + 0.35 + i * 0.65; H["cones"][i * 2][0].hide_render = H["cones"][i * 2 + 1][0].hide_render = t < a; mat_val(H["cones"][i * 2][1], 0.22 * ease(t, a, a + 0.6))
+    for i in range(3): a = m - 0.35 + i * 0.45; H["cones"][i * 2][0].hide_render = H["cones"][i * 2 + 1][0].hide_render = t < a; mat_val(H["cones"][i * 2][1], 0.22 * ease(t, a, a + 0.6))
     CAM(t, [(s0, (190, 80, 52), (0, 34, 40), 38), (s1, (128, 58, 56), (0, 24, 48), 38)])
 @group("u_trust")
 def u_trust(t, s0, s1): show_only("HAND"); vis(H["hand"], False); world(0, 0, 1, 0); plate_at(1.0); H["film"].location = (0, 0, 0); lin(t, s0, s1, (0.06, -0.72, 0.05), (0.03, -0.46, 0.045), (0.02, 0, 0.04), f0=38)
 @group("u_nfc")
-def u_nfc(t, s0, s1): vis(H["hand"], True); gz(); lin(t, s0, s1, (14, 152, 13), (9, 143, 16), (0, 100, 21), f0=40)
+def u_nfc(t, s0, s1): vis(H["hand"], True); gz("day", (0.80, -0.34, -0.50)); EXP(-1.0); lin(t, s0, s1, (14, 152, 13), (9, 143, 16), (0, 100, 21), f0=40)
 @group("u_real")
-def u_real(t, s0, s1): gz(); lin(t, s0, s1, (9, 143, 16), (6, 138, 17), (0, 100, 21), f0=40)
+def u_real(t, s0, s1): gz("day", (0.80, -0.34, -0.50)); EXP(-1.0); lin(t, s0, s1, (9, 143, 16), (6, 138, 17), (0, 100, 21), f0=40)
 
 @group("b_big")
-def b_big(t, s0, s1): cut(0.75, 1.0); void_set(1.0); CAM(t, [(s0, (150, 70, 40), (0, 14, 48), 38), (s1, (104, 26, 58), (0, 15, 54), 38)])
+def b_big(t, s0, s1): names(s0 + 0.3, s1, "V"); names(WW("b_big", "above", frac=0.7) - 0.1, s1, "G");  cut(0.75, 1.0); void_set(1.0); CAM(t, [(s0, (150, 70, 40), (0, 14, 48), 38), (s1, (104, 26, 58), (0, 15, 54), 38)])
 @group("b_room")
 def b_room(t, s0, s1): cut(0.5, 0.6); void_set(1.0); CAM(t, [(s0, (90, 24, 60), (0, 17, 58), 36), (s1, (56, 20, 62), (0, 18, 60), 34)])
 @group("k_unknown")
@@ -239,7 +245,7 @@ def k_unknown(t, s0, s1):
 @group("k_none")
 def k_none(t, s0, s1): cut(0.42, 1.0); void_set(0.7); CAM(t, [(s0, (60, 36, 40), (0, 22, 50), 40), (s1, (74, 6, 46), (0, 12, 52), 40)])
 @group("k_sound")
-def k_sound(t, s0, s1): gz("dusk"); lin(t, s0, s1, (-13, 124.5, 3.4), (-7, 124.0, 4.0), (0, 108, 9.0), f0=48)
+def k_sound(t, s0, s1): gz("dusk", (0.86, -0.34, -0.34)); EXP(-0.75); lin(t, s0, s1, (-13, 124.5, 3.4), (-7, 124.0, 4.0), (0, 108, 9.0), f0=48)
 @group("z_two")
 def z_two(t, s0, s1):
     k = "z_two"; a = WW(k, "And", frac=0.5) - 0.1
@@ -247,6 +253,6 @@ def z_two(t, s0, s1):
     elif t < a: shaft(False); H["in"].location = (0.07, YS + TS + 0.09, 0.12); behind(0.5); lin(t, a - 2.2, a, (0.0, YS + TS + 0.085, 0.105), (0.0, YS + TS + 0.085, 0.120), (0.02, YS + TS + 0.098, 0), f0=58, up=(0, 1, 0.1)); EXP(0.4)
     else: cut(0.6, 0.9); void_set(1.0); STNQ("RAINC"); H["rainc"].set(t, (XC + 1.6, 6, 0), (0.6, 100), 165, -2, ln=18, w=0.07, speed=58, k=0.45, stop=stopper); lin(t, a, s1, (150, 48, 62), (128, 40, 60), (0, 10, 52), f0=38)
 @group("z_one")
-def z_one(t, s0, s1): cut(1.0, 1.4); void_set(1.0); line_set("QS", 5.0); lin(t, s0, s1, (255, 66, 92), (275, 72, 96), (0, 0, 46), f0=38)
+def z_one(t, s0, s1): names(s0 + 0.2, s1, "V", "S");  cut(1.0, 1.4); void_set(1.0); line_set("QS", 5.0); lin(t, s0, s1, (255, 66, 92), (275, 72, 96), (0, 0, 46), f0=38)
 @group("z_ask")
-def z_ask(t, s0, s1): gz("dusk"); lin(t, s0, s1, (300, 330, 70), (345, 380, 92), (-60, -70, 46), f0=38); EXP(-1.25 - 0.9 * ease(t, s1 - 2.0, s1))
+def z_ask(t, s0, s1): gz("dusk"); lin(t, s0, s1, (300, 330, 70), (345, 380, 92), (-60, -70, 46), f0=38); EXP(-0.95 - 1.1 * ease(t, s1 - 2.0, s1))

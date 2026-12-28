@@ -26,7 +26,7 @@ def chunks():
         if i + 1 < len(out): t1 = min(max(t1, c[-1][2]), out[i + 1][0][1]) if out[i + 1][0][1] - c[-1][2] < 0.6 else t1
         res.append((t0, t1, " ".join(w for (w, _, _) in c)))
     return res
-NOCAP = {"a_end"}   # its words are the end card itself
+NOCAP = set()   # its words are the end card itself
 LINES = [l for l in LINES if l["key"] not in NOCAP]; CH = chunks()
 def hexc(h, a=255): h = h.lstrip("#"); return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
 
@@ -94,7 +94,7 @@ def fitpx(p, text, px, margin=70):
 SG = os.path.join(HERE, "tfonts", "SpaceGrotesk.ttf")
 def smooth(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
 def fade(t, t0, t1, f=0.16): return max(0.0, min(1.0, (t - t0) / f if t0 > 0.01 else 1.0, (t1 - t) / f))
-PICTURE = ("fill", "bloom")   # overlay kinds that belong to the picture; all the rest is laid on later by kit/edit.py
+PICTURE = ("fill", "bloom", "pov")   # overlay kinds that belong to the picture; all the rest is laid on later by kit/edit.py
 def sg(p, px, w=700):
     key = ("sg", int(px), w)
     if key not in p.fonts: f = ImageFont.truetype(SG, int(px)); f.set_variation_by_axes([w]); p.fonts[key] = f
@@ -131,11 +131,20 @@ def draw(t, items, W, H, captions=True):
             cx, cy, r = p.BW / 2 * k, (150 if W > H else 330) * k, 46 * k; soft(p, (cx - 330 * k, cy - r, cx + 330 * k, cy + r), 1.0)
             for j in (0, 1): X = cx - 300 * k + j * 62 * k; p.d.polygon([(X, cy), (X + 58 * k, cy - r), (X + 58 * k, cy + r)], fill=(255, 138, 61, 255))
             p.d.text((cx - 130 * k, cy), "REWIND", font=sg(p, 104 * k), fill=(255, 255, 255, 255), anchor="lm")
-        elif q == "label":
+        elif q == "label":   # a name on the picture: a dot on the thing, a thin line, the word at its end
             P2 = it["p2"]
             if P2[2] > 0 and 0 < P2[0] < p.BW and 0 < P2[1] < p.BH:
-                f = sg(p, (46 if W > H else 44) * k, 700); w = p.d.textlength(it["text"], font=f); u = smooth((t - it["t0"]) / 0.25); X, Y = P2[0] * k, (P2[1] + 14 * (1 - u)) * k; h = 74 * k; X = min(max(X, w / 2 + 50 * k), p.img.width - w / 2 - 50 * k)
-                p.d.rounded_rectangle([X - w / 2 - 26 * k, Y - h / 2, X + w / 2 + 26 * k, Y + h / 2], h / 2, fill=(12, 12, 16, int(225 * al))); p.d.text((X, Y - 2 * k), it["text"], font=f, fill=(255, 255, 255, int(255 * al)), anchor="mm")
+                u = smooth((t - it["t0"]) / 0.45); X, Y = P2[0] * k, P2[1] * k; dx, dy = it.get("dx", 90) * k, it.get("dy", -90) * k; f = sg(p, 38 * k, 600); w = p.d.textlength(it["text"], font=f); s_ = 1 if dx >= 0 else -1; ex, ey = X + dx * u, Y + dy * u; hx = ex + s_ * (w + 14 * k) * u; tx = (ex if s_ > 0 else ex - w) + s_ * 6 * k
+                soft(p, (tx, ey - 46 * k, tx + w, ey), al * u, 22, 170)
+                for g, c_ in ((6, (0, 0, 0, int(120 * al))), (3, (255, 255, 255, int(235 * al)))): p.d.line([(X, Y), (ex, ey), (hx, ey)], fill=c_, width=int(g * k), joint="curve")
+                p.d.ellipse([X - 8 * k, Y - 8 * k, X + 8 * k, Y + 8 * k], fill=(255, 255, 255, int(255 * al))); p.d.text((tx, ey - 10 * k), it["text"], font=f, fill=(255, 255, 255, int(255 * al * u)), anchor="ls")
+        elif q == "note":   # a quiet line in a corner: what the picture is (tag), or whose photograph it is (credit)
+            tag = it.get("at", "tl") == "tl"; f = sg(p, (27 if tag else 21) * k, 600 if tag else 500); w = p.d.textlength(it["text"], font=f); x, y = 56 * k, (62 if tag else 1040) * k; soft(p, (x, y - 14 * k, x + w + (30 * k if tag else 0), y + 14 * k), al, 20, 150)
+            if tag: p.d.ellipse([x, y - 7 * k, x + 14 * k, y + 7 * k], fill=hexc(it.get("color", "#ffffff"), int(255 * al))); x += 28 * k
+            p.d.text((x, y), it["text"], font=f, fill=(255, 255, 255, int((235 if tag else 200) * al)), anchor="lm")
+        elif q == "year":   # a big quiet number, low on the left
+            f = sg(p, it.get("px", 120) * k, 600); y = it.get("y", 780) * k; w = p.d.textlength(it["text"], font=f); fs = sg(p, 34 * k, 500); soft(p, (90 * k, y - 100 * k, 90 * k + w, y + 60 * k), al, 40, 150); p.d.text((90 * k, y), it["text"], font=f, fill=(255, 255, 255, int(245 * al)), anchor="ls")
+            if it.get("sub"): p.d.text((96 * k, y + 46 * k), it["sub"], font=fs, fill=(255, 255, 255, int(220 * al)), anchor="ls")
         elif q == "ring":   # a hand-drawn circle round the thing we talk about
             P2 = it["p2"]; u = smooth((t - it["t0"]) / 0.45); a, b = it["r"] * k, it["r"] * 0.36 * k; X, Y = P2[0] * k, P2[1] * k; pts = [(X + a * (1 + 0.05 * i / 60) * math.cos(-2.4 + i / 60 * 6.6), Y + b * (1 + 0.09 * i / 60) * math.sin(-2.4 + i / 60 * 6.6)) for i in range(int(2 + 59 * u))]
             p.d.line(pts, fill=(255, 106, 42, int(255 * al)), width=int(11 * k), joint="curve")
@@ -154,10 +163,18 @@ def bloom(im, s):
         b = hi.resize((max(1, w // f), max(1, h // f)), Image.BILINEAR).filter(ImageFilter.GaussianBlur(r)).resize((w, h), Image.BILINEAR)
         out = ImageChops.add(out, b.point(lambda v: int(v * k * s)))
     return out
+def inspection(im, amt, seed):
+    """What a small inspection camera makes of a scene: a little soft, dark corners, sensor noise that lives in the shadows."""
+    import numpy as np; from PIL import ImageFilter
+    w, h = im.size; q = w / 1920; a = min(1.6, amt); x = np.asarray(im.filter(ImageFilter.GaussianBlur(0.75 * a * q)), np.float32); r = np.random.default_rng(seed); Y, X = np.mgrid[0:h, 0:w].astype(np.float32); d = np.hypot((X / w - 0.5) * 1.15, (Y / h - 0.5) * 0.85); x *= (1 - 0.95 * a * np.clip(d - 0.30, 0, 1) ** 1.35)[..., None]
+    lum = x.mean(2, keepdims=True); x = lum + (x - lum) * (1 - 0.16 * a); big = lambda n, s: np.asarray(Image.fromarray(r.normal(0, 1, (int(h / s), int(w / s))).astype(np.float32)).resize((w, h), Image.BILINEAR)); amp = a * (2.2 + 5.2 * np.exp(-lum[..., 0] / 60)); g = big(0, 1.6 * q) * amp
+    x[..., 0] += g + big(0, 5 * q) * amp * 0.34; x[..., 1] += g; x[..., 2] += g + big(0, 5 * q) * amp * 0.45; return Image.fromarray(np.clip(x + 1.5 * a, 0, 255).astype(np.uint8))
 def comp_one(png, js, outp, clean=False):
     im = Image.open(png).convert("RGB"); d = json.load(open(js))
     bl = max([it.get("s", 0.0) for it in d["ov"] if it["k"] == "bloom"] + [0.0])
     if bl > 0: im = bloom(im, bl)
+    pv = max([it.get("amt", 1.0) for it in d["ov"] if it["k"] == "pov"] + [0.0])
+    if pv > 0: im = inspection(im, pv, int(d["t"] * 1000))
     ov = draw(d["t"], [it for it in d["ov"] if not clean or it["k"] in PICTURE], im.width, im.height, captions=not clean)
     im.paste(ov, (0, 0), ov); im.save(outp)
     return [it for it in d["ov"] if it["k"] not in PICTURE]

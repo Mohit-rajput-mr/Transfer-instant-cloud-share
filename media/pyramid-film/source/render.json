@@ -1,1 +1,1 @@
-{"script": "tb.py", "fps": 25, "tail": 0.55, "rs": 1.0, "samples": 5, "shards": 60, "limit": 0, "aspect": "land"}
+{"script": "pyr.py", "fps": 25, "tail": 0.55, "rs": 1.0, "samples": 8, "shards": 60, "limit": 0, "aspect": "land"}

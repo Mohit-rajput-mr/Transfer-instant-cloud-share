@@ -11,7 +11,7 @@ def limestone(name, tex="white_plaster_rough_01", scale=0.6, tint=(1.25, 1.18, 1
     tc = next(n for n in N if n.type == "TEX_COORD"); ob = tc.outputs["Object"]; col = b.inputs["Base Color"].links[0].from_socket
     bw = N.new("ShaderNodeRGBToBW"); link(nt, col, bw.inputs[0]); gr = N.new("ShaderNodeMix"); gr.data_type = "RGBA"; gr.inputs["Factor"].default_value = 0.65; link(nt, col, gr.inputs["A"]); link(nt, bw.outputs[0], gr.inputs["B"])
     tn = N.new("ShaderNodeMix"); tn.data_type = "RGBA"; tn.blend_type = "MULTIPLY"; tn.inputs["Factor"].default_value = 1; link(nt, gr.outputs["Result"], tn.inputs["A"]); tn.inputs["B"].default_value = (*[t * 2.0 for t in tint], 1)
-    mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs["Factor"].default_value = mixv; link(nt, tn.outputs["Result"], mx.inputs["A"]); mx.inputs["B"].default_value = (*tone, 1); c = mx.outputs["Result"]
+    mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs["Factor"].default_value = mixv; link(nt, tn.outputs["Result"], mx.inputs["A"]); mx.inputs["B"].default_value = (*tone, 1); c = c_plain = mx.outputs["Result"]
     def nse(s, det=6, rg=0.6):
         n = N.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = s / unit; n.inputs["Detail"].default_value = det; n.inputs["Roughness"].default_value = rg; link(nt, ob, n.inputs["Vector"]); return n.outputs["Fac"]
     def rng(v, a, b_, c_=0.0, d=1.0):
@@ -35,7 +35,11 @@ def limestone(name, tex="white_plaster_rough_01", scale=0.6, tint=(1.25, 1.18, 1
     if paint:   # a painted layer: an image (red ochre, alpha) laid by the object's UVs, eaten away by the grain
         tx = N.new("ShaderNodeTexImage"); tx.image = paint; tx.extension = "CLIP"; uv = N.new("ShaderNodeUVMap"); link(nt, uv.outputs[0], tx.inputs["Vector"]); g2 = rng(nse(330, 6, 0.75), 0.36, 0.56, 0.25, 1.0)
         a = N.new("ShaderNodeMath"); a.operation = "MULTIPLY"; link(nt, tx.outputs["Alpha"], a.inputs[0]); link(nt, g2, a.inputs[1]); q = N.new("ShaderNodeMix"); q.data_type = "RGBA"; link(nt, a.outputs[0], q.inputs["Factor"]); link(nt, c, q.inputs["A"]); link(nt, tx.outputs["Color"], q.inputs["B"]); c = q.outputs["Result"]
-    link(nt, c, b.inputs["Base Color"]); return m
+    link(nt, c, b.inputs["Base Color"]); return quick(m, c_plain, 0.80, rough)
+def quick(m, c_plain, k, rough):
+    """Only what the camera sees gets the full stone; light that bounces off it needs just its colour (a third of the render time)."""
+    nt = m.node_tree; N = nt.nodes; b = N["Principled BSDF"]; o = N["Material Output"]; d = N.new("ShaderNodeBsdfDiffuse"); d.inputs["Roughness"].default_value = 0.6; g = N.new("ShaderNodeMix"); g.data_type = "RGBA"; g.blend_type = "MULTIPLY"; g.inputs["Factor"].default_value = 1; link(nt, c_plain, g.inputs["A"]); g.inputs["B"].default_value = (k, k * 0.97, k * 0.93, 1); link(nt, g.outputs["Result"], d.inputs["Color"])
+    lp = N.new("ShaderNodeLightPath"); x = N.new("ShaderNodeMixShader"); link(nt, lp.outputs["Is Camera Ray"], x.inputs[0]); link(nt, d.outputs[0], x.inputs[1]); link(nt, b.outputs[0], x.inputs[2]); link(nt, x.outputs[0], o.inputs["Surface"]); return m
 def sheet(name, o, u, v, nu, nv, mat, cl, h=None, uv=False, flip=False):
     """A grid o + a*u + b*v (a, b in 0..1) raised along its normal by h(a, b, point): an uneven, hand-cut face."""
     o, u, v = V(o), V(u), V(v); n = u.cross(v).normalized() * (-1 if flip else 1); vs = []

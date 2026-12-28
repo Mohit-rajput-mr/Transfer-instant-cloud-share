@@ -5,4 +5,4 @@ set -e
 python3 make_events.py
 # each layer's switch and volume (edit.json)
 g() { python3 -c "import json;c=json.load(open('edit.json'));print($2 * c.get('layers',{}).get('$1',True) * c.get('volume',{}).get('$1',1))"; }
-VO_GAIN=$(g voice 1) MUSIC_WAV=music.wav MUSIC_GAIN=$(g music 0.55) EXTRA_GAIN=$(g effects 2.6) TAIL_FADE=2.5 /tmp/cb/bin/python kit/synth.py
+VO_GAIN=$(g voice 1) MUSIC_WAV=music.wav MUSIC_GAIN=$(g music 1.9) EXTRA_GAIN=$(g effects 3.3) TAIL_FADE=1.6 /tmp/cb/bin/python kit/synth.py

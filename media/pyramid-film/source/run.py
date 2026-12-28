@@ -17,7 +17,8 @@ if __name__ == "__main__":
     elif cmd == "frames":
         a, b = int(argv[1]), int(argv[2]); rs = float(argv[3]) if len(argv) > 3 else 1.0; smp = int(argv[4]) if len(argv) > 4 else 32
         os.makedirs(os.path.join(OUT, "frames"), exist_ok=True); os.makedirs(os.path.join(OUT, "ov"), exist_ok=True)
-        for f in range(a, b): state(f / FPS); dump_ov(f / FPS, os.path.join(OUT, "ov", f"{f:05d}.json")); render_to(os.path.join(OUT, "frames", f"{f:05d}.png"), rs, smp)
+        _ej = json.load(open(os.path.join(ROOT, "edit.json"))) if os.path.exists(os.path.join(ROOT, "edit.json")) else {}; HID = [(p["t0"] + p.get("fade", 0.4) + 0.1, p["t1"] - p.get("fade", 0.4) - 0.1) for p in _ej.get("photos", [])]      # under a full photograph: one sample is enough
+        for f in range(a, b): SMP = 1 if any(x < f / FPS < y for x, y in HID) else smp; state(f / FPS); dump_ov(f / FPS, os.path.join(OUT, "ov", f"{f:05d}.json")); render_to(os.path.join(OUT, "frames", f"{f:05d}.png"), rs, SMP)
     elif cmd == "serve":   # builds once, then runs every job file dropped in argv[1] (stills while the shots are being tuned)
         import glob as _g, traceback; d = argv[1]; open(os.path.join(d, "ready"), "w").close()
         while True:

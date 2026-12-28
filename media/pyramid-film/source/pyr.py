@@ -53,15 +53,16 @@ def lin(t, a, b, p0, p1, g0, g1=None, f0=40, f1=None, **k):
     u = span(t, a, b); CAM(t, [(0, V(p0).lerp(V(p1), u), V(g0).lerp(V(g1 or g0), u), lerp(f0, f1 or f0, u))], **k)
 def pov(a=1.0): ov("pov", amt=a)
 def shaft(robot=True): show_only(*(["SH", "ROB"] if robot else ["SH"])); EXP(0.35)
-def gz(mood="day"):
-    show_only("GZ"); w = W_["world"]["eb"]
-    if mood == "day": w.image = bpy.data.images["kloofendal_48d_partly_cloudy_puresky.exr"]; world(0.4, 0, 0, 1.0); set_haze((0.50, 0.52, 0.55), 0.7, 0.4); H["gsun"].data.energy = 3.6; H["gsun"].data.color = (1, 0.90, 0.76); EXP(-0.75)
-    else: w.image = bpy.data.images["qwantani_dusk_2_puresky.exr"]; world(2.6, 0, 0, 1.0); set_haze((0.46, 0.37, 0.33), 0.55, 0.5); H["gsun"].data.energy = 3.4; H["gsun"].data.color = (1, 0.62, 0.36); EXP(-1.25)
+def gz(mood="day", sun=(-0.62, 0.50, -0.42)):
+    H["gsun"].rotation_euler = V(sun).normalized().to_track_quat("-Z", "Y").to_euler()
+    R_ = 0.4 + (math.pi if sun[1] < 0 else 0); show_only("GZ"); w = W_["world"]["eb"]
+    if mood == "day": w.image = bpy.data.images["kloofendal_48d_partly_cloudy_puresky.exr"]; world(R_, 0, 0, 1.0); set_haze((0.50, 0.52, 0.55), 0.7, 0.4); H["gsun"].data.energy = 3.6; H["gsun"].data.color = (1, 0.90, 0.76); EXP(-0.75)
+    else: w.image = bpy.data.images["kloofendal_48d_partly_cloudy_puresky.exr"]; world(R_, 0, 0, 0.42, cam_light=0.62); set_haze((0.52, 0.47, 0.38), 0.65, 0.5); H["gsun"].data.energy = 5.2; H["gsun"].data.color = (1, 0.78, 0.50); EXP(-0.95)      # late afternoon: low gold sun, clean sky
 def cut(light=1.0, cav=1.0):
     show_only("CUT"); W_["world"]["eb"].image = bpy.data.images["kloofendal_48d_partly_cloudy_puresky.exr"]; world(0.4, 0, 0.55, 0.16 * light, cam_rgb=(0.006, 0.008, 0.011), cam_mix=1.0, cam_light=1); H["csun"].data.energy = 4.6 * light; H["csun"].rotation_euler = V((-0.34, 0.52, -0.62)).to_track_quat("-Z", "Y").to_euler(); EXP(0.1)
     for l, e, n in G["cavlights"]: l.data.energy = e * cav
 def queen(team=True): show_only(*(["Q", "T", "ROB"] if team else ["Q"])); EXP(0.45)
-def lab_(): show_only("L", "ROB"); world(0, 1, 0, 0.30); EXP(0.0)
+def lab_(): show_only("L", "ROB"); world(0, 1, 0, 0.30); EXP(-0.30)
 def at_tray(y=-1.55): robot_at(Matrix.Translation((0, y, HOLE.z)) @ Matrix.Rotation(math.pi, 4, "Z")); robot.tail(max(0.06, -1.345 - y), floor=0.012)
 exec(open(os.path.join(ROOT, "shots.py")).read())
 exec(open(os.path.join(ROOT, "run.py")).read())

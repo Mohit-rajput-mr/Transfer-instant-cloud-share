@@ -9,6 +9,9 @@
 #            "at": [{"t0", "t1", "y"}] moves them for a while, when they would cover something that matters
 #   titles   [{"text", "t0", "t1", "y", "px", "grad": [top, bottom], "tilt", "shake"}] on a 1080x1920 (or 1920x1080) frame
 #   images   [{"file", "t0", "t1", "x", "y", "w", "opacity"}] a logo / sticker (png), x y = its centre
+#   photos   [{"file", "t0", "t1", "from": [cx, cy, w], "to": [cx, cy, w], "mode": "full" | "print", "fade": 0.4}] real photographs laid over the
+#            render with a slow move: cx cy w = the part shown, as fractions of the photo; "print" = the whole photo on a dark, blurred copy of itself.
+#            Never graded or retouched: they are evidence. (layer switch: photos)
 #   look     {"exposure": stops, "contrast": 1, "saturation": 1, "warmth": -1..1} for the whole film
 #   shots    [{"from", "to", "speed": 1, "cut": false, "zoom": 1.2 or [1, 1.2], "x": 0.5, "y": 0.5, "look": {…}}]
 #   text_from  frames before this one already carry their text in the picture (films from before the clean render)
@@ -18,7 +21,7 @@ A = argparse.ArgumentParser(); A.add_argument("src"); A.add_argument("clean"); A
 a.src = os.path.abspath(a.src); sys.path.insert(0, a.src); import comp   # the film's own fonts, caption style and title style
 from PIL import Image
 C = json.load(open(os.path.join(a.src, "edit.json"))); on = lambda k: C.get("layers", {}).get(k, True); SH = sorted(C.get("shots", []), key=lambda s: s["from"]); FIRST = C.get("text_from", 0); OV = {}
-for k in ("titles", "images", "shots"):
+for k in ("titles", "images", "photos", "shots"):
     for x in C.get(k, []):
         t0, t1 = (x["from"], x["to"]) if k == "shots" else (x["t0"], x["t1"])
         if t1 <= t0: sys.exit(f"edit.json: {k}: {x} ends before it starts")
@@ -81,11 +84,39 @@ def between(A_, B_, u):
     """A real in-between picture for slow motion: both neighbours moved along the optical flow, not a cross-fade."""
     g = [cv2.cvtColor(q, cv2.COLOR_RGB2GRAY) for q in (A_, B_)]; D = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST); X, Y = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32)); fw, bw = D.calc(g[0], g[1], None), D.calc(g[1], g[0], None)
     p = cv2.remap(A_, X + bw[..., 0] * u, Y + bw[..., 1] * u, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); q = cv2.remap(B_, X + fw[..., 0] * (1 - u), Y + fw[..., 1] * (1 - u), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); return cv2.addWeighted(p, 1 - u, q, u, 0)
+PH = {}; PS = sorted(C.get("photos", []), key=lambda x: x["t0"])
+def photo(fr, t):
+    for x in PS if on("photos") else []:
+        if not x["t0"] <= t < x["t1"]: continue
+        if x["file"] not in PH:
+            q = cv2.cvtColor(cv2.imread(os.path.join(a.src, x["file"])), cv2.COLOR_BGR2RGB); M = [q]
+            while min(M[-1].shape[:2]) > 300: M.append(cv2.resize(M[-1], None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA))
+            PH[x["file"]] = M
+        M = PH[x["file"]]; h0, w0 = M[0].shape[:2]; f = x.get("fade", 0.4); u = (t - x["t0"]) / (x["t1"] - x["t0"]); u = 0.35 * u + 0.65 * u * u * (3 - 2 * u)
+        al = min(1.0, (t - x["t0"] + 0.5 / FPS) / f) if f else 1.0
+        if f and not any(y is not x and y["t0"] < x["t1"] <= y["t1"] and y["t0"] > x["t0"] for y in PS): al = min(al, (x["t1"] - t) / f)   # the next photo covers this one, no fade out
+        def put(cx, cy, sc, ox, oy, border):
+            i = 0
+            while i + 1 < len(M) and sc * 2 ** (i + 1) <= 1.02: i += 1
+            k = sc * w0 / M[i].shape[1]; return cv2.warpAffine(M[i], np.float32([[k, 0, ox - cx * w0 * sc + (k - 1) / 2], [0, k, oy - cy * h0 * sc + (k - 1) / 2]]), (W, H), flags=cv2.INTER_LANCZOS4 if k > 1 else cv2.INTER_LINEAR, borderMode=border)
+        if x.get("mode", "full") == "full":
+            p, q = x["from"], x["to"]; w = p[2] * (q[2] / p[2]) ** u; v = (p[2] - w) / (p[2] - q[2]) if abs(p[2] - q[2]) > 1e-4 else u; sc = W / (w * w0); hw, hh = w / 2, H / sc / h0 / 2
+            if 2 * hh > 1.0001 or w > 1.0001: sys.exit(f"edit.json: photo {x['file']}: the frame is larger than the photo")
+            cx, cy = (min(max(p[i] + (q[i] - p[i]) * v, e), 1 - e) for i, e in ((0, hw), (1, hh))); im = put(cx, cy, sc, W / 2, H / 2, cv2.BORDER_REPLICATE)
+        else:
+            key = x["file"], "bg"
+            if key not in PH: s_ = max(W / w0, H / h0) * 1.1; b = put(0.5, 0.5, s_, W / 2, H / 2, cv2.BORDER_REPLICATE); b = cv2.resize(cv2.GaussianBlur(cv2.resize(b, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), W / 240), (W, H), interpolation=cv2.INTER_CUBIC); PH[key] = (b * 0.22).astype(np.uint8)
+            z = x.get("zoom", [1.0, 1.06]); sc = min(W * 0.76 / w0, H * 0.74 / h0) * (z[0] + (z[1] - z[0]) * u); oy = H * x.get("y", 0.445); hw, hh = w0 * sc / 2, h0 * sc / 2; e = 5 * W / 1920; X, Y = np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32)[:, None]
+            box = lambda g: np.clip(hw + g - np.abs(X + 0.5 - W / 2) + 0.5, 0, 1) * np.clip(hh + g - np.abs(Y + 0.5 - oy) + 0.5, 0, 1); dst = np.hypot(np.maximum(np.abs(X - W / 2) - hw, 0), np.maximum(np.abs(Y - oy - 0.012 * H) - hh, 0))
+            im = PH[key].astype(np.float32) * (1 - 0.75 * np.exp(-dst / (0.022 * W)))[..., None]; m = box(e)[..., None]; im = im * (1 - m) + np.array([232, 228, 220], np.float32) * m; m = box(0)[..., None]; im = (im * (1 - m) + put(0.5, 0.5, sc, W / 2, oy, cv2.BORDER_REPLICATE) * m).astype(np.uint8)
+        fr = cv2.addWeighted(im, max(0.0, al), fr, 1 - max(0.0, al), 0)
+    return fr
 def finish(fr, t, l):
     s = shot(t); fr = look(look(fr, C.get("look", {})), s.get("look", {})); z = s.get("zoom", 1)
     if isinstance(z, list): u = (t - s["from"]) / (s["to"] - s["from"]); z = z[0] + (z[1] - z[0]) * u * u * (3 - 2 * u)
     if z < 1: sys.exit("edit.json: zoom below 1 would show the edge of the picture")
     if z > 1: cx, cy = (min(max(s.get(k, 0.5) * d, d / 2 / z), d - d / 2 / z) for k, d in (("x", W), ("y", H))); fr = cv2.warpAffine(fr, np.float32([[z, 0, W / 2 - z * cx], [0, z, H / 2 - z * cy]]), (W, H), flags=cv2.INTER_CUBIC)
+    if PS: fr = photo(fr, t)
     if l is not None: (x0, y0, x1, y1), c, k = l; fr = fr.copy(); fr[y0:y1, x0:x1] = (fr[y0:y1, x0:x1] * k + c + 0.5).astype(np.uint8)
     return fr
 def sound(cuts, tmp):

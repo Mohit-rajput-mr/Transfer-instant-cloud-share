@@ -33,5 +33,7 @@ The peer-reviewed robot paper (Richardson et al., J. Field Robotics 2013, 10.100
 
 ## Real pictures: what we may use
 - **Free with credit (CC BY 4.0), used:** the ScanPyramids papers [8], [9], doi 10.1038/s41598-025-29081-4 and 10.1038/s41598-026-48805-8: pyramid, chevron, detectors in place, King's Chamber, the real camera picture of the corridor, real muon maps.
+- **Also used:** Commons "Cheops-Pyramid@Eingaenge.JPG" by Hajotthu (CC BY 3.0, checked on the file page); NASA ISS032-E-009123 (26 July 2012); plates CLVIII and CLXI of J. & M. Edgar, "The Great Pyramid Passages and Chambers" vol. 1, 1910 (public domain, archive.org GreatPyramidPassagesVol11910Edition).
+  They live in `source/photos/`, only cropped, never graded or retouched; places and times are in `source/mkedit.py`. The detectors shown belong to the same ScanPyramids project but to its 2019-2022 corridor study (film and gas detectors; no free photo of the scintillator exists).
 - **Not free, not used:** every Djedi photo (robot, shaft, pins, red marks): © Djedi Team / Dassault Systèmes / University of Leeds; National Geographic's 2002 pictures; ScanPyramids press kit (all rights reserved).
   The film shows our own reconstruction there and says so on screen ("RECONSTRUCTION"). With written permission a real photo can be dropped in as an `images` layer, no re-render.
