@@ -246,13 +246,70 @@ def k_unknown(t, s0, s1):
 def k_none(t, s0, s1): cut(0.42, 1.0); void_set(0.7); CAM(t, [(s0, (60, 36, 40), (0, 22, 50), 40), (s1, (74, 6, 46), (0, 12, 52), 40)])
 @group("k_sound")
 def k_sound(t, s0, s1): gz("dusk", (0.86, -0.34, -0.34)); EXP(-0.75); lin(t, s0, s1, (-13, 124.5, 3.4), (-7, 124.0, 4.0), (0, 108, 9.0), f0=48)
-@group("z_two")
-def z_two(t, s0, s1):
-    k = "z_two"; a = WW(k, "And", frac=0.5) - 0.1
-    if t < a - 2.2: shaft(); climb(t, 2.6, 0.6); shaft_open(True); side_light(0.9, 2.9); y = 3.0; lin(t, s0, a - 2.2, (0.90, y - 0.25, 0.22), (0.80, y + 0.05, 0.20), (0, y - 0.05, 0.10), (0, y + 0.12, 0.10), f0=36, up=UP)
-    elif t < a: shaft(False); H["in"].location = (0.07, YS + TS + 0.09, 0.12); behind(0.5); lin(t, a - 2.2, a, (0.0, YS + TS + 0.085, 0.105), (0.0, YS + TS + 0.085, 0.120), (0.02, YS + TS + 0.098, 0), f0=58, up=(0, 1, 0.1)); EXP(0.4)
-    else: cut(0.6, 0.9); void_set(1.0); STNQ("RAINC"); H["rainc"].set(t, (XC + 1.6, 6, 0), (0.6, 100), 165, -2, ln=18, w=0.07, speed=58, k=0.45, stop=stopper); lin(t, a, s1, (150, 48, 62), (128, 40, 60), (0, 10, 52), f0=38)
-@group("z_one")
-def z_one(t, s0, s1): names(s0 + 0.2, s1, "V", "S");  cut(1.0, 1.4); void_set(1.0); line_set("QS", 5.0); lin(t, s0, s1, (255, 66, 92), (275, 72, 96), (0, 0, 46), f0=38)
-@group("z_ask")
-def z_ask(t, s0, s1): gz("dusk"); lin(t, s0, s1, (300, 330, 70), (345, 380, 92), (-60, -70, 46), f0=38); EXP(-0.95 - 1.1 * ease(t, s1 - 2.0, s1))
+# ---------------------------------------------------------------- the ending: an answer to each mystery, first the marks, then the void
+FIG = [V((0.0675, YS + TS + 0.123, 0)), V((0.0585, YS + TS + 0.099, 0)), V((0.0495, YS + TS + 0.077, 0))]      # read from right to left: 100, 20, 1
+def marks(k=0.40): shaft(False); EXP(0.45); H["in"].location = (-0.03, YS + TS + 0.13, 0.05); behind(k)
+@group("i_open")
+def i_open(t, s0, s1): marks(0.42); CAM(t, [(s0, (-0.015, YS + TS + 0.050, 0.105), (0.015, YS + TS + 0.095, 0), 50), (s1, (0.035, YS + TS + 0.060, 0.082), (0.052, YS + TS + 0.100, 0), 46)], up=(0, 1, 0.25))
+@group("i_marks")
+def i_marks(t, s0, s1):
+    k = "i_marks"; a, b, c, d = (WW(k, w, 1 if w == "one" else 0, frac=f) - 0.12 for w, f in (("a", 0.30), ("twenty", 0.42), ("one", 0.50), ("Together", 0.60))); marks(0.38); wide = ((0.030, YS + TS + 0.050, 0.088), (0.052, YS + TS + 0.100, 0), 44)
+    q = lambda i: (tuple(FIG[i] + V((-0.020, -0.030, 0.050))), tuple(FIG[i]), 36); CAM(t, [(s0, *wide), (a, *q(0)), (b - 0.35, *q(0)), (b + 0.15, *q(1)), (c - 0.35, *q(1)), (c + 0.15, *q(2)), (d, *q(2)), (d + 1.2, *wide), (s1, (0.026, YS + TS + 0.046, 0.094), (0.052, YS + TS + 0.100, 0), 44)], up=(0, 1, 0.3))
+    for i, (x, t0, t1, dx) in enumerate((("100", a + 0.25, b, 120), ("20", b + 0.25, c, 120), ("1", c + 0.25, d, 120), ("100", d + 1.0, s1, 90), ("20", d + 1.15, s1, 0), ("1", d + 1.3, s1, -90))): tag(FIG[i % 3], x, t0, t1, dx or 10, -150 if i < 3 else -170)
+@group("i_match")
+def i_match(t, s0, s1):
+    m = WW("i_match", "And", frac=0.42) - 0.1; cut(0.9, 1.0); g = ease(t, s0 + 0.2, m) if t < m else 1.0; line_set("QS", 5.0, max(0.02, g)); CAM(t, [(s0, (84, 0, 34), (0, -20, 34), 36), (s1, (118, -16, 50), (0, -26, 42), 38)])
+@group("i_note")
+def i_note(t, s0, s1): marks(0.36); lin(t, s0, s1, (0.055, YS + TS + 0.118, 0.040), (0.045, YS + TS + 0.050, 0.098), (0.056, YS + TS + 0.100, 0), (0.054, YS + TS + 0.100, 0), f0=40, up=(0, 1, 0.3))
+@group("i_void")
+def i_void(t, s0, s1): cut(0.6, 0.9); void_set(0.55 + 0.45 * ease(t, s0, s0 + 1.2)); lin(t, s0, s1, (120, 40, 62), (52, 24, 60), (0, 14, 56), (0, 18, 60), f0=38)
+# ---- one: treasure
+def tre(key=130, cam=(0.5, 0.6, 1.9), ce=26, ex=0.30): show_only("TRE"); world(0, 0, 1, 0.0); EXP(ex); H["tkey"].data.energy = key; H["ttop"].data.energy = key * 0.45; H["tcam"].location = cam; H["tcam"].data.energy = ce
+@group("i_gold")
+def i_gold(t, s0, s1):
+    k = "i_gold"; a = WW(k, "Tutankhamun", frac=0.18) - 0.15; b = WW(k, "more", frac=0.52) - 0.15; c = WW(k, "coffin", frac=0.78) - 0.35
+    if t < a: tre(130 * ease(t, s0 - 0.2, s0 + 0.9), (-0.6, 5.0, 1.0), 12); lin(t, s0, a, (0.55, 4.55, 1.42), (0.35, 4.75, 1.40), (0.0, 6.5, 1.10), f0=40)
+    elif t < b: tre(110, (-0.9, 4.6, 1.7), 10); lin(t, a, b, (-0.62, 4.85, 1.52), (-0.72, 5.05, 1.55), (-1.32, 6.35, 1.42), f0=34, dof=((-1.32, 6.3, 1.5), 5))
+    elif t < c: tre(130, (0.2, 1.4, 1.6), 16); lin(t, b, c, (1.05, 1.0, 1.05), (0.15, 1.15, 1.10), (0.9, 4.2, 0.45), (-1.4, 4.2, 0.45), f0=44)
+    else: tre(130, (-0.7, 4.3, 1.5), 9); lin(t, c, s1, (-0.95, 3.75, 1.18), (-0.62, 4.55, 1.10), (0.02, 4.75, 0.60), (0.0, 5.12, 0.62), f0=42)
+@group("i_more")
+def i_more(t, s0, s1):
+    k = "i_more"; a = WW(k, "So", frac=0.56) - 0.12
+    if t < a: gz("dusk"); lin(t, s0, a, (330, 250, 14), (310, 236, 17), (-40, -30, 62), f0=36)
+    else: tre(140, (0.5, 0.6, 1.9), 26); CAM(t, [(a, (0.10, 2.2, 1.40), (0, 6.2, 0.95), 44), (s1, (0.18, 0.05, 1.70), (0, 5.4, 0.72), 50)])
+@group("i_throne")
+def i_throne(t, s0, s1): tre(95, (0.2, 3.1, 1.7), 16, 0.40); lin(t, s0, s1, (0.35, 3.15, 1.20), (0.78, 2.95, 1.30), (1.72, 4.60, 0.78), f0=46, f1=42)
+@group("i_but")
+def i_but(t, s0, s1):
+    m = WW("i_but", "Khufu", frac=0.32) - 0.12
+    if t < m: tre(130 * (1 - ease(t, s0 + 0.3, m)), (0.5, 0.6, 1.9), 22 * (1 - ease(t, s0 + 0.5, m)) + 0.2); lin(t, s0, m, (0.18, 0.05, 1.70), (0.18, -0.2, 1.72), (0, 5.4, 0.72), f0=50)
+    else: show_only("COF"); world(0, 0, 1, 0.0); EXP(0.45); H["kkey"].data.energy = 300; CAM(t, [(m, (-1.75, 4.4, 1.55), (0.7, 8.1, 0.60), 46), (s1, (-0.35, 6.55, 2.15), (0.88, 8.15, 0.35), 40)])
+# ---- two and three: another gallery, or a gap
+@group("i_hall")
+def i_hall(t, s0, s1):
+    m = WW("i_hall", "Or", frac=0.58) - 0.12
+    if t < m: show_only("HALL"); world(0, 0, 1, 0.0); EXP(0.25); y = lerp(1.0, 4.4, span(t, s0, m)); H["hkey"].location = (0.1, y + 5.0, 1.9); H["hkey"].data.energy = 95; H["hk2"].location.y = y + 13; H["hk2"].data.energy = 190; CAM(t, [(0, (0.0, y, 1.62), (0, y + 8.2, 3.3), 56)], up=RUP, shake=0.003)
+    else: cut(0.9, 1.0); void_set(0.85); lin(t, m, s1, (66, 34, 46), (74, 22, 50), (0, 20, 48), f0=38); tag((XC, 18, 61), "A gap?", m + 0.3, s1, 110, -110); tag((XC, 20, 36), "Grand Gallery", m + 0.6, s1, 120, 110)
+# ---- four, and the best estimate: the ramp
+@group("i_best")
+def i_best(t, s0, s1):
+    k = "i_best"; a = WW(k, "close", frac=0.28) - 0.1; b = WW(k, "giant", frac=0.60) - 0.2; c = WW(k, "Somebody", frac=0.76) - 0.1; cut(1.0, 1.2); void_set(0.9 * (1 - 0.65 * ease(t, c, c + 1.0))); kbeams(t >= b)
+    if t >= c: line_set("RP", 3.0, ease(t, c, s1 - 0.2))
+    CAM(t, [(s0, (110, 30, 62), (0, 14, 54), 38), (a, (92, 18, 60), (0, 6, 54), 38), (b, (52, -4, 56), (0, -8, 54), 36), (c, (50, -4, 57), (0, -7, 54), 36), (s1, (82, 14, 66), (0, 8, 58), 38)])
+    tag((XC + 1, -11, 46), "King's Chamber", a + 0.3, c, -110, 90); tag((XC + 1, -11, 57), "Granite roof beams", b + 0.3, c, -120, -110); tag((XC + 1, 16, 62), "The Big Void", a, b, 110, -110)
+@group("i_ramp")
+def i_ramp(t, s0, s1):
+    k = "i_ramp"; a = WW(k, "Egyptologist", frac=0.28) - 0.12; b = WW(k, "haul", frac=0.66) - 0.5; c = WW(k, "then", frac=0.84) - 0.12; y = 7.2 + (t - s0) * 0.20
+    if t < a: cut(0.9, 1.1); void_set(0.5 * (1 - ease(t, s0, s0 + 0.9))); kbeams(); ramp_open(); cbeam_at(0.30 + 0.35 * span(t, s0, a)); lin(t, s0, a, (82, 14, 66), (64, 12, 64), (0, 8, 58), (0, 10, 60), f0=38); return
+    show_only("RAMP"); world(0, 0, 1, 0.0); EXP(0.40)
+    if t < b: ramp_mode(True); sled_at(y); H["rkey"].location = (0.4, y - 4.6, 2.6); aim_l(H["rkey"], (0, y, 0.8)); H["rkey"].data.energy = 70; lin(t, a, b, (-0.98, y - 5.0, 1.15), (-0.85, y - 4.6, 1.30), (0.12, y, 0.95), f0=48, up=RUP)
+    elif t < c: ramp_mode(True); sled_at(y); H["rkey"].location = (0.3, y + 5.6, 2.5); aim_l(H["rkey"], (0, y, 0.8)); H["rkey"].data.energy = 60; lin(t, b, c, (0.98, y + 5.2, 0.72), (0.92, y + 4.9, 0.85), (-0.05, y + 0.4, 0.85), f0=46, up=RUP)
+    else: ramp_mode(False); H["rkey"].location = (0.4, 3.0, 2.6); aim_l(H["rkey"], (0, 9, 0.6)); H["rkey"].data.energy = 45 * (1 - 0.55 * ease(t, c + 0.2, s1)); lin(t, c, s1, (0.15, 3.4, 1.35), (0.10, 3.9, 1.20), (0, 9.5, 0.75), f0=52, up=RUP)
+@group("i_inside")
+def i_inside(t, s0, s1):      # what a robot's camera would find
+    show_only("RAMP"); world(0, 0, 1, 0.0); EXP(0.55); ramp_mode(False); u = span(t, s0, s1 + 0.3); y = 3.4 + 7.4 * u; H["rcam"].location = (0.10, y + 0.12, 0.66); H["rcam"].data.energy = 52; sw = 0.5 * math.sin((t - s0) * 0.62); CAM(t, [(0, (0.10 * math.sin(t * 0.5), y, 0.52), (sw, y + 5.2, 0.72 + 0.10 * math.sin(t * 0.8)), 62)], up=RUP, shake=0.006); pov(0.75)
+@group("z_end")
+def z_end(t, s0, s1):
+    k = "z_end"; a = WW(k, "how", frac=0.58) - 0.15
+    if t < a: cut(1.0, 1.4); kbeams(); ramp_open(); line_set("QS", 5.0); lin(t, s0, a, (120, 30, 72), (215, 56, 88), (0, 6, 56), (0, 2, 48), f0=38)
+    else: gz("dusk"); lin(t, a, s1, (300, 330, 70), (345, 380, 92), (-60, -70, 46), f0=38); EXP(-0.95 - 1.1 * ease(t, s1 - 1.8, s1))

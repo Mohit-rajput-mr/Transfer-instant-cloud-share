@@ -3,7 +3,7 @@
 # Microsoft Rocketbox people and motion clips (MIT).
 import concurrent.futures as cf, glob, json, os, shutil, subprocess, sys, time, urllib.request
 _o = urllib.request.build_opener(); _o.addheaders = [("User-Agent", "film-asset-fetch/1.0")]; urllib.request.install_opener(_o)
-TEX = ["sandstone_cracks", "worn_rock_natural_01", "white_plaster_rough_01", "rock_face_03", "sandy_gravel_02", "aerial_sand", "white_rough_plaster", "rough_concrete", "concrete_floor_worn_001", "plastered_wall_04", "wood_table_001", "metal_plate_02"]
+TEX = ["sandstone_cracks", "worn_rock_natural_01", "white_plaster_rough_01", "rock_face_03", "sandy_gravel_02", "aerial_sand", "white_rough_plaster", "rough_concrete", "concrete_floor_worn_001", "plastered_wall_04", "wood_table_001", "metal_plate_02", "rough_wood", "granite_tile_03"]
 HDRI = ["photo_studio_01", "kloofendal_48d_partly_cloudy_puresky", "industrial_sunset_puresky", "qwantani_dusk_2_puresky"]
 PH = ["metal_office_desk", "desk_lamp_arm_01", "office_notepads", "clipboard", "stationery_supplies", "metal_tool_chest", "steel_frame_shelves_01", "steel_frame_shelves_03", "tool_cart", "drill_press_01", "mounted_fluorescent_lights",
       "cardboard_box_01", "classic_laptop", "modular_electric_cables", "utility_box_01", "adjustable_wrench", "metal_toolbox", "old_military_crate", "boulder_01"]

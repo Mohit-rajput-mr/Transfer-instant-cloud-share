@@ -8,8 +8,10 @@ from robot import build_robot, pose_robot, pose_snake, gait, R as ROB
 from stone import build_shaft, build_door, shaft_open, S as SH, YS, TS, YB, PINS, HOLE as HO, HW, HT
 from giza import build_giza, build_desert, neighbours, build_cut, line_set, void_set, set_haze, G, XC, VOID, CAV, QS, SLOPE
 from rooms import *
+import ideas
+from ideas import I, RUP, build_treasure, build_coffer, build_hall, build_ramp, build_cutparts, cut_reset, ramp_open, cbeam_at, kbeams, sled_at, ramp_mode, flicker
 from cosmos import C, build_earth, Rain, shower, streak_src, aim_rot, plate_img, ER
-STN += ["SH", "ROB", "Q", "T", "SEAL", "PLT", "L", "GZ", "CUT", "EARTH", "HAND", "RAINC", "RAING"]
+STN += ["SH", "ROB", "Q", "T", "SEAL", "PLT", "L", "GZ", "CUT", "EARTH", "HAND", "RAINC", "RAING", "TRE", "COF", "HALL", "RAMP"]
 NOW = {"t": 0.0}
 UP = (0, 0.637, 0.771)                      # the shaft is modelled level; this camera 'up' gives back its true 39.6 degree climb
 def build():
@@ -26,6 +28,7 @@ def build():
     H["cones"] = []; im = lambda n, rgb: val_emit(n, rgb, 0.0, clear=True)
     for i, (p, w) in enumerate((((0, 1.5, 21.6), 5), ((0, -1.6, 21.6), 5), ((0, 128, 3), 7))):   # the lines of sight of the three detectors
         a = V((XC + 1.2, p[1], p[2])); b_ = V((XC + 1.2, *VOID)); d = (b_ - a); n = V((0, -d.z, d.y)).normalized(); e = b_ + d.normalized() * 4; mt = im("cone%d" % i, ((1.0, 0.55, 0.18), (0.35, 1.0, 0.55), (0.75, 0.55, 1.0))[i]); H["cones"].append((mesh_obj("cone%d" % i, [a, e + n * w * 1.6, e - n * w * 1.6], [(0, 1, 2)], mt, coll=c), mt)); H["cones"].append((sphere("det%d" % i, a, 0.55, emit("detm%d" % i, ((1.0, 0.55, 0.18), (0.35, 1.0, 0.55), (0.75, 0.55, 1.0))[i], 5), c), None))
+    build_cutparts(c); build_treasure(coll("TRE")); build_ramp(coll("RAMP")); build_coffer(coll("COF")); build_hall(coll("HALL"))      # what the void could be
     build_earth(coll("EARTH")); st = streak_src("shw", bpy.data.collections["EARTH"], (0.16, 0.48, 1.0), 5.0); H["shw"] = Inst("shw_i", st, 420, bpy.data.collections["EARTH"]); H["shd"] = shower(3, 380); H["shl"] = point_light("shl", (0, 0, 0), 0, (0.6, 0.8, 1), bpy.data.collections["EARTH"], 0.1)
     H["rainc"] = Rain("rainc", 520, coll("RAINC"), s=3.0, seed=4); H["rainq"] = Rain("rainq", 60, coll("PLT"), s=2.6, seed=8); H["rainh"] = Rain("rainh", 40, coll("HAND"), s=4.5, seed=9)
     avatar("eng3", "hand", bpy.data.collections["HAND"], (150, 40, 0), 0); H["plm"] = pic_mat("plm", pil_img("pl0", plate_img(0.02)), 1.0, 0.4, 0.3); H["film"] = quad("film", 1.0, 1.0, H["plm"], bpy.data.collections["HAND"]); H["film"].location = (0, 0, -900); H["film_b"] = None
@@ -37,7 +40,8 @@ def plate_at(u):
 def EXP(v): bpy.context.scene.view_settings.exposure = v
 def reset_state():
     show_only(); EXP(0.0); set_haze(s=0, dens=0); world(0, 0, 1, 0.0, cam_mix=0.0); H["fill"].data.energy = 0; H["in"].data.energy = 0; H["rake"].data.energy = 0; H["qkey"].data.energy = 0; H["plug"].hide_render = True; H["a4"].hide_render = True; shaft_open(False); robot_at(Matrix()); seal(None); void_set(0)
-    for k in ("QS", "QN", "KS", "KN"): line_set(k, 0)
+    cut_reset(); [setattr(H[k].data, "energy", 0.0) for k in ("tkey", "ttop", "tcam", "kkey", "hkey", "hk2", "rkey", "rcam")]; flicker(NOW["t"])
+    for k in ("QS", "QN", "KS", "KN", "RP"): line_set(k, 0)
     for o, m in H["cones"]: o.hide_render = True
     for l, e, n in G["cavlights"]: l.data.energy = e
     H["in"].location = (-0.03, YS + TS + 0.03, 0.15); H["rake"].location = (0.09, YS - 0.10, 0.19); H["fill"].location.y = YS - 1.2

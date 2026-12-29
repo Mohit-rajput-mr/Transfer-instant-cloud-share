@@ -106,9 +106,23 @@ lab(T["u_trust"] - 0.1, E["u_trust"] + 0.2, 0.5); desert(T["u_nfc"] - 0.2, W("u_
 deep(T["b_big"] - 0.2, E["k_none"] + 0.5, 1.1); low(T["b_big"], 0.12, 2.6); w = W("k_unknown", "several"); air(w - 0.3, 0.7, 0.016); air(W("k_unknown", "sloping") - 0.35, 0.8, 0.016)
 desert(T["k_sound"] - 0.3, E["k_sound"] + 0.4, 0.9); s = W("k_sound", "sound") - 0.05
 for i in range(2): put(tone(740, 0.9) * dec(0.9, 6), s + 0.55 * i, 0.030, room=1.0); put(tone(740, 0.9) * dec(0.9, 6), s + 0.55 * i + 0.24, 0.011, 0.4, room=1.0)      # a pulse into the stone, and its echo
-a = W("z_two", "And") - 0.1; shaft(T["z_two"] - 0.1, a); climb(T["z_two"], a - 2.2, 0.6, 0.7); cam(a - 2.2, a, 0.6); deep(a, E["z_one"] + 0.4, 1.1)
-for i in range(30): tick(a + rng.random() * (E["z_two"] - a), rng.uniform(0.004, 0.012), rng.uniform(-0.8, 0.8), rng.uniform(1700, 3400))
-low(T["z_one"], 0.12, 2.6); desert(T["z_ask"] - 0.2, dur - 0.4, 1.0)
+# ---- the ending: the marks get their answer
+shaft(T["i_open"] - 0.2, E["i_marks"] + 0.3, 0.6); cam(T["i_marks"], E["i_marks"], 0.6)
+for i, w in enumerate(("a", "twenty", "one")): tick(W("i_marks", w, int(w == "one")) + 0.05, 0.020, 0.2 - 0.2 * i, 1500 + 200 * i)
+low(W("i_marks", "Together") - 0.05, 0.10, 1.8); m = W("i_match", "And") - 0.1; deep(T["i_match"] - 0.2, E["i_match"] + 0.3, 1.0); air(T["i_match"] + 0.1, 1.6, 0.020); climb(m, E["i_match"], 0.7, 0.35); low(E["i_match"] - 0.45, 0.10, 1.8); shaft(T["i_note"] - 0.2, E["i_note"] + 0.5, 0.6)
+# the Big Void: treasure (a room of metal: a few soft rings, never coins falling), a throne, an empty coffer
+def ring(t0, g=0.012, f=1150, pan=0.0): put(sum(a_ * tone(f * h, 1.8) * dec(1.8, 2.4 + 1.6 * i) for i, (h, a_) in enumerate(((1, 1), (2.74, 0.45), (5.41, 0.2)))), t0, g, pan, room=1.0)
+deep(T["i_void"] - 0.4, E["i_void"] + 0.4, 1.3); swell(T["i_gold"] - 0.1, 1.5, 0.035); low(T["i_void"], 0.16, 2.8); chamber(T["i_gold"] - 0.2, W("i_more", "Khufu") - 0.1); low(T["i_gold"], 0.12, 2.6)
+for w, f in (("treasure", 1150), ("Tutankhamun", 880), ("more", 1320), ("coffin", 700)): ring(W("i_gold", w) - 0.05, 0.010, f, 0.2 if f > 1000 else -0.2)
+a = W("i_more", "So") - 0.12; desert(T["i_more"] - 0.1, a, 0.7); chamber(a, E["i_throne"] + 0.5); low(a, 0.13, 2.6); ring(W("i_more", "gold") - 0.05, 0.012, 990); ring(W("i_throne", "iron") - 0.05, 0.012, 520); low(T["i_throne"], 0.08, 1.8)
+a = W("i_but", "Khufu") - 0.12; chamber(T["i_but"], E["i_but"] + 0.5, 1.1); swell(a, 1.0, 0.018); stone(W("i_but", "Empty") - 0.05, 0.05, 1.2)
+a = W("i_hall", "Or") - 0.12; chamber(T["i_hall"] - 0.1, a, 1.0); air(T["i_hall"], 1.4, 0.016); deep(a, E["i_best"] + 0.2, 1.1); low(T["i_best"], 0.12, 2.6)
+def drag(t0, d, g=0.05):   # tons of granite creeping over timber: a slow groan, grit under the runners, wood taking the load
+    n = n_(d); x_ = np.arange(n) / SR; w = 0.55 + 0.45 * np.sin(2 * np.pi * 0.62 * x_ - 1.2) ** 2; put(lpf(noise(d, 40, 900), 520) * env(n, 0.10, 0.12) * w, t0, g, 0, room=0.8); put(noise(d, 500, 2600) * env(n, 0.1, 0.12) * w ** 3, t0, g * 0.16, 0.1, room=0.6)
+    for q in np.arange(0.4, d - 0.3, 0.83): f = rng.uniform(150, 230); u_ = np.arange(n_(0.34)) / SR; put(np.sin(2 * np.pi * np.cumsum(f * (1 + 0.25 * u_ / 0.34 + 0.02 * norm(lpf(rng.standard_normal(len(u_)), 60)))) / SR) * env(len(u_), 0.3, 0.5) + 0.25 * noise(0.34, 300, 1800) * env(len(u_), 0.2, 0.6), t0 + q, g * rng.uniform(0.10, 0.22), rng.uniform(-0.3, 0.3), room=0.7)
+drag(W("i_best", "Somebody") - 0.1, E["i_best"] - W("i_best", "Somebody") + 0.3, 0.026); a = W("i_ramp", "Egyptologist") - 0.12; b = W("i_ramp", "then") - 0.12; deep(T["i_ramp"] - 0.2, a, 1.1); low(W("i_ramp", "ramp") - 0.05, 0.13, 2.4); chamber(a, E["i_ramp"] + 0.4, 1.1); drag(a, b - a, 0.060)
+shaft(T["i_inside"] - 0.4, E["i_inside"] + 0.5, 1.2); cam(T["i_inside"] - 0.3, E["i_inside"] + 0.4, 1.0); climb(T["i_inside"], E["i_inside"], 0.75, 0.55); low(W("i_inside", "Not") - 0.05, 0.10, 2.2)
+a = W("z_end", "how") - 0.15; deep(T["z_end"] - 0.2, a, 1.1); low(T["z_end"], 0.12, 2.6); desert(a - 0.2, dur - 0.4, 1.0)
 # ---- the stone passage's echo
 n = n_(1.5); ir = np.stack([bp(rng.standard_normal(n), 180, 3600) * np.exp(-np.arange(n) / SR * 5.2) for _ in range(2)]); ir /= np.sqrt((ir ** 2).sum(1, keepdims=True))
 out += 0.55 * np.stack([fftconvolve(wet[c_], ir[c_])[:N] for c_ in (0, 1)])
@@ -146,7 +160,11 @@ part(T["v_team"], T["v_void"] - 0.9, ["Dm", "Dm", "Bb", "C"], 0.022, 0.024, 0.03
 part(T["v_how"], T["u_trust"] - 0.4, ["Gm", "Bb", "F", "C", "Dm", "Bb", "Gm", "A"], 0.021, 0.026, 0.036, grow=1.4, seed=11); part(T["u_nfc"], T["u_real"] - 1.2, ["Dm", "Bb", "C"], 0.022, 0, 0.034, grow=1.4)
 strings((38, 50, 57, 66), T["u_real"] - 0.35, 5.2, 0.034, 1100); piano(66, T["u_real"] - 0.3, 0.050); piano(69, W("u_real", "corridor"), 0.045)                       # the one major chord: it was really there
 part(T["b_big"], E["b_big"], ["Dm", "Bb", "F"], 0.030, 0.034, 0.040, grow=1.4, seed=12); piano(64, T["b_room"], 0.040); part(T["k_unknown"], E["k_sound"], ["Gm", "Dm", "Bb", "F", "Gm", "A"], 0.020, 0.030, seed=13)
-part(T["z_two"], E["z_one"], ["Dm", "Bb", "F", "C"], 0.028, 0.036, 0.040, grow=1.5, seed=14); part(T["z_ask"], W("z_ask", "what") - 0.05, ["Bb"], 0.030, 0.036, seed=15); strings(CH["Dsus"], W("z_ask", "what") - 0.2, dur - W("z_ask", "what") - 0.2, 0.034, 1000); piano(69, E["z_ask"] + 0.15, 0.050); piano(67, E["z_ask"] + 1.0, 0.040)      # it ends on an open chord
+part(T["i_open"], E["i_note"], ["Bb", "Gm", "Dm", "F", "C", "Bb"], 0.022, 0.034, 0.024, grow=1.3, seed=14); piano(69, E["i_note"] + 0.05, 0.045); strings((38, 45, 50), T["i_void"] - 0.2, 5.2, 0.030, 700); piano(62, T["i_void"], 0.050)
+part(T["i_gold"], E["i_more"] + 0.1, ["Dm", "Bb", "F", "C"], 0.028, 0.034, 0.030, grow=1.5, seed=15); part(T["i_throne"], E["i_throne"], ["Gm"], 0.024, 0.030, seed=16); strings((38, 45, 53), T["i_but"], E["i_but"] - T["i_but"] + 0.8, 0.022, 520); piano(57, W("i_but", "Empty"), 0.050)
+part(T["i_hall"], E["i_hall"], ["Gm", "Bb"], 0.020, 0.026, seed=17); part(T["i_best"], E["i_ramp"], ["Dm", "Bb", "F", "C", "Gm", "Bb"], 0.026, 0.030, 0.040, grow=1.6, seed=18)
+part(T["i_inside"], E["i_inside"], ["Dm", "Bb", "Gm"], 0.024, 0.026, seed=19); part(T["z_end"], W("z_end", "how"), ["Bb", "C"], 0.032, 0.036, 0.030, grow=1.3, seed=20)
+strings((38, 50, 57, 62, 66), W("z_end", "how") - 0.2, dur - W("z_end", "how") - 0.2, 0.036, 1100); piano(66, E["z_end"] + 0.10, 0.052); piano(69, E["z_end"] + 0.75, 0.042); piano(74, E["z_end"] + 1.4, 0.036)      # it comes home: D major, an answer
 n = n_(3.2); ir = np.stack([lpf(rng.standard_normal(n), 3000) * np.exp(-np.arange(n) / SR * 2.1) for _ in range(2)]); ir /= np.sqrt((ir ** 2).sum(1, keepdims=True)); M += 0.40 * np.stack([fftconvolve(MW[c_], ir[c_])[:N] for c_ in (0, 1)])
 def wr(path, a):
     a = np.clip(a / max(1.0, np.abs(a).max() / 0.95), -1, 1); w = wave.open(path, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((a.T * 32767).astype(np.int16).tobytes()); w.close()

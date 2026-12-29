@@ -47,9 +47,20 @@ L = [
  ("k_unknown", "Nobody knows. It could be one space, or several. It could be level, or sloping. It may simply be part of how the pyramid was built.", None, .5, .4),
  ("k_none", "There is no evidence of a tomb, or of treasure. And there is no known way in.", None, .55, .4),
  ("k_sound", "In 2026, a new team began checking it with sound waves. When we made this film, they had not published a result.", "In twenty twenty-six, a new team began checking it with sound waves. When we made this film, they had not published a result.", .5, .6),
- ("z_two", "So a robot found marks behind a stone, in a shaft too small for any person. And particles from space found a void that nobody has ever entered.", None, .55, .4),
- ("z_one", "Two separate discoveries. One pyramid.", None, .6, .6),
- ("z_ask", "After four and a half thousand years, what else could still be hidden inside the Great Pyramid?", None, .7, .3),
+ ("i_open", "But the clues do point somewhere. First, the robot's red marks.", None, .6, .35),
+ ("i_marks", "One researcher reads three numbers: a hundred, then twenty, then one. Together, 121 cubits, the builders' own unit of length.", "One researcher reads three numbers: a hundred, then twenty, then one. Together, one hundred and twenty-one cubits, the builders' own unit of length.", .55, .4),
+ ("i_match", "In meters, that is about sixty-three. And the robot measured this passage at almost exactly the same.", None, .6, .45),
+ ("i_note", "It isn't proven. But our best estimate is a builder's note: this is how long the passage is.", None, .55, .8),
+ ("i_void", "Now, the big one. What could be inside the Big Void?", None, .7, .5),
+ ("i_gold", "The dream is treasure. Tutankhamun was a minor king, yet he was buried with more than five thousand objects, and a coffin of solid gold.", None, .65, .45),
+ ("i_more", "Khufu built the largest pyramid of all, and his treasure has never been found. So some people imagine a sealed room, with even more gold.", None, .65, .5),
+ ("i_throne", "One researcher even suggests a throne, covered in iron from a meteorite.", None, .55, .5),
+ ("i_but", "It's possible, but not likely. Khufu already had a burial room, with his stone coffin still in it. Empty.", None, .5, .6),
+ ("i_hall", "Others picture a second Grand Gallery, sealed when the work was done. Or just a gap, left to take weight off the stones below.", None, .55, .5),
+ ("i_best", "But the strongest clue is where it sits: close to the King's Chamber, whose roof is made of giant granite beams. Somebody had to drag them up there.", None, .6, .45),
+ ("i_ramp", "So our best estimate is a ramp. Egyptologist Kate Spence says builders may have used it to haul those beams, then left it behind.", None, .6, .7),
+ ("i_inside", "If that's right, this is what a robot would see. Not gold, but a steep, dark passage, just as the builders left it, forty-five hundred years ago.", None, .6, .8),
+ ("z_end", "No treasure. But maybe the answer to a bigger mystery: how the Great Pyramid was built.", None, .65, .3),
 ]
 out = []
 for k, t, s, e, g in L:

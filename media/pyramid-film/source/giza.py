@@ -159,8 +159,11 @@ def build_cut(cl):
     t1 = N.new("ShaderNodeTexImage"); t1.image = pil_img("sec_c", ci); t2 = N.new("ShaderNodeTexImage"); t2.image = pil_img("sec_b", bi); t2.image.colorspace_settings.name = "Non-Color"
     for t in (t1, t2): link(nt, uv.outputs[0], t.inputs["Vector"])
     bp = N.new("ShaderNodeBump"); bp.inputs["Distance"].default_value = 0.55; bp.inputs["Strength"].default_value = 1.0; link(nt, t2.outputs["Color"], bp.inputs["Height"]); link(nt, bp.outputs[0], b.inputs["Normal"]); link(nt, t1.outputs["Color"], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.95; b.inputs["Specular IOR Level"].default_value = 0.2
-    o = curve2d("section", [outer] + holes, 0.04, 0.0, m, cl, axis="X"); o.location.x = XC; me = o.data; [me.uv_layers.remove(q_) for q_ in list(me.uv_layers)]; U = me.uv_layers.new(name="UVMap")
-    for lp in me.loops: q = me.vertices[lp.vertex_index].co; U.data[lp.index].uv = ((q.y - y0) / sp, (q.z - z0) / zs)
+    def section(extra=(), nm="section"):
+        o = curve2d(nm, [outer] + holes + list(extra), 0.04, 0.0, m, cl, axis="X"); o.location.x = XC; me = o.data; [me.uv_layers.remove(q_) for q_ in list(me.uv_layers)]; U = me.uv_layers.new(name="UVMap")
+        for lp in me.loops: q = me.vertices[lp.vertex_index].co; U.data[lp.index].uv = ((q.y - y0) / sp, (q.z - z0) / zs)
+        return o
+    G["section"] = section; G["sec0"] = section()
     inn = limestone("cav", scale=1.4, tone=(0.66, 0.58, 0.46), mixv=0.5, pits=0.3, stain=0.3, unit=8, bumpd=0.004); G["cavlights"] = []
     for nm, P in CAV.items():
         d = {"queen": 2.9, "king": 5.2, "gallery": 1.05, "sub": 6}.get(nm, 0.9 if not nm.startswith("rel") else 5); n = len(P); vs = [(XC + 0.02, *p) for p in P] + [(XC - d, *p) for p in P]; mesh_obj("cv_" + nm, vs, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n, 2 * n))], inn, coll=cl)

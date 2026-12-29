@@ -26,5 +26,103 @@
   "dir": "000-046",
   "lic": "CC BY 4.0",
   "by": "guillaumecrz"
+ },
+ "eg_shrine": {
+  "name": "Canopic Chest of Tutankhamun",
+  "uid": "af779ec92a594c7786d1e1fcd5c0b8a9",
+  "dir": "000-133",
+  "lic": "CC BY 4.0",
+  "by": "Mirhan"
+ },
+ "eg_coffin": {
+  "name": "Coffin from el-Hiba",
+  "uid": "f87cc5e31b5e436590640b0dfc2c37f4",
+  "dir": "000-084",
+  "lic": "CC0",
+  "by": "WirtualneMuzeaMalopolski"
+ },
+ "eg_statue": {
+  "name": "Statue of Khuienkhufu",
+  "uid": "8f93c4988e6547ba968401b3766f8b18",
+  "dir": "000-092",
+  "lic": "CC BY 4.0",
+  "by": "pmanuelian"
+ },
+ "eg_cat": {
+  "name": "Bastet, Cat goddess, Egypt",
+  "uid": "b2c9b2b982584ffbbf4c0a7bbf5dfbfe",
+  "dir": "000-002",
+  "lic": "CC BY 4.0",
+  "by": "3D-hannover"
+ },
+ "eg_falcon": {
+  "name": "Figure of Horus",
+  "uid": "84542ab14ce84929b44266f1c98fae07",
+  "dir": "000-054",
+  "lic": "CC0",
+  "by": "TheHuntMuseum"
+ },
+ "eg_jackal": {
+  "name": "Statuette of a Jackal",
+  "uid": "9aba58c860c7453c8bcea37dd614c288",
+  "dir": "000-098",
+  "lic": "CC BY 4.0",
+  "by": "ArtInstituteChicago"
+ },
+ "eg_sekhmet": {
+  "name": "Goddess Sekhmet, 1320-656 BCE",
+  "uid": "160b5a18fa994fcdb4bef96e5c1f1c4a",
+  "dir": "000-127",
+  "lic": "CC0",
+  "by": "artsmia"
+ },
+ "eg_jar": {
+  "name": "Canopic Jar",
+  "uid": "408e289f16e343eb8945256eb826ade0",
+  "dir": "000-000",
+  "lic": "CC BY 4.0",
+  "by": "hadassahphoto"
+ },
+ "eg_alabaster": {
+  "name": "Egyptian Travertine, Cylindrical Jar",
+  "uid": "f64c57d647324140add058dcbcafccf9",
+  "dir": "000-052",
+  "lic": "CC0",
+  "by": "TheHuntMuseum"
+ },
+ "eg_amphora": {
+  "name": "Amphora - Egyptian duty roster",
+  "uid": "e94fee9aedfc41fdbafa79f471fffbaa",
+  "dir": "000-152",
+  "lic": "CC BY 4.0",
+  "by": "AllardPierson"
+ },
+ "eg_chest": {
+  "name": "Wooden canopic chest",
+  "uid": "ec7a007de7bf40a394d356a038f9ff61",
+  "dir": "000-033",
+  "lic": "CC BY 4.0",
+  "by": "bcdh"
+ },
+ "eg_pot": {
+  "name": "Egyptian Predynastic painted pottery jar",
+  "uid": "ae7aa0eeb915405e803fe7444343701c",
+  "dir": "000-157",
+  "lic": "CC BY 4.0",
+  "by": "alexmartire"
+ },
+ "eg_shabti": {
+  "name": "Ushabti figures",
+  "uid": "cf0631205fba4198929753d6bd235ed8",
+  "dir": "000-060",
+  "lic": "CC0",
+  "by": "WirtualneMuzeaMalopolski"
+ },
+ "eg_throne": {
+  "name": "Egyptian Throne",
+  "uid": "a40211c975cd4466ab8375145f3888cb",
+  "dir": "000-010",
+  "lic": "CC BY 4.0",
+  "by": "andrespiroso"
  }
 }

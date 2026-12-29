@@ -376,25 +376,114 @@
   "say": "In twenty twenty-six, a new team began checking it with sound waves. When we made this film, they had not published a result."
  },
  {
-  "key": "z_two",
-  "text": "So a robot found marks behind a stone, in a shaft too small for any person. And particles from space found a void that nobody has ever entered.",
-  "emo": 0.55,
-  "gap": 0.4,
+  "key": "i_open",
+  "text": "But the clues do point somewhere. First, the robot's red marks.",
+  "emo": 0.6,
+  "gap": 0.35,
   "voice": "voices/narr.wav",
   "cut": "land"
  },
  {
-  "key": "z_one",
-  "text": "Two separate discoveries. One pyramid.",
+  "key": "i_marks",
+  "text": "One researcher reads three numbers: a hundred, then twenty, then one. Together, 121 cubits, the builders' own unit of length.",
+  "emo": 0.55,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land",
+  "say": "One researcher reads three numbers: a hundred, then twenty, then one. Together, one hundred and twenty-one cubits, the builders' own unit of length."
+ },
+ {
+  "key": "i_match",
+  "text": "In meters, that is about sixty-three. And the robot measured this passage at almost exactly the same.",
   "emo": 0.6,
+  "gap": 0.45,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "i_note",
+  "text": "It isn't proven. But our best estimate is a builder's note: this is how long the passage is.",
+  "emo": 0.55,
+  "gap": 0.8,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "i_void",
+  "text": "Now, the big one. What could be inside the Big Void?",
+  "emo": 0.7,
+  "gap": 0.5,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "i_gold",
+  "text": "The dream is treasure. Tutankhamun was a minor king, yet he was buried with more than five thousand objects, and a coffin of solid gold.",
+  "emo": 0.65,
+  "gap": 0.45,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "i_more",
+  "text": "Khufu built the largest pyramid of all, and his treasure has never been found. So some people imagine a sealed room, with even more gold.",
+  "emo": 0.65,
+  "gap": 0.5,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "i_throne",
+  "text": "One researcher even suggests a throne, covered in iron from a meteorite.",
+  "emo": 0.55,
+  "gap": 0.5,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "i_but",
+  "text": "It's possible, but not likely. Khufu already had a burial room, with his stone coffin still in it. Empty.",
+  "emo": 0.5,
   "gap": 0.6,
   "voice": "voices/narr.wav",
   "cut": "land"
  },
  {
-  "key": "z_ask",
-  "text": "After four and a half thousand years, what else could still be hidden inside the Great Pyramid?",
-  "emo": 0.7,
+  "key": "i_hall",
+  "text": "Others picture a second Grand Gallery, sealed when the work was done. Or just a gap, left to take weight off the stones below.",
+  "emo": 0.55,
+  "gap": 0.5,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "i_best",
+  "text": "But the strongest clue is where it sits: close to the King's Chamber, whose roof is made of giant granite beams. Somebody had to drag them up there.",
+  "emo": 0.6,
+  "gap": 0.45,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "i_ramp",
+  "text": "So our best estimate is a ramp. Egyptologist Kate Spence says builders may have used it to haul those beams, then left it behind.",
+  "emo": 0.6,
+  "gap": 0.7,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "i_inside",
+  "text": "If that's right, this is what a robot would see. Not gold, but a steep, dark passage, just as the builders left it, forty-five hundred years ago.",
+  "emo": 0.6,
+  "gap": 0.8,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "z_end",
+  "text": "No treasure. But maybe the answer to a bigger mystery: how the Great Pyramid was built.",
+  "emo": 0.65,
   "gap": 0.3,
   "voice": "voices/narr.wav",
   "cut": "land"
