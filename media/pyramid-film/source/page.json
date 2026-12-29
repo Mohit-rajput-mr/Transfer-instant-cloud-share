@@ -1,26 +1,29 @@
 {
  "film": {
   "name": "the film",
-  "says": "5:25, wide (16:9), for YouTube. Captions and sound are in the video.",
+  "says": "6:59, wide (16:9), for YouTube. Captions and sound are in the video.",
   "poster": "/_blob/354ce2664deed7514b74dac8bd3f4161",
   "full": {
    "file": "pyramid-robot-1080p.mp4",
    "parts": [
-    "/_blob/008a77d83041aaddb2ed2a5e9b8cb039",
-    "/_blob/13d67e672eb3d3e561b17b0ea2006f74",
-    "/_blob/f47bf91608876eb0767ea590403a2368",
-    "/_blob/85e300e02bd7e96ef07108962b94a5a6",
-    "/_blob/c698bf17a1c81c5781d124268746528c",
-    "/_blob/f98df79a3239d54746a75f5af63df877"
+    "/_blob/c1ebce1946b16f0d2fff46bbb61d7e11",
+    "/_blob/7388421f482aa8a42728da80c50f1dda",
+    "/_blob/1ca639cce55c0ae64118e3d6eb8db0f7",
+    "/_blob/d09d4b21c7dae967dea6d99a5cf5504a",
+    "/_blob/a3de0c41deadd18152529e2c3d1bc2c3",
+    "/_blob/ad61b6b0e9fabb1b8ae056d1ef00978c",
+    "/_blob/de08a74a09d5efbc8a8a2c34d6b87754",
+    "/_blob/89b0e44222d4ed4cfb2845027d616461",
+    "/_blob/c58d35ba49a2bd485a6b7b35bb0f6939"
    ],
-   "total": 176471081
+   "total": 248879425
   },
   "small": {
    "file": "pyramid-robot-720p.mp4",
    "parts": [
-    "/_blob/6d3e9c3e4c99af0e46afe34ef88e6de3"
+    "/_blob/a6752395fa4e819534644fa8ae20d82b"
    ],
-   "total": 31653895
+   "total": 31595926
   }
  },
  "thumbs": [
