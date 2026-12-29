@@ -106,7 +106,7 @@ def photo(fr, t):
         else:
             key = x["file"], "bg"
             if key not in PH: s_ = max(W / w0, H / h0) * 1.1; b = put(0.5, 0.5, s_, W / 2, H / 2, cv2.BORDER_REPLICATE); b = cv2.resize(cv2.GaussianBlur(cv2.resize(b, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), W / 240), (W, H), interpolation=cv2.INTER_CUBIC); PH[key] = (b * 0.22).astype(np.uint8)
-            z = x.get("zoom", [1.0, 1.06]); sc = min(W * 0.76 / w0, H * 0.74 / h0) * (z[0] + (z[1] - z[0]) * u); oy = H * x.get("y", 0.445); hw, hh = w0 * sc / 2, h0 * sc / 2; e = 5 * W / 1920; X, Y = np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32)[:, None]
+            z = x.get("zoom", [1.0, 1.06]); sc = min(W * 0.76 / w0, H * 0.74 / h0 / max(z)) * (z[0] + (z[1] - z[0]) * u); oy = H * x.get("y", 0.468); hw, hh = w0 * sc / 2, h0 * sc / 2; e = 5 * W / 1920; X, Y = np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32)[:, None]
             box = lambda g: np.clip(hw + g - np.abs(X + 0.5 - W / 2) + 0.5, 0, 1) * np.clip(hh + g - np.abs(Y + 0.5 - oy) + 0.5, 0, 1); dst = np.hypot(np.maximum(np.abs(X - W / 2) - hw, 0), np.maximum(np.abs(Y - oy - 0.012 * H) - hh, 0))
             im = PH[key].astype(np.float32) * (1 - 0.75 * np.exp(-dst / (0.022 * W)))[..., None]; m = box(e)[..., None]; im = im * (1 - m) + np.array([232, 228, 220], np.float32) * m; m = box(0)[..., None]; im = (im * (1 - m) + put(0.5, 0.5, sc, W / 2, oy, cv2.BORDER_REPLICATE) * m).astype(np.uint8)
         fr = cv2.addWeighted(im, max(0.0, al), fr, 1 - max(0.0, al), 0)
