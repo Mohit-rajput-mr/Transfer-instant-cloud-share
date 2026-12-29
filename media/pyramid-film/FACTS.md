@@ -22,7 +22,24 @@ Two separate investigations. Never merge them: **Djedi robot (2010–2011)** and
 | North Face Corridor: about 9 m × 2 m × 2 m, found with muons, filmed in 2023 by a small camera through a gap | [8], [9] |
 | 2026: new check of the Big Void with acoustic imaging, no result published yet | [10] (27 Nov 2026) |
 
-Not said, on purpose: no treasure, no tomb, no "message", no reading of the marks, no new drilling, no claim that nobody will ever get in.
+## The ending (version 2, owner 2026-12-29: "at least they get a kind of estimate answer")
+| Said in the film | Source |
+|---|---|
+| One researcher (Luca Miatello) reads the marks, right to left, as 100, 20, 1 = 121 cubits, the length of the shaft | [6]; the official report reads 20 and 1 and leaves the third sign unread; [3] finds the idea good but not conclusive. Screen: "ONE READING OF THE MARKS, NOT PROVEN" |
+| 121 cubits is about 63.4 m; the robot measured 63.6 ± 0.4 m | our arithmetic, cubit 0.524 m; [2] |
+| Tutankhamun: a minor king, more than 5,000 objects, a coffin of solid gold (about 110 kg) | [11] |
+| Khufu's treasure has never been found | [12] |
+| A throne covered in meteoritic iron | Giulio Magli's hypothesis [13], no evidence |
+| Khufu had a burial room, his stone coffin is still there, empty | King's Chamber coffer |
+| A second gallery, sealed; or a gap to take weight off | [14] (Procureur lists both; the team's simulations speak against the gap) |
+| Best estimate: a ramp used to haul the granite roof beams, then left | Kate Spence, Cambridge [15]: "may have been an internal ramp"; position "makes this interpretation the most likely" |
+
+The picture of the ramp, gallery and treasure room is imagined and labelled as theory. The treasure objects are museum scans, covered in gold by us; the standing statue is from Giza (Dynasty 5, a little after Khufu), most others are much later.
+
+[11] https://www.history.com/articles/ancient-egypt-10-best-discoveries-king-tut-pyramids · https://dk.com/us/article/ancient-egypt-tutankhamun-facts · [12] https://www.worldhistory.org/article/1095/tomb-robbing-in-ancient-egypt/ · [13] https://arxiv.org/abs/1711.04617
+[14] https://www.thenationalnews.com/mena/egypt/2023/03/20/big-void-at-the-core-of-gizas-great-pyramid-continues-to-baffle-scientists/ · [15] https://www.nationalgeographic.com/adventure/article/great-pyramid-giza-void-discovered-khufu-archaeology-science
+
+Not said, on purpose: no treasure or tomb claimed as real, no "message", no new drilling, no claim that nobody will ever get in.
 
 [1] https://www.realrobotics.co.uk/?p=41 · [2] https://www.realrobotics.co.uk/2020/03/01/the-djedi-project-part-2/ · [3] https://www.realrobotics.co.uk/?p=1089
 [4] https://en.wikipedia.org/wiki/Upuaut_Project · [5] https://www.tes.com/news/tomb-raider · [6] https://en.wikipedia.org/wiki/Star_shaft
