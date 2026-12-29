@@ -10,7 +10,7 @@ def note(text, t0, t1, color="#ffffff"): T.append(dict(k="note", text=text, t0=R
 def year(text, t0, t1, sub="", **k): T.append(dict(k="year", text=text, t0=R(t0), t1=R(t1), sub=sub, **k))
 def big(text, t0, t1, y, px=150, color="#ffffff", sub=None, **k): T.append(dict(k="counter", text=text, t0=R(t0), t1=R(t1), y=y, px=px, color=color, sub=sub, **k))
 def title(text, t0, t1, y, px, **k): T.append(dict(k="title", text=text, t0=R(t0), t1=R(t1), y=y, px=px, **k))
-def check(text, t0, t1, y): T.append(dict(k="check", text=text, t0=R(t0), t1=R(t1), y=y))
+def check(text, t0, t1, x): T.append(dict(k="check", text=text, t0=R(t0), t1=R(t1), x=x, y=265))
 # ---- the hook: the topic in words from the first frame, then the question
 title("40,000 FEET", 0.0, E("h_line") + .1, 170, 150, grad=["#ffffff", "#ffb9ae"]); title("WHY CAN'T PLANES GO HIGHER?", S("h_why"), E("h_why") + .7, 190, 112, grad=["#ffffff", "#ffd9c7"])
 # ---- the true story: named, dated, and marked as our own picture
@@ -44,9 +44,9 @@ big("2× SPEED OF SOUND", W("x_cost", "twice") - .1, W("x_cost", "and") - .1, 13
 # ---- the answer, ticked off
 title("THE ANSWER", S("z_answer"), E("z_answer") + .4, 190, 150, grad=["#ffffff", "#ffc9a3"]); z = E("z_three") + .45
 big("HIGHER UP: NOT ENOUGH AIR", W("z_three", "because") - .1, z, 80, 86)
-check("WINGS can't hold", W("z_three", "wings") - .1, z, 330); check("ENGINES can't push", W("z_three", "engines") - .1, z, 450); check("YOU can't breathe", W("z_three", "you") - .1, z, 570)
+check("WINGS can't hold", W("z_three", "wings") - .1, z, 90); check("ENGINES can't push", W("z_three", "engines") - .1, z, 665); check("YOU can't breathe", W("z_three", "you") - .1, z, 1280)
 big("TOO LOW: WASTES FUEL", S("z_right"), W("z_right", "Too", 1) - .1, 130, 96, BLU); big("TOO HIGH: NO ROOM FOR A MISTAKE", W("z_right", "Too", 1) - .05, W("z_right", "Right") - .1, 130, 92, RED); big("ABOUT 40,000 FT: JUST RIGHT", W("z_right", "Right") - .05, E("z_right") + .4, 130, 104, "#7ee08a")
-title("ORBI FILMS", E("z_look") + .7, DUR + .5, 500, 104, fade=.5); title("orbi.films", E("z_look") + 1.0, DUR + .5, 610, 40, fade=.5)
+title("ORBI FILMS", E("z_look") + .7, DUR + .5, 190, 120, fade=.5); title("orbi.films", E("z_look") + 1.0, DUR + .5, 300, 46, fade=.5)
 bad = [x for x in T if x["t1"] <= x["t0"]]; assert not bad, bad
 on = dict.fromkeys(("voice", "effects", "music", "captions", "titles"), True)
-json.dump({"layers": on, "volume": {"voice": 1.0, "effects": 1.0, "music": 1.0}, "captions": {"y": 962, "size": 0.68}, "titles": T, "images": [], "look": {"exposure": 0.06, "contrast": 1.05, "saturation": 1.05}, "shots": [], "text_from": 0}, open("edit.json", "w"), indent=1, ensure_ascii=False); print(len(T), "titles", DUR)
+json.dump({"layers": on, "volume": {"voice": 1.0, "effects": 1.0, "music": 1.0}, "captions": {"y": 962, "size": 0.8}, "titles": T, "images": [], "look": {"exposure": 0.06, "contrast": 1.05, "saturation": 1.05}, "shots": [], "text_from": 0}, open("edit.json", "w"), indent=1, ensure_ascii=False); print(len(T), "titles", DUR)

@@ -72,7 +72,9 @@ class Painter:
     def caption(self, text):
         f = self.font(F800, 70 * self.k); bb = self.d.textbbox((0, 0), text, font=f, stroke_width=int(4 * self.k))
         tw = bb[2] - bb[0]; x = (self.img.width - tw) / 2 - bb[0]; y = self.CY * self.k - (bb[3] - bb[1]) / 2 - bb[1]
-        self.d.text((x, y), text, font=f, fill=(255, 255, 255, 255), stroke_width=int(4 * self.k), stroke_fill=(0, 0, 0, 255))
+        # a dark plate behind the words: white clouds would swallow them
+        a, b = self.d.textbbox((x, y), text, font=f)[:2], self.d.textbbox((x, y), text, font=f)[2:]; self.d.rounded_rectangle((a[0] - 26 * self.k, (self.CY - 50) * self.k, b[0] + 26 * self.k, (self.CY + 50) * self.k), int(20 * self.k), fill=(8, 12, 24, 165))
+        self.d.text((x, y), text, font=f, fill=(255, 255, 255, 255))
     def title(self, t, it):
         """A layer title (edit.json): clean heavy type with a soft shadow and a fade; `grad` = top and bottom colour, `glow` a halo."""
         al = fade(t, it["t0"], it["t1"], it.get("fade", 0.25)) if it["t0"] > 0 else min(1.0, (it["t1"] - t) / 0.12); u = min(1.0, (t - it["t0"]) / 0.5); s = 1 + 0.06 * (1 - u) ** 3; px = fitpx(self, it["text"], it["px"]) * s; f = self.font(F800, px * self.k)
@@ -164,10 +166,10 @@ def draw(t, items, W, H, captions=True):
         elif q == "wtag":   # which wall is which
             P2 = it["p2"]
             if P2[2] > 0:
-                f = sg(p, 58 * k, 700); w = p.d.textlength(it["text"], font=f); x = min(max(P2[0], w / 2 / k + 470), p.BW - w / 2 / k - 70) * k; y = min(max(P2[1], 130), 760) * k; u = smooth((t - it["t0"]) / 0.35)
+                f = sg(p, 58 * k, 700); w = p.d.textlength(it["text"], font=f); x = min(max(P2[0], w / 2 / k + 540), p.BW - w / 2 / k - 70) * k; y = min(max(P2[1], 130), 760) * k; u = smooth((t - it["t0"]) / 0.35)
                 p.d.rounded_rectangle([x - w / 2 - 26 * k, y - 46 * k, x + w / 2 + 26 * k, y + 46 * k], radius=16 * k, fill=(8, 10, 16, int(205 * al * u))); p.d.rounded_rectangle([x - w / 2 - 26 * k, y + 40 * k, x + w / 2 + 26 * k, y + 48 * k], radius=4 * k, fill=hexc(it["color"], int(255 * al * u))); p.d.text((x, y - 4 * k), it["text"], font=f, fill=(255, 255, 255, int(255 * al * u)), anchor="mm")
         elif q == "check":   # one reason of the answer, ticked off
-            y = it["y"] * k; x = it.get("x", 150) * k; f = sg(p, 74 * k, 700); u = smooth((t - it["t0"]) / 0.3); w = p.d.textlength(it["text"], font=f); x -= 40 * k * (1 - u); soft(p, (x, y - 40 * k, x + w + 110 * k, y + 40 * k), al, 34, 170); O = (255, 106, 42, int(255 * al))
+            y = it["y"] * k; x = it.get("x", 150) * k; f = sg(p, 48 * k, 700); u = smooth((t - it["t0"]) / 0.3); w = p.d.textlength(it["text"], font=f); x -= 40 * k * (1 - u); soft(p, (x, y - 40 * k, x + w + 110 * k, y + 40 * k), al, 34, 170); O = (255, 106, 42, int(255 * al))
             p.d.ellipse([x, y - 36 * k, x + 72 * k, y + 36 * k], fill=O); p.d.line([(x + 19 * k, y + 1 * k), (x + 32 * k, y + 15 * k), (x + 54 * k, y - 14 * k)], fill=(255, 255, 255, int(255 * al)), width=int(9 * k), joint="curve"); p.d.text((x + 98 * k, y), it["text"], font=f, fill=(255, 255, 255, int(255 * al)), anchor="lm")
         elif q == "tagline":
             y = (890 if W > H else 1290) * k; f = sg(p, (54 if W > H else 56) * k, 600)
