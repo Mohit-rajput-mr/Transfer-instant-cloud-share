@@ -93,9 +93,9 @@ def wall(a, b, g=1.0, f=1.0): m = win(a, b, 0.3); hum(((65.4 * f, 0.6), (98 * f,
 fly(T["w_between"], T["w_stay"], 0.7); wall(T["w_between"], T["w_gap"]); low(T["w_between"] + .2, 0.09, 1.2); low(W("w_between", "And"), 0.11, 1.2)
 ts = [W("w_gap", "But")] + [W("w_gap", "Closer", i) for i in range(3)] + [T["w_corner"]]
 for i, (a, b) in enumerate(zip(ts, ts[1:])): wall(a, b + .1, 1.1 + .35 * i, 1.0 + .06 * i); low(a, 0.10 + .035 * i, 1.4); whoosh(a - .1, .8, 0.03 + .012 * i)
-c = W("w_corner", "coffin") - .15; wall(T["w_corner"], c - .25, 2.0, 1.26); buffet(T["w_corner"], W("w_corner", "Pilots"), 0.08, 13); alarm(T["w_corner"] + .2, W("w_corner", "Pilots") - .3, 0.012); swell(c, 1.4, 0.06); low(c, 0.28, 3.6); fly(T["w_stay"] - .1, E["w_stay"] + .3, 0.8); buffet(W("w_stay", "bump") - .05, W("w_stay", "bump") + .6, 0.15, 15)
+c = W("w_corner", "coffin") - .15; wall(T["w_corner"], c - .25, 1.3, 1.26); buffet(T["w_corner"], W("w_corner", "Pilots"), 0.055, 13); alarm(T["w_corner"] + .2, W("w_corner", "Pilots") - .3, 0.012); swell(c, 1.4, 0.06); low(c, 0.28, 3.6); fly(T["w_stay"] - .1, E["w_stay"] + .3, 0.8); buffet(W("w_stay", "bump") - .05, W("w_stay", "bump") + .6, 0.15, 15)
 # ---- trap two
-low(T["e_breath"], 0.14, 2.0); turbine(T["e_breath"], E["e_breath"] + .3, 1, 1, 1.0)
+low(T["e_breath"], 0.14, 2.0); turbine(T["e_breath"], E["e_breath"] + .3, 1, 1, 0.65)
 for k in ("pulls", "squeezes", "burns", "blows"): whoosh(W("e_breath", k) - .1, 0.8, 0.045)
 turbine(T["e_thin"] - .1, E["e_thin"] + .3, 1, .72, 0.8); wind(T["e_thin"], E["e_thin"], 0.5); fly(T["e_top"], E["e_top"] + .5, 0.8); turbine(T["e_top"], E["e_top"] + .3, 1.0, 1.06, 0.5); low(W("e_top", "There") - .1, 0.13, 2.6)
 # ---- back to the night
