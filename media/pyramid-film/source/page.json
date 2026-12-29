@@ -2,7 +2,7 @@
  "film": {
   "name": "the film",
   "says": "6:59, wide (16:9), for YouTube. Captions and sound are in the video.",
-  "poster": "/_blob/354ce2664deed7514b74dac8bd3f4161",
+  "poster": "/_blob/4fd3a144d79046afdd2803fac57b4fe7",
   "full": {
    "file": "pyramid-robot-1080p.mp4",
    "parts": [
@@ -28,16 +28,16 @@
  },
  "thumbs": [
   {
-   "url": "/_blob/354ce2664deed7514b74dac8bd3f4161",
-   "alt": "What is behind it?"
+   "url": "/_blob/4fd3a144d79046afdd2803fac57b4fe7",
+   "alt": "What's inside the Great Pyramid?"
   },
   {
-   "url": "/_blob/0aaa2d83e1b0d671ba1ce3ae20fcd5ac",
-   "alt": "30 meters. Unexplored."
+   "url": "/_blob/57ae9c3abe586cf513d0f21eeeb4f834",
+   "alt": "Great Pyramid: hidden gold?"
   },
   {
-   "url": "/_blob/08df50048bb446ea11bb2186ddfdd11b",
-   "alt": "A robot found this"
+   "url": "/_blob/cc026df64dfd925e1a5c850f70e89717",
+   "alt": "Great Pyramid hidden space, 30 m"
   }
  ]
 }
