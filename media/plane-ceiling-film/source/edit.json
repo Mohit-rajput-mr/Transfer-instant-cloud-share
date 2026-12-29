@@ -1,0 +1,440 @@
+{
+ "layers": {
+  "voice": true,
+  "effects": true,
+  "music": true,
+  "captions": true,
+  "titles": true
+ },
+ "volume": {
+  "voice": 1.0,
+  "effects": 1.0,
+  "music": 1.0
+ },
+ "captions": {
+  "y": 962,
+  "size": 0.68
+ },
+ "titles": [
+  {
+   "k": "title",
+   "text": "40,000 FEET",
+   "t0": 0.0,
+   "t1": 4.42,
+   "y": 170,
+   "px": 150,
+   "grad": [
+    "#ffffff",
+    "#ffb9ae"
+   ]
+  },
+  {
+   "k": "title",
+   "text": "WHY CAN'T PLANES GO HIGHER?",
+   "t0": 13.9,
+   "t1": 18.82,
+   "y": 190,
+   "px": 112,
+   "grad": [
+    "#ffffff",
+    "#ffd9c7"
+   ]
+  },
+  {
+   "k": "note",
+   "text": "TRUE STORY  ·  PINNACLE AIRLINES FLIGHT 3701  ·  14 OCTOBER 2004",
+   "t0": 18.92,
+   "t1": 22.93,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "note",
+   "text": "REENACTMENT  ·  SIMILAR JET SHOWN",
+   "t0": 23.08,
+   "t1": 42.33,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "counter",
+   "text": "BOTH ENGINES OUT",
+   "t0": 39.99,
+   "t1": 42.43,
+   "y": 130,
+   "px": 104,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "EVERY BALL STANDS FOR A HUGE NUMBER OF AIR PIECES",
+   "t0": 53.27,
+   "t1": 58.03,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "ON THE GROUND",
+   "t0": 65.69,
+   "t1": 70.2,
+   "y": 150,
+   "px": 58,
+   "color": "#ffffff",
+   "sub": null,
+   "x": 560
+  },
+  {
+   "k": "counter",
+   "text": "40,000 FEET",
+   "t0": 65.69,
+   "t1": 70.2,
+   "y": 150,
+   "px": 58,
+   "color": "#ffffff",
+   "sub": null,
+   "x": 1360
+  },
+  {
+   "k": "counter",
+   "text": "1/4 OF THE AIR",
+   "t0": 68.95,
+   "t1": 70.2,
+   "y": 230,
+   "px": 72,
+   "color": "#ff8a3d",
+   "sub": null,
+   "x": 1360
+  },
+  {
+   "k": "counter",
+   "text": "−56 °C",
+   "t0": 71.71,
+   "t1": 74.4,
+   "y": 150,
+   "px": 150,
+   "color": "#bfe3ff",
+   "sub": "that is −70 °F",
+   "x": 1500
+  },
+  {
+   "k": "counter",
+   "text": "3 TRAPS",
+   "t0": 86.07,
+   "t1": 87.54,
+   "y": 130,
+   "px": 150,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "TRAP 1  ·  THE WINGS",
+   "t0": 91.55,
+   "t1": 93.64,
+   "y": 180,
+   "px": 120
+  },
+  {
+   "k": "counter",
+   "text": "STALL",
+   "t0": 108.04,
+   "t1": 109.14,
+   "y": 130,
+   "px": 130,
+   "color": "#4da3ff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "SHOCK WAVE",
+   "t0": 118.2,
+   "t1": 119.39,
+   "y": 130,
+   "px": 110,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "COFFIN CORNER",
+   "t0": 143.53,
+   "t1": 145.35,
+   "y": 120,
+   "px": 150,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "GAP DRAWN TO SHOW THE IDEA",
+   "t0": 132.0,
+   "t1": 138.07,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "title",
+   "text": "TRAP 2  ·  THE ENGINES",
+   "t0": 152.9,
+   "t1": 154.65,
+   "y": 180,
+   "px": 120
+  },
+  {
+   "k": "counter",
+   "text": "AIR IN",
+   "t0": 157.25,
+   "t1": 158.39,
+   "y": 130,
+   "px": 104,
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "SQUEEZE",
+   "t0": 158.43,
+   "t1": 159.49,
+   "y": 130,
+   "px": 104,
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "BURN",
+   "t0": 159.53,
+   "t1": 160.91,
+   "y": 130,
+   "px": 104,
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "PUSH",
+   "t0": 160.95,
+   "t1": 163.89,
+   "y": 130,
+   "px": 104,
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "THIN AIR  =  LESS PUSH",
+   "t0": 167.13,
+   "t1": 169.71,
+   "y": 130,
+   "px": 100,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "FLIGHT 3701  ·  REENACTMENT  ·  SIMILAR JET SHOWN",
+   "t0": 177.81,
+   "t1": 206.34,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "note",
+   "text": "SOURCE: U.S. NATIONAL TRANSPORTATION SAFETY BOARD",
+   "t0": 206.54,
+   "t1": 212.83,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "note",
+   "text": "IMAGINED AIRPLANE",
+   "t0": 215.85,
+   "t1": 220.22,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "title",
+   "text": "TRAP 3  ·  YOU",
+   "t0": 222.3,
+   "t1": 224.14,
+   "y": 250,
+   "px": 104,
+   "x": 1440
+  },
+  {
+   "k": "counter",
+   "text": "ABOUT 12 TONS",
+   "t0": 238.06,
+   "t1": 240.03,
+   "y": 120,
+   "px": 110,
+   "color": "#ff8a3d",
+   "sub": "of push on one cabin door"
+  },
+  {
+   "k": "note",
+   "text": "SWELLING DRAWN MUCH BIGGER THAN REAL",
+   "t0": 240.08,
+   "t1": 251.4,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "THE RULE",
+   "t0": 267.39,
+   "t1": 269.27,
+   "y": 130,
+   "px": 110,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "U.S. RULE 14 CFR 25.841",
+   "t0": 269.37,
+   "t1": 277.3,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "CONCORDE",
+   "t0": 280.86,
+   "t1": 283.56,
+   "y": 120,
+   "px": 110,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "U-2 SPY PLANE",
+   "t0": 283.74,
+   "t1": 286.91,
+   "y": 120,
+   "px": 110,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "2× SPEED OF SOUND",
+   "t0": 288.04,
+   "t1": 289.4,
+   "y": 130,
+   "px": 96,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "ONLY 5 KNOTS",
+   "t0": 303.01,
+   "t1": 304.39,
+   "y": 130,
+   "px": 120,
+   "color": "#ff5a45",
+   "sub": "6 mph  ·  9 km/h"
+  },
+  {
+   "k": "title",
+   "text": "THE ANSWER",
+   "t0": 307.65,
+   "t1": 309.65,
+   "y": 190,
+   "px": 150,
+   "grad": [
+    "#ffffff",
+    "#ffc9a3"
+   ]
+  },
+  {
+   "k": "counter",
+   "text": "HIGHER UP: NOT ENOUGH AIR",
+   "t0": 311.93,
+   "t1": 322.61,
+   "y": 80,
+   "px": 86,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "check",
+   "text": "WINGS can't hold",
+   "t0": 315.71,
+   "t1": 322.61,
+   "y": 330
+  },
+  {
+   "k": "check",
+   "text": "ENGINES can't push",
+   "t0": 317.83,
+   "t1": 322.61,
+   "y": 450
+  },
+  {
+   "k": "check",
+   "text": "YOU can't breathe",
+   "t0": 320.27,
+   "t1": 322.61,
+   "y": 570
+  },
+  {
+   "k": "counter",
+   "text": "TOO LOW: WASTES FUEL",
+   "t0": 322.75,
+   "t1": 326.33,
+   "y": 130,
+   "px": 96,
+   "color": "#4da3ff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "TOO HIGH: NO ROOM FOR A MISTAKE",
+   "t0": 326.38,
+   "t1": 329.67,
+   "y": 130,
+   "px": 92,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "ABOUT 40,000 FT: JUST RIGHT",
+   "t0": 329.72,
+   "t1": 332.11,
+   "y": 130,
+   "px": 104,
+   "color": "#7ee08a",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "ORBI FILMS",
+   "t0": 341.3,
+   "t1": 344.2,
+   "y": 500,
+   "px": 104,
+   "fade": 0.5
+  },
+  {
+   "k": "title",
+   "text": "orbi.films",
+   "t0": 341.6,
+   "t1": 344.2,
+   "y": 610,
+   "px": 40,
+   "fade": 0.5
+  }
+ ],
+ "images": [],
+ "look": {
+  "exposure": 0.06,
+  "contrast": 1.05,
+  "saturation": 1.05
+ },
+ "shots": [],
+ "text_from": 0
+}

@@ -1,0 +1,270 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "h_line",
+   "text": "Somewhere above this airplane, there is an invisible line.",
+   "at": 0.3,
+   "dur": 4.024
+  },
+  {
+   "key": "h_cross",
+   "text": "Cross it, and the wings lose their grip. The engines run out of breath. And if the cabin leaks, you may have only fifteen seconds to think.",
+   "at": 4.674,
+   "dur": 8.781
+  },
+  {
+   "key": "h_why",
+   "text": "So why can't planes fly higher than about forty thousand feet?",
+   "at": 13.905,
+   "dur": 4.216
+  },
+  {
+   "key": "n_night",
+   "text": "One night in 2004, two pilots went up to that line.",
+   "at": 18.921,
+   "dur": 3.811
+  },
+  {
+   "key": "n_top",
+   "text": "Their small jet had no passengers. So they climbed to the very highest it was allowed to fly. Forty-one thousand feet.",
+   "at": 23.082,
+   "dur": 8.973
+  },
+  {
+   "key": "n_made",
+   "text": "They made it. Even the controller on the ground was surprised to see them up there.",
+   "at": 32.455,
+   "dur": 5.133
+  },
+  {
+   "key": "n_silent",
+   "text": "Less than three minutes later, both engines were silent.",
+   "at": 38.089,
+   "dur": 3.341
+  },
+  {
+   "key": "n_how",
+   "text": "What happened up there? The answer is hiding in the air itself. So let's climb.",
+   "at": 42.53,
+   "dur": 5.795
+  },
+  {
+   "key": "a_tiny",
+   "text": "Start with the air. It feels like nothing. But it is made of tiny pieces. And down here, they are packed close together.",
+   "at": 48.925,
+   "dur": 9.101
+  },
+  {
+   "key": "a_climb",
+   "text": "Now climb. Ten thousand feet. Twenty. Thirty. Watch the pieces drift apart.",
+   "at": 58.376,
+   "dur": 6.712
+  },
+  {
+   "key": "a_quarter",
+   "text": "At forty thousand feet, the same box holds only a quarter of the air. And outside, it is colder than any freezer in your kitchen.",
+   "at": 65.588,
+   "dur": 8.461
+  },
+  {
+   "key": "a_gift",
+   "text": "So why fly up here at all? Because thin air is easy to push through. The plane slips along, and burns much less fuel.",
+   "at": 74.549,
+   "dur": 8.76
+  },
+  {
+   "key": "a_traps",
+   "text": "Thin air is a gift. But it hides three traps. And the last one is the one nobody expects.",
+   "at": 83.709,
+   "dur": 7.139
+  },
+  {
+   "key": "w_push",
+   "text": "Trap one: the wings. A wing holds the plane up by pushing air down. With less air to push, it has to move much faster.",
+   "at": 91.548,
+   "dur": 8.12
+  },
+  {
+   "key": "w_slow",
+   "text": "Go too slow, and the air lets go of the wing. The plane stops flying, and starts to fall. Pilots call this a stall.",
+   "at": 100.018,
+   "dur": 8.717
+  },
+  {
+   "key": "w_then",
+   "text": "So just fly faster, right?",
+   "at": 109.235,
+   "dur": 2.189
+  },
+  {
+   "key": "w_fast",
+   "text": "No. Near the speed of sound, the air can't move out of the way in time. It piles up into a shock wave. And the whole wing starts to shake.",
+   "at": 111.925,
+   "dur": 9.805
+  },
+  {
+   "key": "w_between",
+   "text": "So there is too slow. And there is too fast. The plane has to stay in between.",
+   "at": 122.23,
+   "dur": 6.925
+  },
+  {
+   "key": "w_gap",
+   "text": "Down low, that gap is wide. But keep climbing, and the two walls close in. Closer. And closer. And closer.",
+   "at": 129.505,
+   "dur": 8.269
+  },
+  {
+   "key": "w_corner",
+   "text": "And if you could keep going, they would touch. Pilots have a name for that place. The coffin corner.",
+   "at": 138.375,
+   "dur": 6.179
+  },
+  {
+   "key": "w_stay",
+   "text": "Up there, one bump, or one turn, could be too much. So airliners stay well below it.",
+   "at": 145.553,
+   "dur": 6.648
+  },
+  {
+   "key": "e_breath",
+   "text": "Trap two: the engines. A jet engine breathes. It pulls in air, squeezes it, burns fuel in it, and blows it out of the back. That is the push.",
+   "at": 152.901,
+   "dur": 10.893
+  },
+  {
+   "key": "e_thin",
+   "text": "But up here, every breath is thin. Less air in. Less push out.",
+   "at": 164.145,
+   "dur": 5.261
+  },
+  {
+   "key": "e_top",
+   "text": "Climb high enough, and even full power is only just enough to stay level. There is nothing left to climb with.",
+   "at": 169.806,
+   "dur": 7.203
+  },
+  {
+   "key": "b_back",
+   "text": "Now, go back to that night. The little jet reached the top. But it got there too slow. And the engines had no push left to speed it up.",
+   "at": 177.809,
+   "dur": 8.931
+  },
+  {
+   "key": "b_stall",
+   "text": "Slower. And slower. Until the wings let go.",
+   "at": 187.139,
+   "dur": 4.408
+  },
+  {
+   "key": "b_out",
+   "text": "The jet dropped. The air going into the engines broke up. And both of them went out.",
+   "at": 192.447,
+   "dur": 6.093
+  },
+  {
+   "key": "b_lost",
+   "text": "The pilots tried again and again to restart them. They could not. Both pilots were lost.",
+   "at": 199.041,
+   "dur": 6.797
+  },
+  {
+   "key": "b_after",
+   "text": "Investigators asked for better training for flying up high, so that it would not happen again.",
+   "at": 206.538,
+   "dur": 5.795
+  },
+  {
+   "key": "c_perfect",
+   "text": "But imagine a perfect plane. Giant wings. Endless power. Could we go higher then?",
+   "at": 213.133,
+   "dur": 6.691
+  },
+  {
+   "key": "c_you",
+   "text": "There is still one more trap. And it is you.",
+   "at": 220.323,
+   "dur": 3.213
+  },
+  {
+   "key": "c_pump",
+   "text": "Outside, the air is too thin to keep you awake. So the plane pumps air in, and carries its own little piece of sky.",
+   "at": 224.337,
+   "dur": 8.248
+  },
+  {
+   "key": "c_press",
+   "text": "That air pushes out, very hard. On the cabin door alone, it pushes like two elephants.",
+   "at": 232.935,
+   "dur": 6.797
+  },
+  {
+   "key": "c_balloon",
+   "text": "Every flight, the cabin swells a tiny bit, like a balloon. Fly higher, and it swells more. So the walls must be stronger. And heavier.",
+   "at": 240.082,
+   "dur": 11.021
+  },
+  {
+   "key": "c_leak",
+   "text": "And what if that air ever gets out? At forty thousand feet, you may have fifteen seconds before you can't think clearly. Maybe less.",
+   "at": 251.603,
+   "dur": 8.739
+  },
+  {
+   "key": "c_mask",
+   "text": "That is why the masks drop. And why the pilots dive, fast, down to thicker air.",
+   "at": 260.742,
+   "dur": 5.944
+  },
+  {
+   "key": "c_rule",
+   "text": "There is even a rule about it. After a leak, the air inside a new airliner must never get thinner than it is at forty thousand feet. Not even for a moment.",
+   "at": 267.186,
+   "dur": 9.613
+  },
+  {
+   "key": "x_some",
+   "text": "But wait. Some planes do fly higher. Concorde flew at up to sixty thousand feet. And the U-2 spy plane goes above seventy thousand.",
+   "at": 277.699,
+   "dur": 8.909
+  },
+  {
+   "key": "x_cost",
+   "text": "Concorde flew at twice the speed of sound, and had tiny windows, to slow down a leak. In the U-2, the pilot dresses almost like an astronaut.",
+   "at": 286.959,
+   "dur": 9.805
+  },
+  {
+   "key": "x_five",
+   "text": "And up there, the gap between too slow and too fast can be as small as five knots. That is about as fast as you can jog.",
+   "at": 297.114,
+   "dur": 9.741
+  },
+  {
+   "key": "z_answer",
+   "text": "So here is your answer.",
+   "at": 307.655,
+   "dur": 1.592
+  },
+  {
+   "key": "z_three",
+   "text": "Airliners stop near forty thousand feet because higher up, there is not enough air. Not enough for the wings to hold. Not enough for the engines to push. And not enough for you, if something breaks.",
+   "at": 309.747,
+   "dur": 12.408
+  },
+  {
+   "key": "z_right",
+   "text": "Too low, and thick air wastes fuel. Too high, and there is no room for a mistake. Right here is just right.",
+   "at": 322.755,
+   "dur": 8.952
+  },
+  {
+   "key": "z_look",
+   "text": "So the next time you see a thin white line across the sky, you'll know. That plane is flying exactly as high as it should.",
+   "at": 332.207,
+   "dur": 8.397
+  }
+ ],
+ "duration": 343.7
+}

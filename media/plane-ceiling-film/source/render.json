@@ -1,0 +1,1 @@
+{"script": "fly.py", "fps": 25, "tail": 0.55, "rs": 1.0, "samples": 10, "shards": 60, "limit": 0, "aspect": "land", "balance": "cost.json"}
