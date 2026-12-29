@@ -1,0 +1,40 @@
+{
+ "film": {
+  "name": "the film",
+  "says": "5:25, wide (16:9), for YouTube. Captions and sound are in the video.",
+  "poster": "/_blob/354ce2664deed7514b74dac8bd3f4161",
+  "full": {
+   "file": "pyramid-robot-1080p.mp4",
+   "parts": [
+    "/_blob/008a77d83041aaddb2ed2a5e9b8cb039",
+    "/_blob/13d67e672eb3d3e561b17b0ea2006f74",
+    "/_blob/f47bf91608876eb0767ea590403a2368",
+    "/_blob/85e300e02bd7e96ef07108962b94a5a6",
+    "/_blob/c698bf17a1c81c5781d124268746528c",
+    "/_blob/f98df79a3239d54746a75f5af63df877"
+   ],
+   "total": 176471081
+  },
+  "small": {
+   "file": "pyramid-robot-720p.mp4",
+   "parts": [
+    "/_blob/6d3e9c3e4c99af0e46afe34ef88e6de3"
+   ],
+   "total": 31653895
+  }
+ },
+ "thumbs": [
+  {
+   "url": "/_blob/354ce2664deed7514b74dac8bd3f4161",
+   "alt": "What is behind it?"
+  },
+  {
+   "url": "/_blob/0aaa2d83e1b0d671ba1ce3ae20fcd5ac",
+   "alt": "30 meters. Unexplored."
+  },
+  {
+   "url": "/_blob/08df50048bb446ea11bb2186ddfdd11b",
+   "alt": "A robot found this"
+  }
+ ]
+}
