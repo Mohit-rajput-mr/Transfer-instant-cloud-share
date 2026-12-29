@@ -1,0 +1,42 @@
+{
+ "film": {
+  "name": "the film",
+  "says": "5:44, wide (16:9), for YouTube. Captions and sound are in the video.",
+  "poster": "/_blob/242c79bd56e4320cb5b18c02af2fe571",
+  "full": {
+   "file": "planes-40000-feet-1080p.mp4",
+   "parts": [
+    "/_blob/ae20c86108e4f72670f55a56878ab1ef",
+    "/_blob/4d21467e21364df8af4fcae5b2874a18",
+    "/_blob/37c6efc7a8231fd5d22b9fe625e086b0",
+    "/_blob/b3ba746fc3f5cd268927270b94ffc4af",
+    "/_blob/295eb3c7aedfb643d4336a7f04c9dd0e",
+    "/_blob/879df5869f3f0e05809c91ff1b829f38",
+    "/_blob/5ec64e82137d3470ff0e672330a4d2d6",
+    "/_blob/464ab10b59051f4b7862311f865823b1"
+   ],
+   "total": 223820529
+  },
+  "small": {
+   "file": "planes-40000-feet-720p.mp4",
+   "parts": [
+    "/_blob/c2ac9e0a1d482a554c8db7ced09160a4"
+   ],
+   "total": 30790265
+  }
+ },
+ "thumbs": [
+  {
+   "url": "/_blob/242c79bd56e4320cb5b18c02af2fe571",
+   "alt": "Why planes stop here: 40,000 ft"
+  },
+  {
+   "url": "/_blob/9023adf3c31727a615657fe479648f26",
+   "alt": "Planes can't go higher: too slow, too fast"
+  },
+  {
+   "url": "/_blob/17068dd30a9fc23155255a9b8e6a2c9b",
+   "alt": "Planes: why not higher?"
+  }
+ ]
+}
