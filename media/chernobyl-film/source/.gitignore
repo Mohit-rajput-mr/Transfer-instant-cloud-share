@@ -1,0 +1,8 @@
+__pycache__/
+build/
+assets/
+vo/voice.wav
+extra.wav
+music.wav
+score.wav
+events.json

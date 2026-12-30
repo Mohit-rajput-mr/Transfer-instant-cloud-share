@@ -1,0 +1,1 @@
+cR = coll("ROOM"); build_room(cR); load_mask(cR); PA = avatar("m1", "a", cR, (-2.3, -2.1, 0), 60); redress(PA, (.80, .78, .70)); load_clip("m_idle_look_around_01"); mask_on(PA, cR); act(PA, "m_idle_look_around_01", 1.0); mask_tick(PA)

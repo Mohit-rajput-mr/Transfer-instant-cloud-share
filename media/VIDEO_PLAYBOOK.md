@@ -281,3 +281,9 @@ Use them in every film where a feature is shown.
 - `explainer-3d/`: same café story with mannequins (older)
 - `explainer-film/`: 2D motion-graphics explainer (older)
 - `social-film/`, `launch-film*/`, `intro-film/`, `office-film/`, `spaces-film/`, `team-film/`: earlier promo films by other agents (female voice, not the house style now)
+
+## EVERY CUT MUST MAKE SENSE (owner 2026-12-30, hard rule)
+- Each shot shows exactly what the narrator is saying at that moment; no picture that the words do not explain.
+- No unexpected jumps: a cut either moves closer / wider in the same place, follows the thing that moved, or passes through the film's one
+  "map" picture (e.g. a cutaway), so the viewer always knows where they are. Keep screen direction, light and time of day the same inside a scene.
+- Write a storyboard (line → picture → link from the shot before) BEFORE building shots, and check the stills in order against the words before the farm render.

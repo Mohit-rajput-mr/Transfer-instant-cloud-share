@@ -1,0 +1,330 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "h_room",
+   "text": "Under the ruins of Chernobyl, there is a room where three minutes could kill you.",
+   "at": 0.3,
+   "dur": 4.536
+  },
+  {
+   "key": "h_thing",
+   "text": "No fire. No sound. Just a strange black shape on the floor, like the foot of an elephant.",
+   "at": 5.336,
+   "dur": 6.2
+  },
+  {
+   "key": "h_what",
+   "text": "What is it? How did it get there? And could you go in today?",
+   "at": 12.036,
+   "dur": 4.301
+  },
+  {
+   "key": "a_cut",
+   "text": "This is reactor number four. And this is what you would see, if you could cut it open.",
+   "at": 17.237,
+   "dur": 5.539
+  },
+  {
+   "key": "a_layers",
+   "text": "At the top, a great hall. Below it, the reactor. And under the reactor, a stack of dark concrete rooms that almost nobody ever thought about.",
+   "at": 23.176,
+   "dur": 10.04
+  },
+  {
+   "key": "a_night",
+   "text": "Then came April 26th, 1986. At 1:23 in the morning, the reactor exploded.",
+   "at": 33.716,
+   "dur": 7.523
+  },
+  {
+   "key": "a_lid",
+   "text": "Its lid weighed a thousand tonnes. It flew up like a bottle cap, and came down on its side.",
+   "at": 42.039,
+   "dur": 6.947
+  },
+  {
+   "key": "a_floor",
+   "text": "And the floor of the reactor was punched four meters down, into the room below.",
+   "at": 49.385,
+   "dur": 5.112
+  },
+  {
+   "key": "a_name",
+   "text": "Remember that room. Its number is 305. We are coming back to it.",
+   "at": 54.897,
+   "dur": 5.325
+  },
+  {
+   "key": "b_up",
+   "text": "Everyone was looking up, at the fire. Helicopters dropped thousands of tonnes of sand, lead and boron.",
+   "at": 61.023,
+   "dur": 7.309
+  },
+  {
+   "key": "b_down",
+   "text": "But the real danger was moving the other way. Down.",
+   "at": 68.732,
+   "dur": 3.768
+  },
+  {
+   "key": "b_heat",
+   "text": "Nuclear fuel keeps making its own heat, even after the reactor is broken. And now, nothing was left to cool it.",
+   "at": 73.3,
+   "dur": 7.885
+  },
+  {
+   "key": "b_melt",
+   "text": "So it got hotter. Past twelve hundred degrees. The fuel melted. Then the metal around it. Then the sand. Then the concrete.",
+   "at": 81.585,
+   "dur": 8.696
+  },
+  {
+   "key": "b_lava",
+   "text": "And all of it ran together, into a lava made by humans, with nuclear fuel inside.",
+   "at": 90.681,
+   "dur": 6.413
+  },
+  {
+   "key": "b_wax",
+   "text": "And like hot candle wax, it went looking for a way down.",
+   "at": 97.495,
+   "dur": 3.64
+  },
+  {
+   "key": "c_water",
+   "text": "Right below it, there was water. Big pools, built to catch steam. Some feared that if the lava hit them, it would cause a second, giant explosion.",
+   "at": 101.835,
+   "dur": 9.976
+  },
+  {
+   "key": "c_valves",
+   "text": "Somebody had to open the drain valves. And the valves were in the basement. In the dark. In radioactive water.",
+   "at": 112.211,
+   "dur": 7.395
+  },
+  {
+   "key": "c_three",
+   "text": "Three men went. Oleksiy Ananenko. Valeri Bespalov. And Boris Baranov.",
+   "at": 120.205,
+   "dur": 7.331
+  },
+  {
+   "key": "c_pipe",
+   "text": "They followed one pipe through the dark, and hoped it was the right one. It was. And the water began to drain.",
+   "at": 127.936,
+   "dur": 7.331
+  },
+  {
+   "key": "c_myth",
+   "text": "For years, people said they died within weeks. They didn't. All three survived.",
+   "at": 135.767,
+   "dur": 6.188
+  },
+  {
+   "key": "c_sea",
+   "text": "And the giant explosion never came. Some of the lava did drip into water. It just hardened, like lava meeting the sea.",
+   "at": 142.455,
+   "dur": 8.888
+  },
+  {
+   "key": "d_mine",
+   "text": "But nobody knew that yet. So about four hundred miners dug a tunnel right under the reactor, to build a floor that could stop the lava.",
+   "at": 151.843,
+   "dur": 10.168
+  },
+  {
+   "key": "d_never",
+   "text": "The lava never got that far. Somewhere in the rooms above them, it had stopped by itself, and turned to stone.",
+   "at": 162.411,
+   "dur": 7.288
+  },
+  {
+   "key": "d_where",
+   "text": "But where?",
+   "at": 170.099,
+   "dur": 0.909
+  },
+  {
+   "key": "e_path",
+   "text": "This is the path it took. Out of room 305. Through two meters of concrete. Along a corridor. Down through the holes made for cables. And into room 217.",
+   "at": 171.808,
+   "dur": 11.768
+  },
+  {
+   "key": "e_found",
+   "text": "In 1986, a small team got close to it. Their meters went off the scale.",
+   "at": 184.276,
+   "dur": 6.072
+  },
+  {
+   "key": "e_dose",
+   "text": "The real number was close to ten thousand roentgens per hour. Stay for about three minutes, and your chance of living is only fifty-fifty.",
+   "at": 190.848,
+   "dur": 10.061
+  },
+  {
+   "key": "e_feel",
+   "text": "And the scariest part? At first, you might feel nothing at all.",
+   "at": 201.409,
+   "dur": 3.896
+  },
+  {
+   "key": "e_name",
+   "text": "They gave it a name. The Elephant's Foot.",
+   "at": 206.005,
+   "dur": 2.893
+  },
+  {
+   "key": "f_drill",
+   "text": "Scientists wanted a piece of it. But it was so hard that a drill on a remote-controlled trolley failed.",
+   "at": 209.799,
+   "dur": 6.909
+  },
+  {
+   "key": "f_gun",
+   "text": "So they shot it. With a rifle, and armor-piercing bullets. Then they picked up the chips.",
+   "at": 217.108,
+   "dur": 5.818
+  },
+  {
+   "key": "f_in",
+   "text": "Inside, they found melted sand, metal, and concrete. And about ten percent of it was uranium.",
+   "at": 223.426,
+   "dur": 5.818
+  },
+  {
+   "key": "g_box",
+   "text": "By then, the whole ruin was locked inside a box of steel and concrete, built in just 206 days.",
+   "at": 229.844,
+   "dur": 8.0
+  },
+  {
+   "key": "g_rest",
+   "text": "But one thing did not add up. The reactor had held 192 tonnes of fuel. The Foot was only a tiny part. So where was the rest?",
+   "at": 238.244,
+   "dur": 10.909
+  },
+  {
+   "key": "g_drill",
+   "text": "So scientists drilled through the walls, to look into the heart of the reactor. They pushed in a periscope, and a light.",
+   "at": 249.753,
+   "dur": 8.0
+  },
+  {
+   "key": "g_empty",
+   "text": "The reactor was gone. The great shaft was empty.",
+   "at": 258.653,
+   "dur": 3.273
+  },
+  {
+   "key": "g_305",
+   "text": "Much of what was left had gone down. Into room 305.",
+   "at": 263.126,
+   "dur": 4.727
+  },
+  {
+   "key": "g_tons",
+   "text": "The best estimates say at least sixty tonnes of uranium are in there. Buried under broken concrete, sand, and black lava.",
+   "at": 268.353,
+   "dur": 7.636
+  },
+  {
+   "key": "n_wake",
+   "text": "And then, thirty years later, that room began to wake up.",
+   "at": 276.589,
+   "dur": 4.0
+  },
+  {
+   "key": "n_count",
+   "text": "Sensors counted more and more neutrons coming out of it. In about four years, the number nearly doubled.",
+   "at": 281.189,
+   "dur": 6.545
+  },
+  {
+   "key": "n_spark",
+   "text": "Neutrons are like sparks. One spark splits an atom, and that throws out new sparks, which can split more.",
+   "at": 288.135,
+   "dur": 6.909
+  },
+  {
+   "key": "n_why",
+   "text": "But why now? For thirty years, rain leaked in through the old roof. Then, in 2016, a giant steel arch was pushed over the ruin. And the room began to dry.",
+   "at": 295.544,
+   "dur": 11.636
+  },
+  {
+   "key": "n_dry",
+   "text": "The best explanation is that in drier lava, the sparks find more fuel.",
+   "at": 307.58,
+   "dur": 4.727
+  },
+  {
+   "key": "n_safe",
+   "text": "It was not a bomb about to go off. Scientists said it stayed within safe limits, and by 2021 it had leveled off. But somebody has to keep watching.",
+   "at": 312.808,
+   "dur": 10.909
+  },
+  {
+   "key": "r_sand",
+   "text": "And the Elephant's Foot is changing too. The rock that once needed a bullet is slowly turning into something like sand.",
+   "at": 324.417,
+   "dur": 7.636
+  },
+  {
+   "key": "r_dust",
+   "text": "That is a new kind of danger. You can walk away from a rock. But you can breathe in dust.",
+   "at": 332.553,
+   "dur": 7.273
+  },
+  {
+   "key": "r_drone",
+   "text": "That is why the arch matters. And in February 2025, a drone tore a hole in it.",
+   "at": 340.326,
+   "dur": 6.545
+  },
+  {
+   "key": "r_fix",
+   "text": "Radiation outside stayed normal, and the hole has been covered. But the full repair is planned for 2030.",
+   "at": 347.271,
+   "dur": 6.909
+  },
+  {
+   "key": "z_ask",
+   "text": "So, could you go into that room today?",
+   "at": 354.98,
+   "dur": 2.909
+  },
+  {
+   "key": "z_clock",
+   "text": "Radiation fades with time. In 1986, about three minutes could kill you. By the year 2000, it would have taken around forty. Today, our best estimate is about an hour.",
+   "at": 358.589,
+   "dur": 11.636
+  },
+  {
+   "key": "z_slow",
+   "text": "That does not make it safe. It only means that it kills more slowly.",
+   "at": 370.726,
+   "dur": 5.091
+  },
+  {
+   "key": "z_when",
+   "text": "And the plutonium inside needs twenty-four thousand years, just to lose half of its power.",
+   "at": 376.416,
+   "dur": 5.455
+  },
+  {
+   "key": "z_stay",
+   "text": "So yes, a few people have stood in that room. With a mask, a plan, and a clock. But nobody can stay.",
+   "at": 382.471,
+   "dur": 8.0
+  },
+  {
+   "key": "z_end",
+   "text": "The fire went out in 1986. But under Chernobyl, that room is still counting down.",
+   "at": 391.171,
+   "dur": 5.818
+  }
+ ],
+ "duration": 399.59
+}
