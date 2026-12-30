@@ -179,152 +179,164 @@
    "key": "f_drill",
    "text": "Scientists wanted a piece of it. But it was so hard that a drill on a remote-controlled trolley failed.",
    "at": 209.799,
-   "dur": 6.909
+   "dur": 7.096
   },
   {
    "key": "f_gun",
    "text": "So they shot it. With a rifle, and armor-piercing bullets. Then they picked up the chips.",
-   "at": 217.108,
-   "dur": 5.818
+   "at": 217.295,
+   "dur": 6.925
   },
   {
    "key": "f_in",
    "text": "Inside, they found melted sand, metal, and concrete. And about ten percent of it was uranium.",
-   "at": 223.426,
-   "dur": 5.818
+   "at": 224.72,
+   "dur": 7.16
   },
   {
    "key": "g_box",
    "text": "By then, the whole ruin was locked inside a box of steel and concrete, built in just 206 days.",
-   "at": 229.844,
-   "dur": 8.0
+   "at": 232.48,
+   "dur": 8.141
   },
   {
    "key": "g_rest",
    "text": "But one thing did not add up. The reactor had held 192 tonnes of fuel. The Foot was only a tiny part. So where was the rest?",
-   "at": 238.244,
-   "dur": 10.909
+   "at": 241.021,
+   "dur": 9.037
   },
   {
    "key": "g_drill",
    "text": "So scientists drilled through the walls, to look into the heart of the reactor. They pushed in a periscope, and a light.",
-   "at": 249.753,
-   "dur": 8.0
+   "at": 250.659,
+   "dur": 7.779
   },
   {
    "key": "g_empty",
    "text": "The reactor was gone. The great shaft was empty.",
-   "at": 258.653,
-   "dur": 3.273
+   "at": 259.337,
+   "dur": 3.576
   },
   {
    "key": "g_305",
    "text": "Much of what was left had gone down. Into room 305.",
-   "at": 263.126,
-   "dur": 4.727
+   "at": 264.113,
+   "dur": 4.515
   },
   {
    "key": "g_tons",
    "text": "The best estimates say at least sixty tonnes of uranium are in there. Buried under broken concrete, sand, and black lava.",
-   "at": 268.353,
-   "dur": 7.636
+   "at": 269.128,
+   "dur": 8.952
   },
   {
    "key": "n_wake",
    "text": "And then, thirty years later, that room began to wake up.",
-   "at": 276.589,
-   "dur": 4.0
+   "at": 278.68,
+   "dur": 4.301
   },
   {
    "key": "n_count",
    "text": "Sensors counted more and more neutrons coming out of it. In about four years, the number nearly doubled.",
-   "at": 281.189,
-   "dur": 6.545
+   "at": 283.581,
+   "dur": 7.565
   },
   {
    "key": "n_spark",
    "text": "Neutrons are like sparks. One spark splits an atom, and that throws out new sparks, which can split more.",
-   "at": 288.135,
-   "dur": 6.909
+   "at": 291.547,
+   "dur": 8.611
   },
   {
    "key": "n_why",
    "text": "But why now? For thirty years, rain leaked in through the old roof. Then, in 2016, a giant steel arch was pushed over the ruin. And the room began to dry.",
-   "at": 295.544,
-   "dur": 11.636
+   "at": 300.657,
+   "dur": 11.256
   },
   {
    "key": "n_dry",
    "text": "The best explanation is that in drier lava, the sparks find more fuel.",
-   "at": 307.58,
-   "dur": 4.727
+   "at": 312.313,
+   "dur": 5.475
   },
   {
    "key": "n_safe",
    "text": "It was not a bomb about to go off. Scientists said it stayed within safe limits, and by 2021 it had leveled off. But somebody has to keep watching.",
-   "at": 312.808,
-   "dur": 10.909
+   "at": 318.288,
+   "dur": 10.68
   },
   {
    "key": "r_sand",
    "text": "And the Elephant's Foot is changing too. The rock that once needed a bullet is slowly turning into something like sand.",
-   "at": 324.417,
-   "dur": 7.636
+   "at": 329.668,
+   "dur": 8.013
   },
   {
    "key": "r_dust",
    "text": "That is a new kind of danger. You can walk away from a rock. But you can breathe in dust.",
-   "at": 332.553,
-   "dur": 7.273
+   "at": 338.181,
+   "dur": 5.325
   },
   {
    "key": "r_drone",
    "text": "That is why the arch matters. And in February 2025, a drone tore a hole in it.",
-   "at": 340.326,
-   "dur": 6.545
+   "at": 344.007,
+   "dur": 6.861
   },
   {
    "key": "r_fix",
    "text": "Radiation outside stayed normal, and the hole has been covered. But the full repair is planned for 2030.",
-   "at": 347.271,
-   "dur": 6.909
+   "at": 351.268,
+   "dur": 7.16
   },
   {
    "key": "z_ask",
    "text": "So, could you go into that room today?",
-   "at": 354.98,
-   "dur": 2.909
+   "at": 359.228,
+   "dur": 2.637
   },
   {
    "key": "z_clock",
    "text": "Radiation fades with time. In 1986, about three minutes could kill you. By the year 2000, it would have taken around forty. Today, our best estimate is about an hour.",
-   "at": 358.589,
-   "dur": 11.636
+   "at": 362.565,
+   "dur": 12.728
   },
   {
    "key": "z_slow",
    "text": "That does not make it safe. It only means that it kills more slowly.",
-   "at": 370.726,
-   "dur": 5.091
+   "at": 375.793,
+   "dur": 4.515
   },
   {
    "key": "z_when",
    "text": "And the plutonium inside needs twenty-four thousand years, just to lose half of its power.",
-   "at": 376.416,
-   "dur": 5.455
+   "at": 380.908,
+   "dur": 7.416
   },
   {
    "key": "z_stay",
    "text": "So yes, a few people have stood in that room. With a mask, a plan, and a clock. But nobody can stay.",
-   "at": 382.471,
-   "dur": 8.0
+   "at": 388.924,
+   "dur": 7.885
+  },
+  {
+   "key": "z_sum",
+   "text": "So here is the final answer. The black shape is melted fuel, sand and concrete. It got there by melting its way down. And today, a few careful minutes may not kill you. But an hour could.",
+   "at": 397.509,
+   "dur": 13.112
+  },
+  {
+   "key": "z_moral",
+   "text": "And the lesson? One night of mistakes can take thousands of years to undo. And it was ordinary people who went in, so that it did not get worse.",
+   "at": 411.321,
+   "dur": 8.504
   },
   {
    "key": "z_end",
    "text": "The fire went out in 1986. But under Chernobyl, that room is still counting down.",
-   "at": 391.171,
-   "dur": 5.818
+   "at": 420.625,
+   "dur": 6.947
   }
  ],
- "duration": 399.59
+ "duration": 430.17
 }

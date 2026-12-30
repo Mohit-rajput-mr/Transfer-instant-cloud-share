@@ -47,7 +47,7 @@ def a_layers(t, s0, s1):
 def a_night(t, s0, s1):
     b = w("a_night", "exploded", 0, .90, -.05); k = w("a_night", "At", 0, .45)
     if t < b: stage("SITE", "SITE0"); site_night(moon=.6); EXP(.85)
-    else: q = t - b; stage("SITE", "SITE1"); site_night(moon=.4); fires(2.6 * math.exp(-q * 1.2) + .7); smoke(t, 1, 2.4 * math.exp(-q * .7) + 1, b - .05, fast=2.0); EXP(.6 + .9 * math.exp(-q * 6)); fill(t, b, (1, .82, .55), .16)
+    else: q = t - b; stage("SITE", "SITE1"); site_night(moon=.4); fires(2.6 * math.exp(-q * 1.2) + .7); smoke(t, 1, 2.4 * math.exp(-q * .7) + 1, b - .05, fast=2.0); EXP(.6 + .9 * math.exp(-q * 6)); fill(t, b, (255, 210, 140), .16)
     sh = .9 * math.exp(-max(0, t - b) * 1.5) if t > b else 0; cam(t, s0, s1, (-372, 196, 88), (-348, 168, 76), (-280, 8, 52), f0=46, shake=sh, sf=9)
 def unbroken(k=True):
     """Before the plate comes down: the plate is still up, room 305 is still empty."""
@@ -57,7 +57,7 @@ def a_lid(t, s0, s1):
     f, d = w("a_lid", "flew", 0, .42), w("a_lid", "came", 0, .78); e = CT["E1"]; cutset(t, "CUT1", "CUTF", key=.5); q = span(t, f - .15, d + .55); up = span(t, f - .15, f + .85); z = 28.3 + 17 * (1 - (1 - up) ** 2) if t < d - .1 else lerp(45.3, 30.3, span(t, d - .1, d + .55) ** 1.8); a = lerp(0, 75, sm(span(t, f + .3, d + .55))); set_run(0, 1); unbroken()
     e.location = (1.4 * q, 0, z); hit = max(0, t - d - .55); e.rotation_euler = (0, math.radians(a + (2.5 * math.exp(-hit * 5) * math.sin(hit * 22) if hit else 0)), 0); X["mapsh"].at(t - f); X["maps2"].at(t - f - .1); k = clamp((t - f + .15) * 5); X["mfire"].data.energy = 9000 * k * (.6 + math.exp(-max(0, t - f))); mapsmoke(t, f - .1, 1, 1.5)
     if t < f - .10: stage("CUTB", "CUT0"); setv(CT["core"], "amt", .7); lights_on(.25)
-    fill(t, f - .10, (1, .80, .5), .14)
+    fill(t, f - .10, (255, 204, 128), .14)
     if t < f - .15: e.location = (0, 0, 28.3 + .10 * noise.noise(V((t * 14, 0, 0)))); X["mfire"].data.energy = 1500
     j = (.5 * math.exp(-max(0, t - f) * 1.6) if t > f - .1 else .10) + (.45 * math.exp(-hit * 4) if hit else 0); x_, z_, h_ = MAP(t, [(s0, 0, 27, 44), (f - .1, 0, 28, 40), (f + 1, 0, 37, 52), (s1, 1, 32, 40)]); o = W_["cam"]; o.location.x += j * noise.noise(V((t * 11, 1, 1))); o.location.z += j * noise.noise(V((t * 11, 2, 1))); lab(t, (e.location.x, 0, e.location.z), "1,000 TONS", w("a_lid", "thousand", 0, .2), f + .1)
 @group("a_floor")
@@ -96,7 +96,13 @@ def b_wax(t, s0, s1):
     seq(t, s0, s1, (s0, a), (k, b))
 # ================= water
 @group("c_water")
-def c_water(t, s0, s1): b = w("c_water", "Big", 0, .22); f = w("c_water", "Some", 0, .48); cutset(t, "CUT1", key=.62); set_run(.52 + .06 * span(t, s0, s1), 0); MAP(t, [(s0, 5.3, 7.2, 6.0), (b, 3, 4.6, 9), (f, 0, 3.6, 15), (s1, 0, 5.4, 13)]); lab(t, (-4.5, 0, 3.9), "WATER", b, f + 1)
+def c_water(t, s0, s1):
+    b = w("c_water", "Big", 0, .22); f = w("c_water", "Some", 0, .48); cutset(t, "CUT1", key=.62); set_run(.52 + .06 * span(t, s0, s1), 0); lab(t, (-4.5, 0, 3.9), "WATER", b, f + 1); x_ = w("c_water", "explosion", 0, .92, -.02); q = t - x_
+    x0, z0, h0 = MAP(t, [(s0, 5.3, 7.2, 6.0), (b, 3, 4.6, 9), (f, 0, 3.6, 15), (x_ - .9, 0, 5.4, 13), (x_ + .5, 0, 22, 52), (s1 + .5, 0, 25, 58)])
+    if q > -.05:      # what they were afraid of: drawn as a thought, it never happened
+        stage("CUTB", "CUT1", "CUTF"); X["mapsh"].at(q); X["maps2"].at(q); X["mfire"].data.energy = 16000 * math.exp(-max(0, q) * 1.2); setv(bpy.data.materials["mplm"], "t", t * .3); setv(bpy.data.materials["mphm"], "t", t * .6); setv(bpy.data.materials["mplm"], "amt", .75); setv(bpy.data.materials["mphm"], "amt", .8)
+        X["mph"].at(t, (0, -1.5, 6), (0, 0, 34), 1.5, 3, 13, .34, (0, 0, 0), x_ - .05); X["mpl"].at(t, (0, 2, 12), (0, 0, 30), 2.6, 4, 16, .36, (0, 0, 0), x_ + .1); o = W_["cam"]; j = 1.0 * math.exp(-max(0, q) * 2); o.location.x += j * noise.noise(V((t * 12, 1, 1))); o.location.z += j * noise.noise(V((t * 12, 2, 1)))
+    fill(t, x_, (255, 214, 150), .12)
 def wade(t, y0, v=.42, sp=1.5, look_=(0, 0, 1.3)):
     """Three men in the flooded corridor, coming toward -y; torches in their hands."""
     for i, P in enumerate(Q["f"]):
@@ -111,7 +117,7 @@ def c_valves(t, s0, s1):
 @group("c_three")
 def c_three(t, s0, s1):
     q = t - s0; flood(t, 190, 130, 150); aimlight(FL["fill"], (.5, .2, 2.3), (0, 7, 1.2))
-    for i, P, p, h in wade(q, 7.2): h.y -= .16; aimlight(FL["torch"][i], h, (p.x * .4 + (.5, -.7, .3)[i] + .25 * math.sin(t * .9 + i), p.y - 5, .75)); k = (w("c_three", "Oleksiy", 0, .28), w("c_three", "Valeri", 0, .52), w("c_three", "And", 0, .76))[i]; e = (w("c_three", "Valeri", 0, .52), w("c_three", "And", 0, .76), s1)[i]; lab(t, p + V((.12, 0, 1.92)), ("ANANENKO", "BESPALOV", "BARANOV")[i], k, s1)
+    for i, P, p, h in wade(q, 7.2): h.y -= .16; aimlight(FL["torch"][i], h, (p.x * .4 + (.5, -.7, .3)[i] + .25 * math.sin(t * .9 + i), p.y - 5, .75)); k = (w("c_three", "Oleksiy", 0, .28), w("c_three", "Valeri", 0, .52), w("c_three", "And", 0, .76))[i]; e = (w("c_three", "Valeri", 0, .52), w("c_three", "And", 0, .76), s1)[i]; lab(t, p + V((.12, 0, 1.92)), ("OLEKSIY ANANENKO", "VALERI BESPALOV", "BORIS BARANOV")[i], k, e)
     cam(t, s0, s1, (.30, .6, 1.42), (.10, .2, 1.36), (0, 7.4, 1.28), (0, 5.6, 1.3), f0=44)
 @group("c_pipe")
 def c_pipe(t, s0, s1):
@@ -123,7 +129,7 @@ def c_pipe(t, s0, s1):
 @group("c_myth")
 def c_myth(t, s0, s1):
     q = t - s0; flood(t, 60, 0, 170); aimlight(FL["fill"], (.5, -2.0, 2.3), (0, 6, 1.1)); FL["exit"].data.energy = 900; aimlight(FL["exit"], (0, 15.5, 1.7), (0, 0, 1.1))
-    for i, P in enumerate(Q["f"]): y = 3.0 + .55 * q - i * 1.25; x = (-.1, .42, -.45)[i]; pose(P, "m_walk_slow_01", t, off=i * 23, speed=1.0, loc=(x, y, -.03), rz=180); h = V((x + .22, y + .42, 1.12)); aimlight(FL["torch"][i], h, (x, y + 5, .7)); lab(t, (x, y, 1.98), "SURVIVED", w("c_myth", "All", 0, .72), s1, "#7ee08a")
+    for i, P in enumerate(Q["f"]): y = 3.0 + .55 * q - i * 1.25; x = (-.1, .42, -.45)[i]; pose(P, "m_walk_slow_01", t, off=i * 23, speed=1.0, loc=(x, y, -.03), rz=180); h = V((x + .22, y + .42, 1.12)); aimlight(FL["torch"][i], h, (x, y + 5, .7))
     cam(t, s0, s1, (.35, -2.7, 1.55), (.2, -1.7, 1.5), (0, 6, 1.2), f0=46)
 class _S: st = None
 def steam(t, k):
@@ -138,7 +144,7 @@ def miners(t):
 @group("d_mine")
 def d_mine(t, s0, s1):
     k = w("d_mine", "right", 0, .60)
-    def a(x, y): stage("TUN", "TP"); sky("black"); EXP(.55); miners(t); cam(t, x, y, (.55, 3.0, 1.75), (.50, 3.7, 1.7), (-.02, 9, 1.05), f0=54)
+    def a(x, y): stage("TUN", "TP"); sky("black"); EXP(1.0); miners(t); cam(t, x, y, (.55, 3.0, 1.75), (.50, 3.7, 1.7), (-.02, 9, 1.05), f0=54)
     def b(x, y): cutset(t, "CUT1", "CUT3", key=.6); set_run(.70, .55); water(.3); MAP(t, [(x, 6, -8.6, 11), (x + .6, 6, -8.2, 13), (y, 5, -2, 30)]); lab(t, (6, 0, -9.4), "THE TUNNEL", x + .3, y)
     seq(t, s0, s1, (s0, a), (k, b))
 @group("d_never")
@@ -195,7 +201,7 @@ def chip_table(t, x):
         if o is TB["chip"] or o.name.startswith("chs"): b = Q.setdefault("cz", {}).setdefault(o.name, o.location.z); q = t - x - (.70 if o is TB["chip"] else .05 + .12 * i); o.location.z = b + (.4 if q < 0 else max(0, .12 - 4.9 * q * q))
         if o is TB["chip"]: o.rotation_euler = (0, 0, 0)
 @group("f_in")
-def f_in(t, s0, s1): chip_table(t, s0 - 9); TB["chip"].rotation_euler = (0, 0, (t - s0) * .22); m, u = w("f_in", "melted", 0, .32), w("f_in", "ten", 0, .72); cam(t, s0, s1, (.13, -.34, .19), (.05, -.235, .115), (0, 0, .030), f0=30); dof((0, -.03, .035), 5); lab(t, (-.028, -.01, .062), "SAND", w("f_in", "sand", 0, .4), s1); lab(t, (.030, 0, .066), "METAL", w("f_in", "metal", 0, .48), s1); lab(t, (.036, -.02, .030), "CONCRETE", w("f_in", "concrete", 0, .56), s1); lab(t, (-.034, -.03, .026), "10% URANIUM", u, s1, "#ffb24d")
+def f_in(t, s0, s1): chip_table(t, s0 - 9); TB["chip"].rotation_euler = (0, 0, (t - s0) * .22); m, u = w("f_in", "melted", 0, .32), w("f_in", "ten", 0, .72); cam(t, s0, s1, (.13, -.34, .19), (.05, -.235, .115), (0, 0, .030), f0=30); dof((0, -.03, .035), 5); lab(t, (-.017, -.016, .040), "SAND", w("f_in", "sand", 0, .4), s1); lab(t, (.010, -.012, .048), "METAL", w("f_in", "metal", 0, .48), s1); lab(t, (.021, -.022, .024), "CONCRETE", w("f_in", "concrete", 0, .56), s1); lab(t, (-.020, -.027, .016), "10% URANIUM", u, s1, "#ffb24d")
 # ================= the box, and the missing fuel
 @group("g_box")
 def g_box(t, s0, s1):
@@ -204,7 +210,7 @@ def g_box(t, s0, s1):
     MAP(t, [(s0, 0, 38, 62), (s1, 0, 33, 80)])
 def RTN(): return ["props", "props.001", "bm1", "bm2", "bk"] + ["tube%02d" % i for i in range(22)] + ["side", "side.001"]
 @group("g_rest")
-def g_rest(t, s0, s1): f = w("g_rest", "The", 1, .36); k = w("g_rest", "Foot", 0, .62); q = w("g_rest", "where", 0, .88, -.4); cutset(t, "CUT1", "CUT2", key=.6); water(.1); CT["glow"][3].data.energy = 160; MAP(t, [(s0, 0, 33, 80), (f, 0, 24, 40), (k - .3, 25, 8.2, 11), (q - .2, 25.6, 7.6, 9), (s1, 4, 20, 26)]); lab(t, (26.6, 0, 8.4), "THE FOOT", k, q)
+def g_rest(t, s0, s1): f = w("g_rest", "The", 1, .36); k = w("g_rest", "Foot", 0, .62); q = w("g_rest", "where", 0, .88, -.4); cutset(t, "CUT1", "CUT2", key=.6); water(.1); CT["glow"][3].data.energy = 160; MAPS(t, [(s0, 0, 33, 80), (f, 0, 24, 40), (k - .1, 25, 8.4, 11), (q - .2, 25.4, 8.2, 9), (s1, 4, 20, 26)]); lab(t, (26.6, 0, 8.4), "THE FOOT", k, q)
 @group("g_drill")
 def g_drill(t, s0, s1):
     p, l = w("g_drill", "They", 0, .62), w("g_drill", "light", 0, .92, -.2); cutset(t, "CUT1", "CUT2", "CUTD", "CUTP", key=.52); water(.1); x = lerp(16.5, 13.2, ease(t, s0 - .5, s0 + .4)) if t < s0 + .4 else lerp(13.2, 8.4, ease(t, s0 + .4, p)) if t < p else lerp(8.4, 6.6, ease(t, p, s1)); X["drill"][0].location = X["drill"][0].location; [setattr(o, "delta_location", (x, 0, 18.2)) for o in X["drill"]]; X["dl"].delta_location = (x - .5, 0, 18.2); X["dl"].data.energy = 9000 * ease(t, l, l + .5)
@@ -214,7 +220,7 @@ def g_empty(t, s0, s1): u = span(t, s0, s1); cutset(t, "CUT1", "CUT2", key=0, ni
 @group("g_305")
 def g_305(t, s0, s1): d = w("g_305", "Into", 0, .62); cutset(t, "CUT1", "CUT2", key=.5); water(.1); CT["glow"][0].data.energy = 120; MAP(t, [(s0, 0, 23, 24), (d, 0, 12, 14), (s1, 1, 11, 11)]); lab(t, (4.5, 1, 11.2), "ROOM 305", d + .1, s1)
 @group("g_tons")
-def g_tons(t, s0, s1): cutset(t, "CUT1", "CUT2", key=.45); water(.1); CT["glow"][0].data.energy = 160; q = ease(t, s0, s1); look((-5 + 7 * q, -7.6 + .6 * q, 12.6), (-2 + 5 * q, 2.6, 9.7), 36)
+def g_tons(t, s0, s1): cutset(t, "CUT1", "CUT2", key=.62); water(.1); CT["glow"][0].data.energy = 300; q = ease(t, s0, s1); look((2.2 + 4.0 * q, -5.0 + .6 * q, 12.7 - .4 * q), (5.2 + 2.2 * q, 2.6, 9.6), 36)
 # ================= the room wakes up
 def dim305(t, k=.22, n=0): cutset(t, "CUT1", "CUT2", *(["NEU"] if n else []), key=k); water(.1); neutrons(t, n)
 @group("n_wake")
@@ -223,12 +229,12 @@ def n_wake(t, s0, s1): k = w("n_wake", "wake", 0, .8, -.1); dim305(t, .26 - .1 *
 def n_count(t, s0, s1):
     u = span(t, s0, s1); dim305(t, .22, 60 + 160 * u); l = CT["glow"][0]; l.data.color = (.25, .55, 1); l.data.energy = 2200 + 2600 * u; look((4.6, -5.2, 11.4), (4.2 + .4 * u, 2, 10.0), 40 - 3 * u)
 @group("n_spark")
-def n_spark(t, s0, s1): stage("INS"); sky("black"); EXP(.45); inside_at(t - s0 + .4, "demo"); cam(t, s0, s1, (-.6, -8.6, .5), (.4, -7.4, .3), (0, 2, 0), f0=44)
+def n_spark(t, s0, s1): stage("INS"); sky("black"); EXP(.45); k = w("n_spark", "splits", 0, .4, 0) - s0; inside_at(float(np.interp(t - s0, (0, 1.2, k, k + .15, k + 1.9, k + 3.6, k + 4.6, k + 5.4), (-.3, .1, 1.2, 1.55, 2.0, 2.8, 4.5, 6.0))), "demo"); cam(t, s0, s1, (-.6, -8.6, .5), (.4, -7.4, .3), (0, 2, 0), f0=44)
 @group("n_why")
 def n_why(t, s0, s1):
     r, a = w("n_why", "For", 0, .12), w("n_why", "Then", 0, .48); d = w("n_why", "And", 0, .86); u = ease(t, a + .1, d - .1); cutset(t, "CUT1", "CUT2", "CUTR", "ARCH", night=.22, key=1.0); water(.1 + .1 * (1 - u)); X["arch"].location = (0, lerp(1500, -4, 1 - (1 - u) ** 1.6), 0); X["archl"].data.energy = 90000 * u; rain_at(t, 1.0, 1 - ease(t, d - .8, d + .4))
     if u > .5: q = X["rr"]; rain_out(t)
-    MAP(t, [(s0, 0, 26, 60), (r + .6, 0, 34, 56), (a - .1, 0, 26, 52), (a + 1.6, 0, 46, 138), (d - .2, 0, 48, 142), (s1, 0, 24, 44)]); lab(t, (-40, 0, 92), "THE NEW ARCH  2016", a + 1.6, d)
+    MAP(t, [(s0, 0, 26, 60), (r + .6, 0, 34, 56), (a - .1, 0, 26, 52), (a + 1.6, 0, 46, 138), (d - .2, 0, 48, 142), (s1, 0, 24, 44)]); lab(t, (-40, 0, 92), "THE NEW ARCH", d - 1.9, d)
 def rain_out(t):
     r = X["rr"]; z = 150 - ((r[:, 2] + t * 1.15) % 1) * 151; x = r[:, 0] * 340 - 170; sn = np.sqrt(np.clip(1 - (np.abs(x) / 128) ** 2.2, 0, 1)); ok = z > 106 * sn + 1; X["rain"].set(np.stack([x, r[:, 1] * 30 - 2, z], 1), None, np.stack([ok * 2.2, ok * 2.2, ok * 2.4], 1))
 @group("n_dry")
@@ -253,11 +259,11 @@ def crumble(t, x):
 def r_dust(t, s0, s1): k = w("r_dust", "But", 0, .62); h = visitor(t, s0, False); room(t, "RP", "RDUST", torch=((1.6, -2.9, 1.5), (-1.6, -1.6, 1.4)), e=520, fill=30, rim=170, ang=60); setv(RM["lava"], "sand", .9); dust_at(t * 2, 1.5); cam(t, s0, s1, (-.55, -2.85, 1.45), (-1.0, -2.55, 1.55), (-1.6, -1.5, 1.35), (-2.1, -1.65, 1.58), f0=40, f1=32); dof((-1.7, -2.0, 1.5), 3)
 @group("r_drone")
 def r_drone(t, s0, s1):
-    k = w("r_drone", "drone", 0, .8); u = ease(t, s0 + .2, k - .7); arch_day(t, k + .62); p, g = V((0, -230, 58)).lerp(V((118, -150, 178)), u), V((0, 0, 46)).lerp(V((38, 34, 84)), u); W_["sh"] = 1.6 * math.exp(-(t - k - .62) * 2.2) if t > k + .62 else 0; look(p + V((0, 0, W_["sh"] * noise.noise(V((t * 9, 0, 0))))), g, lerp(34, 38, u))
+    k = w("r_drone", "drone", 0, .8); u = ease(t, s0 + .2, k - .7); z_ = ease(t, k - 1.5, k - .1); arch_day(t, k + .62); p, g = V((0, -230, 58)).lerp(V((118, -150, 178)), u), V((0, 0, 46)).lerp(V((38, 34, 84)), u); W_["sh"] = 1.6 * math.exp(-(t - k - .62) * 2.2) if t > k + .62 else 0; look(p + V((0, 0, W_["sh"] * noise.noise(V((t * 9, 0, 0))))), g.lerp(X["hit"][0], z_), lerp(lerp(34, 38, u), 17, z_))
 def arch_day(t, t0): cutset(t, "CUT1", "CUT2", "ARCH", "ADR", night=.30, key=1.0); X["arch"].location = (0, 0, 0); X["archl"].data.energy = 90000; water(.1); drone_at(t, t0); X["cover"].hide_render = True
 @group("r_fix")
 def r_fix(t, s0, s1):
-    k = w("r_fix", "covered", 0, .55); d0 = w("r_drone", "drone", 0, .8) + .62; arch_day(t, d0); X["hpl"].at(t, X["hit"][0] + V((0, 0, 2)), (3, 0, 9), 6.5, 2.0, 9, .16, (6, 0, 0), d0, s0 - .5); q = ease(t, k - .5, k + .5); c = X["cover"]; c.hide_render = t < k - .5; c.location = X["hit"][1] * 34 * (1 - q); X["hfire"].data.energy *= 1 - ease(t, s0, k - .5); [o.__setattr__("hide_render", True) for o in X["hph"].o if t > k]; cam(t, s0, s1, (118, -150, 178), (100, -118, 166), (38, 34, 84), (44, 36, 88), f0=38)
+    k = w("r_fix", "covered", 0, .55); d0 = w("r_drone", "drone", 0, .8) + .62; arch_day(t, d0); X["hpl"].at(t, X["hit"][0] + V((0, 0, 2)), (3, 0, 9), 6.5, 2.0, 9, .16, (6, 0, 0), d0, s0 - .5); q = ease(t, k - .5, k + .5); c = X["cover"]; c.hide_render = t < k - .5; c.location = X["hit"][1] * 34 * (1 - q); X["hfire"].data.energy *= 1 - ease(t, s0, k - .5); drop(X["hph"]) if t > k - .3 else None; H_ = X["hit"][0]; cam(t, s0, s1, (118, -150, 178), (100, -118, 166), tuple(H_), tuple(H_.lerp(V((44, 36, 88)), .5)), f0=17, f1=32)
 # ================= the answer
 @group("z_ask")
 def z_ask(t, s0, s1): room(t, "RDUST", torch=((-3.6, -2.4, 1.5), (-.2, -.3, .8)), e=800, fill=22, rim=20, ang=42); setv(RM["lava"], "sand", .6); dust_at(t); cam(t, s0, s1, (-4.6, -1.9, 1.62), (-3.0, -2.0, 1.6), (-.1, -.3, .9), f0=48, shake=.03)
@@ -269,13 +275,36 @@ def watch_at(m):
 @group("z_slow")
 def z_slow(t, s0, s1): u = span(t, s0, s1); room(t, "RDUST", torch=((2.0 - 2.4 * u, -3.0, 1.7), (.1, -.5, .6)), e=620, fill=16, rim=30, ang=44); setv(RM["lava"], "sand", .6); dust_at(t); cam(t, s0, s1, (.35, -2.75, .9), (.25, -2.45, .9), (.08, 0, .82), f0=46)
 @group("z_when")
-def z_when(t, s0, s1): u = span(t, s0, s1); room(t, "RDUST", torch=((2.6 * math.cos(u * 9 + .6), -2.9, 1.9 + .3 * math.sin(u * 9)), (.1, -.4, .7)), e=640, fill=12, rim=26, ang=46); setv(RM["lava"], "sand", .6 + .4 * u); dust_at(t * 5); cam(t, s0, s1, (.25, -2.45, .9), (.10, -2.0, .86), (.08, 0, .80), f0=46)
+def z_when(t, s0, s1):      # days and nights race over the ruin; the small light under it hardly fades
+    u = span(t, s0, s1); d = .5 + .5 * math.sin((t - s0) * 6.8 - 1.2); cutset(t, "CUT1", "CUT2", "ARCH", night=.05 + .30 * d, key=.22 + .85 * d); water(.1); X["arch"].location = (0, -4, 0); X["archl"].data.energy = 9000 + 80000 * d; CT["glow"][3].data.energy = 900 * (1 - .3 * u); MAPS(t, [(s0, 0, 44, 136), (s0 + .7, 0, 42, 130), (s1, 23, 12, 30)])
 @group("z_stay")
 def z_stay(t, s0, s1):
     k = w("z_stay", "But", 0, .74); P = Q["a"]
     if t < k: h = visitor(t, s0, False); torch = (h, FOOT)
     else: q = t - k; p = (-2.35 - .75 * max(0, q - .3), -1.75, 0); pose(P, "m_walk_neutral", t, loc=p, rz=lerp(80, 270, sm(q / .7))); Q["torch"].location = (0, 0, -9); torch = ((p[0] - .4, -1.8, 1.2), (p[0] - 4, -1.6, .8))
     room(t, "RP", "RDUST", torch=torch, e=600, ang=44, fill=30, rim=150); setv(RM["lava"], "sand", .6); dust_at(t); cam(t, s0, s1, (2.5, -3.0, 1.45), (2.8, -3.0, 1.45), (-.9, -.8, 1.0), f0=48)
+@group("z_sum")
+def z_sum(t, s0, s1):      # the three questions of the opening, answered with the three pictures that belong to them
+    h, n = w("z_sum", "It", 0, .42), w("z_sum", "And", 0, .62)
+    def a(x, y): room(t, "RDUST", torch=((-2.0 + .5 * span(t, x, y), -2.9, 1.8), (0, -.2, .8)), e=1000, fill=26, rim=70, ang=46); setv(RM["lava"], "sand", .6); dust_at(t); cam(t, x, y, (.45, -3.0, 1.0), (.35, -2.5, .95), (.08, 0, .88), f0=50)
+    def b(x, y): cutset(t, "CUT1", key=.5); set_run(lerp(.05, 1, span(t, x, y - .3)), 0); water(.2); MAPS(t, [(x, 3, 11, 18), (lerp(x, y, .45), 15, 10.2, 12), (y - .1, 25.6, 8.4, 8)])
+    def c(x, y): torch = (visitor(t, x, False), FOOT); room(t, "RP", "RDUST", torch=torch, e=600, ang=44, fill=34, rim=150); setv(RM["lava"], "sand", .6); dust_at(t); cam(t, x, y, (1.7, -3.05, 1.35), (.9, -3.0, 1.4), (-1.0, -.9, 1.05), f0=48)
+    seq(t, s0, s1, (s0, a), (h, b), (n, c))
+@group("z_moral")
+def z_moral(t, s0, s1):      # one night -> thousands of years -> the people who went in
+    o, y_, p = w("z_moral", "One", 0, .12), w("z_moral", "can", 0, .28), w("z_moral", "And", 1, .52); m = w("z_moral", "so", 0, .80)
+    def a(x, y):
+        q = t - o - .55
+        if q < 0: stage("SITE", "SITE0"); site_night(moon=.6); EXP(.85)
+        else: stage("SITE", "SITE1"); site_night(moon=.4); fires(2.6 * math.exp(-q * 1.2) + .7); smoke(t, 1, 2.4 * math.exp(-q * .7) + 1, o + .5, fast=2.0); EXP(.6 + .9 * math.exp(-q * 6))
+        fill(t, o + .55, (255, 210, 140), .16); cam(t, x, y, (-366, 190, 86), (-352, 172, 78), (-280, 8, 52), f0=46, shake=.7 * math.exp(-max(0, q) * 1.5) if q > 0 else 0, sf=9)
+    def b(x, y): d = .5 + .5 * math.sin((t - x) * 6.8 - 1.2); cutset(t, "CUT1", "CUT2", "ARCH", night=.05 + .30 * d, key=.22 + .85 * d); water(.1); X["arch"].location = (0, -4, 0); X["archl"].data.energy = 9000 + 80000 * d; CT["glow"][3].data.energy = 700; MAP(t, [(x, 0, 42, 118), (y, 0, 44, 134)])
+    def c(x, y):
+        flood(t, 190, 130, 150); aimlight(FL["fill"], (.5, .2, 2.3), (0, 7, 1.2))
+        for i, P, p_, h in wade(t - x, 5.6): h.y -= .16; aimlight(FL["torch"][i], h, (p_.x * .4 + (.5, -.7, .3)[i], p_.y - 5, .75))
+        cam(t, x, y, (.20, .3, 1.42), (.10, .1, 1.38), (0, 6.4, 1.3), f0=44)
+    def d(x, y): stage("TUN", "TP"); sky("black"); EXP(1.0); miners(t); cam(t, x, y, (.50, 3.9, 1.72), (.46, 4.5, 1.68), (-.02, 9.4, 1.05), f0=50)
+    seq(t, s0, s1, (s0, a), (y_, b), (p, c), (m, d))
 @group("z_end")
 def z_end(t, s0, s1):
     k = w("z_end", "But", 0, .30)

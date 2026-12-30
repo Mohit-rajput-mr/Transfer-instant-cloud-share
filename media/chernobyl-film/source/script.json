@@ -441,6 +441,22 @@
   "cut": "land"
  },
  {
+  "key": "z_sum",
+  "text": "So here is the final answer. The black shape is melted fuel, sand and concrete. It got there by melting its way down. And today, a few careful minutes may not kill you. But an hour could.",
+  "emo": 0.65,
+  "gap": 0.7,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "z_moral",
+  "text": "And the lesson? One night of mistakes can take thousands of years to undo. And it was ordinary people who went in, so that it did not get worse.",
+  "emo": 0.65,
+  "gap": 0.8,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
   "key": "z_end",
   "text": "The fire went out in 1986. But under Chernobyl, that room is still counting down.",
   "say": "The fire went out in nineteen eighty-six. But under Chernobyl, that room is still counting down.",

@@ -19,6 +19,7 @@
 | Foot now more like sand | Elephant's Foot (2021 description) |
 | Drone 14 Feb 2025, hole, radiation normal, hole covered, full repair planned for 2030 | WNA; World Nuclear News |
 | 1986: 3 min · 2000: about 40 min (700 R/h) · today: about 1 hour | 2000 value: Elephant's Foot. **Today = our own estimate** (700 R/h faded by caesium-137 → about 385 R/h → about 70 min). The film and the label say "our estimate" |
+| Ending: "a few careful minutes may not kill you, but an hour could" | Follows from the same 700 R/h (2000) and our estimate for today; not advice, any stay is harmful |
 | Plutonium: 24,000 years to lose half | Pu-239 half-life |
 
 Drawn, not photographed: the building is a simplified cutaway; neutrons, their blue color and the lava's inside are drawn to show the idea;

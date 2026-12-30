@@ -26,6 +26,7 @@ def smoke_mat(name, rgb=(.05, .045, .042), hot=0.0):
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 1; bp.inputs["Distance"].default_value = .35; L.new(nz.outputs["Fac"], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
     b.inputs["Emission Color"].default_value = (1, .24, .04, 1); L.new(mth(N, L, "MULTIPLY", mth(N, L, "POWER", nz.outputs["Fac"], 3), valnode(m, "hot", hot)), b.inputs["Emission Strength"]); return m
 PEND = {}
+def drop(p): PEND.pop(id(p), None); [setattr(o, "hide_render", True) for o in p.o]
 def flush(): [s.draw(*a, **k) for s, a, k in PEND.values()]; PEND.clear()
 class Plume:
     """Round soft cards that rise, grow and drift; always turned to the camera; a pure function of time."""

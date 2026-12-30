@@ -6,7 +6,7 @@ from extra import *
 from room import build_room
 from sets2 import *
 from cut import build_cut
-from site_ import build_site, site_night, site_day, fog_col, flush
+from site_ import drop,  build_site, site_night, site_day, fog_col, flush
 STN += ["SITE", "SITE0", "SITE1", "HELI", "CUTB", "CUT0", "CUT1", "CUT2", "CUT3", "CUTF", "CUTD", "CUTR", "NEU", "ADR", "CUTP", "ARCH", "ROOM", "RP", "RP2", "RGUN", "RBOT", "RDUST", "RMET", "RWAT", "FLOOD", "FP", "TUN", "TP", "TAB", "INS"]
 NOW = {"t": 0.0}; Q = {}
 CLOTH = (.86, .84, .76)
@@ -46,6 +46,9 @@ def MAP(t, keys, fov=34):
     """The cutaway, straight on.  keys = (time, x, z, height of the picture in metres)."""
     x, z, h = (herm([(k[0], (k[1], k[2], 0), 0, math.log(k[3])) for k in keys], t, 1).x, herm([(k[0], (k[1], k[2], 0), 0, 0) for k in keys], t, 1).y, math.exp(herm([(k[0], 0, 0, math.log(k[3])) for k in keys], t, 3)))
     look((x * .965, -h / (2 * math.tan(math.radians(fov / 2))), z + h * .05), (x, 0, z), fov); return x, z, h
+def MAPS(t, keys, fov=34):
+    """Like MAP, but the camera comes to rest at every key (no swing past it)."""
+    i = max([0] + [j for j, k in enumerate(keys[:-1]) if t >= k[0]]); a, b = keys[i], keys[i + 1]; u = ease(t, a[0], b[0]); x, z, h = lerp(a[1], b[1], u), lerp(a[2], b[2], u), math.exp(lerp(math.log(a[3]), math.log(b[3]), u)); look((x * .965, -h / (2 * math.tan(math.radians(fov / 2))), z + h * .05), (x, 0, z), fov); return x, z, h
 def cutset(t, *names, night=.05, key=1.0, power=0.0):
     stage("CUTB", *names); sky("kloofendal_overcast_puresky", 0, night, (.55, .72, 1)); lights_on(power); CT["key"].data.energy = 60000 * key; CT["front"].data.energy = 9000 * key; setv(CT["wm"], "t", t * .35); EXP(.25)
 FOOT = V((.1, -.35, .75))
