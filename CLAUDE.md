@@ -23,6 +23,7 @@
 - **Engine video (any engine film / new version)?** Follow `media/ENGINE_FILM_RULES.md` (owner 2026-12-05, hard rule): same
   layout, only engines change; NO metal vibration; slight bass; every engine its own researched voice; we supervise the sound.
 - **Owner sent a YouTube link?** `python3 media/kit/yt_look.py <url> <dir>` (transcript + chapters + small frames every ~2 s), then `node media/kit/yt_watch.cjs <url> <dir> [step]` (plays it in the sandbox browser: sharp 720p frame every step s). Download itself is blocked from the cloud.
+  **If YouTube shows "confirm you're not a bot" (2026-12-30: both tools blocked):** `python3 media/kit/yt_gemini.py <url> <length_s> <scratch_dir>` = full narration + every shot in words through Gemini (key is a network secret); 3 real stills: `i.ytimg.com/vi/<id>/maxres1|2|3.jpg`.
 - **Owner sent an Instagram / Facebook reel link?** `node media/kit/reel_watch.cjs <url> <dir> [step]` (caption + a frame every step s, logged out). No audio/transcript: ask the owner to attach the file if the words matter or the page shows a login wall.
 - **Owner attached a reference video ("make this")?** Follow `media/REFERENCE_FILM_RULES.md` (owner 2026-12-01, hard rule):
   same topic/facts/beats, but OUR OWN words, gags and sound — never copy their lines, jokes shot-for-shot or any audio
