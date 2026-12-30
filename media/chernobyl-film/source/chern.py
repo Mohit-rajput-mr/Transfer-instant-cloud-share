@@ -7,7 +7,7 @@ from room import build_room
 from sets2 import *
 from cut import build_cut
 from site_ import build_site, site_night, site_day, fog_col, flush
-STN += ["SITE", "SITE0", "SITE1", "HELI", "CUTB", "CUT0", "CUT1", "CUT2", "CUT3", "CUTF", "CUTD", "CUTR", "CUTP", "ARCH", "ROOM", "RP", "RP2", "RGUN", "RBOT", "RDUST", "RMET", "RWAT", "FLOOD", "FP", "TUN", "TP", "TAB", "INS"]
+STN += ["SITE", "SITE0", "SITE1", "HELI", "CUTB", "CUT0", "CUT1", "CUT2", "CUT3", "CUTF", "CUTD", "CUTR", "NEU", "ADR", "CUTP", "ARCH", "ROOM", "RP", "RP2", "RGUN", "RBOT", "RDUST", "RMET", "RWAT", "FLOOD", "FP", "TUN", "TP", "TAB", "INS"]
 NOW = {"t": 0.0}; Q = {}
 CLOTH = (.86, .84, .76)
 def person(key, name, cl, loc, rz, tint=CLOTH, mask=True, wet=False, dirt=.25):
@@ -20,12 +20,16 @@ def pose(P, clip, t, **k):
 def build():
     start(); sc = bpy.context.scene; build_site(); build_heli(coll("HELI")); B = build_cut(); build_ruin(B[3]); dress_lights(); build_map_extra(); r = coll("ROOM"); build_room(r); mk = load_mask(r); build_room_extra(); [f(coll(k)) for f, k in ((build_flood, "FLOOD"), (build_tunnel, "TUN"), (build_table, "TAB"), (build_inside, "INS"))]
     c = coll("RP"); Q["a"], Q["b"] = person("m1", "ra", c, (0, 0, 0), 0), person("m2", "rb", coll("RP2"), (0, 0, 0), 0, (.62, .58, .46)); t = Q["torch"] = fit(glb_mesh(A("glb", "torch.glb"), "torchA", c), .16, 1, False); t.hide_render = False
-    c = coll("FP"); Q["f"] = [person(k, "f" + k, c, (0, 0, 0), 0, (.10, .11, .12), True, True, .1) for k in ("m1", "m2", "m3")]
-    c = coll("TP"); Q["m"] = [person(k, "t" + k, c, (0, 0, 0), 0, (.40, .35, .28), False, False, .6) for k in ("m2", "m3")]
-    c = coll("CUTP"); Q["c"] = [person("doc", "cdoc", c, (0, 0, 0), 0, (1, 1, 1), False, False, 0), person("m2", "cm2", c, (0, 0, 0), 0, CLOTH, False), person("m3", "cm3", c, (0, 0, 0), 0, CLOTH, False)]
+    c = coll("FP"); Q["f"] = [person(k, "f%d" % i, c, (0, 0, 0), 0, (.10, .11, .12), True, True, .1) for i, k in enumerate(("m1", "m2", "m1"))]
+    c = coll("TP"); Q["m"] = [person(k, "t" + k, c, (0, 0, 0), 0, (.40, .35, .28), False, False, .6) for k in ("m2", "m1")]
+    c = coll("CUTP"); Q["c"] = [person("doc", "cdoc", c, (0, 0, 0), 0, (1, 1, 1), False, False, 0), person("m2", "cm2", c, (0, 0, 0), 0, CLOTH, False), person("m1", "cm3", c, (0, 0, 0), 0, CLOTH, False)]
     [o.__setattr__("hide_render", o.hide_render) for o in ()]; W = TB["watch"]; e = Q["watch"] = bpy.data.objects.new("watchE", None); cw = coll("RWAT"); cw.objects.link(e)
     for o in TB["wparts"]: move_to(o, cw); o.parent = e
     for m in bpy.data.materials: m.use_backface_culling = False
+def hand0(n):
+    """Where the hand points in the scanned model (so that 0 really is 12 o'clock)."""
+    if n not in Q.setdefault("h0", {}): v = max((q.co for q in TB["watch"][n].data.vertices), key=lambda c: math.hypot(c.x, c.z - .03)); Q["h0"][n] = math.atan2(v.x, v.z - .03)
+    return Q["h0"][n]
 def EXP(v): bpy.context.scene.view_settings.exposure = v
 def stage(*n): show_only(*n)
 def group(k): return lambda f: (GROUPS.append((k, lambda *a: (f(*a), flush()))), f)[1]
@@ -49,6 +53,8 @@ def room(t, *names, torch=None, e=900, rim=40, fill=25, ang=34, exp=.15):
     stage("ROOM", *names); sky("black"); EXP(exp); setv(RM["lava"], "sand", 0); RM["fill"].data.energy = fill; RM["rim"].data.energy = rim; RM["pop"].data.energy = 0; RM["flash"].data.energy = e; RM["flash"].data.spot_size = math.radians(ang)
     if torch: aimlight(RM["flash"], *torch)
 def reset_state():
+    for n in RTN(): o = bpy.data.objects[n]; o.delta_location = (0, 0, 0); o.hide_render = False
+    if _S.st: [setattr(o, "hide_render", True) for o in _S.st.o]
     EXP(0.0); CT["E1"].location = (1.4, 0, 30.3); CT["E1"].rotation_euler = (0, math.radians(75), 0); bpy.data.objects["OR1"].location = (-.6, 0, 11.35); bpy.data.objects["OR1"].rotation_euler = (0, math.radians(4), 0); [setattr(bpy.data.objects[n], 'hide_render', False) for n in ('rb1', 'rb2', 'h305')]; CT['glow'][0].data.color = (1, .32, .06); set_run(1, 1); X["mfire"].data.energy = 0; setv(ST["smk"], "amt", .7); setv(ST["smh"], "amt", .7); X["archl"].data.energy = 0; water(1.0); X["dl"].data.energy = 0; setv(CT["core"], "amt", .0); [setattr(q, "hide_render", False) for q in RT]
 def water(k):
     for o in CT["water"]: o.scale = (1, 1, max(.02, k))

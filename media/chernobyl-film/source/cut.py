@@ -56,7 +56,7 @@ def build_cut():
         S(*sorted((sx * 19.4, sx * 20.0)), 9.0, 13.4, y0=(9 if sx > 0 else 0)); S(*sorted((sx * 30.5, sx * 31.1)), 6.0, 13.4, y0=(0 if sx < 0 else 0)); S(*sorted((sx * 22, sx * 22.6)), -.3, 5.6)
     S(-38, 38, -5, 41, y0=D, y1=D + .8); [S(x, x + .7, -.3, 5.6, y0=3 + 5 * i, y1=3.8 + 5 * i) for x in (-6.5, 0, 6) for i in range(4)]
     # earth and the miners' tunnel under the foundation
-    o = slab(b, -80, 80, -60, -11.6, earth, earth); S_ = lambda *a: slab(b, *a, earth, earth); S_(-80, -38, -11.6, 0); S_(38, 80, -11.6, 0); S_(-38, -9, -11.6, -7.5); S_(22, 38, -11.6, -7.5); box("gr", (0, 60, -.05), (400, 78, .1), earth, b)
+    o = slab(b, -260, 260, -60, -11.6, earth, earth); S_ = lambda *a: slab(b, *a, earth, earth); S_(-260, -38, -11.6, 0); S_(38, 260, -11.6, 0); S_(-38, -9, -11.6, -7.5); S_(22, 38, -11.6, -7.5); box("gr", (0, 1021, -.05), (2600, 2000, .1), earth, b)
     CT["ground"] = o
     # ---- pools: dark water on two floors, with the steam pipes that end under water
     wm = bpy.data.materials.new("pool"); wm.use_nodes = True; N, L = nodes(wm); q = N["Principled BSDF"]; q.inputs["Base Color"].default_value = (.010, .055, .060, 1); q.inputs["Roughness"].default_value = .06; q.inputs["Alpha"].default_value = .86; bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .25; nz = N.new("ShaderNodeTexNoise"); nz.noise_dimensions = "4D"; nz.inputs["Scale"].default_value = 1.4; tc = N.new("ShaderNodeTexCoord"); L.new(tc.outputs["Object"], nz.inputs["Vector"]); L.new(valnode(wm, "t"), nz.inputs["W"]); L.new(nz.outputs["Fac"], bp.inputs["Height"]); L.new(bp.outputs[0], q.inputs["Normal"]); CT["wm"] = wm

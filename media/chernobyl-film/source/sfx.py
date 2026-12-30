@@ -1,7 +1,7 @@
-# Sound for the plane-ceiling film, synthesized here (no samples), timed from the voice (vo/lines.json, vo/words.json) like shots.py.
-# Writes extra.wav (jets, wind, engines, cabin, alarms) and music.wav (a suspense score), 48 kHz stereo, for kit/synth.py.
-# Rules: engines are smooth air and a little bass, never rattling metal; when the engines stop, everything stops.
-import json, os, wave
+# Sound for the Chernobyl film, synthesized here (no samples), timed from the voice (vo/lines.json, vo/words.json) like shots.py.
+# Writes extra.wav (rooms, fire, water, steel, Geiger clicks) and music.wav (a suspense score), 48 kHz stereo, for kit/synth.py.
+# Rules: every sound has its thing in the picture; the Geiger clicks tell how close the Foot is; silence before the answers.
+import json, math, os, wave
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
 SR = 48000
@@ -10,7 +10,7 @@ d_ = json.load(open(LK("lines"))); LN = {l["key"]: (l["at"], l["dur"]) for l in 
 def W(k, w, n=0):   # the exact word first ("The" is not "the" and not "There"), then any spelling, then a word that starts like it
     c = lambda x: x[0].strip(",.?!:;'\""); f = (lambda x: c(x) == w, lambda x: c(x).lower() == w.lower(), lambda x: c(x).lower().startswith(w.lower())); h = next(q for q in ([x for x in WD[k] if g(x)] for g in f) if len(q) > n); return T[k] + h[n][1]
 nx = lambda k: T[KEYS[KEYS.index(k) + 1]] if k != KEYS[-1] else E[k]
-dur = d_["duration"] + 0.6; N = int(dur * SR) + SR; out = np.zeros((2, N)); wet = np.zeros((2, N)); rng = np.random.default_rng(41); tt = np.arange(N) / SR
+dur = d_["duration"] + 0.6; N = int(dur * SR) + SR; out = np.zeros((2, N)); wet = np.zeros((2, N)); rng = np.random.default_rng(86); tt = np.arange(N) / SR
 bp = lambda x, lo, hi, o=2: sosfilt(butter(o, [lo, hi], "bandpass", fs=SR, output="sos"), x)
 lpf = lambda x, fc: sosfilt(butter(2, fc, "lowpass", fs=SR, output="sos"), x); norm = lambda a: a / (np.abs(a).max() + 1e-9); n_ = lambda d: int(d * SR)
 def dec(d, k): return np.exp(-np.arange(n_(d)) / SR * k)
@@ -30,102 +30,98 @@ def bed(lo, hi, g, m, wob=0.0):
     if wob: x *= 1 + wob * np.interp(tt[q], np.arange(0, dur + 3, 0.9), rng.uniform(-1, 1, len(np.arange(0, dur + 3, 0.9))))
 def hum(fs, g, m): q = cutm(m); out[:, q] += sum(a * np.sin(2 * np.pi * f * tt[q] + p) for p, (f, a) in enumerate(fs)) * m[q] * g
 # ---------------------------------------------------------------- the places
-def fly(a, b, g=1.0, bright=1.0, f=0.3):   # beside an airliner: a deep smooth rush of air, a little bass under it
-    m = win(a, b, f); bed(38, 130, 0.050 * g, m, 0.12); bed(150, 900, 0.034 * g, m, 0.2); bed(900, 4200, 0.0075 * g * bright, m, 0.3)
-def nightjet(a, b, g=1.0): fly(a, b, 0.7 * g, 0.6)
-def wind(a, b, g=1.0, f=0.4): m = win(a, b, f); bed(240, 1300, 0.024 * g, m, 0.6); bed(1300, 4600, 0.006 * g, m, 0.8)
-def cabin(a, b, g=1.0, f=0.2): m = win(a, b, f); bed(60, 260, 0.036 * g, m, 0.05); bed(260, 1100, 0.012 * g, m, 0.08); bed(2500, 6500, 0.0022 * g, m)
-def tunnel(a, b, g=1.0): m = win(a, b, 0.25); bed(320, 1700, 0.020 * g, m, 0.35); bed(70, 200, 0.018 * g, m, 0.2)      # air over the wing
-def space(a, b, g=1.0): m = win(a, b, 0.7); hum(((49, 0.6), (73.4, 0.3), (98, 0.12)), 0.012 * g, m)
 def low(t0, g=0.2, d=2.6): put(lpf(0.8 * tone(46, d) * dec(d, 1.7) + 0.5 * tone(92, d) * dec(d, 2.0) + 0.28 * tone(138, d) * dec(d, 2.6) + 0.12 * lpf(noise(d, 30, 400), 240) * dec(d, 3), 420), t0, g * 0.5)
 def swell(t1, d=1.6, g=0.05): n = n_(d); put(noise(d, 120, 1400) * np.linspace(0, 1, n) ** 3 * np.minimum(1, (n - np.arange(n)) / (0.04 * SR)), t1 - d, g, room=0.5)
 def tick(t0, g=0.02, pan=0.0, f=2100): put(tone(f, 0.05) * dec(0.05, 95) + 0.5 * noise(0.05, 3000, 9000) * dec(0.05, 190), t0, g, pan)
 def air(t0, d=0.7, g=0.03, lo=250, hi=2600): n = n_(d); put(noise(d, lo, hi) * np.sin(np.pi * np.linspace(0, 1, n)) ** 2, t0, g)
 def whoosh(t0, d=1.0, g=0.05): air(t0, d, g, 90, 900); air(t0 + 0.1 * d, 0.8 * d, g * 0.5, 700, 3200)
-def buffet(a, b, g=0.06, rate=11):   # the air letting go: soft irregular thumps, no rattle
-    t = a
-    while t < b: u = (t - a) / (b - a); put(lpf(noise(0.16, 40, 420), 300) * dec(0.16, 20), t, g * (0.35 + 0.65 * u) * rng.uniform(0.6, 1.0), rng.uniform(-0.4, 0.4), room=0.2); t += rng.uniform(0.7, 1.3) / rate
-def turbine(a, b, f0=1.0, f1=1.0, g=1.0, die=None):
-    """A jet engine opened up: roar, and a very soft spool tone that glides with the speed. die = the moment it goes out."""
-    d = b - a; n = n_(d); u = np.linspace(0, 1, n); sp = f0 + (f1 - f0) * u
-    if die is not None: sp = np.where(u * d < die - a, f0, f0 * np.exp(-(u * d - (die - a)) * 0.95))
-    ph = 2 * np.pi * np.cumsum(196 * sp) / SR; w = (0.10 * np.sin(ph) + 0.05 * np.sin(2.0 * ph + 0.7) + 0.02 * np.sin(5.0 * ph)) * sp; r = bp(rng.standard_normal(n), 60, 260) * 1.5 + bp(rng.standard_normal(n), 260, 1500) * 0.7
-    put((w + 0.55 * r * np.clip(sp, 0, 1.2) ** 2) * env(n, min(.3, .15 / d), min(.3, .25 / d)), a, 0.115 * g, room=0.15)
-def chime(t0, g=0.03, f=(622, 494)):   # the cabin's two-tone bell
-    for i, q in enumerate(f): put(sum(a_ * tone(q * h, 1.3) * dec(1.3, 3.2 + h) for h, a_ in ((1, 1), (2, 0.22), (3, 0.08))), t0 + 0.42 * i, g, room=0.4)
-def alarm(a, b, g=0.020):   # a cockpit warning, kept low
-    t = a
-    while t < b: put((tone(880, 0.11) + 0.4 * tone(1320, 0.11)) * env(n_(0.11), 0.08, 0.2), t, g); put((tone(740, 0.11) + 0.4 * tone(1110, 0.11)) * env(n_(0.11), 0.08, 0.2), t + 0.15, g); t += 0.62
-def masksdrop(t0, g=0.05):
-    for i in range(12): q = t0 + 0.03 * i + rng.uniform(0, 0.03); put(noise(0.05, 300, 3200) * dec(0.05, 90), q, g * rng.uniform(0.4, 0.9), rng.uniform(-0.7, 0.7), room=0.5)
-    air(t0 - 0.05, 1.5, g * 0.8, 1500, 7000)
+def step(t0, g=0.14, pan=0.0): put(lpf(tone(44, 0.5) * dec(0.5, 9) + 0.6 * noise(0.5, 40, 300) * dec(0.5, 14), 260), t0, g, pan, room=0.3)
+def creak(t0, d=0.9, g=0.02): n = n_(d); u = np.linspace(0, 1, n); ph = 2 * np.pi * np.cumsum(120 + 50 * u + 18 * np.sin(u * 23)) / SR; put(lpf(np.sign(np.sin(ph)) * 0.4 + 0.6 * np.sin(ph), 700) * np.sin(np.pi * u) ** 1.5, t0, g, room=0.5)      # a hull taking load: low and soft
 def heart(a, b, g=0.10, gap=0.92, end=0.60):
     t = a
     while t < b: put(lpf(tone(56, 0.2) * dec(0.2, 20), 180), t, g); put(lpf(tone(50, 0.2) * dec(0.2, 24), 170), t + 0.17, g * 0.7); u = (t - a) / max(.1, b - a); t += gap + (end - gap) * u
-def step(t0, g=0.14, pan=0.0): put(lpf(tone(44, 0.5) * dec(0.5, 9) + 0.6 * noise(0.5, 40, 300) * dec(0.5, 14), 260), t0, g, pan, room=0.3)
-def creak(t0, d=0.9, g=0.02): n = n_(d); u = np.linspace(0, 1, n); ph = 2 * np.pi * np.cumsum(120 + 50 * u + 18 * np.sin(u * 23)) / SR; put(lpf(np.sign(np.sin(ph)) * 0.4 + 0.6 * np.sin(ph), 700) * np.sin(np.pi * u) ** 1.5, t0, g, room=0.5)      # a hull taking load: low and soft
-def balls(a, b, r0, r1, g=0.010):   # pieces of air touching the box: fewer and fewer
+def wind(a, b, g=1.0, f=0.5): m = win(a, b, f); bed(90, 420, 0.030 * g, m, 0.5); bed(420, 1900, 0.008 * g, m, 0.7)
+def room(a, b, g=1.0, f=0.35):   # a dead concrete room: a low breath, and a drop now and then
+    m = win(a, b, f); bed(38, 120, 0.040 * g, m, 0.15); bed(120, 480, 0.010 * g, m, 0.3); hum(((49, .5), (61.7, .25)), 0.010 * g, m); r = np.random.default_rng(int(a * 10)); t = a + r.uniform(.4, 1.6)
+    while t < b - .4: drop(t, 0.018 * g * r.uniform(.5, 1), r.uniform(-.7, .7), r.uniform(900, 1700)); t += r.uniform(1.6, 3.6)
+def drop(t0, g=0.02, pan=0.0, f=1300): n = n_(.09); x = np.arange(n) / SR; put(np.sin(2 * np.pi * (f * x + f * 3.2 * x * x)) * np.exp(-x * 60), t0, g, pan, room=1.2)
+def geiger(a, b, r0, r1, g=0.030):   # clicks per second from r0 to r1; chance decides when, as in real life
+    t = a; r = np.random.default_rng(int(a * 100))
+    while t < b:
+        t += r.exponential(1 / max(.2, r0 + (r1 - r0) * min(1, (t - a) / max(.1, b - a))))
+        if t < b: put(noise(.006, 1500, 9000) * dec(.006, 500) + .6 * tone(3100, .006) * dec(.006, 600), t, g * r.uniform(.5, 1), r.uniform(-.15, .15), room=.12)
+def fire(a, b, g=1.0, f=0.4):
+    m = win(a, b, f); bed(45, 200, 0.060 * g, m, 0.3); bed(200, 1100, 0.020 * g, m, 0.5); r = np.random.default_rng(int(a * 7)); t = a
+    while t < b: put(noise(.012, 900, 6000) * dec(.012, 300), t, 0.018 * g * r.uniform(.2, 1), r.uniform(-.6, .6)); t += r.exponential(.11)
+def lava(a, b, g=1.0, f=0.4):   # thick and slow: deep bubbles under a hiss
+    m = win(a, b, f); bed(35, 130, 0.075 * g, m, 0.4); bed(1800, 5200, 0.0028 * g, m, 0.5); r = np.random.default_rng(int(a * 9)); t = a + .1
+    while t < b - .2: d = r.uniform(.10, .22); n = n_(d); x = np.linspace(0, 1, n); q = r.uniform(70, 130); put(np.sin(2 * np.pi * np.cumsum(q * (1 + 1.1 * x)) / SR) * np.sin(np.pi * x) ** 1.5, t, 0.055 * g * r.uniform(.4, 1), r.uniform(-.5, .5), room=.3); t += r.exponential(.28)
+def water(a, b, g=1.0, f=0.4): m = win(a, b, f); bed(200, 900, 0.016 * g, m, 0.6); bed(900, 3200, 0.007 * g, m, 0.8); bed(40, 110, 0.030 * g, m, 0.1)
+def splash(t0, g=0.05, pan=0.0): d = .55; n = n_(d); x = np.linspace(0, 1, n); put(noise(d, 260, 2600) * np.sin(np.pi * x ** .5) ** 2, t0, g, pan, room=.8)
+def boom(t0, g=0.8, d=4.5):
+    put(noise(.05, 300, 6000) * dec(.05, 60), t0, g * .5); n = n_(d); x = np.arange(n) / SR; put(lpf(np.sin(2 * np.pi * (34 * x + 26 * (1 - np.exp(-x * 6)) / 6)) * np.exp(-x * 1.5) + .9 * noise(d, 25, 500) * np.exp(-x * 1.9), 900), t0, g, 0, room=.5); put(noise(d, 300, 2400) * np.exp(-x * 2.6), t0 + .02, g * .16, 0, room=.6)
+def thud(t0, g=0.4, d=1.8): put(lpf(tone(41, d) * dec(d, 3.2) + .7 * noise(d, 30, 420) * dec(d, 5.5), 600), t0, g, 0, room=.5); put(noise(.7, 300, 1700) * dec(.7, 7), t0 + .03, g * .20, .1, room=.6)
+def groan(t0, d=1.6, g=0.05, f=92): n = n_(d); u = np.linspace(0, 1, n); s = sum(np.sin(2 * np.pi * np.cumsum(f * h * (1 + .16 * np.sin(u * 7 + h) * u)) / SR) / h ** .7 for h in (1, 2.76, 5.4)); put(lpf(s, 900) * np.sin(np.pi * u) ** .8, t0, g, 0, room=.7)
+def heli(a, b, g=1.0, f=0.9):   # blades, slightly apart; the sound goes through the chest
+    m = win(a, b, f); q = cutm(m); x = tt[q]; k = sum(np.maximum(0, np.sin(2 * np.pi * r * x + p)) ** 9 for r, p in ((8.0, 0), (8.35, 1.3), (7.7, 2.6))); v = lpf(rng.standard_normal(len(x)), 260); v /= v.std() * 3; out[:, q] += v * k * m[q] * 0.075 * g; bed(700, 2600, 0.007 * g, m, .1)
+def breath(a, b, g=0.05, gap=3.0):   # through the filter of a gas mask: in, a click of the valve, out
     t = a
-    while t < b: u = (t - a) / (b - a); tick(t, g * rng.uniform(0.4, 1), rng.uniform(-0.7, 0.7), rng.uniform(1300, 2600)); t += rng.exponential(1 / (r0 + (r1 - r0) * u))
-# ================================================================ the film
-# ---- hook: the line, the three failures, the question
-b = E["h_line"]; fly(0, b, 1.0); low(0.0, 0.16, 2.6); whoosh(T["h_line"] + 0.55 * (b - T["h_line"]), 1.3, 0.05)
-e, c, f = W("h_cross", "The") - .12, W("h_cross", "And") - .12, W("h_cross", "fifteen") - .3; x0 = T["h_cross"]
-tunnel(x0, e, 1.3); buffet(x0 + .5, e, 0.10); low(e, 0.12, 1.4); turbine(e, c, 1.0, 1.0, 1.2, die=e + 1.1); low(c, 0.13, 1.4); cabin(c, T["h_why"] - .1, 1.0); masksdrop(c + .12); heart(f - .2, T["h_why"] - .2, 0.13, 0.75, 0.55); swell(T["h_why"], 1.2, 0.05); low(T["h_why"], 0.20, 3.0); fly(T["h_why"], nx("h_why") - .2, 0.8)
-# ---- the true story
-m = W("n_night", "two") - .1; nightjet(T["n_night"] - .2, m); cabin(m, T["n_top"], 0.7); a = W("n_top", "So") - .1; cabin(T["n_top"], a, 0.8); nightjet(a, E["n_top"] + .2, 1.0); chime(W("n_top", "Forty") - .1, 0.022, (784, 988)); m = W("n_made", "Even") - .1; cabin(T["n_made"], m, 0.7); space(m, E["n_made"] + .3, 0.8)
-for i in range(3): tick(m + .5 + i * 1.1, 0.020, 0.1, 1250)      # the radar turning
-b0 = W("n_silent", "both"); nightjet(T["n_silent"], b0 + .5, 1.2); turbine(T["n_silent"], b0 + 2.6, .9, .9, 0.9, die=b0 + .2); low(b0 + 1.4, 0.20, 3.4); wind(b0 + 1.3, W("n_how", "The") - .1, 0.65, 0.6)      # nothing left but the wind
-m, q = W("n_how", "The") - .1, W("n_how", "So") - .1; space(m, q); swell(q, 1.0, 0.03); fly(q, T["a_tiny"], 1.0); whoosh(q, 1.2, 0.05)
-# ---- the air
-m = W("a_tiny", "But") - .1; fly(T["a_tiny"] - .1, m, 0.6); space(m, E["a_quarter"], 0.6); balls(m, T["a_climb"], 26, 34); balls(T["a_climb"], E["a_climb"] + .3, 34, 9); wind(T["a_climb"], E["a_climb"] + .4, 0.55)
-for i, k in enumerate(("Ten", "Twenty", "Thirty")): low(W("a_climb", k) - .05, 0.05 + .015 * i, 0.9)
-m = W("a_quarter", "And") - .1; balls(T["a_quarter"], m, 14, 12); cabin(m, T["a_gift"], 0.7); air(W("a_quarter", "colder") - .2, 1.6, 0.030, 1800, 7500)
-for i in range(16): tick(m + .5 + rng.random() * 2.4, 0.008, rng.uniform(-.5, .5), rng.uniform(3200, 5200))      # frost
-fly(T["a_gift"] - .1, W("a_traps", "But") - .1, 0.8); whoosh(W("a_gift", "Because") - .1, 1.2, 0.04)
-m, q = W("a_traps", "But") - .1, W("a_traps", "And") - .1; h = (m + q) / 2; low(m, 0.12, 1.3); tunnel(m, h); low(h, 0.12, 1.3); turbine(h, q, 1, 1, 0.8); low(q, 0.17, 3.0); heart(q + .3, E["a_traps"] + .3, 0.10); swell(T["w_push"], 0.8, 0.04)
-# ---- trap one
-m = W("w_push", "wing", 0) - .1; low(T["w_push"], 0.14, 2.0); fly(T["w_push"], T["w_push"] + 1.6, 0.9); tunnel(T["w_push"] + 1.5, E["w_push"] + .2, 1.0); air(W("w_push", "With"), 2.6, 0.03, 300, 2600)
-g, m, q = W("w_slow", "lets"), W("w_slow", "The", 0) if W("w_slow", "The", 0) > W("w_slow", "lets") else W("w_slow", "The", 1), W("w_slow", "Pilots") - .1; tunnel(T["w_slow"], m, 0.9); buffet(g - .1, m, 0.14); fly(m, q, 0.9); buffet(m, q, 0.10, 7); whoosh(m + .4, 1.9, 0.07); low(m, 0.13, 2.0); tunnel(q, E["w_slow"] + .2, 0.7); buffet(q, E["w_slow"], 0.09)
-fly(T["w_then"] - .1, E["w_then"] + .4, 1.3, 1.4); whoosh(T["w_then"] - .1, 1.5, 0.09)
-m, q = W("w_fast", "It") - .1, W("w_fast", "And") - .1; fly(T["w_fast"], m, 1.1, 1.5); low(T["w_fast"], 0.15, 1.2); tunnel(m, q, 1.3); s = W("w_fast", "shock") - .05; swell(s, 0.9, 0.05); low(s, 0.24, 2.4); fly(q, E["w_fast"] + .3, 1.0); buffet(q, E["w_fast"] + .3, 0.13, 17)
-def wall(a, b, g=1.0, f=1.0): m = win(a, b, 0.3); hum(((65.4 * f, 0.6), (98 * f, 0.28)), 0.010 * g, m); hum(((77.8 * f, 0.4), (116.5 * f, 0.2)), 0.008 * g, m)
-fly(T["w_between"], T["w_stay"], 0.7); wall(T["w_between"], T["w_gap"]); low(T["w_between"] + .2, 0.09, 1.2); low(W("w_between", "And"), 0.11, 1.2)
-ts = [W("w_gap", "But")] + [W("w_gap", "Closer", i) for i in range(3)] + [T["w_corner"]]
-for i, (a, b) in enumerate(zip(ts, ts[1:])): wall(a, b + .1, 1.1 + .35 * i, 1.0 + .06 * i); low(a, 0.10 + .035 * i, 1.4); whoosh(a - .1, .8, 0.03 + .012 * i)
-c = W("w_corner", "coffin") - .15; wall(T["w_corner"], c - .25, 1.3, 1.26); buffet(T["w_corner"], W("w_corner", "Pilots"), 0.055, 13); alarm(T["w_corner"] + .2, W("w_corner", "Pilots") - .3, 0.012); swell(c, 1.4, 0.06); low(c, 0.28, 3.6); fly(T["w_stay"] - .1, E["w_stay"] + .3, 0.8); buffet(W("w_stay", "bump") - .05, W("w_stay", "bump") + .6, 0.15, 15)
-# ---- trap two
-low(T["e_breath"], 0.14, 2.0); turbine(T["e_breath"], E["e_breath"] + .3, 1, 1, 0.65)
-for k in ("pulls", "squeezes", "burns", "blows"): whoosh(W("e_breath", k) - .1, 0.8, 0.045)
-turbine(T["e_thin"] - .1, E["e_thin"] + .3, 1, .72, 0.8); wind(T["e_thin"], E["e_thin"], 0.5); fly(T["e_top"], E["e_top"] + .5, 0.8); turbine(T["e_top"], E["e_top"] + .3, 1.0, 1.06, 0.5); low(W("e_top", "There") - .1, 0.13, 2.6)
-# ---- back to the night
-low(T["b_back"], 0.15, 3.0); nightjet(T["b_back"] - .2, T["b_out"], 0.9); turbine(T["b_back"], T["b_out"], .85, .92, 0.5); ts = [T["b_stall"], W("b_stall", "slower", 1) if len([x for x in WD["b_stall"] if x[0].lower().startswith("slower")]) > 1 else T["b_stall"] + 1, W("b_stall", "Until")]
-for i, a in enumerate(ts): low(a, 0.08 + .03 * i, 1.2)
-alarm(W("b_stall", "Until") - .9, W("b_stall", "Until") + 1.2, 0.020); buffet(W("b_stall", "Until") - .3, T["b_out"], 0.14)
-m, q = W("b_out", "The", 1) - .1, W("b_out", "And") - .1; whoosh(T["b_out"], 2.0, 0.10); wind(T["b_out"], m, 1.5); low(T["b_out"], 0.20, 2.4); nightjet(m, q, 0.9); buffet(m, q, 0.16, 9); turbine(m, E["b_out"] + 1.2, .9, .9, 0.9, die=q + .5); wind(q + .8, E["b_lost"] + .7, 0.55, 0.8)
-m = W("b_lost", "They"); alarm(T["b_lost"] + .1, m - .3, 0.014)
-for i in range(3): turbine(T["b_lost"] + .3 + i * .95, T["b_lost"] + 1.1 + i * .95, .22, .34, 0.45)      # it turns, it does not light
-low(W("b_lost", "Both") - .1, 0.15, 4.0); space(T["b_after"] - .3, E["b_after"] + .5, 0.8)
-# ---- trap three
-fly(T["c_perfect"] - .1, T["c_you"], 1.0); whoosh(W("c_perfect", "Giant") - .1, 1.0, 0.06); whoosh(W("c_perfect", "Endless") - .1, 1.0, 0.07); swell(W("c_you", "And"), 1.4, 0.05); y = W("c_you", "And") - .05; low(y, 0.22, 3.2); cabin(T["c_you"], T["c_press"], 0.8); heart(y + .3, E["c_you"] + .7, 0.10); air(W("c_pump", "pumps") - .1, 1.8, 0.035, 400, 2600); chime(T["c_press"] + .4, 0.012)
-m, q = W("c_press", "On") - .1, W("c_press", "two") - .5; cabin(T["c_press"], m, 0.8); space(m, E["c_press"] + .3); creak(m + .5, 1.2, 0.030)
-for i in range(6): step(q + .10 + i * .17, 0.09 + .015 * i, -.5 + .1 * i)
-step(q + 1.15, 0.24); creak(q + 1.15, 1.0, 0.05)
-fly(T["c_balloon"], E["c_balloon"] + .3, 0.45); [creak(T["c_balloon"] + .8 + i * 2.05, 1.3, 0.020 + .008 * i) for i in range(4)]
-f = W("c_leak", "At"); cabin(T["c_leak"], f, 0.8); air(W("c_leak", "gets") - .1, 2.0, 0.055, 900, 6500); wind(f - .3, E["c_leak"] + .3, 0.7); heart(f, E["c_leak"] + .2, 0.14, 0.95, 0.55); fz = W("c_leak", "fifteen")
-[tick(fz + i * (E["c_leak"] - fz) / 15, 0.020, 0.2, 1700) for i in range(15)]
-cabin(T["c_mask"], W("c_mask", "And") - .1, 0.9); masksdrop(W("c_mask", "masks") - .1, 0.06); d = W("c_mask", "And") - .1; fly(d, T["c_rule"], 1.2, 1.4); whoosh(d, 2.4, 0.10); space(T["c_rule"] - .1, E["c_rule"] + .5, 0.9); low(W("c_rule", "Not") - .1, 0.10, 2.0)
-# ---- the ones that go higher
-low(T["x_some"], 0.10, 1.6); fly(T["x_some"], E["x_five"] + .3, 0.75, 1.2); whoosh(W("x_some", "Concorde") - .1, 1.8, 0.09); whoosh(W("x_some", "And") - .1, 1.6, 0.06); low(W("x_cost", "twice"), 0.13, 1.8); m = W("x_five", "five") - .1; wall(T["x_five"], m, 1.4, 1.2); low(m, 0.14, 1.8)
+    while t < b - .8:
+        for dt, d, lo, hi, k in ((0, 1.0, 500, 2600, .8), (1.25, 1.2, 220, 1300, 1.0)): n = n_(d); put(noise(d, lo, hi) * np.sin(np.pi * np.linspace(0, 1, n)) ** 1.6, t + dt, g * k)
+        tick(t + 1.12, g * .25, 0, 900); t += gap
+def shot(t0, g=0.55): put(noise(.02, 500, 12000) * dec(.02, 160), t0, g); put(lpf(noise(1.4, 60, 2600) * dec(1.4, 6), 2200), t0, g * .8, 0, room=1.4); put(tone(62, .4) * dec(.4, 12), t0, g * .7); put(tone(2700, .3) * dec(.3, 18) + .5 * tone(4100, .3) * dec(.3, 25), t0 + .03, g * .06, .3, room=1); [tick(t0 + .25 + i * .07 + .02 * (i % 3), .02, .2, 1500 + 300 * (i % 4)) for i in range(6)]
+def drill(a, b, g=0.05): m = win(a, b, .15); q = cutm(m); x = tt[q]; ph = 2 * np.pi * np.cumsum(118 + 9 * np.sin(x * 5) + 14 * np.sin(x * 1.7)) / SR; s = lpf(np.sign(np.sin(ph)) * .5 + .4 * np.sin(2.01 * ph) + .3 * np.sin(7.1 * ph), 2100); out[:, q] += s * m[q] * g * .45; bed(1400, 5000, g * .35, m, .5)
+def rain(a, b, g=1.0, f=0.5): m = win(a, b, f); bed(900, 7000, 0.016 * g, m, .15); bed(200, 900, 0.010 * g, m, .2)
+def steps(a, b, gap=.62, g=0.05, wet_=False):
+    i = 0; t = a
+    while t < b: (splash(t, g, .2 * (-1) ** i) if wet_ else step(t, g, .15 * (-1) ** i)); t += gap * (1 + .06 * math.sin(i * 2)); i += 1
+def spark(t0, g=0.02, f=1500): put(tone(f, .12) * dec(.12, 40) + .4 * tone(f * 2.01, .12) * dec(.12, 60), t0, g, math.sin(f), room=.7)
+# ---- the hook: out of the night wind, down through the house, into the silent room
+a, b = W("h_room", "there") - .12, W("h_room", "where") - .12
+wind(0, a + .2, 1.1, .2); fire(0, a, .35); low(0.02, .20, 2.6); whoosh(a - .1, 1.6, .10); groan(a, 1.3, .03); low(b, .26, 3.4); room(b, T["b_up"] * 0 + E["h_what"] + .2, 1.2); geiger(b, T["h_thing"], 9, 16); geiger(T["h_thing"], T["h_what"], 14, 7, .022); low(W("h_thing", "Just") - .1, .12, 2.2)
+steps(T["h_what"] - .2, W("h_what", "And") - .1, .85, .10); breath(T["h_what"], E["h_what"] + .2, .040, 2.7); geiger(T["h_what"], E["h_what"], 5, 14, .020); swell(W("h_what", "And"), 1.0, .05); low(W("h_what", "And") - .05, .20, 3.0)
+# ---- the building, whole
+wind(T["a_cut"] - .1, W("a_cut", "And"), .8); whoosh(W("a_cut", "And") - .15, 1.2, .08); m = win(W("a_cut", "And"), T["a_night"], .4); hum(((50, .6), (100, .35), (150, .12)), .022, m); bed(60, 240, .020, m, .1); [whoosh(q - .1, 1.2, .045) for q in (T["a_layers"] + .3, W("a_layers", "Below"), W("a_layers", "under"))]; low(W("a_layers", "dark") - .1, .12, 2.4)
+x = W("a_night", "exploded") - .05; wind(T["a_night"] - .1, x, .8); tick(W("a_night", "At"), .03, 0, 900); swell(x, 2.2, .08); boom(x, .95, 5.5); fire(x + .3, T["b_up"], .9, .8)
+f, d = W("a_lid", "flew") - .12, W("a_lid", "came") - .12; groan(T["a_lid"] + .1, f - T["a_lid"], .07, 60); boom(f - .1, .75, 3.6); whoosh(f, 1.8, .13); thud(d + .55, .62, 2.4); groan(d + .65, 1.6, .06, 120); p = W("a_floor", "punched") - .05; swell(p, .9, .05); thud(p + .42, .70, 2.6); [tick(p + .6 + i * .11, .03 * (.9 ** i), .5 * math.sin(i * 2), 700 + 90 * (i % 5)) for i in range(16)]; low(W("a_name", "305") - .1, .16, 2.8)
+# ---- up, and down
+heli(T["b_up"] - .2, E["b_up"] + .7, 1.2); fire(T["b_up"], E["b_up"], .4); [air(W("b_up", "Helicopters") + .8 + i * 2.6, 1.8, .035, 300, 1900) for i in range(2)]; whoosh(W("b_down", "Down") - .4, 1.6, .10); low(W("b_down", "Down") - .05, .26, 3.2)
+lava(T["b_heat"] - .2, T["b_wax"], .9, .6); [low(W("b_melt", k) - .1, .13 + .02 * i, 1.6) for i, k in enumerate(("fuel", "metal", "sand", "concrete"))]; k = W("b_wax", "went") - .1; fire(T["b_wax"], k, .10); lava(k, T["c_valves"] + 1.0, .8); whoosh(k, 1.2, .05)
+# ---- water
+water(W("c_water", "Right"), T["c_valves"] + .5, .7); swell(W("c_water", "explosion") + .1, 2.0, .06); low(W("c_water", "second") - .1, .20, 2.4); v = W("c_valves", "And") + .8; water(v, E["c_myth"] + .3, 1.2); room(v, E["c_myth"] + .3, 1.0); [low(W("c_valves", "In", i) - .1, .11 + .02 * i, 1.6) for i in range(2)]
+steps(T["c_three"], W("c_pipe", "It") - .1, .74, .045, True); geiger(T["c_three"], W("c_pipe", "It"), 3, 8, .016); q = W("c_pipe", "It") - .1; groan(q + .3, .9, .06, 210); groan(q + 1.0, .7, .05, 240); d = W("c_pipe", "And"); water(d - .1, E["c_pipe"] + .3, 2.0); bed(120, 700, .045, win(d - .1, E["c_pipe"] + .4, .4), .4); steps(T["c_myth"], E["c_myth"], .74, .035, True)
+k = W("c_sea", "Some") - .1; lava(T["c_sea"], W("c_sea", "just"), .8); m = win(k + 1.0, E["c_sea"] + .6, .5); bed(2200, 8500, .020, m, .3); bed(500, 2200, .012, m, .4); [tick(W("c_sea", "hardened") + i * .13 + .05 * (i % 3), .022 * (.93 ** i), .4 * math.sin(i), 1900 + 240 * (i % 4)) for i in range(14)]
+# ---- the miners; it stopped
+k = W("d_mine", "right") - .1; m = win(T["d_mine"], k, .3); bed(50, 260, .030, m, .1); [(put(tone(1900, .16) * dec(.16, 45) + .8 * noise(.16, 500, 4500) * dec(.16, 50), T["d_mine"] + .4 + i * 1.2566, .055, .1, room=.7)) for i in range(int((k - T["d_mine"] - .4) / 1.2566) + 1)]; steps(T["d_mine"] + .1, k, .66, .05); whoosh(k, 1.2, .05); room(k, T["d_never"], .8); lava(T["d_never"], W("d_never", "stopped"), .5); groan(W("d_never", "stopped") - .2, 1.6, .05, 70); low(W("d_never", "turned") - .1, .14, 3.0); room(W("d_never", "stopped"), T["e_path"], .8)
+lava(T["e_path"] - .2, T["e_found"], 1.0); [whoosh(W("e_path", k) - .12, 1.0, .05) for k in ("Out", "Through", "Along", "Down", "And")]; low(W("e_path", "217") - .1, .22, 3.0)
+# ---- room 217
+room(T["e_found"] - .2, E["f_gun"], 1.2); steps(T["e_found"] - .1, W("e_found", "Their") - .2, .80, .10); breath(T["e_found"] + .5, E["e_feel"], .038, 3.1); k = W("e_found", "Their"); geiger(T["e_found"], k, 5, 16, .024); geiger(k, k + 1.2, 18, 70, .030); geiger(k + 1.2, T["e_dose"], 75, 80, .030); geiger(T["e_dose"], E["e_dose"], 30, 24, .020); heart(W("e_dose", "Stay"), T["e_name"] - .3, .11, .95, .80); low(W("e_dose", "Stay") - .1, .16, 2.4); geiger(T["e_feel"], E["e_feel"], 12, 4, .012); low(W("e_name", "The") - .1, .28, 4.0)
+k = W("f_drill", "But") + .6; m = win(T["f_drill"], k + 2.0, .3); hum(((86, .5), (172, .3), (258, .15)), .012, m); drill(k + 1.4, E["f_drill"] - .5, .055); groan(E["f_drill"] - .55, .8, .05, 160)
+ar = W("f_gun", "armor") - .12; [shot(q) for q in (W("f_gun", "shot") + .02, W("f_gun", "rifle") + .02, ar + .35, ar + 1.05)]; k = W("f_gun", "Then") - .12
+for i in range(5): put(tone(2300 + 260 * i, .25) * dec(.25, 22) + noise(.25, 900, 5000) * dec(.25, 60), k + .20 + .12 * i, .035, -.3 + .15 * i, room=.4)
+put(tone(980, .4) * dec(.4, 12) + noise(.4, 300, 3000) * dec(.4, 30), k + .86, .09, 0, room=.4); geiger(k, E["f_in"], 10, 14, .016)
+# ---- the box, and the missing fuel
+wind(T["g_box"] - .1, T["g_rest"], .7); n0, a_, b_ = 27, T["g_box"] + .35, nx("g_box") - 1.4
+for i in range(n0): put(tone(310 + 37 * (i % 5), .5) * dec(.5, 9) + .6 * noise(.5, 200, 2200) * dec(.5, 22), a_ + (b_ - a_) * i / n0 + .62, .040, .7 * math.sin(i * 1.7), room=.8)
+room(T["g_rest"], T["n_wake"], .8); whoosh(W("g_rest", "Foot") - .4, 1.3, .05); low(W("g_rest", "where") - .4, .20, 3.0); drill(T["g_drill"] + .3, W("g_drill", "They") - .1, .040); whoosh(W("g_drill", "They"), 1.3, .04); tick(W("g_drill", "light") - .2, .06, 0, 700); low(T["g_empty"], .20, 4.0); whoosh(W("g_305", "Into") - .4, 1.6, .08); low(W("g_305", "305") - .1, .20, 3.0); groan(T["g_tons"] + .5, 1.8, .025, 66)
+# ---- it wakes up
+room(T["n_wake"], T["n_spark"], .8); geiger(T["n_wake"], W("n_wake", "wake"), 1, 3, .024); geiger(W("n_wake", "wake"), T["n_count"], 4, 9, .026); geiger(T["n_count"], T["n_spark"], 9, 24, .028); swell(W("n_wake", "wake"), 1.5, .05); low(W("n_wake", "wake") - .1, .22, 3.2)
+hum(((55, .5), (82.5, .3), (110, .15)), .014, win(T["n_spark"], E["n_spark"] + .3, .4)); [spark(T["n_spark"] + .6 + 1.4 * g_ + .06 * j, .016, 900 + 170 * j + 60 * g_) for g_ in range(6) for j in range(min(6, 1 + g_))]
+k = W("n_why", "Then") - .1; rain(T["n_why"], E["n_why"] - .8, 1.1); [drop(T["n_why"] + .5 + i * .43, .03, .6 * math.sin(i * 2.2), 1000 + 130 * (i % 5)) for i in range(int((k - T["n_why"]) / .43))]; groan(k + .2, 2.8, .05, 48); bed(30, 110, .060, win(k, W("n_why", "And"), .6), .1); thud(W("n_why", "And") - .25, .40, 2.6)
+hum(((55, .5), (82.5, .3), (110, .15)), .014, win(T["n_dry"], E["n_dry"] + .3, .4)); [spark(T["n_dry"] + .3 + i * .19, .015, 900 + 140 * ((i * 5) % 9)) for i in range(int((E["n_dry"] - T["n_dry"]) / .19))]; room(T["n_safe"], T["r_sand"], .8); geiger(T["n_safe"], W("n_safe", "But"), 14, 4, .020); geiger(W("n_safe", "But"), E["n_safe"], 3, 3, .018)
+# ---- today
+room(T["r_sand"], T["r_drone"], 1.0); k = W("r_sand", "slowly") - .1; m = win(k, E["r_sand"] + .5, .4); bed(2500, 8000, .010, m, .7); [tick(k + i * .09, .010 * rng.uniform(.4, 1), rng.uniform(-.4, .4), 2600 + 500 * (i % 4)) for i in range(26)]; air(T["r_dust"], 3.0, .018, 300, 1800); breath(W("r_dust", "But") - .2, E["r_dust"] + .3, .055, 2.6)
+k = W("r_drone", "drone"); wind(T["r_drone"], E["r_fix"] + .4, .8); m = win(k - 1.3, k + .62, .3); q = cutm(m); out[:, q] += lpf(np.sign(np.sin(2 * np.pi * np.cumsum(96 + 5 * np.sin(tt[q] * 3)) / SR)), 900) * m[q] * .030 * np.linspace(.3, 1.4, q.stop - q.start); boom(k + .62, .60, 3.6)
 # ---- the answer
-swell(T["z_answer"], 1.3, 0.05); low(T["z_answer"], 0.20, 3.2); fly(T["z_answer"], E["z_right"] + .4, 0.55)
-for k in ("wings", "engines", "you"): low(W("z_three", k) - .1, 0.13, 1.6); tick(W("z_three", k) - .06, 0.030, 0, 1500)
-h_ = [i for i, x in enumerate(WD["z_right"]) if x[0].lower().startswith("too")]; whoosh(T["z_right"], 0.9, 0.04); whoosh(W("z_right", "Too", 1) - .1, 0.9, 0.05); chime(W("z_right", "Right") - .1, 0.022, (587, 740)); wind(T["z_look"] - .3, dur - 1.6, 0.40, 0.8); air(T["z_look"], 3.5, 0.014, 90, 420)
+room(T["z_ask"] - .1, W("z_end", "But") * 0 + T["z_end"], 1.0); groan(T["z_ask"] - .1, 1.4, .05, 130); steps(T["z_ask"] + .2, E["z_ask"], .85, .08); m0 = [(W("z_clock", "In"), 1.6, 3), (W("z_clock", "By"), 1.8, 12), (W("z_clock", "Today"), 2.0, 9)]; tick_ = np.arange(T["z_clock"], E["z_clock"] + .4, .5); [tick(q, .016, .1, 2600 if i % 2 else 2200) for i, q in enumerate(tick_)]
+for a, d, n in m0: low(a - .1, .15, 1.8); [tick(a + d * i / 24, .020, .1, 3000) for i in range(24)]
+geiger(T["z_ask"], E["z_ask"], 6, 14, .018); geiger(T["z_slow"], E["z_when"], 9, 5, .018); low(W("z_when", "twenty") - .1, .16, 3.0); breath(T["z_stay"], E["z_stay"], .034, 3.0); geiger(T["z_stay"], W("z_stay", "But"), 6, 9, .016); steps(W("z_stay", "But") + .3, E["z_stay"] + .3, .62, .09); low(W("z_stay", "nobody") - .1, .16, 2.6)
+k = W("z_end", "But") - .12; wind(T["z_end"], k + .2, 1.0); room(k, dur - .3, 1.1, .8); geiger(k, E["z_end"], 6, 9, .024); geiger(E["z_end"], dur - .5, 5, 1.0, .024); low(E["z_end"] + .1, .20, 4.0)
 # ================================================================ end of the effects
 n = n_(1.5); ir = np.stack([lpf(rng.standard_normal(n), 3600) * np.exp(-np.arange(n) / SR * 4.2) for _ in range(2)]); ir /= np.sqrt((ir ** 2).sum(1, keepdims=True))
 out += 0.45 * np.stack([fftconvolve(wet[c_], ir[c_])[:N] for c_ in (0, 1)])
-# ================================================================ the score: E minor, 92 bpm. Low strings, a soft pulse that never lets go, a piano for the thoughts.
-M = np.zeros((2, N)); MW = np.zeros((2, N)); nt = lambda m_: 440 * 2 ** ((m_ - 69) / 12); BT = 60 / 92; BAR = 4 * BT
+# ================================================================ the score: E minor, 80 bpm. Low strings, a soft pulse that never lets go, a piano for the thoughts.
+M = np.zeros((2, N)); MW = np.zeros((2, N)); nt = lambda m_: 440 * 2 ** ((m_ - 69) / 12); BT = 60 / 80; BAR = 4 * BT
 def strings(ms, t0, d, g, br=900):
     n = n_(d); x = np.arange(n) / SR
     for i, m_ in enumerate(ms):
@@ -145,20 +141,19 @@ def part(a, b, prog, g=0.030, pn=0.0, pl=0.0, br=800, grow=1.0, seed=0):
             for s_, q in (((0, 3), (3, 2), (5, 1)) if i % 2 == 0 else ((0, 2), (4, 3))): piano(c[q] + 12, t0 + s_ * bar / 8 + r.uniform(-0.01, 0.01), pn * k * r.uniform(0.8, 1), (-0.2, 0.2)[s_ % 2])
         if pl:
             for s_ in range(8): pulse(c[0] + (12 if s_ in (3, 6) else 0), t0 + s_ * bar / 8, pl * k * (1.0 if s_ % 4 == 0 else 0.55))
-# hook: the pulse is there from the first frame; it stops dead for the question
-part(0.0, T["h_cross"] - .1, ["Em", "C"], 0.034, 0, 0.055, grow=1.3); part(T["h_cross"] - .1, T["h_why"] - .35, ["Em", "C", "Am", "B"], 0.032, 0, 0.070, br=1000, grow=1.7, seed=1); strings((28, 40, 47, 55, 64), T["h_why"] - .05, 4.6, 0.040, 1000); piano(64, T["h_why"], .055); piano(67, W("h_why", "higher"), .045)
-part(T["n_night"] - .2, T["n_silent"] - .1, ["Em", "Em", "C", "Am", "G", "D"], 0.022, 0.028, 0.034, grow=1.4, seed=2); part(T["n_silent"] - .1, W("n_silent", "both"), ["B"], 0.030, 0, 0.055)      # then the music goes out with the engines
-strings((40, 47), W("n_silent", "both") + 1.6, 5.0, 0.020, 420); piano(59, T["n_how"], 0.045); piano(64, W("n_how", "up"), 0.045); part(W("n_how", "The") - .1, T["a_tiny"], ["C", "D"], 0.026, 0.030, 0.034, grow=1.4, seed=3)
-part(T["a_tiny"], T["a_traps"], ["Em", "G", "C", "D", "Em", "G", "Am", "B"], 0.020, 0.030, 0.028, grow=1.25, seed=4); part(T["a_traps"], W("a_traps", "And") - .2, ["Em", "C"], 0.028, 0, 0.055, grow=1.4); strings((40, 47, 52), W("a_traps", "And") - .1, 4.4, 0.028, 520); piano(63, W("a_traps", "nobody"), 0.045)
-part(T["w_push"], T["w_slow"], ["Em", "C", "G", "D"], 0.021, 0.024, 0.036, seed=5); part(T["w_slow"], T["w_then"] - .2, ["Em", "C", "Am", "B"], 0.025, 0, 0.046, grow=1.4, seed=6); piano(64, T["w_then"], 0.045); piano(71, E["w_then"], 0.035); part(T["w_fast"], E["w_fast"] + .3, ["Em", "C", "Am", "B"], 0.027, 0, 0.056, grow=1.5, seed=7)
-part(T["w_between"], T["w_gap"], ["Em", "C"], 0.022, 0.024, 0.036, seed=8); part(T["w_gap"], W("w_corner", "coffin") - .5, ["Em", "C", "Am", "B", "Em", "C", "B"], 0.026, 0, 0.056, br=1000, grow=2.0, seed=9); strings((28, 40, 47, 54, 63), W("w_corner", "coffin") - .15, 4.6, 0.044, 900); piano(59, W("w_corner", "coffin"), 0.055); part(T["w_stay"], E["w_stay"] + .2, ["Em", "C"], 0.020, 0.028, seed=10)
-part(T["e_breath"], T["e_top"], ["G", "D", "Em", "C", "G", "B"], 0.022, 0.024, 0.040, grow=1.3, seed=11); part(T["e_top"], W("e_top", "There") - .2, ["Em", "Am"], 0.024, 0, 0.046); strings((40, 47, 55), W("e_top", "There") - .1, 4.0, 0.026, 600)
-part(T["b_back"], W("b_stall", "Until"), ["Em", "C", "Am", "B"], 0.026, 0, 0.050, grow=1.7, seed=12); part(T["b_out"], W("b_out", "And") + .4, ["Em", "B"], 0.034, 0, 0.066, br=1000, grow=1.3, seed=13); strings((40, 47, 55), T["b_lost"], 4.6, 0.020, 500); piano(59, W("b_lost", "They"), 0.045); strings((36, 48, 55, 64), W("b_lost", "Both") - .2, 5.4, 0.030, 700); piano(64, W("b_lost", "Both"), 0.050); piano(60, E["b_lost"] + .3, 0.040); part(T["b_after"], E["b_after"] + .3, ["C", "G"], 0.020, 0.032, seed=14)
-part(T["c_perfect"], T["c_you"], ["G", "D"], 0.028, 0.030, 0.046, grow=1.4, seed=15); strings((28, 40, 47, 54), W("c_you", "And") - .1, 3.6, 0.036, 700); piano(63, W("c_you", "you"), 0.055); part(T["c_pump"], T["c_leak"] - .2, ["Em", "C", "G", "D", "Am", "B"], 0.021, 0.028, 0.034, grow=1.3, seed=16)
-part(T["c_leak"], T["c_mask"], ["Em", "C", "Am", "B"], 0.026, 0, 0.056, grow=1.7, seed=17); part(T["c_mask"], E["c_mask"], ["Em", "C"], 0.030, 0, 0.062, br=1000, grow=1.3); part(T["c_rule"], E["c_rule"] + .2, ["Am", "C", "B"], 0.022, 0.028, seed=18)
-part(T["x_some"], E["x_five"] + .2, ["G", "D", "Em", "C", "G", "D", "Am", "B"], 0.024, 0.026, 0.042, grow=1.4, seed=19)
-strings((28, 40, 47, 56, 64), T["z_answer"] - .05, 3.4, 0.036, 1000); part(T["z_three"] - .1, T["z_right"] - .2, ["Em", "C", "G", "D", "Am", "B"], 0.026, 0.030, 0.050, grow=1.7, seed=20); part(T["z_right"], E["z_right"] + .2, ["C", "D", "G"], 0.028, 0.032, 0.040, grow=1.2, seed=21)
-part(T["z_look"], E["z_look"] - .8, ["C", "G", "D"], 0.026, 0.036, seed=22); strings((40, 47, 56, 64, 68), E["z_look"] - .9, dur - E["z_look"] + .7, 0.036, 1100); piano(68, E["z_look"] + .10, 0.050); piano(71, E["z_look"] + .7, 0.042); piano(76, E["z_look"] + 1.3, 0.036)      # home: E major, answered
+# hook: a low pulse from the first frame, cut to nothing for the question
+part(0.0, T["h_thing"] - .1, ["Em", "C"], 0.030, 0, 0.055, grow=1.4); strings((28, 40, 47), T["h_thing"], T["h_what"] - T["h_thing"] + .3, 0.026, 420); part(T["h_what"], W("h_what", "And") - .2, ["Em", "C"], 0.026, 0, 0.055, grow=1.5, seed=1); strings((28, 40, 47, 54, 64), W("h_what", "And") - .05, 3.6, 0.040, 1000); piano(63, W("h_what", "today"), .055)
+part(T["a_cut"], T["a_night"] - .1, ["Em", "C", "G", "D", "Em", "Am"], 0.021, 0.028, 0.030, grow=1.3, seed=2); part(T["a_night"], W("a_night", "exploded") - .4, ["Em", "B"], 0.024, 0, 0.060, grow=1.7, seed=3); part(T["a_lid"], E["a_floor"] + .2, ["Em", "C", "Am", "B"], 0.030, 0, 0.066, br=1000, grow=1.4, seed=4); strings((40, 47, 55), T["a_name"], E["a_name"] - T["a_name"] + .6, 0.024, 600); piano(59, W("a_name", "305"), .05); piano(64, E["a_name"], .04)
+part(T["b_up"], T["b_down"] - .1, ["Em", "D", "C", "B"], 0.027, 0, 0.052, br=900, grow=1.3, seed=5); strings((28, 40, 47), T["b_down"], 3.6, 0.034, 500); part(T["b_heat"], T["b_wax"] - .1, ["Em", "C", "Am", "B", "Em", "C", "Am", "B"], 0.022, 0.018, 0.044, grow=1.9, seed=6); part(T["b_wax"], T["c_water"], ["Em", "C"], 0.022, 0.030, 0.030, seed=7)
+part(T["c_water"], T["c_valves"], ["Am", "Em", "C", "B"], 0.024, 0, 0.050, grow=1.6, seed=8); part(T["c_valves"], T["c_pipe"], ["Em", "Em", "C", "B"], 0.024, 0, 0.056, grow=1.3, seed=9); part(T["c_pipe"], W("c_pipe", "It") - .1, ["Em", "C"], 0.028, 0, 0.062, grow=1.6, seed=10); part(W("c_pipe", "It"), T["c_sea"] - .1, ["G", "D", "Em", "C", "G"], 0.025, 0.034, 0.024, seed=11); part(T["c_sea"], T["d_mine"], ["C", "G", "D"], 0.022, 0.028, 0.026, seed=12)
+part(T["d_mine"], T["d_never"], ["Em", "G", "Am", "B"], 0.024, 0.018, 0.050, grow=1.3, seed=13); strings((40, 47, 52), T["d_never"], T["d_where"] - T["d_never"] + .6, 0.026, 560); piano(59, W("d_never", "stopped"), .045); piano(63, T["d_where"], .055); part(T["e_path"], E["e_path"], ["Em", "C", "Am", "B", "Em", "C"], 0.027, 0, 0.064, br=1000, grow=1.9, seed=14)
+strings((28, 40, 47), T["e_found"], T["e_dose"] - T["e_found"], 0.026, 400); part(T["e_dose"], T["e_feel"], ["Em", "C", "B"], 0.024, 0, 0.040, grow=1.5, seed=15); strings((40, 47, 55), T["e_feel"], 4.4, 0.018, 420); piano(63, W("e_feel", "nothing"), .045); strings((28, 40, 47, 55, 64), W("e_name", "The") - .05, 4.2, 0.042, 1000); piano(64, W("e_name", "The"), .055)
+part(T["f_drill"], T["f_gun"], ["Em", "G", "C"], 0.022, 0.024, 0.044, grow=1.2, seed=16); part(W("f_gun", "Then"), T["g_box"], ["C", "D", "Em", "C"], 0.022, 0.030, 0.026, seed=17); part(T["g_box"], T["g_rest"], ["Em", "D", "C"], 0.028, 0, 0.056, br=1000, grow=1.4, seed=18); part(T["g_rest"], W("g_rest", "where") - .4, ["Em", "C", "Am"], 0.023, 0.026, 0.034, seed=19); piano(63, W("g_rest", "where"), .055)
+part(T["g_drill"], T["g_empty"] - .1, ["Em", "C", "Am", "B"], 0.025, 0, 0.056, grow=1.7, seed=20); strings((40, 47), T["g_empty"], 4.0, 0.024, 420); piano(59, W("g_empty", "empty"), .05); part(T["g_305"], E["g_tons"] + .1, ["Em", "C", "Am", "Em"], 0.026, 0.024, 0.034, grow=1.3, seed=21)
+strings((28, 40, 47), T["n_wake"], T["n_count"] - T["n_wake"], 0.028, 420); piano(63, W("n_wake", "wake"), .055); part(T["n_count"], T["n_spark"], ["Em", "C", "B"], 0.026, 0, 0.058, grow=1.8, seed=22); part(T["n_spark"], T["n_why"], ["Em", "G", "C", "D"], 0.021, 0.032, 0.028, seed=23); part(T["n_why"], T["n_dry"], ["Am", "Em", "C", "G", "D"], 0.024, 0.022, 0.044, grow=1.5, seed=24); part(T["n_dry"], T["r_sand"], ["Em", "C", "G", "D", "Em"], 0.022, 0.028, 0.030, seed=25)
+part(T["r_sand"], T["r_drone"], ["Em", "C", "Am", "B"], 0.023, 0.026, 0.032, grow=1.2, seed=26); part(T["r_drone"], W("r_drone", "drone") + .6, ["Em"], 0.026, 0, 0.056, seed=27); part(T["r_fix"], T["z_ask"] - .4, ["C", "D"], 0.022, 0.028, seed=28)
+strings((40, 47, 54), T["z_ask"], 3.2, 0.030, 700); piano(63, W("z_ask", "today"), .055); part(T["z_clock"], T["z_slow"], ["Em", "C", "Am", "B", "C"], 0.024, 0, 0.052, grow=1.7, seed=29); strings((36, 48, 55, 64), T["z_slow"], E["z_slow"] - T["z_slow"] + .5, 0.028, 700); part(T["z_when"], T["z_stay"], ["Am", "C"], 0.024, 0.030, seed=30); part(T["z_stay"], W("z_stay", "But") - .1, ["G", "D", "Em"], 0.026, 0.032, 0.036, grow=1.3, seed=31); strings((40, 47, 55), W("z_stay", "But"), 3.4, 0.030, 700)
+part(T["z_end"], E["z_end"] - .4, ["C", "Am"], 0.026, 0.034, seed=32); strings((28, 40, 47, 55, 64), E["z_end"] - .1, dur - E["z_end"], 0.034, 900); piano(64, E["z_end"] + .1, .05); piano(59, E["z_end"] + .8, .04); piano(52, E["z_end"] + 1.5, .035)
 n = n_(3.2); ir = np.stack([lpf(rng.standard_normal(n), 3000) * np.exp(-np.arange(n) / SR * 2.1) for _ in range(2)]); ir /= np.sqrt((ir ** 2).sum(1, keepdims=True)); M += 0.40 * np.stack([fftconvolve(MW[c_], ir[c_])[:N] for c_ in (0, 1)])
 def wr(path, a):
     a = np.clip(a / max(1.0, np.abs(a).max() / 0.95), -1, 1); w = wave.open(path, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((a.T * 32767).astype(np.int16).tobytes()); w.close()

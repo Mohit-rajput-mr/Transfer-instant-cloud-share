@@ -1,52 +1,48 @@
 # Writes edit.json: the words and labels laid over the clean render, timed from the voice.   python3 mkedit.py
-# (the height gauge, the countdown and the wall names follow the 3D picture frame by frame: they come from the render's ov_*.json)
-import json
-L = {l["key"]: (l["at"], l["dur"]) for l in json.load(open("vo/lines.json"))["lines"]}; WD = json.load(open("vo/words.json")); DUR = json.load(open("vo/lines.json"))["duration"]
+# (names that follow a thing in the 3D picture come from the render's ov_*.json)
+import json, os
+LK = lambda n: f"vo/lock_{n}.json" if os.path.exists(f"vo/lock_{n}.json") else f"vo/{n}.json"
+D = json.load(open(LK("lines"))); L = {l["key"]: (l["at"], l["dur"]) for l in D["lines"]}; WD = json.load(open(LK("words"))); DUR = D["duration"]
 S = lambda k: L[k][0]; E = lambda k: L[k][0] + L[k][1]
-def W(k, w, n=0):   # the exact word first ("The" is not "the" and not "There"), then any spelling, then a word that starts like it
+def W(k, w, n=0):   # the exact word first, then any spelling, then a word that starts like it
     c = lambda x: x[0].strip(",.?!:;'\""); f = (lambda x: c(x) == w, lambda x: c(x).lower() == w.lower(), lambda x: c(x).lower().startswith(w.lower())); h = next(q for q in ([x for x in WD[k] if g(x)] for g in f) if len(q) > n); return S(k) + h[n][1]
-R = lambda x: round(x, 2); T = []; ORA, RED, BLU = "#ff8a3d", "#ff5a45", "#4da3ff"
+R = lambda x: round(x, 2); T = []; ORA, RED, BLU, GRN = "#ff8a3d", "#ff5a45", "#6db8ff", "#7ee08a"
 def note(text, t0, t1, color="#ffffff"): T.append(dict(k="note", text=text, t0=R(t0), t1=R(t1), at="tl", color=color))
 def year(text, t0, t1, sub="", **k): T.append(dict(k="year", text=text, t0=R(t0), t1=R(t1), sub=sub, **k))
 def big(text, t0, t1, y, px=150, color="#ffffff", sub=None, **k): T.append(dict(k="counter", text=text, t0=R(t0), t1=R(t1), y=y, px=px, color=color, sub=sub, **k))
 def title(text, t0, t1, y, px, **k): T.append(dict(k="title", text=text, t0=R(t0), t1=R(t1), y=y, px=px, **k))
-def check(text, t0, t1, x): T.append(dict(k="check", text=text, t0=R(t0), t1=R(t1), x=x, y=265))
-# ---- the hook: the topic in words from the first frame, then the question
-title("40,000 FEET", 0.0, E("h_line") + .1, 170, 150, grad=["#ffffff", "#ffb9ae"]); title("WHY CAN'T PLANES GO HIGHER?", S("h_why"), E("h_why") + .7, 190, 112, grad=["#ffffff", "#ffd9c7"])
-# ---- the true story: named, dated, and marked as our own picture
-note("TRUE STORY  ·  PINNACLE AIRLINES FLIGHT 3701  ·  14 OCTOBER 2004", S("n_night"), E("n_night") + .2, ORA); note("REENACTMENT  ·  SIMILAR JET SHOWN", S("n_top"), E("n_silent") + .9, ORA)
-big("BOTH ENGINES OUT", W("n_silent", "both"), E("n_silent") + 1.0, 130, 104, RED)
-# ---- the air
-note("EVERY BALL STANDS FOR A HUGE NUMBER OF AIR PIECES", W("a_tiny", "made"), E("a_tiny"))
-big("ON THE GROUND", S("a_quarter") + .1, W("a_quarter", "And") - .25, 150, 58, x=560); big("40,000 FEET", S("a_quarter") + .1, W("a_quarter", "And") - .25, 150, 58, x=1360); big("1/4 OF THE AIR", W("a_quarter", "quarter") - .1, W("a_quarter", "And") - .25, 230, 72, ORA, x=1360)
-big("−56 °C", W("a_quarter", "colder") - .1, E("a_quarter") + .35, 150, 150, "#bfe3ff", sub="that is −70 °F", x=1500)
-big("3 TRAPS", W("a_traps", "three") - .1, W("a_traps", "And") - .15, 130, 150)
-# ---- trap one
-title("TRAP 1  ·  THE WINGS", S("w_push"), W("w_push", "wing") - .15, 180, 120)
-big("STALL", W("w_slow", "stall") - .1, E("w_slow") + .4, 130, 130, BLU); big("SHOCK WAVE", W("w_fast", "shock") - .1, W("w_fast", "And") - .1, 130, 110, RED)
-big("COFFIN CORNER", W("w_corner", "coffin") - .1, E("w_corner") + .8, 120, 150, RED); note("GAP DRAWN TO SHOW THE IDEA", W("w_gap", "But"), E("w_gap") + .3)
-# ---- trap two
-title("TRAP 2  ·  THE ENGINES", S("e_breath"), S("e_breath") + 1.75, 180, 120)
-for w, x in (("pulls", "AIR IN"), ("squeezes", "SQUEEZE"), ("burns", "BURN"), ("blows", "PUSH")): t0 = W("e_breath", w) - .05; T.append(dict(k="counter", text=x, t0=R(t0), t1=0, y=130, px=104, color="#ffffff"))
-q = [x for x in T if x["t1"] == 0]
-for a, b in zip(q, q[1:]): a["t1"] = R(b["t0"] - .04)
-q[-1]["t1"] = R(E("e_breath") + .1)
-big("THIN AIR  =  LESS PUSH", W("e_thin", "Less") - .1, E("e_thin") + .3, 130, 100)
-# ---- back to the story
-note("FLIGHT 3701  ·  REENACTMENT  ·  SIMILAR JET SHOWN", S("b_back"), E("b_lost") + .5, ORA); note("SOURCE: U.S. NATIONAL TRANSPORTATION SAFETY BOARD", S("b_after"), E("b_after") + .5, ORA)
-# ---- trap three
-note("IMAGINED AIRPLANE", W("c_perfect", "Giant"), E("c_perfect") + .4); title("TRAP 3  ·  YOU", W("c_you", "And") - .1, E("c_you") + .6, 250, 104, x=1440)
-big("ABOUT 12 TONS", W("c_press", "two") - .5, E("c_press") + .3, 120, 110, ORA, sub="of push on one cabin door"); note("SWELLING DRAWN MUCH BIGGER THAN REAL", S("c_balloon"), E("c_balloon") + .3)
-big("THE RULE", S("c_rule") + .2, W("c_rule", "After") - .1, 130, 110); note("U.S. RULE 14 CFR 25.841", W("c_rule", "After"), E("c_rule") + .5)
-# ---- the ones that do fly higher
-big("CONCORDE", W("x_some", "Concorde") - .1, W("x_some", "And") - .1, 120, 110); big("U-2 SPY PLANE", W("x_some", "U-2") - .1, E("x_some") + .3, 120, 110)
-big("2× SPEED OF SOUND", W("x_cost", "twice") - .1, W("x_cost", "and") - .1, 130, 96); big("ONLY 5 KNOTS", W("x_five", "five") - .1, W("x_five", "That") - .1, 130, 120, RED, sub="6 mph  ·  9 km/h")
-# ---- the answer, ticked off
-title("THE ANSWER", S("z_answer"), E("z_answer") + .4, 190, 150, grad=["#ffffff", "#ffc9a3"]); z = E("z_three") + .45
-big("HIGHER UP: NOT ENOUGH AIR", W("z_three", "because") - .1, z, 80, 86)
-check("WINGS can't hold", W("z_three", "wings") - .1, z, 90); check("ENGINES can't push", W("z_three", "engines") - .1, z, 665); check("YOU can't breathe", W("z_three", "you") - .1, z, 1280)
-big("TOO LOW: WASTES FUEL", S("z_right"), W("z_right", "Too", 1) - .1, 130, 96, BLU); big("TOO HIGH: NO ROOM FOR A MISTAKE", W("z_right", "Too", 1) - .05, W("z_right", "Right") - .1, 130, 92, RED); big("ABOUT 40,000 FT: JUST RIGHT", W("z_right", "Right") - .05, E("z_right") + .4, 130, 104, "#7ee08a")
-title("ORBI FILMS", E("z_look") + .7, DUR + .5, 190, 120, fade=.5); title("orbi.films", E("z_look") + 1.0, DUR + .5, 300, 46, fade=.5)
+# ---- the hook: the topic in words from the first frame
+title("CHERNOBYL", 0.0, W("h_room", "there") - .1, 170, 170, grad=["#ffffff", "#ffb48a"]); big("3 MINUTES", W("h_room", "three") - .05, E("h_room") + .15, 120, 150, RED)
+title("COULD YOU GO IN TODAY?", W("h_what", "And") - .05, E("h_what") + .5, 150, 112, grad=["#ffffff", "#ffd9c7"])
+# ---- the night
+note("CHERNOBYL, REACTOR 4", S("a_cut") + .2, W("a_cut", "And") - .1); note("INSIDE VIEW  ·  3D MODEL, SIMPLIFIED", W("a_cut", "And") + .1, E("a_layers"))
+year("01:23", W("a_night", "At", 0), E("a_night") + .3, "26 April 1986"); big("4 METERS DOWN", W("a_floor", "four") - .1, E("a_floor") + .1, 120, 116, ORA)
+# ---- up, and down
+note("SPRING 1986", S("b_up"), E("b_up")); big("PAST 1,200 °C", W("b_melt", "Past") - .05, W("b_melt", "The") - .1, 120, 130, ORA, sub="that is over 2,190 °F")
+for a, b, x in (("fuel", "Then", "FUEL"), ("metal", "sand", "+ METAL"), ("sand", "concrete", "+ SAND"), ("concrete", None, "+ CONCRETE")): big(x, W("b_melt", a) - .1, (W("b_melt", b) - .35 if b else E("b_melt") + .1), 120, 116)
+# ---- water
+note("THE THREE MEN  ·  REENACTMENT", S("c_three"), E("c_pipe"), ORA); big("MYTH: THEY DIED WITHIN WEEKS", S("c_myth") + .3, W("c_myth", "They", 0) if False else W("c_myth", "didn") - .15, 120, 84, RED); big("ALL THREE SURVIVED", W("c_myth", "All") - .1, E("c_myth") + .3, 120, 110, GRN)
+big("ABOUT 400 MINERS", W("d_mine", "four") - .1, W("d_mine", "right") - .1, 120, 104)
+# ---- the Foot
+note("REENACTMENT", S("e_found"), E("e_feel"), ORA); big("≈ 10,000 R/h", W("e_dose", "close") - .1, W("e_dose", "Stay") - .1, 120, 130, RED, sub="roentgens per hour"); big("3 MINUTES  =  50 : 50", W("e_dose", "about") - .1, E("e_dose") + .1, 120, 112, RED)
+title("THE ELEPHANT'S FOOT", W("e_name", "The", 0) - .05, E("e_name") + .6, 150, 130, grad=["#ffffff", "#ffc9a3"])
+note("REENACTMENT", S("f_drill"), E("f_gun"), ORA)
+# ---- the missing fuel
+big("206 DAYS", W("g_box", "206") - .1, E("g_box") + .1, 120, 130); big("192 TONNES OF FUEL", W("g_rest", "192") - .1, W("g_rest", "Foot") - .2, 120, 110); big("60+ TONNES", W("g_tons", "sixty") - .1, W("g_tons", "Buried") - .1, 120, 130, ORA, sub="of uranium, in room 305")
+# ---- it wakes up
+note("BLUE GLOW DRAWN TO SHOW NEUTRONS  ·  THEY ARE INVISIBLE", S("n_wake"), E("n_count"), BLU); big("ALMOST 2×", W("n_count", "nearly") - .1, E("n_count") + .2, 120, 140, BLU, sub="2017 to 2020"); note("INSIDE THE LAVA  ·  DRAWN TO SHOW THE IDEA", S("n_spark"), E("n_spark"))
+year("2016", W("n_why", "2016") - .1, W("n_why", "And") - .1, "the new arch"); note("INSIDE THE LAVA  ·  DRAWN TO SHOW THE IDEA", S("n_dry"), E("n_dry")); big("LEVELED OFF BY 2021", W("n_safe", "2021") - .15, W("n_safe", "But") - .1, 120, 100, GRN)
+# ---- today
+year("FEB 2025", W("r_drone", "February") - .1, E("r_drone") + .1, "a drone hits the arch"); big("FULL REPAIR: 2030", W("r_fix", "2030") - .15, E("r_fix") + .3, 120, 110)
+# ---- the answer
+title("COULD YOU GO IN TODAY?", S("z_ask"), E("z_ask") + .25, 150, 112, grad=["#ffffff", "#ffd9c7"])
+a, b, c = W("z_clock", "In"), W("z_clock", "By"), W("z_clock", "Today")
+big("1986: 3 MIN", a, b - .1, 120, 130, RED); big("2000: 40 MIN", b, c - .1, 120, 130, ORA, sub="to the same deadly dose"); big("TODAY: ABOUT 1 HOUR", c, E("z_clock") + .3, 120, 118, "#ffd36b", sub="our own estimate, from how fast the radiation fades")
+big("24,000 YEARS", W("z_when", "twenty") - .1, E("z_when") + .2, 120, 130); big("NOBODY CAN STAY", W("z_stay", "But") - .05, E("z_stay") + .3, 120, 116, RED)
+title("ORBI FILMS", E("z_end") + .7, DUR + .5, 190, 120, fade=.5); title("orbi.films", E("z_end") + 1.0, DUR + .5, 300, 46, fade=.5)
 bad = [x for x in T if x["t1"] <= x["t0"]]; assert not bad, bad
+P = []      # nothing in the top row may sit on something else in the top row
+tops = sorted([x for x in T if x["k"] in ("counter", "title") and x["text"] != "orbi.films"], key=lambda x: x["t0"])
+for x, y in zip(tops, tops[1:]): assert x["t1"] <= y["t0"] + .02, (x["text"], x["t1"], y["text"], y["t0"])
 on = dict.fromkeys(("voice", "effects", "music", "captions", "titles"), True)
-json.dump({"layers": on, "volume": {"voice": 1.0, "effects": 1.0, "music": 1.0}, "captions": {"y": 962, "size": 0.8}, "titles": T, "images": [], "look": {"exposure": 0.06, "contrast": 1.05, "saturation": 1.05}, "shots": [], "text_from": 0}, open("edit.json", "w"), indent=1, ensure_ascii=False); print(len(T), "titles", DUR)
+json.dump({"layers": on, "volume": {"voice": 1.0, "effects": 1.0, "music": 1.0}, "captions": {"y": 962, "size": 0.8}, "titles": T, "images": [], "look": {"exposure": 0.06, "contrast": 1.05, "saturation": 1.05}, "shots": [], "text_from": 0}, open("edit.json", "w"), indent=1, ensure_ascii=False); print(len(T), "titles,", round(DUR, 1), "s")

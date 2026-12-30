@@ -91,7 +91,7 @@ def b_lava(t, s0, s1): u = span(t, s0, s1); cutset(t, "CUT1", key=.30); set_run(
 @group("b_wax")
 def b_wax(t, s0, s1):
     k = w("b_wax", "went", 0, .55)
-    def a(x, y): stage("TAB"); sky("black"); EXP(.1); table_show("candle"); table_candle(t - x + .6); TB["key"].data.energy = 1.6; TB["rim"].data.energy = 5; cam(t, x, y, (.13, -.46, .385), (.09, -.36, .355), (.004, 0, .372), (.002, 0, .345), f0=22); dof((0, -.015, .35), 4)
+    def a(x, y): stage("TAB"); sky("black"); EXP(.1); table_show("candle"); table_candle(t - x + .6); TB["key"].data.energy = 1.3; TB["rim"].data.energy = 3; cam(t, x, y, (.13, -.50, .40), (.09, -.42, .38), (.004, 0, .345), (.002, 0, .355), f0=28); dof((0, -.015, .38), 5.6)
     def b(x, y): u = span(t, x, y); cutset(t, "CUT1", key=.36); set_run(.32 + .20 * u, 0); MAP(t, [(x, 5.3, 8.3, 6.6), (y, 5.3, 7.2, 6.0)])
     seq(t, s0, s1, (s0, a), (k, b))
 # ================= water
@@ -100,29 +100,29 @@ def c_water(t, s0, s1): b = w("c_water", "Big", 0, .22); f = w("c_water", "Some"
 def wade(t, y0, v=.42, sp=1.5, look_=(0, 0, 1.3)):
     """Three men in the flooded corridor, coming toward -y; torches in their hands."""
     for i, P in enumerate(Q["f"]):
-        y = y0 - v * t + i * sp; x = (-.18, .42, -.35)[i]; pose(P, "m_walk_slow_01", t, off=i * 23, speed=.8, loc=(x, y, -.03), rz=0); h = V((x - .24, y - .44, 1.20)); hold(P, "R", h + V((0, .06, 0)), None); grip(P, "R"); mask_tick(P); yield i, P, V((x, y, 0)), h
-def flood(t, e=90, back=60, fill=26): stage("FLOOD", "FP"); sky("black"); EXP(.45); setv(FL["wm"], "t", t); FL["fill"].data.energy = fill; FL["back"].data.energy = back; FL["exit"].data.energy = 0; [setattr(l.data, "energy", e) for l in FL["torch"]]
+        y = y0 - v * t + i * sp; x = (-.40, .42, .03)[i]; pose(P, "m_walk_slow_01", t, off=i * 23, speed=.8, loc=(x, y, -.03), rz=0); h = V((x - .24, y - .44, 1.20)); hold(P, "R", h + V((0, .06, 0)), None); grip(P, "R"); mask_tick(P); yield i, P, V((x, y, 0)), h
+def flood(t, e=90, back=60, fill=26): FL["fill"].location = (0, 9, 2.45); FL["fill"].rotation_euler = (0, 0, 0); stage("FLOOD", "FP"); sky("black"); EXP(.45); setv(FL["wm"], "t", t); FL["fill"].data.energy = fill; FL["back"].data.energy = back; FL["exit"].data.energy = 0; [setattr(l.data, "energy", e) for l in FL["torch"]]
 @group("c_valves")
 def c_valves(t, s0, s1):
     k = w("c_valves", "And", 0, .32); j = w("c_valves", "dark", 0, .66, -.35)
     def a(x, y): cutset(t, "CUT1", key=.62); set_run(.58, 0); MAP(t, [(x, 0, 5.4, 13), (y, 4, .9, 5.2)])
-    def b(x, y): flood(t, 0, 90, 60); stage("FLOOD"); cam(t, x, y, (.35, -3.4, 1.45), (.25, -1.8, 1.25), (0, 8, 1.15), f0=56)
+    def b(x, y): flood(t, 0, 70, 90); aimlight(FL["fill"], (.5, -3.2, 2.3), (0, 6, 1.0)); stage("FLOOD"); cam(t, x, y, (.35, -3.4, 1.45), (.25, -1.8, 1.25), (0, 8, 1.15), f0=56)
     seq(t, s0, s1, (s0, a), (k + .9, b))
 @group("c_three")
 def c_three(t, s0, s1):
-    q = t - s0; flood(t, 150, 130, 34)
-    for i, P, p, h in wade(q, 7.2): aimlight(FL["torch"][i], h, (p.x * .4 + (.5, -.7, .3)[i] + .25 * math.sin(t * .9 + i), p.y - 5, .75)); k = (w("c_three", "Oleksiy", 0, .28), w("c_three", "Valeri", 0, .52), w("c_three", "And", 0, .76))[i]; e = (w("c_three", "Valeri", 0, .52), w("c_three", "And", 0, .76), s1)[i]; lab(t, p + V((.12, 0, 1.92)), ("ANANENKO", "BESPALOV", "BARANOV")[i], k, s1)
+    q = t - s0; flood(t, 190, 130, 150); aimlight(FL["fill"], (.5, .2, 2.3), (0, 7, 1.2))
+    for i, P, p, h in wade(q, 7.2): h.y -= .16; aimlight(FL["torch"][i], h, (p.x * .4 + (.5, -.7, .3)[i] + .25 * math.sin(t * .9 + i), p.y - 5, .75)); k = (w("c_three", "Oleksiy", 0, .28), w("c_three", "Valeri", 0, .52), w("c_three", "And", 0, .76))[i]; e = (w("c_three", "Valeri", 0, .52), w("c_three", "And", 0, .76), s1)[i]; lab(t, p + V((.12, 0, 1.92)), ("ANANENKO", "BESPALOV", "BARANOV")[i], k, s1)
     cam(t, s0, s1, (.30, .6, 1.42), (.10, .2, 1.36), (0, 7.4, 1.28), (0, 5.6, 1.3), f0=44)
 @group("c_pipe")
 def c_pipe(t, s0, s1):
     r, d = w("c_pipe", "It", 0, .55), w("c_pipe", "And", 0, .72)
-    def a(x, y): u = span(t, x, y); flood(t, 0, 60, 26); stage("FLOOD"); yy = lerp(1.2, 6.0, u); aimlight(FL["torch"][0], (.35, yy - 1.4, 1.35), (-1.08, yy + 1.0, 1.9)); FL["torch"][0].data.energy = 260; cam(t, x, y, (.45, -.9, 1.35), (.35, 3.4, 1.42), (-1.05, 2.6, 1.80), (-1.0, 7.2, 1.55), f0=48, shake=.03)
+    def a(x, y): u = span(t, x, y); flood(t, 0, 90, 160); stage("FLOOD"); yy = lerp(1.2, 6.0, u); aimlight(FL["torch"][0], (.35, yy - 1.4, 1.35), (-1.08, yy + 1.0, 1.9)); FL["torch"][0].data.energy = 260; cam(t, x, y, (.45, -.9, 1.35), (.35, 3.4, 1.42), (-1.05, 2.6, 1.80), (-1.0, 7.2, 1.55), f0=48, shake=.03)
     def b(x, y): flood(t, 0, 60, 26); stage("FLOOD"); FL["wheel"].rotation_euler = (0, 0, 0); aimlight(FL["torch"][0], (.7, 4.9, 1.6), (-.8, 6.4, 1.3)); FL["torch"][0].data.energy = 260; cam(t, x, y, (.20, 5.0, 1.48), (.05, 5.2, 1.45), (-.85, 6.4, 1.30), f0=40)
     def c(x, y): u = ease(t, x + .2, y); cutset(t, "CUT1", key=.62); set_run(.58, 0); water(1 - .85 * u); MAP(t, [(x, 0, 3.6, 15), (y, 0, 3.8, 13.5)])
     seq(t, s0, s1, (s0, a), (r, b), (d, c))
 @group("c_myth")
 def c_myth(t, s0, s1):
-    q = t - s0; flood(t, 60, 0, 22); FL["exit"].data.energy = 520; aimlight(FL["exit"], (0, 15.5, 1.7), (0, 0, 1.1))
+    q = t - s0; flood(t, 60, 0, 170); aimlight(FL["fill"], (.5, -2.0, 2.3), (0, 6, 1.1)); FL["exit"].data.energy = 900; aimlight(FL["exit"], (0, 15.5, 1.7), (0, 0, 1.1))
     for i, P in enumerate(Q["f"]): y = 3.0 + .55 * q - i * 1.25; x = (-.1, .42, -.45)[i]; pose(P, "m_walk_slow_01", t, off=i * 23, speed=1.0, loc=(x, y, -.03), rz=180); h = V((x + .22, y + .42, 1.12)); aimlight(FL["torch"][i], h, (x, y + 5, .7)); lab(t, (x, y, 1.98), "SURVIVED", w("c_myth", "All", 0, .72), s1, "#7ee08a")
     cam(t, s0, s1, (.35, -2.7, 1.55), (.2, -1.7, 1.5), (0, 6, 1.2), f0=46)
 class _S: st = None
@@ -134,20 +134,20 @@ def steam(t, k):
 def c_sea(t, s0, s1): d = w("c_sea", "Some", 0, .28); h = w("c_sea", "hardened", 0, .66); cutset(t, "CUT1", key=.55); set_run(.58 + .24 * span(t, s0, d + 2.4), .92 * ease(t, h - .2, h + 1.6)); water(.5); steam(t, ease(t, d + .4, d + 1.4) * (1 - .6 * ease(t, h + .5, s1))); MAP(t, [(s0, 0, 4.4, 13), (d, 4.6, 4.7, 6), (s1, 5.1, 4.1, 4.4)])
 # ================= the miners, and back up
 def miners(t):
-    A_, B_ = Q["m"]; pose(A_, "m_work_mid", t, loc=(-.35, 19.9, .05), rz=175); u = t * .55; y = 13.5 - (u % 6.5) * .75; pose(B_, "m_walk_slow_01", t, loc=(0, y + 1.35, .05), rz=0); hold(B_, "L", V((.26, y + .78, .98))); hold(B_, "R", V((-.26, y + .78, .98))); grip(B_, "L"); grip(B_, "R"); TN["cart"].location = (0, y, .09); pk = TN["pick"]; h = A_["arm"].matrix_world @ A_["arm"].pose.bones["Bip01 R Hand"].head; pk.location = h; pk.rotation_euler = (math.radians(60 + 35 * math.sin(t * 5)), 0, 0); [setattr(l.data, "energy", 130 * (1 + .1 * noise.noise(V((t * 6, i, 0))))) for i, l in enumerate(TN["l"])]
+    A_, B_ = Q["m"]; pose(A_, "m_work_mid", t, loc=(-.35, 19.9, .05), rz=175); u = t * .55; y = 8.6 - (u % 6.5) * .75; pose(B_, "m_walk_slow_01", t, loc=(0, y + 1.35, .05), rz=0); hold(B_, "L", V((.26, y + .78, .98))); hold(B_, "R", V((-.26, y + .78, .98))); grip(B_, "L"); grip(B_, "R"); TN["cart"].location = (0, y, .09); pk = TN["pick"]; h = A_["arm"].matrix_world @ A_["arm"].pose.bones["Bip01 R Hand"].head; pk.location = h; pk.rotation_euler = (math.radians(60 + 35 * math.sin(t * 5)), 0, 0); [setattr(l.data, "energy", 130 * (1 + .1 * noise.noise(V((t * 6, i, 0))))) for i, l in enumerate(TN["l"])]
 @group("d_mine")
 def d_mine(t, s0, s1):
     k = w("d_mine", "right", 0, .60)
-    def a(x, y): stage("TUN", "TP"); sky("black"); EXP(.55); miners(t); cam(t, x, y, (.42, 3.0, 1.45), (.36, 4.6, 1.4), (-.05, 14, .95), f0=56)
+    def a(x, y): stage("TUN", "TP"); sky("black"); EXP(.55); miners(t); cam(t, x, y, (.55, 3.0, 1.75), (.50, 3.7, 1.7), (-.02, 9, 1.05), f0=54)
     def b(x, y): cutset(t, "CUT1", "CUT3", key=.6); set_run(.70, .55); water(.3); MAP(t, [(x, 6, -8.6, 11), (x + .6, 6, -8.2, 13), (y, 5, -2, 30)]); lab(t, (6, 0, -9.4), "THE TUNNEL", x + .3, y)
     seq(t, s0, s1, (s0, a), (k, b))
 @group("d_never")
-def d_never(t, s0, s1): h = w("d_never", "stopped", 0, .70); cutset(t, "CUT1", "CUT3", key=.6 - .25 * ease(t, h, s1)); water(.3); set_run(.70 + .06 * span(t, s0, h), .45 + .55 * ease(t, h, s1)); MAP(t, [(s0, 5, -2, 30), (h - .4, 8, 7.4, 22), (s1, 10, 9, 20)])
+def d_never(t, s0, s1): h = w("d_never", "stopped", 0, .70); cutset(t, "CUT1", "CUT3", key=.6 - .25 * ease(t, h, s1)); water(.3); set_run(.70 + .06 * span(t, s0, h), .45 + .55 * ease(t, h, s1)); MAP(t, [(s0, 5, -2, 30), (h - .4, 0, 3.4, 15), (s1, 0, 3.8, 13)])
 @group("d_where")
-def d_where(t, s0, s1): cutset(t, "CUT1", "CUT3", key=.35 - .15 * ease(t, s0, s1)); water(.3); set_run(.76, 1); MAP(t, [(s0, 10, 9, 20), (s1, 0, 11, 16)])
+def d_where(t, s0, s1): cutset(t, "CUT1", "CUT3", key=.35 - .15 * ease(t, s0, s1)); water(.3); set_run(.76, 1); MAP(t, [(s0, 0, 3.8, 13), (s1, 0, 11, 16)])
 @group("e_path")
 def e_path(t, s0, s1):
-    a, b, c, d, e = (w("e_path", x, n, f) for x, n, f in (("Out", 0, .20), ("Through", 0, .34), ("Along", 0, .52), ("Down", 0, .64), ("And", 0, .84))); K = [(s0, .02), (a, .16), (b, .30), (c, .42), (d, .69), (e, .80), (s1, .99)]; i = max(j for j, q in enumerate(K) if t >= q[0] or j == 0); p = lerp(K[i][1], K[min(i + 1, 6)][1], span(t, K[i][0], K[min(i + 1, 6)][0])) if i < 6 else .99
+    a, b, c, d, e = (w("e_path", x, n, f) for x, n, f in (("Out", 0, .20), ("Through", 0, .34), ("Along", 0, .52), ("Down", 0, .64), ("And", 0, .84))); K = [(s0, .02), (a, .16), (b, .30), (c, .42), (d, .69), (e, .80), (s1 - .35, 1.0), (s1, 1.0)]; i = max(j for j, q in enumerate(K) if t >= q[0] or j == 0); p = lerp(K[i][1], K[min(i + 1, 7)][1], span(t, K[i][0], K[min(i + 1, 7)][0])) if i < 7 else 1.0
     cutset(t, "CUT1", key=.36); set_run(p, 0); water(.3); MAP(t, [(s0, 0, 11, 16), (a, 1.5, 10.8, 9), (b, 9.6, 10.4, 7), (c, 14, 10.4, 7), (d, 25, 9.2, 7), (e, 26.6, 7.6, 5.6), (s1, 26.4, 7.3, 4.6)])
     lab(t, (3, 0, 10.8), "ROOM 305", a, b); lab(t, (12, 0, 11.2), "2 METERS OF CONCRETE", b + .2, c); lab(t, (19, 0, 10.6), "CORRIDOR", c + .2, d); lab(t, (26.8, 0, 8.9), "CABLE HOLES", d + .1, e); lab(t, (25.0, 0, 7.9), "ROOM 217", e + .2, s1)
 # ================= room 217
@@ -177,19 +177,25 @@ def bot(t, x, y):
 @group("f_drill")
 def f_drill(t, s0, s1):
     k = w("f_drill", "But", 0, .34); room(t, "RBOT", "RDUST", torch=((-2.2, -2.9, 2.1), (.6, -1.1, .7)), e=950, fill=46, rim=60, ang=52); dust_at(t)
-    def a(x, y): bot(t, k + .5, s1); cam(t, x, y, (-1.7, -3.05, 1.35), (-1.3, -3.0, 1.2), (.5, -1.2, .75), f0=48)
+    def a(x, y): bot(t, k + .5, s1); cam(t, x, y, (-1.9, -3.05, 1.45), (-1.6, -3.0, 1.35), (.75, -1.6, .85), f0=56)
     def b(x, y): tip = bot(t, k + .5, s1); cam(t, x, y, (-.35, -2.35, .95), (-.15, -2.1, .88), tip + V((.1, -.1, 0)), f0=36)
     seq(t, s0, s1, (s0, a), (k + 1.6, b))
 @group("f_gun")
 def f_gun(t, s0, s1):
-    f, p_ = w("f_gun", "shot", 0, .14, .02), w("f_gun", "Then", 0, .68); hits = (f, f + .95, f + 1.75); room(t, "RGUN", "RDUST", torch=((2.5, -2.8, 2.0), (.1, -.5, .75)), e=950, fill=34, rim=40, ang=46); dust_at(t); h = max([q for q in hits if t >= q] or [-9]); q = t - h; k = math.exp(-q * 14) if q < .5 else 0; o = X["akm"]; d = (V((.15, -.95, .75)) - V((-.95, -2.75, 1.22))).normalized(); o.rotation_mode = "QUATERNION"; o.rotation_quaternion = d.to_track_quat(GUN, "Z"); o.location = V((-.95, -2.75, 1.22)) - d * .05 * k + V((0, 0, .012 * k)); mz = o.location + d * .47; X["mz"].location = mz + d * .08; X["mz"].data.energy = 90 * k; z = X["mzf"]; z.hide_render = q > .06; z.location = mz + d * .09; z.rotation_mode = "QUATERNION"; z.rotation_quaternion = d.to_track_quat("Z", "Y"); z.scale = (.035, .035, .13); X["chp"].at(q if t > hits[0] else -1); setv(bpy.data.materials["chdm"], "amt", .5 if t > f else 0); setv(bpy.data.materials["chdm"], "t", t * .3); X["chd"].at(q, (.15, -1.0, .75), (-.1, -.35, .12), 1.6, .03, .22, .5, (0, 0, 0), 0, .25)
+    f, p_ = w("f_gun", "shot", 0, .14, .02), w("f_gun", "Then", 0, .68); ri, ar = w("f_gun", "rifle", 0, .32, .02), w("f_gun", "armor", 0, .45); hits = (f, ri, ar + .35, ar + 1.05); room(t, "RGUN", "RDUST", torch=((2.5, -2.8, 2.0), (.1, -.5, .75)), e=950, fill=34, rim=40, ang=46); dust_at(t); h = max([q for q in hits if t >= q] or [-9]); q = t - h; k = math.exp(-q * 14) if q < .5 else 0; o = X["akm"]; d = (V((.15, -.95, .75)) - V((-.95, -2.75, 1.22))).normalized(); o.rotation_mode = "QUATERNION"; o.rotation_quaternion = d.to_track_quat(GUN, "Z"); o.location = V((-.95, -2.75, 1.22)) - d * .05 * k + V((0, 0, .012 * k)); mz = o.location + d * .43 + V((0, 0, .055)); X["mz"].location = mz + d * .08; X["mz"].data.energy = 90 * k; z = X["mzf"]; z.hide_render = q > .06; z.location = mz + d * .01; z.rotation_mode = "QUATERNION"; z.rotation_quaternion = d.to_track_quat("Z", "Y"); z.scale = (.085, .085, .13); X["chp"].at(q if t > hits[0] else -1); setv(bpy.data.materials["chdm"], "amt", .5 if t > f else 0); setv(bpy.data.materials["chdm"], "t", t * .3); X["chd"].at(q, (.15, -1.0, .75), (-.1, -.35, .12), 1.6, .03, .22, .5, (0, 0, 0), 0, .25)
     def a(x, y): cam(t, x, y, (-1.55, -3.1, 1.40), (-1.5, -3.05, 1.38), (.1, -.9, .85), f0=42, shake=.03 * k, sf=30)
     def b(x, y): cam(t, x, y, (-.35, -2.1, .85), (-.25, -2.0, .80), (.15, -.95, .70), f0=38, shake=.012 * k, sf=30)
-    def c(x, y): cam(t, x, y, (-.2, -2.2, .42), (-.1, -1.95, .26), (.2, -1.35, .04), f0=36); X["chd"].at(9, (0, 0, -9), (0, 0, 0), 1, .01, .01)
-    seq(t, s0, s1, (s0, a), (f + .55, b), (p_, c))
+    def c(x, y): chip_table(t, x); cam(t, x, y, (.17, -.40, .23), (.13, -.34, .19), (0, 0, .030), f0=30); dof((0, -.03, .035), 6)
+    seq(t, s0, s1, (s0, a), (ar, b), (p_, c))
 GUN = "Y"
+def chip_table(t, x):
+    """The chips land on a steel tray, one after another; the big one last."""
+    stage("TAB"); sky("black"); EXP(.45); table_show("chips"); TB["key"].data.energy = 6; TB["rim"].data.energy = 10
+    for i, o in enumerate(TB["chips"]):
+        if o is TB["chip"] or o.name.startswith("chs"): b = Q.setdefault("cz", {}).setdefault(o.name, o.location.z); q = t - x - (.70 if o is TB["chip"] else .05 + .12 * i); o.location.z = b + (.4 if q < 0 else max(0, .12 - 4.9 * q * q))
+        if o is TB["chip"]: o.rotation_euler = (0, 0, 0)
 @group("f_in")
-def f_in(t, s0, s1): stage("TAB"); sky("black"); EXP(.45); table_show("chips"); TB["key"].data.energy = 9; TB["rim"].data.energy = 14; TB["chip"].rotation_euler = (0, 0, (t - s0) * .22); m, u = w("f_in", "melted", 0, .32), w("f_in", "ten", 0, .72); cam(t, s0, s1, (.13, -.34, .19), (.05, -.235, .115), (0, 0, .030), f0=30); dof((0, -.03, .035), 5); lab(t, (-.028, -.01, .062), "SAND", w("f_in", "sand", 0, .4), s1); lab(t, (.030, 0, .066), "METAL", w("f_in", "metal", 0, .48), s1); lab(t, (.036, -.02, .030), "CONCRETE", w("f_in", "concrete", 0, .56), s1); lab(t, (-.034, -.03, .026), "10% URANIUM", u, s1, "#ffb24d")
+def f_in(t, s0, s1): chip_table(t, s0 - 9); TB["chip"].rotation_euler = (0, 0, (t - s0) * .22); m, u = w("f_in", "melted", 0, .32), w("f_in", "ten", 0, .72); cam(t, s0, s1, (.13, -.34, .19), (.05, -.235, .115), (0, 0, .030), f0=30); dof((0, -.03, .035), 5); lab(t, (-.028, -.01, .062), "SAND", w("f_in", "sand", 0, .4), s1); lab(t, (.030, 0, .066), "METAL", w("f_in", "metal", 0, .48), s1); lab(t, (.036, -.02, .030), "CONCRETE", w("f_in", "concrete", 0, .56), s1); lab(t, (-.034, -.03, .026), "10% URANIUM", u, s1, "#ffb24d")
 # ================= the box, and the missing fuel
 @group("g_box")
 def g_box(t, s0, s1):
@@ -210,17 +216,17 @@ def g_305(t, s0, s1): d = w("g_305", "Into", 0, .62); cutset(t, "CUT1", "CUT2", 
 @group("g_tons")
 def g_tons(t, s0, s1): cutset(t, "CUT1", "CUT2", key=.45); water(.1); CT["glow"][0].data.energy = 160; q = ease(t, s0, s1); look((-5 + 7 * q, -7.6 + .6 * q, 12.6), (-2 + 5 * q, 2.6, 9.7), 36)
 # ================= the room wakes up
-def dim305(t, k=.22): cutset(t, "CUT1", "CUT2", key=k); water(.1)
+def dim305(t, k=.22, n=0): cutset(t, "CUT1", "CUT2", *(["NEU"] if n else []), key=k); water(.1); neutrons(t, n)
 @group("n_wake")
-def n_wake(t, s0, s1): k = w("n_wake", "wake", 0, .8, -.1); dim305(t, .26 - .1 * ease(t, s0, s1)); l = CT["glow"][0]; l.data.color = (.25, .55, 1); l.data.energy = 60 + 500 * ease(t, k, s1) * (.8 + .2 * math.sin(t * 7)); MAP(t, [(s0, 2, 10.9, 10), (s1, 1.6, 10.4, 6.6)])
+def n_wake(t, s0, s1): k = w("n_wake", "wake", 0, .8, -.1); dim305(t, .26 - .1 * ease(t, s0, s1), 1 + 34 * ease(t, k, s1)); l = CT["glow"][0]; l.data.color = (.25, .55, 1); l.data.energy = 60 + 2600 * ease(t, k, s1) * (.85 + .15 * math.sin(t * 7)); MAP(t, [(s0, 2, 10.9, 10), (s1, 4.0, 10.5, 6.6)])
 @group("n_count")
 def n_count(t, s0, s1):
-    dim305(t, .22); l = CT["glow"][0]; l.data.color = (.25, .55, 1); u = span(t, s0, s1); l.data.energy = 300 + 420 * u; look((1.6, -5.2, 11.2), (1.2 + .4 * u, 2, 9.9), 38 - 3 * u); r = np.random.RandomState(int(t * 9)).rand(80, 3)
+    u = span(t, s0, s1); dim305(t, .22, 60 + 160 * u); l = CT["glow"][0]; l.data.color = (.25, .55, 1); l.data.energy = 2200 + 2600 * u; look((4.6, -5.2, 11.4), (4.2 + .4 * u, 2, 10.0), 40 - 3 * u)
 @group("n_spark")
 def n_spark(t, s0, s1): stage("INS"); sky("black"); EXP(.45); inside_at(t - s0 + .4, "demo"); cam(t, s0, s1, (-.6, -8.6, .5), (.4, -7.4, .3), (0, 2, 0), f0=44)
 @group("n_why")
 def n_why(t, s0, s1):
-    r, a = w("n_why", "For", 0, .12), w("n_why", "Then", 0, .48); d = w("n_why", "And", 0, .86); u = ease(t, a + .1, d - .1); cutset(t, "CUT1", "CUT2", "CUTR", "ARCH", night=.22, key=1.0); water(.1 + .1 * (1 - u)); X["arch"].location = (0, lerp(230, -4, u), 0); X["archl"].data.energy = 90000 * u; rain_at(t, 1.0, 1 - ease(t, d - .8, d + .4))
+    r, a = w("n_why", "For", 0, .12), w("n_why", "Then", 0, .48); d = w("n_why", "And", 0, .86); u = ease(t, a + .1, d - .1); cutset(t, "CUT1", "CUT2", "CUTR", "ARCH", night=.22, key=1.0); water(.1 + .1 * (1 - u)); X["arch"].location = (0, lerp(1500, -4, 1 - (1 - u) ** 1.6), 0); X["archl"].data.energy = 90000 * u; rain_at(t, 1.0, 1 - ease(t, d - .8, d + .4))
     if u > .5: q = X["rr"]; rain_out(t)
     MAP(t, [(s0, 0, 26, 60), (r + .6, 0, 34, 56), (a - .1, 0, 26, 52), (a + 1.6, 0, 46, 138), (d - .2, 0, 48, 142), (s1, 0, 24, 44)]); lab(t, (-40, 0, 92), "THE NEW ARCH  2016", a + 1.6, d)
 def rain_out(t):
@@ -230,7 +236,7 @@ def n_dry(t, s0, s1): stage("INS"); sky("black"); EXP(.45); inside_at(t - s0 + 2
 @group("n_safe")
 def n_safe(t, s0, s1):
     k = w("n_safe", "But", 0, .72)
-    def a(x, y): dim305(t, .26); l = CT["glow"][0]; l.data.color = (.25, .55, 1); l.data.energy = 620 - 420 * ease(t, x, y); MAP(t, [(x, 1.6, 10.4, 7.4), (y, 2, 11, 12)])
+    def a(x, y): dim305(t, .26, 200 - 130 * ease(t, x, y)); l = CT["glow"][0]; l.data.color = (.25, .55, 1); l.data.energy = 4200 - 2900 * ease(t, x, y); MAP(t, [(x, 4.0, 10.5, 7.4), (y, 3, 11, 12)])
     def b(x, y): dim305(t, .5); stage("CUTB", "CUT1", "CUT2", "CUTD", "CUTP"); [setattr(o, "delta_location", (6.6, 0, 18.2)) for o in X["drill"]]; pose(Q["c"][0], "m_documents_check", t, loc=(16.1, 1.5, 14.0), rz=60); pose(Q["c"][1], "m_idle_look_around_02", t, loc=(19.6, .8, 14.0), rz=-60); pose(Q["c"][2], "m_idle_neutral_01", t, loc=(-40, 0, -80), rz=0); MAP(t, [(x, 12, 14.5, 14), (y, 16.5, 15.6, 7.5)])
     seq(t, s0, s1, (s0, a), (k, b))
 # ================= the Foot today
@@ -246,17 +252,20 @@ def crumble(t, x):
 @group("r_dust")
 def r_dust(t, s0, s1): k = w("r_dust", "But", 0, .62); h = visitor(t, s0, False); room(t, "RP", "RDUST", torch=((1.6, -2.9, 1.5), (-1.6, -1.6, 1.4)), e=520, fill=30, rim=170, ang=60); setv(RM["lava"], "sand", .9); dust_at(t * 2, 1.5); cam(t, s0, s1, (-.55, -2.85, 1.45), (-1.0, -2.55, 1.55), (-1.6, -1.5, 1.35), (-2.1, -1.65, 1.58), f0=40, f1=32); dof((-1.7, -2.0, 1.5), 3)
 @group("r_drone")
-def r_drone(t, s0, s1): cutset(t, "CUT1", "CUT2", "ARCH", night=.25, key=1.0); X["arch"].location = (0, -4, 0); X["archl"].data.energy = 90000; water(.1); MAP(t, [(s0, 0, 46, 138), (s1, 0, 50, 128)])
+def r_drone(t, s0, s1):
+    k = w("r_drone", "drone", 0, .8); u = ease(t, s0 + .2, k - .7); arch_day(t, k + .62); p, g = V((0, -230, 58)).lerp(V((118, -150, 178)), u), V((0, 0, 46)).lerp(V((38, 34, 84)), u); W_["sh"] = 1.6 * math.exp(-(t - k - .62) * 2.2) if t > k + .62 else 0; look(p + V((0, 0, W_["sh"] * noise.noise(V((t * 9, 0, 0))))), g, lerp(34, 38, u))
+def arch_day(t, t0): cutset(t, "CUT1", "CUT2", "ARCH", "ADR", night=.30, key=1.0); X["arch"].location = (0, 0, 0); X["archl"].data.energy = 90000; water(.1); drone_at(t, t0); X["cover"].hide_render = True
 @group("r_fix")
-def r_fix(t, s0, s1): r_drone(t, s0, s1)
+def r_fix(t, s0, s1):
+    k = w("r_fix", "covered", 0, .55); d0 = w("r_drone", "drone", 0, .8) + .62; arch_day(t, d0); X["hpl"].at(t, X["hit"][0] + V((0, 0, 2)), (3, 0, 9), 6.5, 2.0, 9, .16, (6, 0, 0), d0, s0 - .5); q = ease(t, k - .5, k + .5); c = X["cover"]; c.hide_render = t < k - .5; c.location = X["hit"][1] * 34 * (1 - q); X["hfire"].data.energy *= 1 - ease(t, s0, k - .5); [o.__setattr__("hide_render", True) for o in X["hph"].o if t > k]; cam(t, s0, s1, (118, -150, 178), (100, -118, 166), (38, 34, 84), (44, 36, 88), f0=38)
 # ================= the answer
 @group("z_ask")
 def z_ask(t, s0, s1): room(t, "RDUST", torch=((-3.6, -2.4, 1.5), (-.2, -.3, .8)), e=800, fill=22, rim=20, ang=42); setv(RM["lava"], "sand", .6); dust_at(t); cam(t, s0, s1, (-4.6, -1.9, 1.62), (-3.0, -2.0, 1.6), (-.1, -.3, .9), f0=48, shake=.03)
 @group("z_clock")
 def z_clock(t, s0, s1):
-    a, b, c = w("z_clock", "In", 0, .16), w("z_clock", "By", 0, .44), w("z_clock", "Today", 0, .72); m = 3 * ease(t, a, a + 1.6) + 37 * ease(t, b, b + 1.8) + 22 * ease(t, c, c + 2.0); room(t, "RWAT", "RDUST", torch=((2.0, -3.0, 1.7), (.1, -.5, .6)), e=700, fill=26, rim=40, ang=46); setv(RM["lava"], "sand", .25 * ease(t, b, b + 1) + .35 * ease(t, c, c + 1)); dust_at(t); e = Q["watch"]; e.location = (-.36, -2.35, .02); e.rotation_euler = (math.radians(-14), 0, math.radians(-10)); e.scale = (2.0,) * 3; watch_at(m); RM["pop"].location = (-.7, -2.95, .55); RM["pop"].data.energy = 3.2; cam(t, s0, s1, (-.24, -2.98, .20), (-.20, -2.86, .17), (-.18, -2.0, .165), f0=36); dof((-.36, -2.37, .10), 4)
+    a, b, c = w("z_clock", "In", 0, .16), w("z_clock", "By", 0, .44), w("z_clock", "Today", 0, .72); m = 3 * ease(t, a, a + 1.6) + 37 * ease(t, b, b + 1.8) + 22 * ease(t, c, c + 2.0); room(t, "RWAT", "RDUST", torch=((2.0, -3.0, 1.7), (.1, -.5, .6)), e=700, fill=26, rim=40, ang=46); setv(RM["lava"], "sand", .25 * ease(t, b, b + 1) + .35 * ease(t, c, c + 1)); dust_at(t); [setattr(o, "hide_render", False) for o in TB["wparts"]]; e = Q["watch"]; e.location = (-.36, -2.35, .02); e.rotation_euler = (math.radians(-14), 0, math.radians(-10)); e.scale = (2.5,) * 3; watch_at(m); RM["pop"].location = (-1.0, -2.75, .30); RM["pop"].data.energy = 13; cam(t, s0, s1, (-.24, -2.98, .20), (-.20, -2.86, .17), (-.18, -2.0, .165), f0=36); dof((-.36, -2.37, .10), 4)
 def watch_at(m):
-    for n, a in (("hand_minutes", m * 6), ("hand_hours", m * .5), ("hand_secondes", m * 360 * 1.0)): o = TB["watch"][n]; pv = Q.setdefault("pv", {}).get(n); o.rotation_mode = "XYZ"; hub = V((0, 0, .03)); R_ = Matrix.Rotation(math.radians(a), 4, "Y"); o.matrix_basis = Matrix.Translation(hub + V(Q.get("hub", (0, 0, 0)))) @ R_ @ Matrix.Translation(-hub - V(Q.get("hub", (0, 0, 0))))
+    for n, a in (("hand_minutes", m * 6), ("hand_hours", m * .5), ("hand_secondes", m * 360 * 1.0)): o = TB["watch"][n]; pv = Q.setdefault("pv", {}).get(n); o.rotation_mode = "XYZ"; hub = V((0, 0, .03)); R_ = Matrix.Rotation(math.radians(a) - hand0(n), 4, "Y"); o.matrix_basis = Matrix.Translation(hub + V(Q.get("hub", (0, 0, 0)))) @ R_ @ Matrix.Translation(-hub - V(Q.get("hub", (0, 0, 0))))
 @group("z_slow")
 def z_slow(t, s0, s1): u = span(t, s0, s1); room(t, "RDUST", torch=((2.0 - 2.4 * u, -3.0, 1.7), (.1, -.5, .6)), e=620, fill=16, rim=30, ang=44); setv(RM["lava"], "sand", .6); dust_at(t); cam(t, s0, s1, (.35, -2.75, .9), (.25, -2.45, .9), (.08, 0, .82), f0=46)
 @group("z_when")
@@ -270,6 +279,6 @@ def z_stay(t, s0, s1):
 @group("z_end")
 def z_end(t, s0, s1):
     k = w("z_end", "But", 0, .30)
-    def a(x, y): ruin_night(t); fires(.0); cam(t, x, y, (-344, 150, 84), (-347, 156, 86), U4, f0=46); smoke(t + 60, .0, .0)
+    def a(x, y): ruin_night(t); fires(.0); cam(t, x, y, (-344, 150, 84), (-347, 156, 86), U4, f0=46); [setattr(o, "hide_render", True) for k_ in ("pl", "ph") for o in ST[k_].o]
     def b(x, y): u = span(t, x, x + 3.2); room(t, "RDUST", torch=((1.6, -2.9, 1.7), (.1, -.4, .7)), e=760 * (1 - ease(t, KE("z_end") - .1, KE("z_end") + 1.6)), fill=14 * (1 - .8 * ease(t, KE("z_end"), KE("z_end") + 1.8)), rim=30 * (1 - ease(t, KE("z_end"), KE("z_end") + 1.8)), ang=46); setv(RM["lava"], "sand", .6); dust_at(t); cam(t, x, max(y, x + 5), (.3, -2.2, .95), (.55, -3.1, 1.2), (.08, 0, .85), f0=46)
     seq(t, s0, s1, (s0, a), (k, b))
