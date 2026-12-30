@@ -2,7 +2,7 @@
  "film": {
   "name": "the film",
   "says": "5:44, wide (16:9), for YouTube. Captions and sound are in the video.",
-  "poster": "/_blob/242c79bd56e4320cb5b18c02af2fe571",
+  "poster": "/_blob/fba386ec72d67a48d17055d041fa1336",
   "full": {
    "file": "planes-40000-feet-1080p.mp4",
    "parts": [
@@ -26,6 +26,26 @@
   }
  },
  "thumbs": [
+  {
+   "url": "/_blob/fba386ec72d67a48d17055d041fa1336",
+   "alt": "Planes can't pass this: 40,000 ft"
+  },
+  {
+   "url": "/_blob/266f6b6fa932628564deae1f1de0c56f",
+   "alt": "How high can planes go? 35,000 ft or 50,000 ft"
+  },
+  {
+   "url": "/_blob/27bc349ac3db154cd30794b75bdaabc5",
+   "alt": "Plane too high? 15 seconds left to think"
+  },
+  {
+   "url": "/_blob/741b008f5f60f1f5274de40c7e0a02c0",
+   "alt": "True story: this plane flew too high, 41,000 ft"
+  },
+  {
+   "url": "/_blob/18b88c07342d18c8b41a8ca9dee8ca06",
+   "alt": "Why planes fear 40,000 ft: too fast, too slow"
+  },
   {
    "url": "/_blob/242c79bd56e4320cb5b18c02af2fe571",
    "alt": "Why planes stop here: 40,000 ft"

@@ -1,7 +1,7 @@
 # YouTube
 **Title:** Why Can't Planes Fly Higher Than 40,000 Feet? (3D)
 Other titles: The Invisible Line No Airliner Crosses · What Happens If a Plane Flies Too High?
-**Thumbnail:** `thumbnails/1-why-planes-stop-here.png` first; test 2 and 3 against it.
+**Thumbnail:** `thumbnails/4-planes-cant-pass-this.png` first; test it against 7 (true story) and 5 (how high).
 
 **Description**
 Airliners stop near 40,000 feet. Why? In 2004 two pilots climbed to the top of what their jet could do, and less than three minutes later both engines were silent. This 3D film climbs with you and shows the three traps up there: the wings, the engines, and the one nobody expects.
