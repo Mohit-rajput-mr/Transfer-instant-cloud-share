@@ -7,3 +7,13 @@ Tool: `node media/kit/yt_search.cjs CAMSBggEEAEYAw%3D%3D out.json "query" ...` =
 **Small channels, big videos this month:** Mach Mechanics (20.4K) plane 40,000 ft 3.8M in 3 days (its other films mostly 2-40K) · Inked Engineering (10.3K) perfect ball 1.1M · Grimfin (3.46K) fell overboard 408K, body on ocean floor 908K, 100-ft wave 121K · Medha Flow (5K) Mariana Trench 750K · Seafloor Files (6.6K) Mariana 428K in 4 days · Slow Fuse (2.4K) Hudson Bay 587K, San Andreas 237K, Niagara 233K · Demystifying Science (99K) anesthesia 1.1M in 5 days.
 **Winning shape:** a thing everyone knows + "how / why / what happens"; title says the subject in plain words; 11-16 min; the same theme repeated. One hit does not lift unrelated films.
 **Queue:** 1 under the Great Pyramid · 2 how it was built · 3 overboard from a cruise ship · 4 Mariana Trench dive · 5 both engines stop at 35,000 ft · 6 why planes have no parachutes · 7 where you go under anesthesia · 8 the perfect ball · 9 falling into a black hole · 10 when Niagara reaches Lake Erie.
+
+# Question gaps (live YouTube, 2026-12-30)
+Owner's rule: "research" = live platforms in OUR niche (what people type and are not answered), never own ideas or generic Google lists.
+Method: 632 seeds into YouTube autocomplete -> 3,037 typed questions; 27 searched on YouTube; direct answer videos compared with interest in the subject. Not reachable: Reddit, Quora, comments.
+1. Why is the Sphinx's head so small? Direct: 31K (3y), 13K (7y), 7K (3mo). Sphinx interest: 5.7M, 3.9M, 1.4M.
+2. Why can't we dig under the pyramids / Sphinx? 1.0M + 529K + 343K in 2-4 months, all podcast clips. Plain direct answer: 10K.
+3. How did they move Stonehenge? Direct, last year: 102-238 views. Older broad films 4.3M (6y), 3.1M (2y).
+4. Why are there pyramids all over the world? Direct: 47K, 10K, 45.
+5. How was the Colosseum flooded? One 4-min film 1.1M (7y); newer 162-5K. "How the Colosseum Actually Worked" 10M (1y).
+Already well answered: under Antarctica, half the Colosseum, raising the Titanic, surviving winter, Egypt's heat. Weak demand signal: underwater tunnels.
