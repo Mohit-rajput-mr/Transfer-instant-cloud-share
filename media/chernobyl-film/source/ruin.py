@@ -8,7 +8,27 @@ def rock(name, mat, cl, seed=1, sub=3, flat_=False):
 def strew(nm, src, n, f, s0, s1, sd, cl):
     g = random.Random(sd); I = Inst(nm, src, n, cl); P, R, S = [], [], []
     for _ in range(n): s = s0 * (s1 / s0) ** (g.random() ** 1.7); P.append(f(g, s)); R.append((g.random() * 6.28, g.random() * 6.28, g.random() * 6.28)); S.append((s, s * g.uniform(.7, 1), s * g.uniform(.6, 1)))
-    I.set(P, R, S); return I
+    I.rest = (P, R, S); I.set(P, R, S); return I
+def broken(name, mat, cl, seed):
+    """A lump of broken concrete or stone for close shots: flat broken sides, worn edges, a rough grain."""
+    g = random.Random(seed * 77); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=6, radius=1.0); o_ = V((seed * 3.1, seed * 1.7, seed)); C = []
+    for _ in range(17): n = V((g.gauss(0, 1), g.gauss(0, 1), g.gauss(0, 1))).normalized(); C.append((n, g.uniform(.62, 1.02)))
+    for v in bm.verts:
+        q = v.co.normalized(); a = [d / max(1e-3, q.dot(n)) for n, d in C if q.dot(n) > .15] + [1.28]; r = -math.log(sum(math.exp(-26 * x) for x in a)) / 26
+        v.co = q * (r + .10 * noise.noise(q * 2.2 + o_) + .055 * noise.noise(q * 6 + o_) + .030 * noise.noise(q * 14 + o_) + .016 * noise.noise(q * 31 + o_)); v.co.x *= 1.25; v.co.z *= .85
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); [setattr(p, "use_smooth", True) for p in me.polygons]; me.materials.append(mat); o = bpy.data.objects.new(name, me); cl.objects.link(o); return o
+def lie(I, *on, down=60.0):
+    """Loose stones lie where they would: on the heap or the floor under them, half sunk in, and wholly behind the cut (y = 0), never hanging in front of it."""
+    from mathutils.bvhtree import BVHTree
+    T = []
+    for o in on:
+        me = o.data; M_ = o.matrix_basis; T.append(BVHTree.FromPolygons([M_ @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons]))
+    P, R, S = I.rest
+    for k, (p, s) in enumerate(zip(P, S)):
+        p = V(p); p.y = max(p.y, 1.7 * max(s)); h = [q[0].z for q in (t.ray_cast(V((p.x, p.y, p.z + 3)), V((0, 0, -1)), down) for t in T) if q[0]]
+        if h: p.z = max(h) + .30 * min(s)
+        P[k] = tuple(p)
+    I.set(P, R, S)
 def run_mat():
     """Lava that comes: 'prog' = how far it has run (0..1 along its road); hot at the front, cooling behind; 'cold' 1 = all of it black."""
     m = lava_mat("runlava"); N, L = nodes(m); out = N["Material Output"].inputs["Surface"]; full = out.links[0].from_socket; at = N.new("ShaderNodeAttribute"); at.attribute_name = "u"; pr = valnode(m, "prog", 1.0); cold = valnode(m, "cold", 1.0); tc = N.new("ShaderNodeTexCoord").outputs["Object"]; n = noise_n(N, L, tc, .9, 5); nf = noise_n(N, L, tc, 3.5, 6, .6); u = mth(N, L, "ADD", at.outputs["Fac"], mth(N, L, "MULTIPLY", mth(N, L, "SUBTRACT", n, .5), .05)); d = mth(N, L, "SUBTRACT", pr, u)
@@ -27,7 +47,7 @@ def lava_run(name, pts, u0, u1, mat, cl, seed=0, ns=None):
     o = mesh_obj(name, vs, f, mat, cl); me = o.data; [setattr(p, "use_smooth", True) for p in me.polygons]; at = me.attributes.new("u", "FLOAT", "POINT"); at.data.foreach_set("value", np.repeat(u0 + (u1 - u0) * s / L_[-1], seg).astype(np.float32)); return o
 def build_ruin(M):
     c = coll("CUT1"); c2, c3 = coll("CUT2"), coll("CUT3"); g = random.Random(8); rl = CT["run"] = run_mat(); con, con2, steel, rust, blk, cut = (M[k] for k in ("con", "con2", "steel", "rust", "blk", "cut"))
-    sand = pbr("csand", "gravelly_sand", 2.2, (.72, .62, .50)); quick(sand, (.30, .25, .19)); r1, r2, r3 = rock("rk1", con2, c, 1), rock("rk2", cut, c, 2), rock("rk3", blk, c, 3)
+    sand = pbr("csand", "gravelly_sand", 2.2, (.72, .62, .50)); quick(sand, (.30, .25, .19)); r1, r2, r3 = broken("rk1", con2, c, 1), broken("rk2", cut, c, 2), broken("rk3", blk, c, 3)
     # the bottom plate, pushed four metres down, one quarter gone; the lid on its edge
     o = half_disc("OR1", 7.3, 2.0, steel, cut, c); o.location = (-.6, 0, 11.35); o.rotation_euler = (0, math.radians(4), 0); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(3.1, 0, 0), plane_no=(1, .25, .12), clear_outer=True); bm.to_mesh(o.data); bm.free()
     e = CT["E1"] = half_disc("E1", 8.5, 3.0, steel, cut, c, 72); e.location = (1.4, 0, 30.3); e.rotation_euler = (0, math.radians(75), 0)
@@ -42,10 +62,10 @@ def build_ruin(M):
     for sx in (-1, 1): S = slab(c, *sorted((sx * 8.8, sx * 10.75)), 14.3, 30.0, steel, cut); box("ledge", (sx * 9.8, D / 2, 14.0), (2.0, D, .5), con, c)
     # heaps: in room 305/2, on the ledge, in the hall, in the side rooms
     def heap(name, x0, x1, z, h, mat, y1=9.0, sd=0, pk=.5):
-        nx, ny = 90, 40; vs = [(x0 + (x1 - x0) * i / nx, y1 * j / ny, z + max(-.05, h * (max(0, math.sin(math.pi * (i / nx) ** (math.log(.5) / math.log(pk)))) ** .7) * (.55 + .45 * j / ny) * (1 + .5 * noise.noise(V((i * .11 + sd, j * .13, 0))) + .22 * noise.noise(V((i * .37 + sd, j * .4, 2)))))) for j in range(ny + 1) for i in range(nx + 1)]; f = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]; b = len(vs); vs += [(x0 + (x1 - x0) * i / nx, 0, z - .06) for i in range(nx + 1)]; f += [(b + i, b + i + 1, i + 1, i) for i in range(nx)]; return mesh_obj(name, vs, f, mat, c)
-    heap("h305", -10.8, 10.8, 9.0, 1.5, sand, sd=1, pk=.62); heap("hhl", -13, -4.5, 35.5, 3.4, sand, 14, 3, .35); heap("hhr", 6, 13, 35.5, 2.6, sand, 14, 5, .7); heap("hsl", -24, -13.2, 33.2 - 3, 1.8, con2, 9, 7)
-    strew("rb1", r1, 420, lambda g, s: (g.uniform(-10.5, 10.5), g.uniform(.1, 8), 9.2 + g.random() ** 2 * 1.6), .08, .6, 1, c); strew("rb2", r3, 260, lambda g, s: (g.uniform(-9, 9), g.uniform(.1, 7), 9.8 + g.random() * .9), .08, .32, 2, c)
-    strew("rb3", r2, 420, lambda g, s: ((lambda x: (x, g.uniform(.1, 12), 35.6 + 2.6 * math.exp(-((abs(x) - 9) / 3.0) ** 2) * g.uniform(.6, 1.1)))(g.choice([g.uniform(-13, -4.8), g.uniform(6.5, 13)]))), .15, 1.1, 3, c); strew("rb4", r1, 160, lambda g, s: (g.choice([g.uniform(-24, -13.5), g.uniform(14, 24)]), g.uniform(.2, 10), 30.5 + g.random()), .12, .7, 4, c)
+        nx, ny = 90, 40; vs = [(x0 + (x1 - x0) * i / nx, y1 * j / ny, z + max(-.05, h * (max(0, math.sin(math.pi * (i / nx) ** (math.log(.5) / math.log(pk)))) ** .7) * (.55 + .45 * j / ny) * (1 + .5 * noise.noise(V((i * .11 + sd, j * .13, 0))) + .22 * noise.noise(V((i * .37 + sd, j * .4, 2)))))) for j in range(ny + 1) for i in range(nx + 1)]; f = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]; b = len(vs); vs += [(x0 + (x1 - x0) * i / nx, 0, z) for i in range(nx + 1)]; f += [(b + i, b + i + 1, i + 1, i) for i in range(nx)]; return mesh_obj(name, vs, f, mat, c)
+    H5 = heap("h305", -10.8, 10.8, 9.0, 1.5, sand, sd=1, pk=.62); HL = heap("hhl", -13, -4.5, 35.5, 3.4, sand, 14, 3, .35); HR = heap("hhr", 6, 13, 35.5, 2.6, sand, 14, 5, .7); HS = heap("hsl", -24, -13.2, 33.2 - 3, 1.8, con2, 9, 7)
+    B1 = strew("rb1", r1, 420, lambda g, s: (g.uniform(-10.5, 10.5), g.uniform(.1, 8), 9.2 + g.random() ** 2 * 1.6), .08, .6, 1, c); B2 = strew("rb2", r3, 260, lambda g, s: (g.uniform(-9, 9), g.uniform(.1, 7), 9.8 + g.random() * .9), .08, .32, 2, c); lie(B1, H5); lie(B2, H5)
+    B3 = strew("rb3", r2, 420, lambda g, s: ((lambda x: (x, g.uniform(.1, 12), 35.6 + 2.6 * math.exp(-((abs(x) - 9) / 3.0) ** 2) * g.uniform(.6, 1.1)))(g.choice([g.uniform(-13, -4.8), g.uniform(6.5, 13)]))), .15, 1.1, 3, c); B4 = strew("rb4", r1, 160, lambda g, s: (g.choice([g.uniform(-24, -13.5), g.uniform(14, 24)]), g.uniform(.2, 10), 30.5 + g.random()), .12, .7, 4, c); lie(B3, HL, HR); lie(B4, HS, *[o for o in coll("CUTB").objects if o.type == "MESH" and o.parent is None])
     # the hall: broken stumps of wall, the steel roof built in 1986
     for sx, hs in ((-1, (47.0, 44.4)), (1, (45.6, 49.2))):
         x0 = sx * 13.0; vs, f = [], []
