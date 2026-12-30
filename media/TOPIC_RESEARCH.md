@@ -17,3 +17,9 @@ Method: 632 seeds into YouTube autocomplete -> 3,037 typed questions; 27 searche
 4. Why are there pyramids all over the world? Direct: 47K, 10K, 45.
 5. How was the Colosseum flooded? One 4-min film 1.1M (7y); newer 162-5K. "How the Colosseum Actually Worked" 10M (1y).
 Already well answered: under Antarctica, half the Colosseum, raising the Titanic, surviving winter, Egypt's heat. Weak demand signal: underwater tunnels.
+
+# Fast movers (videos posted in the last 7 days, live YouTube, 2026-12-30)
+**The wave: "X is impossible to make. So how did they make it?"** Needle hollow 4.1M in 2 days (Sepia Engeneering, 14.8K subs) · rifle barrel 1.0M in 2 days · hole in a diamond 775K in 5 days · perfect ball 665K in 5 days · balls inside a bearing 430K in 3 days (The Impossible Craft, 2.5K subs) · needle hole 236K in 5 days (Hatch & Gear, 639 subs). Many copies of the same object get under 5K: the object must be fresh.
+**Others:** planes 40,000 ft 3.8M/3 d · Roman shield wall 2.9M/7 d, phalanx 711K/4 d · radio waves in 3D 511K/1 d · Chinook two rotors 451K/5 d · heart stopped 781K/6 d · Naples supervolcano 599K + 143K/6 d (alert stays yellow, no eruption signs) · Khaemwaset burial at Saqqara (announced 21 Dec) 341K, 178K, 94K in a day.
+**"Why nobody could beat X (until Y)":** 18-foot spear 3.7M/3 wk, Roman shield wall 2.9M/7 d; same-title copies 78-544.
+**Picks:** 1 ball inside a ball, too big for the hole (Chinese puzzle ball; one English film 2 days old, 339 views; Spanish 55K) · 2 hollow hard-stone vases of early Egypt (older podcast films 1.4M, 865K) · 3 Greek fire, nobody could put it out (format proven, topic not: 95-616) · 4 the Saqqara sarcophagus reported still sealed (needs an official source) · 5 heart stops, minute by minute (781K; copies tiny).
