@@ -23,3 +23,7 @@ Already well answered: under Antarctica, half the Colosseum, raising the Titanic
 **Others:** planes 40,000 ft 3.8M/3 d · Roman shield wall 2.9M/7 d, phalanx 711K/4 d · radio waves in 3D 511K/1 d · Chinook two rotors 451K/5 d · heart stopped 781K/6 d · Naples supervolcano 599K + 143K/6 d (alert stays yellow, no eruption signs) · Khaemwaset burial at Saqqara (announced 21 Dec) 341K, 178K, 94K in a day.
 **"Why nobody could beat X (until Y)":** 18-foot spear 3.7M/3 wk, Roman shield wall 2.9M/7 d; same-title copies 78-544.
 **Picks:** 1 ball inside a ball, too big for the hole (Chinese puzzle ball; one English film 2 days old, 339 views; Spanish 55K) · 2 hollow hard-stone vases of early Egypt (older podcast films 1.4M, 865K) · 3 Greek fire, nobody could put it out (format proven, topic not: 95-616) · 4 the Saqqara sarcophagus reported still sealed (needs an official source) · 5 heart stops, minute by minute (781K; copies tiny).
+
+## Trending now, checked live 2026-12-30 (owner rejected the small-object list)
+Bridges' deadly rooms 11.2M/2 d (Id0A5zC_t90, 8.2K subs; same-title copies 5-300) · Twin Towers rebuild 7.7M/5 d · Chernobyl lid 3.9M/4 d (uxaGRMrvFm8), 1.5M/6 d (mKVbBMVdbmA, 2.15K subs), 2.8M/3 wk, Elephant's Foot cracked 613K/2 wk (UnJ22IpD4Ts) · Siberia 3.1M/5 d (SV0fQnVdmKA) · Icon of the Seas 2.5M/3 d (lfEmoqr9WzY).
+**Pick:** what is under Chernobyl: the only one of the five where several channels are hitting at once.
