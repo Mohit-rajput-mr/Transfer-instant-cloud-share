@@ -1,6 +1,7 @@
 # The film editor (owner 2026-12-22): the 3D render is a clean picture with no words; everything else is a layer in
 # <film>/source/edit.json, changed in a minute or two without rendering anything again.
 #   /tmp/cb/bin/python media/kit/edit.py <film source dir> <clean.mp4> <out.mp4> [--ov dir] [--no-mix] [--crf 21] [--size 720]
+#   … --part 5486 7280 --first 5486   the clean clip holds only a piece of the film that starts at film frame 5486
 #   … --part 0 7506         only these frames, picture without sound: finish a long film in pieces side by side, join with ffmpeg concat
 #   … --still 32.5 out.png      one finished frame at a film time, to look at a change first
 # edit.json (all times are FILM times: the times of the clean picture; speed and cuts are applied last, so nothing drifts)
@@ -18,7 +19,7 @@
 #   text_from  frames before this one already carry their text in the picture (films from before the clean render)
 import argparse, glob, json, multiprocessing as mp, os, subprocess, sys, tempfile
 import cv2, numpy as np
-A = argparse.ArgumentParser(); A.add_argument("src"); A.add_argument("clean"); A.add_argument("out"); A.add_argument("--ov"); A.add_argument("--no-mix", action="store_true"); A.add_argument("--crf", default="21"); A.add_argument("--size", type=int); A.add_argument("--still", type=float); A.add_argument("--part", type=int, nargs=2); A.add_argument("--preset", default="medium"); a = A.parse_args()
+A = argparse.ArgumentParser(); A.add_argument("src"); A.add_argument("clean"); A.add_argument("out"); A.add_argument("--ov"); A.add_argument("--no-mix", action="store_true"); A.add_argument("--crf", default="21"); A.add_argument("--size", type=int); A.add_argument("--still", type=float); A.add_argument("--part", type=int, nargs=2); A.add_argument("--preset", default="medium"); A.add_argument("--first", type=int, default=0); a = A.parse_args()
 a.src = os.path.abspath(a.src); sys.path.insert(0, a.src); import comp   # the film's own fonts, caption style and title style
 from PIL import Image
 C = json.load(open(os.path.join(a.src, "edit.json"))); on = lambda k: C.get("layers", {}).get(k, True); SH = sorted(C.get("shots", []), key=lambda s: s["from"]); FIRST = C.get("text_from", 0); OV = {}
@@ -29,7 +30,7 @@ for k in ("titles", "images", "photos", "shots"):
 if any(p["to"] > q["from"] + 1e-6 for p, q in zip(SH, SH[1:])): sys.exit("edit.json: two shots overlap")
 for f in glob.glob(os.path.join(a.ov, "**", "ov_*.json"), recursive=True) if a.ov else []: OV.update({int(k): v for k, v in json.load(open(f)).items()})
 probe = lambda e, *x: subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", *x, "-show_entries", f"stream={e}", "-of", "csv=p=0", a.clean], text=True).strip().strip(",").split(",")
-W, H, r = probe("width,height,r_frame_rate")[:3]; W, H = int(W), int(H); FPS = int(r.split("/")[0]) / int(r.split("/")[1]); N = int(probe("nb_read_packets", "-count_packets")[0]); BASE = 1920 if W > H else 1080
+W, H, r = probe("width,height,r_frame_rate")[:3]; W, H = int(W), int(H); FPS = int(r.split("/")[0]) / int(r.split("/")[1]); N = int(probe("nb_read_packets", "-count_packets")[0]) + a.first; BASE = 1920 if W > H else 1080
 cs = C.get("captions", {}); NOW = [0.0]; _init, _cap = comp.Painter.__init__, getattr(comp.Painter, "caption", None)
 def painter(self, w, h): _init(self, w, h); self.CY = next((m["y"] for m in cs.get("at", []) if m["t0"] <= NOW[0] < m["t1"]), cs.get("y", getattr(self, "CY", 0)))
 def caption(self, *q_):   # size: the caption is drawn as designed, then scaled about its own line; each film's caption() has its own arguments
@@ -141,11 +142,11 @@ def sound(cuts, tmp):
     sf.write(f"{tmp}/score.wav", np.concatenate(out), sr); return f"{tmp}/score.wav"
 if __name__ == "__main__":
     if a.still is not None:
-        f = min(N - 1, int(a.still * FPS + 1e-4)); raw = subprocess.check_output(["ffmpeg", "-loglevel", "error", "-ss", f"{max(0, (f - 0.4) / FPS):.4f}", "-i", a.clean, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+        f = min(N - 1, int(a.still * FPS + 1e-4)); raw = subprocess.check_output(["ffmpeg", "-loglevel", "error", "-ss", f"{max(0, (f - a.first - 0.4) / FPS):.4f}", "-i", a.clean, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
         Image.fromarray(finish(np.frombuffer(raw, np.uint8).reshape(H, W, 3), a.still, layer(a.still))).save(a.out); sys.exit()
     if a.part and SH: sys.exit("--part needs a film without shots (cuts / speeds)")
     T, cuts = times(); P0 = 0; tmp = tempfile.mkdtemp(); vf = ["-vf", f"scale={a.size}:-2"] if a.size else []
-    if a.part: P0 = a.part[0]; T = T[P0:a.part[1]]; snd = ["-an"]; ss = ["-ss", f"{max(0, (P0 - 0.4) / FPS):.4f}"] if P0 else []
+    if a.part: P0 = a.part[0]; T = T[P0:a.part[1]]; snd = ["-an"]; ss = ["-ss", f"{max(0, (P0 - a.first - 0.4) / FPS):.4f}"] if P0 > a.first else []
     else: snd = ["-i", sound(cuts, tmp), "-af", "volume=-1.2dB", "-c:a", "aac", "-b:a", "192k", "-shortest"]; ss = []
     rd = subprocess.Popen(["ffmpeg", "-loglevel", "error", *ss, "-i", a.clean, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE); buf = {}; got = P0 - 1
     def frame(i):

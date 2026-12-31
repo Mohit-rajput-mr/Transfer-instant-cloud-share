@@ -80,14 +80,6 @@
   },
   {
    "k": "note",
-   "text": "INSIDE VIEW  ·  3D MODEL, SIMPLIFIED",
-   "t0": 33.62,
-   "t1": 36.39,
-   "at": "tl",
-   "color": "#ffffff"
-  },
-  {
-   "k": "note",
    "text": "ONE URANIUM ATOM  ·  DRAWN TO SHOW THE IDEA",
    "t0": 36.54,
    "t1": 40.73,
@@ -114,7 +106,7 @@
    "k": "note",
    "text": "INSIDE VIEW  ·  3D MODEL, SIMPLIFIED",
    "t0": 48.0,
-   "t1": 51.13,
+   "t1": 61.78,
    "at": "tl",
    "color": "#ffffff"
   },
@@ -170,7 +162,7 @@
    "k": "note",
    "text": "INSIDE VIEW  ·  3D MODEL, SIMPLIFIED",
    "t0": 30.16,
-   "t1": 61.78,
+   "t1": 36.39,
    "at": "tl",
    "color": "#ffffff"
   },
@@ -462,7 +454,7 @@
    "text": "AFTER HOURS: SICK",
    "t0": 295.87,
    "t1": 298.18,
-   "y": 120,
+   "y": 76,
    "px": 110,
    "color": "#ff8a3d",
    "sub": null
@@ -472,7 +464,7 @@
    "text": "AFTER DAYS: MAYBE BETTER",
    "t0": 298.33,
    "t1": 300.88,
-   "y": 120,
+   "y": 76,
    "px": 104,
    "color": "#7ee08a",
    "sub": null
@@ -482,7 +474,7 @@
    "text": "NO NEW BLOOD",
    "t0": 301.81,
    "t1": 303.72,
-   "y": 120,
+   "y": 76,
    "px": 120,
    "color": "#ff5a45",
    "sub": null
@@ -492,7 +484,7 @@
    "text": "AFTER WEEKS: IT CAN KILL",
    "t0": 303.87,
    "t1": 306.37,
-   "y": 120,
+   "y": 76,
    "px": 104,
    "color": "#ff5a45",
    "sub": null
