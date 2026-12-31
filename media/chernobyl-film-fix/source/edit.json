@@ -1,0 +1,485 @@
+{
+ "layers": {
+  "voice": true,
+  "effects": true,
+  "music": true,
+  "captions": true,
+  "titles": true
+ },
+ "volume": {
+  "voice": 1.0,
+  "effects": 1.0,
+  "music": 1.0
+ },
+ "captions": {
+  "y": 962,
+  "size": 0.8
+ },
+ "titles": [
+  {
+   "k": "title",
+   "text": "CHERNOBYL",
+   "t0": 0.0,
+   "t1": 2.24,
+   "y": 170,
+   "px": 170,
+   "grad": [
+    "#ffffff",
+    "#ffb48a"
+   ]
+  },
+  {
+   "k": "counter",
+   "text": "3 MINUTES",
+   "t0": 3.25,
+   "t1": 4.99,
+   "y": 120,
+   "px": 150,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "COULD YOU GO IN TODAY?",
+   "t0": 14.79,
+   "t1": 16.84,
+   "y": 150,
+   "px": 112,
+   "grad": [
+    "#ffffff",
+    "#ffd9c7"
+   ]
+  },
+  {
+   "k": "note",
+   "text": "CHERNOBYL, REACTOR 4",
+   "t0": 17.44,
+   "t1": 19.52,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "INSIDE VIEW  ·  3D MODEL, SIMPLIFIED",
+   "t0": 19.72,
+   "t1": 33.22,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "year",
+   "text": "01:23",
+   "t0": 37.84,
+   "t1": 41.54,
+   "sub": "26 April 1986"
+  },
+  {
+   "k": "counter",
+   "text": "4 METERS DOWN",
+   "t0": 51.3,
+   "t1": 54.6,
+   "y": 120,
+   "px": 116,
+   "color": "#ff8a3d",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "SPRING 1986",
+   "t0": 61.02,
+   "t1": 68.33,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "PAST 1,200 °C",
+   "t0": 83.35,
+   "t1": 85.11,
+   "y": 120,
+   "px": 130,
+   "color": "#ff8a3d",
+   "sub": "that is over 2,190 °F"
+  },
+  {
+   "k": "counter",
+   "text": "FUEL",
+   "t0": 85.14,
+   "t1": 85.86,
+   "y": 120,
+   "px": 116,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "+ METAL",
+   "t0": 86.61,
+   "t1": 87.95,
+   "y": 120,
+   "px": 116,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "+ SAND",
+   "t0": 88.2,
+   "t1": 89.19,
+   "y": 120,
+   "px": 116,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "+ CONCRETE",
+   "t0": 89.44,
+   "t1": 90.38,
+   "y": 120,
+   "px": 116,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "WHAT THEY FEARED",
+   "t0": 110.91,
+   "t1": 112.31,
+   "y": 120,
+   "px": 116,
+   "color": "#ff5a45",
+   "sub": "it never happened"
+  },
+  {
+   "k": "note",
+   "text": "THE THREE MEN  ·  REENACTMENT",
+   "t0": 120.2,
+   "t1": 135.27,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "counter",
+   "text": "MYTH: THEY DIED WITHIN WEEKS",
+   "t0": 136.07,
+   "t1": 139.26,
+   "y": 120,
+   "px": 84,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "ALL THREE SURVIVED",
+   "t0": 140.19,
+   "t1": 142.25,
+   "y": 120,
+   "px": 110,
+   "color": "#7ee08a",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "ABOUT 400 MINERS",
+   "t0": 154.54,
+   "t1": 157.04,
+   "y": 120,
+   "px": 104,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "REENACTMENT",
+   "t0": 184.28,
+   "t1": 205.3,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "counter",
+   "text": "≈ 10,000 R/h",
+   "t0": 192.05,
+   "t1": 195.57,
+   "y": 120,
+   "px": 130,
+   "color": "#ff5a45",
+   "sub": "roentgens per hour"
+  },
+  {
+   "k": "counter",
+   "text": "3 MINUTES  =  50 : 50",
+   "t0": 196.15,
+   "t1": 201.01,
+   "y": 120,
+   "px": 112,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "THE ELEPHANT'S FOOT",
+   "t0": 207.61,
+   "t1": 209.5,
+   "y": 150,
+   "px": 130,
+   "grad": [
+    "#ffffff",
+    "#ffc9a3"
+   ]
+  },
+  {
+   "k": "note",
+   "text": "REENACTMENT",
+   "t0": 209.8,
+   "t1": 224.22,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "counter",
+   "text": "206 DAYS",
+   "t0": 238.66,
+   "t1": 240.72,
+   "y": 120,
+   "px": 130,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "192 TONNES OF FUEL",
+   "t0": 243.88,
+   "t1": 246.5,
+   "y": 120,
+   "px": 110,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "60+ TONNES",
+   "t0": 271.07,
+   "t1": 274.11,
+   "y": 120,
+   "px": 130,
+   "color": "#ff8a3d",
+   "sub": "of uranium, in room 305"
+  },
+  {
+   "k": "note",
+   "text": "BLUE GLOW DRAWN TO SHOW NEUTRONS  ·  THEY ARE INVISIBLE",
+   "t0": 278.68,
+   "t1": 291.15,
+   "at": "tl",
+   "color": "#6db8ff"
+  },
+  {
+   "k": "counter",
+   "text": "ALMOST 2×",
+   "t0": 289.82,
+   "t1": 291.35,
+   "y": 120,
+   "px": 140,
+   "color": "#6db8ff",
+   "sub": "2017 to 2020"
+  },
+  {
+   "k": "note",
+   "text": "INSIDE THE LAVA  ·  DRAWN TO SHOW THE IDEA",
+   "t0": 291.55,
+   "t1": 300.16,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "year",
+   "text": "2016",
+   "t0": 305.98,
+   "t1": 310.32,
+   "sub": "the new arch"
+  },
+  {
+   "k": "note",
+   "text": "INSIDE THE LAVA  ·  DRAWN TO SHOW THE IDEA",
+   "t0": 312.31,
+   "t1": 317.79,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "LEVELED OFF BY 2021",
+   "t0": 324.38,
+   "t1": 326.99,
+   "y": 120,
+   "px": 100,
+   "color": "#7ee08a",
+   "sub": null
+  },
+  {
+   "k": "year",
+   "text": "FEB 2025",
+   "t0": 347.23,
+   "t1": 350.97,
+   "sub": "a drone hits the arch"
+  },
+  {
+   "k": "counter",
+   "text": "FULL REPAIR: 2030",
+   "t0": 357.46,
+   "t1": 358.73,
+   "y": 120,
+   "px": 110,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "COULD YOU GO IN TODAY?",
+   "t0": 359.23,
+   "t1": 362.12,
+   "y": 150,
+   "px": 112,
+   "grad": [
+    "#ffffff",
+    "#ffd9c7"
+   ]
+  },
+  {
+   "k": "counter",
+   "text": "1986: 3 MIN",
+   "t0": 365.2,
+   "t1": 368.82,
+   "y": 120,
+   "px": 130,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "2000: 40 MIN",
+   "t0": 368.93,
+   "t1": 372.3,
+   "y": 120,
+   "px": 130,
+   "color": "#ff8a3d",
+   "sub": "to the same deadly dose"
+  },
+  {
+   "k": "counter",
+   "text": "TODAY: ABOUT 1 HOUR",
+   "t0": 372.4,
+   "t1": 375.59,
+   "y": 120,
+   "px": 118,
+   "color": "#ffd36b",
+   "sub": "our own estimate, from how fast the radiation fades"
+  },
+  {
+   "k": "counter",
+   "text": "24,000 YEARS",
+   "t0": 383.33,
+   "t1": 388.52,
+   "y": 120,
+   "px": 130,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "NOBODY CAN STAY",
+   "t0": 395.31,
+   "t1": 397.11,
+   "y": 120,
+   "px": 116,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "WHAT IS IT?",
+   "t0": 399.66,
+   "t1": 403.23,
+   "y": 120,
+   "px": 120,
+   "color": "#ffffff",
+   "sub": "melted fuel, sand and concrete"
+  },
+  {
+   "k": "counter",
+   "text": "HOW DID IT GET THERE?",
+   "t0": 403.3,
+   "t1": 405.83,
+   "y": 120,
+   "px": 110,
+   "color": "#ffffff",
+   "sub": "it melted its way down"
+  },
+  {
+   "k": "counter",
+   "text": "COULD YOU GO IN TODAY?",
+   "t0": 405.9,
+   "t1": 410.92,
+   "y": 120,
+   "px": 110,
+   "color": "#ffd36b",
+   "sub": "a few minutes, maybe. An hour could kill you."
+  },
+  {
+   "k": "counter",
+   "text": "ONE NIGHT",
+   "t0": 412.57,
+   "t1": 413.34,
+   "y": 120,
+   "px": 130,
+   "color": "#ff8a3d",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "THOUSANDS OF YEARS",
+   "t0": 413.84,
+   "t1": 416.06,
+   "y": 120,
+   "px": 120,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "REENACTMENT",
+   "t0": 416.16,
+   "t1": 419.83,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "title",
+   "text": "ORBI FILMS",
+   "t0": 428.27,
+   "t1": 430.67,
+   "y": 190,
+   "px": 120,
+   "fade": 0.5
+  },
+  {
+   "k": "title",
+   "text": "orbi.films",
+   "t0": 428.57,
+   "t1": 430.67,
+   "y": 300,
+   "px": 46,
+   "fade": 0.5
+  }
+ ],
+ "images": [],
+ "look": {
+  "exposure": 0.06,
+  "contrast": 1.05,
+  "saturation": 1.05
+ },
+ "shots": [],
+ "text_from": 0
+}

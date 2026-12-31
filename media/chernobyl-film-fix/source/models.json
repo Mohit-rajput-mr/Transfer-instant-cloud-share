@@ -1,0 +1,100 @@
+{
+ "npp": {
+  "uid": "37cab4275f344394a91f82713844afc5",
+  "dir": "000-088",
+  "name": "Chernobyl Nuclear Power Plant Detailed",
+  "by": "ml64",
+  "license": "CC BY 4.0"
+ },
+ "gp5": {
+  "uid": "1d72c00cc933453297452571882d7280",
+  "dir": "000-092",
+  "name": "GP-5 Soviet Russian Gas Mask",
+  "by": "ConnorNielsen",
+  "license": "CC BY 4.0"
+ },
+ "akm": {
+  "uid": "b2cbacf3df3f4165b244b223cd9dd759",
+  "dir": "000-002",
+  "name": "AKM Kalashnikov",
+  "by": "Jeyhun1985",
+  "license": "CC BY 4.0"
+ },
+ "mi6": {
+  "uid": "24f9bc38b64e4aed871dcf11080c5e8b",
+  "dir": "000-053",
+  "name": "Mi6",
+  "by": "manilov.ap",
+  "license": "CC BY 4.0"
+ },
+ "joker": {
+  "uid": "a2b90e7afe0547a8ad2959ff94c0b0cc",
+  "dir": "000-071",
+  "name": "Damage - Joker CNPP",
+  "by": "A13XAng3P",
+  "license": "CC BY 4.0"
+ },
+ "rubble": {
+  "uid": "73bf27415ba141aa951a79c6f0782b7b",
+  "dir": "000-019",
+  "name": "concrete rubble pile 01",
+  "by": "joeshu",
+  "license": "CC BY 4.0"
+ },
+ "chunks": {
+  "uid": "0d654a6e33624665ad20c5191f5d9d95",
+  "dir": "000-029",
+  "name": "Set of 4 Concrete rubble chunks",
+  "by": "matousekfoto",
+  "license": "CC BY 4.0"
+ },
+ "pipes": {
+  "uid": "a10a6011334e4d11a7023d67705ac1d4",
+  "dir": "000-029",
+  "name": "Old Industrial Pipe Pack (PBR)",
+  "by": "SLASH-RENDAR",
+  "license": "CC BY 4.0"
+ },
+ "door": {
+  "uid": "514cf4b2872d484497425033eeec9c0a",
+  "dir": "000-118",
+  "name": "Naval Ship Door/Hatch",
+  "by": "DigitalGoblin",
+  "license": "CC BY 4.0"
+ },
+ "torch": {
+  "uid": "780a8f3fa0554c8cb8cf35290bf40d12",
+  "dir": "000-131",
+  "name": "Old Torch - Dirt (Low Poly)",
+  "by": "berkgedik",
+  "license": "CC BY 4.0"
+ },
+ "valve": {
+  "uid": "5b8d5bb5ecdd4d8a80f71eabd4d08249",
+  "dir": "000-118",
+  "name": "Pipe Wheel 3D scan",
+  "by": "zdenkoroman",
+  "license": "CC BY 4.0"
+ },
+ "cart": {
+  "uid": "08ec6b81a0694c8197627ba05063d52e",
+  "dir": "000-103",
+  "name": "Rusted Mining Cart",
+  "by": "craggle",
+  "license": "CC BY 4.0"
+ },
+ "zenit": {
+  "uid": "db5abc8cd1ef4513a39e65ca85a6a6f4",
+  "dir": "000-124",
+  "name": "Zenit ET SLR camera",
+  "by": "goshes",
+  "license": "CC BY 4.0"
+ },
+ "dosimeter": {
+  "uid": "ba0caff96d924e39b05d179fb400a9b7",
+  "dir": "000-019",
+  "name": "Soviet dosimeter RKSB-104",
+  "by": "temp0.crazy",
+  "license": "CC BY 4.0"
+ }
+}
