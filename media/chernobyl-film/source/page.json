@@ -1,0 +1,47 @@
+{
+ "film": {
+  "name": "the film",
+  "says": "7:10, wide (16:9), for YouTube. Captions and sound are in the video.",
+  "poster": "/_blob/8f42e065dfd724778e8c0609eebab35a",
+  "full": {
+   "file": "room-under-chernobyl-1080p.mp4",
+   "parts": [
+    "/_blob/c676979d85b304f1917855aec12b0dbc",
+    "/_blob/2eadd718a1d07375df37b22c59ad60c9",
+    "/_blob/07363064f25cf5450b5d3c16633228b4",
+    "/_blob/529dc3786137673070efa401dda93076",
+    "/_blob/8e637651d672c0d83dfe6e21aa4dd3db",
+    "/_blob/ba58c45574122035c786da515762bc3f",
+    "/_blob/e0e4f0d4ad42a53ec83c304b533daa34",
+    "/_blob/a66f91782df682f4156613f6d08f100a",
+    "/_blob/20c695a93ed1d8901f473246b6d5f117"
+   ],
+   "total": 253583469
+  },
+  "small": {
+   "file": "room-under-chernobyl-720p.mp4",
+   "parts": [
+    "/_blob/36a0c6d861182cdec8411ef89f932147"
+   ],
+   "total": 31018443
+  }
+ },
+ "thumbs": [
+  {
+   "url": "/_blob/8f42e065dfd724778e8c0609eebab35a",
+   "alt": "Under Chernobyl: 3 minutes can kill"
+  },
+  {
+   "url": "/_blob/7218d24ee8318208794469eb2609f714",
+   "alt": "Chernobyl: nobody can stay"
+  },
+  {
+   "url": "/_blob/e5a33311bed981021e18fa2b5570ca61",
+   "alt": "What is under Chernobyl? Room 305"
+  },
+  {
+   "url": "/_blob/7e7b2e9e49dcde0eeaf433a9c54a4a43",
+   "alt": "The room under Chernobyl: 3 minutes"
+  }
+ ]
+}

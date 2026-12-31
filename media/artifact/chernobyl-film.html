@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Room Under Chernobyl</title>
+<meta name="claude:search" content="A 3D film, ready to watch and download: the room under Chernobyl nobody can stay in, the Elephant's Foot, and the room that woke up 30 years later. Concrete dark and lava orange. Also holds the YouTube thumbnails and the YouTube text.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1f2422;--deep:#0d100f;--ink:#f6f3ec;--mute:#b9bdb2;--acc:#ff7a2f;--line:#525c55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(24px,4vw,56px) max(4vw,16px)}section>*{max-width:1180px;margin-inline:auto}
+.top{background:var(--deep)}.orange{background:var(--acc);color:#0d100f}
+h1,h2,h3{font-family:Archivo,sans-serif;line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:20px}
+p{margin:0 0 16px;max-width:68ch}.mute{color:var(--mute)}
+.screen{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9}.screen.tall{aspect-ratio:9/16;max-width:360px;width:100%}
+.screen img,.screen video{width:100%;height:100%;display:block;object-fit:contain}
+.play{position:absolute;inset:0;margin:auto;width:88px;height:88px;border-radius:50%;border:0;background:var(--acc);color:#0d100f;font-size:32px;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.btn{background:var(--acc);color:#0d100f;border:0;border-radius:10px;padding:12px 20px;font:600 16px Archivo,sans-serif;cursor:pointer;min-height:48px;text-decoration:none;display:inline-flex;align-items:center}
+.btn.two{background:transparent;color:var(--ink);border:2px solid var(--line)}.btn[disabled]{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}.status{min-height:24px;margin-top:8px;color:var(--mute);font-size:14px}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}.thumbs img{width:100%;display:block;border-radius:8px}
+pre{white-space:pre-wrap;background:#fff;color:#0d100f;border-radius:10px;padding:16px;font:14px/1.5 Archivo,sans-serif;overflow-wrap:anywhere;max-height:340px;overflow:auto}
+@media(max-width:700px){.thumbs{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<section class="top"><h1>The room under Chernobyl nobody can stay in</h1><p class="mute" id="says"></p>
+<div class="screen" id="wide"></div><div class="row" id="wrow"></div><div class="status" id="wst" role="status"></div>
+<p class="mute"><b>iPhone:</b> after saving, open Files, then Downloads, tap the video, Share, Save Video. <b>Android:</b> it appears in your gallery.</p></section>
+<section><h2>Thumbnails</h2><p class="mute">Press and hold (phone) or right-click (computer) to save one.</p><div class="thumbs" id="thumbs"></div></section>
+<section class="orange"><h2>Paste this on YouTube</h2><p>The photo and model credits are required by their licences, so keep them in the description.</p><pre id="yt" tabindex="0"></pre><div class="row"><button class="btn" id="copy" style="background:#0d100f;color:#fff">Copy text</button><span id="cst" role="status"></span></div></section>
+<script>
+{
+const D = {"film": {"name": "the film", "says": "7:10, wide (16:9), for YouTube. Captions and sound are in the video.", "poster": "/_blob/8f42e065dfd724778e8c0609eebab35a", "full": {"file": "room-under-chernobyl-1080p.mp4", "parts": ["/_blob/c676979d85b304f1917855aec12b0dbc", "/_blob/2eadd718a1d07375df37b22c59ad60c9", "/_blob/07363064f25cf5450b5d3c16633228b4", "/_blob/529dc3786137673070efa401dda93076", "/_blob/8e637651d672c0d83dfe6e21aa4dd3db", "/_blob/ba58c45574122035c786da515762bc3f", "/_blob/e0e4f0d4ad42a53ec83c304b533daa34", "/_blob/a66f91782df682f4156613f6d08f100a", "/_blob/20c695a93ed1d8901f473246b6d5f117"], "total": 253583469}, "small": {"file": "room-under-chernobyl-720p.mp4", "parts": ["/_blob/36a0c6d861182cdec8411ef89f932147"], "total": 31018443}}, "thumbs": [{"url": "/_blob/8f42e065dfd724778e8c0609eebab35a", "alt": "Under Chernobyl: 3 minutes can kill"}, {"url": "/_blob/7218d24ee8318208794469eb2609f714", "alt": "Chernobyl: nobody can stay"}, {"url": "/_blob/e5a33311bed981021e18fa2b5570ca61", "alt": "What is under Chernobyl? Room 305"}, {"url": "/_blob/7e7b2e9e49dcde0eeaf433a9c54a4a43", "alt": "The room under Chernobyl: 3 minutes"}], "yt": "Other titles: What Is Still Under Chernobyl? · Three Minutes in This Room Could Kill You\n**Thumbnail:** `thumbnails/1-under-chernobyl.png` first; test it against 4 (the room) and 3 (cut open).\n\n**Description**\nUnder the ruins of Chernobyl there is a room where, in 1986, three minutes could kill you. This 3D film cuts reactor 4 open and follows the lava down: what the black shape on the floor is, how it got there, why a second room woke up thirty years later, and whether you could go in today.\n\n0:00 The room under the ruins\n0:17 Reactor 4, cut open\n0:33 April 26, 1986\n1:01 The danger nobody saw\n1:41 Three men in the dark\n2:31 The miners\n2:51 The path of the lava\n3:26 The Elephant's Foot\n3:52 Where is the rest of the fuel?\n4:38 The room wakes up\n5:29 The new danger\n5:59 Could you go in today?\n6:37 The answer and the lesson\n\nPeople and events are shown as 3D reenactments; the building is a simplified cutaway. \"Today: about one hour\" is our own estimate from how fast the radiation fades. This is not advice: any time near it is harmful.\nSources: World Nuclear Association; V. M. Pavlovych (Kyoto KR-79); Lyncean Group review of the 2021 Science report; arXiv nucl-ex/0304024.\n3D models (CC BY 4.0): Power plant: ml64; GP-5 mask: Connor S. Nielsen; rifle: Jeyhun1985; Mi-6: manilov.ap; clean-up robot: A13XAng3P; rubble: joeshu; chunks: matousekfoto; pipes: SLASH/RENDAR; door: Digital Goblin; torch: Berk Gedik; valve: grafi; cart: craggle; zenit: Archive RO_BG; people: Microsoft Rocketbox (MIT); textures, skies, small props: Poly Haven (CC0)\nAI-assisted narration and animation.\n\n**Tags:** chernobyl, elephant's foot, chernobyl reactor 4, corium, what is under chernobyl, room 305, chernobyl divers, nuclear disaster explained, new safe confinement, 3D animation\n**Settings:** tick \"altered or synthetic content\" (reenactment of a real event). Not made for kids.\n**Pinned comment:** Would you go into that room for one minute? Yes or no, and why?\n"};
+const $ = (i) => document.getElementById(i), el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
+const mb = (n) => `${Math.round(n / 1e6)} MB`; const cache = {}; let dl = null; window.claude?.use?.("downloads").then((d) => { dl = d; }).catch(() => {});
+async function blob(f, st) {   // files are stored in parts (32 MB each); joined back into the exact MP4
+  if (cache[f.file]) return cache[f.file]; const c = []; let got = 0;
+  for (const u of f.parts) { const r = await fetch(u); if (!r.ok || !r.body) throw new Error("fetch"); const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; c.push(value); got += value.length; st.textContent = `Loading ${Math.round(got / f.total * 100)}% of ${mb(f.total)}`; } }
+  return (cache[f.file] = new Blob(c, { type: "video/mp4" }));
+}
+function screen(box, v, st) {
+  const b = el("button", { className: "play", textContent: "▶" }); b.setAttribute("aria-label", "Play " + v.name); box.replaceChildren(el("img", { src: v.poster, alt: v.name }), b);
+  b.onclick = async () => { const m = el("video", { controls: true, playsInline: true, preload: "auto", poster: v.poster }), f = v.small; box.replaceChildren(m); st.textContent = "Loading…"; m.onplaying = m.onloadeddata = () => { st.textContent = ""; };
+    const whole = async () => { try { m.src = URL.createObjectURL(await blob(f, st)); st.textContent = ""; m.play().catch(() => {}); } catch { st.textContent = "Couldn't load the video. Check the connection and try again."; screen(box, v, st); } };
+    if (f.parts.length === 1) { m.addEventListener("error", whole, { once: true }); m.src = f.parts[0]; m.play().catch(() => { st.textContent = "Tap play on the video."; }); } else whole(); };
+}
+function saves(row, v, st) {
+  row.replaceChildren(...[[v.full, "Save 1080p", "btn"], [v.small, "Save 720p", "btn two"]].map(([f, t, c]) => { const b = el("button", { className: c, textContent: `${t} (${mb(f.total)})` });
+    b.onclick = async () => { if (!dl) { st.textContent = "Saving isn't available in this view. Open this page in the Claude app or a browser."; return; } b.disabled = true;
+      try { const x = await blob(f, st); st.textContent = "Confirm the save…"; await dl.save({ filename: f.file, data: x }); st.textContent = "Saved."; } catch (e) { st.textContent = e?.code === "declined" ? "Save cancelled." : e?.code === "too_large" ? "Too big for this app. Try the 720p file." : "Couldn't save here. Try the 720p file, or open this page in a browser."; } b.disabled = false; }; return b; }));
+}
+screen($("wide"), D.film, $("wst")); saves($("wrow"), D.film, $("wst")); $("says").textContent = D.film.says;
+$("yt").textContent = D.yt; $("copy").onclick = async () => { try { await navigator.clipboard.writeText(D.yt); $("cst").textContent = "Copied"; } catch { getSelection().selectAllChildren($("yt")); $("cst").textContent = "Selected: copy it now"; } };
+$("thumbs").append(...D.thumbs.map((t) => el("img", { src: t.url, alt: t.alt })));
+}
+</script></body></html>
