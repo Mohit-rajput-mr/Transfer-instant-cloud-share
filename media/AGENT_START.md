@@ -78,7 +78,7 @@ Verify each with numbers: a sweep over every in-car time printing the minimum ha
 
 ## 5. Workflow (do it in this order, and never waste a render)
 
-1. Script (`source/script.json`): own words, true claims, one line per beat. Voice → `vo/` → `retime.py` / `words.py`.
+1. Script (`source/script.json`): own words, true claims, one line per beat. Voice settings: `media/FILM_PROMPT.md` §0 (owner's fixed narrator). Voice → `vo/` → `retime.py` / `words.py`.
 2. Build the scenes. Test each beat as **stills first** (a small Playwright script rendering `film.html?rs=0.5` at
    chosen times; DBG code runs after a frame, so render each time twice). Make contact sheets and look at them.
 3. Motion QC sweep (hands, elbows, steer, clearances) and a camera sweep (every ~2 s) before any full render.

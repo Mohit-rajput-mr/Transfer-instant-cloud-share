@@ -114,7 +114,7 @@ When the owner says "new version" / "next", make the next film from the story li
 | Colours | lead "you" teal `#4fc3bd`, friend coral `#f08a5d`, crowd soft greys/pastels; brand green `#3dff8c` for signal, beams, rings |
 | Sets | warm real places (wood floor, brick, blue walls, pendant lamps), the city from above with the green area cells, a server aisle of scrambled bytes, the 30-minute burn |
 | Phone screens | **real captures** of orbitransfer.com (`explainer-film/source/capture.cjs` → `shots/`), drawn into the phone screen texture |
-| Voice | **Chatterbox** cloned from George (`concert-film/source/ref_george.wav`, made from Kokoro `bm_george`), emotion 0.75–1.2 per line (above ~1.4 it strains), every take checked by faster-whisper; "Orbi" spoken as "Orbee". Owner: Kokoro alone sounded robotic. |
+| Voice | **Chatterbox** cloned from George (`concert-film/source/ref_george.wav`, made from Kokoro `bm_george`), emotion 0.55 normal / 0.70 suspense (owner 2026-12-31, full settings in `FILM_PROMPT.md` §0; the older 0.75–1.2 is retired), every take checked by faster-whisper; "Orbi" spoken as "Orbee". Owner: Kokoro alone sounded robotic. |
 | Subtitles | Archivo 800, 70 px, white, 3 px black stroke, at y≈1190, 1–3 words per chunk, broken at punctuation |
 | Music/SFX | `synth.py` (synthesized bed + whooshes, taps, chimes, burn), music ducked under the voice |
 | End card | emblem + logo + `orbitransfer.com` + "Try it on two phones" |
