@@ -337,8 +337,8 @@ def fill(t, tc, rgb, w=0.35):
     """A flash of colour peaking at tc (the cut between two scales happens under it)."""
     a = clamp(1 - abs(t - tc) / w)
     if a > 0: ov("fill", rgb=list(rgb), alpha=sm(a), t0=tc - 9, t1=tc + 9)
-def lab(t, p, text, t0, t1, color="#ffffff"):
-    if t0 <= t < t1: ov("label", p=list(p), text=text, t0=t0, t1=t1, color=color)
+def lab(t, p, text, t0, t1, color="#ffffff", **kw):   # kw: dx, dy = where the word sits (px from the dot)
+    if t0 <= t < t1: ov("label", p=list(p), text=text, t0=t0, t1=t1, color=color, **kw)
 def big(t, text, t0, t1, y=300, px=92, color="#ffffff", sub=None, x=540):
     if t0 <= t < t1: ov("counter", text=text, t0=t0, t1=t1, y=y, px=px, color=color, sub=sub, x=x)
 def img_mat(name, im, emit_s=0.0, rough=0.5):

@@ -4,7 +4,7 @@ def scene(*n, exp=0.0, bg="black", s=1.0, rot=0): stage(*n); sky(bg, rot, s) if 
 @group("a_what")
 def a_what(t, s0, s1):
     stage("SITE", "SITE0"); sky("kloofendal_overcast_puresky", 60, .62, (.90, .95, 1)); fog_col((.33, .37, .41)); s = ST["sun"]; [(setattr(l.data, "energy", 0), setattr(l, "visible_camera", False)) for l in ST["yl"]]; ST["lamps"].o.hide_render = True; s.data.energy = 3.0; s.data.color = (1, .86, .70); s.rotation_euler = (math.radians(58), 0, math.radians(-70)); s.data.angle = .02; EXP(.05)
-    cam(t, s0, s1, (-505, 270, 92), (-440, 232, 74), (-165, 0, 38), (-190, 0, 40), f0=50); f = w("a_what", "four", 0, .6); [lab(t, (x, 0, 78 if i else 80), "REACTOR %d" % (4 - i), f + .22 * i, w("a_what", "Each", 0, .75)) for i, x in enumerate((-262, -160, 120, 262))]
+    cam(t, s0, s1, (-505, 270, 92), (-440, 232, 74), (-165, 0, 38), (-190, 0, 40), f0=50); f = w("a_what", "four", 0, .6); [lab(t, (x, 0, 78 if i else 80), "REACTOR %d" % (4 - i), f + .22 * i, w("a_what", "Each", 0, .75), **({"dx": -90} if i == 3 else {})) for i, x in enumerate((-262, -160, 120, 262))]
 @group("a_how")
 def a_how(t, s0, s1):
     k, h, t_, st, e = w("a_how", "Inside", 0, .22), w("a_how", "turns", 0, .50), w("a_how", "spins", 0, .72), w("a_how", "The", 1, .66), w("a_how", "And", 0, .82)
