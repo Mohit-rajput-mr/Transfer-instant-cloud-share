@@ -1,0 +1,88 @@
+# The clock of a real drive: the light follows connected roads only. Repeats, U-turns and the way to the next county all cost time.
+import numpy as np, json, os, sys, time, math
+from concurrent.futures import ProcessPoolExecutor
+from scipy.spatial import cKDTree
+from route import D,C,albers,SEQ
+from driver import *
+F=json.load(open(D+'/tour.json')); off=None
+SLOW=int(os.environ.get('SLOW','20'))
+def graph(i):
+    f=F[i]; z=np.load(f'{D}/co/{f}.npz'); p=z['p']; e=np.load(f'{D}/e/{f}.npz'); k=np.load(D+'/kk.npy',mmap_mode='r')[OFF[i]:OFF[i+1]]; K0=e['K']>0; K=K0&k
+    if f=='06075': far=p[:,0]<-122600000; K=K&~far; K0=K0&~far
+    U=K0 if i<SLOW else K        # slow part: roads already lit from the county next door may be used again to get around
+    j=np.nonzero(U)[0]; key=(p[:,0].astype(np.int64)<<32)|(p[:,1].astype(np.int64)&0xffffffff); un,inv=np.unique(np.r_[key[j-1],key[j]],return_inverse=True); m=len(j)
+    X=np.c_[(un>>32),((un&0xffffffff).astype(np.uint32).astype(np.int32))]*1e-6; x,y=albers(X[:,0],X[:,1]); return j,inv[:m],inv[m:],e['L'][j].astype(float),np.c_[x,y],K[j],K,len(p),X
+def nodes(i):
+    j,a,b,l,X,req,*_=graph(i)
+    if len(j)==0: return np.zeros((0,2))
+    c=comps(a,b,len(X)); w=np.bincount(c[a],l*req,len(X)); return X[c==np.argmax(w)]
+def prep(i): np.save(f'{D}/nd/{i}.npy',nodes(i)); return i
+def link(i):
+    A,B=np.load(f'{D}/nd/{i}.npy'),np.load(f'{D}/nd/{i+1}.npy')
+    if len(A)==0 or len(B)==0: return None
+    d,q=cKDTree(A).query(B); k=np.argmin(d); return A[q[k]].tolist(),B[k].tolist(),float(d[k])
+@nb.njit(cache=True)
+def stamp(out,hop,sp,ls,eu,ev,el,X,start,full,path):
+    m=len(el); T0=np.full(m,-1.); T1=np.zeros(m); s=0.; h=0; q=0; cur=start
+    if full: path[0,0]=0.; path[0,1]=X[start,0]; path[0,2]=X[start,1]; q=1
+    for i in range(len(out)):
+        e=out[i]
+        if e==0:
+            a,b=hop[h][1],hop[h][2]; h+=1; s+=math.hypot(X[a,0]-X[b,0],X[a,1]-X[b,1]); cur=b
+            if full and q<len(path): path[q,0]=s; path[q,1]=X[b,0]; path[q,2]=X[b,1]; q+=1
+            continue
+        g=abs(e)-1; lo,hi=sp[g],sp[g+1]; n=hi-lo
+        for r in range(n):
+            w=ls[lo+r] if e>0 else -ls[hi-1-r]; k=abs(w)-1; a=s; s+=el[k]
+            if T0[k]<0 and T1[k]==0:
+                if w>0: T0[k]=a; T1[k]=s
+                else: T0[k]=s; T1[k]=a
+            if full and q<len(path): v=ev[k] if w>0 else eu[k]; path[q,0]=s; path[q,1]=X[v,0]; path[q,2]=X[v,1]; q+=1
+        if not full:
+            if i%max(1,len(out)//60)==0 and q<len(path): k=abs(ls[lo])-1; path[q,0]=s; path[q,1]=X[eu[k],0]; path[q,2]=X[eu[k],1]; q+=1
+    return T0,T1,s,q
+def rings(M,x0,l,per):
+    # patches of about `per` streets, in rings around the entry, side to side like mowing a lawn
+    d=M-x0; r=np.hypot(d[:,0],d[:,1]); g=max(120.,math.sqrt(np.ptp(M[:,0])*np.ptp(M[:,1])*per/len(M))); a=np.arctan2(d[:,1],d[:,0]); ma=math.atan2(np.sin(a).mean(),np.cos(a).mean()); a=(a-ma+math.pi)%(2*math.pi); i=(r/g).astype(int); nb_=np.maximum(1,np.round(2*math.pi*(i+.5))).astype(int); s=np.minimum((a/(2*math.pi)*nb_).astype(int),nb_-1); s=np.where(i%2,nb_-1-s,s); _,q=np.unique(i.astype(np.int64)*100000+s,return_inverse=True); return q
+def one(a):
+    i,s0,g0=a; j,eu,ev,el,X,req,K,np_,LL=graph(i); f=F[i]
+    Ts=np.zeros(np_,np.float32); Te=np.zeros(np_,np.float32)
+    if len(j)==0: np.savez(f'{D}/t/{f}.npz',Ts=Ts,Te=Te,K=K.astype(np.uint8)); return i,0.,0.,0.,0,0,np.zeros((0,3)),0.
+    su,sv,sl,sp,ls=contract(eu,ev,el,len(X)); jn=np.unique(np.r_[su,sv]); tr=cKDTree(X[jn])
+    if i==0: st=int(jn[np.argmin(abs(LL[jn,0]+122.419610)+abs(LL[jn,1]-37.802000))])
+    else: st=int(jn[tr.query(s0)[1]]) if s0 is not None else int(su[0])
+    go=int(jn[tr.query(g0)[1]]) if g0 is not None else -1
+    if i<SLOW:
+        rq=np.array([req[np.abs(ls[a:b])-1].any() for a,b in zip(sp,sp[1:])]); M=(X[su]+X[sv])/2; best=None
+        for per in ((40,) if i==0 else (120,400)):
+            c=rings(M,X[st],sl,per); r=drive(su,sv,sl,X,c,c.max()+1,st,go,2200. if i==0 else 0.,1.,0.,0.,0.,rq); L=r[2]+r[3]+r[4]
+            if best is None or L<best[0]: best=(L,r)
+        out,hop,new,rep,hp=best[1]
+    else: out,hop,new,rep,hp=postman(su,sv,sl,X,st,go)
+    out=np.array(out); hp_=np.array(hop if len(hop) else [(0,0,0)]); full=i<SLOW; path=np.zeros((int(np.diff(sp)[np.abs(out[out!=0])-1].sum())+len(hop)+2 if full else 200,3)); T0,T1,s,q=stamp(out,hp_,sp,ls,eu,ev,el,X,st,full,path)
+    miss=int((req&(T0<0)&(T1==0)).sum()); bad=check(out,hp_,su,sv,st,len(su))[0]; Ts[j]=np.maximum(T0,0)/C; Te[j]=T1/C; np.savez(f'{D}/t/{f}.npz',Ts=Ts,Te=Te,K=K.astype(np.uint8)); m=X.mean(0)
+    return i,s,float(el[req].sum()),hp,miss,int(bad),path[:q],(float(m[0]),float(m[1]))
+if __name__=='__main__':
+    t0=time.time()
+from numpy.lib import format as _fm
+def _n(f):
+    import zipfile
+    with zipfile.ZipFile(f'{D}/co/{f}.npz') as z, z.open('p.npy') as h: _fm.read_magic(h); return _fm.read_array_header_1_0(h)[0][0]
+if os.path.exists(D+'/off.npy'): OFF=np.load(D+'/off.npy')
+else: OFF=np.r_[0,np.cumsum([_n(f) for f in F])]; np.save(D+'/off.npy',OFF)
+if __name__=='__main__':
+    if not os.path.exists(D+'/kk.npy'):
+        from clock import gdup; np.save(D+'/kk.npy',gdup(F)); print('dedupe',round(time.time()-t0),flush=True)
+    n=int(sys.argv[1]) if len(sys.argv)>1 else len(F); os.makedirs(D+'/nd',exist_ok=True); os.makedirs(D+'/t',exist_ok=True); n1=min(n+1,len(F))
+    with ProcessPoolExecutor(4) as ex:
+        list(ex.map(prep,range(n1),chunksize=4)); print('nodes',round(time.time()-t0),flush=True); LK=list(ex.map(link,range(n1-1),chunksize=8)); g=np.array([l[2] if l else 0 for l in LK]); print('links',round(time.time()-t0),'touching',(g<1).mean().round(3),'over 20 km',(g>2e4).sum(),'first',(g[:SLOW]/1000).round(1).tolist(),flush=True)
+        R=list(ex.map(one,[(i,LK[i-1][1] if i and LK[i-1] else None,LK[i][0] if i<len(LK) and LK[i] else None) for i in range(n)],chunksize=2))
+    t=0.; info=[]; H=[]; road=0.
+    for r in R:
+        i,s,new,hp,miss,bad,path,m=r; H.append(np.c_[t+path[:,0]/C,path[:,1:]]); info.append([F[i],t,t+s/C,*(m if m else (0,0)),new/1609.344]); road+=new; t+=s/C+(g[i]/C if i<len(g) else 0)
+        if i<8: print(F[i],'miles',round(new/1609),'driven',round(s/1609),'hops km',round(hp/1000,1),'missed',miss,'breaks',bad,'t',round(t,5))
+    json.dump(info,open(D+'/clock.json','w')); H=np.concatenate(H); H=H[np.argsort(H[:,0],kind='stable')]; np.save(D+'/headxy.npy',H)
+    print('ROAD miles',road/1609.344,'light s',road/C,'| DRIVEN',t*C/1609.344,'miles',t,'s | car years',t*C/1609.344/65/8766,'| missed',sum(r[4] for r in R),'breaks',sum(r[5] for r in R),'hop share',sum(r[3] for r in R)/road,'link km',g.sum()/1000,'| head',H.shape,round(time.time()-t0),'s')
+    for s in SEQ:
+        q=[i for i in info if i[0][:2]==s[2:]]
+        if q: print(s[:2],round(q[-1][2]-q[0][1],3),round(q[-1][2],2),end=' | ')

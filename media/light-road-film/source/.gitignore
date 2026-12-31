@@ -10,7 +10,6 @@ bld*.json
 list.txt
 *.npy
 clock.json
-tour.json
 info.json
 dem.cfg
 __pycache__/
@@ -20,3 +19,4 @@ extra.wav
 score.wav
 events.json
 music.wav
+nd/

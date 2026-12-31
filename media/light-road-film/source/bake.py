@@ -69,12 +69,12 @@ def dem_for(k): return 15 if k<=2 else 13 if k<=4 else 10 if k<=7 else 7
 if __name__=='__main__':
     what=sys.argv[1]; t0=time.time()
     if what=='roads':
-        tour=[f for f in json.load(open(D+'/tour.json'))]; ks=[int(a) for a in sys.argv[2:]]
+        tour=[f for f in json.load(open(D+'/tour.json'))]; A0={i[0]:np.float64(i[1]) for i in json.load(open(D+'/clock.json'))}; ks=[int(a) for a in sys.argv[2:]]
         B={k:[np.zeros((LV[k][4],LV[k][3]),np.float32),np.zeros((LV[k][4],LV[k][3]),np.float32),np.full((LV[k][4],LV[k][3]),1e9 if k<5 else 0,np.float32 if k<5 else np.float32),np.zeros((LV[k][4],LV[k][3]) if k>=5 else (1,1),np.float64)] for k in ks}
         for f in tour:
             z=np.load(f'{D}/co/{f}.npz'); p,n,c=z['p'],z['n'],z['c']; lon=p[:,0]*1e-6; lat=p[:,1]*1e-6
             if ks[-1]<9 and not (f[:2] in ('06','32','41') ): continue
-            x,y=proj(f[:2],lon,lat); x=np.asarray(x); y=np.asarray(y); t=np.load(f'{D}/t/{f}.npz'); off=np.r_[0,np.cumsum(n)]; sc=1/INS[f[:2]][1] if f[:2] in INS else 1.
+            x,y=proj(f[:2],lon,lat); x=np.asarray(x); y=np.asarray(y); t=dict(np.load(f'{D}/t/{f}.npz')); t['Ts']=t['Ts']+A0[f]; t['Te']=t['Te']+A0[f]; off=np.r_[0,np.cumsum(n)]; sc=1/INS[f[:2]][1] if f[:2] in INS else 1.
             for k in ks:
                 res,x0,y0,w,h=LV[k]
                 if x.max()<x0 or x.min()>x0+w*res or y.min()>y0 or y.max()<y0-h*res: continue

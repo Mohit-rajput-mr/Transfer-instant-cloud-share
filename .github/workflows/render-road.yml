@@ -48,7 +48,7 @@ jobs:
           pip -q install numpy numba scipy opencv-python-headless pillow
           which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg) >/dev/null
           q() { echo "$REQ" | jq -r ".$1"; }; N=$(q frames); C=$(q chunks); S=$(( (N+C-1)/C )); A=$(( I*S )); B=$(( A+S<N ? A+S : N ))
-          python chunk.py $A $B $(q fps) "$GITHUB_WORKSPACE/seg-$(printf %03d $I).mp4" $(q ss)
+          python render_chunk.py $A $B $(q fps) "$GITHUB_WORKSPACE/seg-$(printf %03d $I).mp4" $(q ss)
           [ "$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$GITHUB_WORKSPACE/seg-$(printf %03d $I).mp4")" -eq $((B-A)) ]
       - uses: actions/upload-artifact@v4
         with: { name: "seg-${{ matrix.i }}", path: "seg-*.mp4", retention-days: 3 }

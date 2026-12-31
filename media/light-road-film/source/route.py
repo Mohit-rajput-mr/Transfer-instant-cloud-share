@@ -87,6 +87,7 @@ if __name__=='__main__':
     t00=time.time(); st={s[2:]:k for k,s in enumerate(SEQ)}; F=sorted(f[:5] for f in os.listdir(D+'/co') if len(f)==9 and f[:2] in st); step1('06075')
     with ProcessPoolExecutor(4) as ex: I=list(ex.map(step1,F,chunksize=8))
     print('step1',time.time()-t00,flush=True)
+    if os.path.exists(D+'/tour.json'): sys.exit()      # the county order is kept in the repo, so every build gives the same film
     P={i[0]:np.array(i[1:]) for i in I}; cen=[np.mean([P[f] for f in F if f[:2]==s[2:]],0) for s in SEQ]; o=[]; last=P['06075']
     for k,s in enumerate(SEQ):
         fs=[f for f in F if f[:2]==s[2:]]; Q=np.array([P[f] for f in fs]); st0=fs.index('06075') if k==0 else int(np.argmin(np.hypot(*(Q-last).T)))

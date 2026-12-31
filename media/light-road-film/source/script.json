@@ -1,12 +1,32 @@
 [
-{"key":"l1","emo":0.55,"gap":0.5,"text":"This is one beam of light, in San Francisco. Slowed down three million times."},
-{"key":"l2","emo":0.55,"gap":0.5,"text":"Its job: drive every road in America. A car would need twelve years."},
-{"key":"l3","emo":0.7,"gap":0.5,"text":"Now, full speed."},
-{"key":"l4","emo":0.55,"gap":0.5,"text":"Every flicker is a whole county. Every street in it."},
-{"key":"l5","emo":0.7,"gap":0.5,"text":"Nothing here is sped up. This is how fast light really is."},
-{"key":"l6","emo":0.55,"gap":0.5,"text":"Halfway. Eighteen seconds."},
-{"key":"l7","emo":0.55,"gap":0.5,"text":"Texas is the longest. Three and a half seconds."},
-{"key":"l8","emo":0.7,"gap":0.5,"text":"Some states are gone before you can say their name."},
-{"key":"l9","emo":0.55,"gap":0.6,"text":"Six point nine million miles of road. Thirty-seven seconds."},
-{"key":"end","emo":0.55,"gap":0.5,"text":"Orbi Transfer dot com. Now you know."}
+{
+"key": "l1",
+"emo": 0.55,
+"gap": 0.5,
+"text": "This is one beam of light, in San Francisco. Slowed down three million times."
+},
+{
+"key": "l2",
+"emo": 0.55,
+"gap": 0.5,
+"text": "Its job: drive every road in America. A car would need eighteen years."
+},
+{
+"key": "l3",
+"emo": 0.7,
+"gap": 0.5,
+"text": "Now, full speed."
+},
+{
+"key": "l9",
+"emo": 0.7,
+"gap": 0.6,
+"text": "Every road in America. Fifty-five seconds."
+},
+{
+"key": "end",
+"emo": 0.55,
+"gap": 0.5,
+"text": "Orbi Transfer dot com. Now you know."
+}
 ]

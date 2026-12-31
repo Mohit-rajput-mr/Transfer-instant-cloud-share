@@ -57,7 +57,7 @@ def hud(im,t):
     if t<T2-.08: s=f'SLOWED DOWN {int(float(f"{slow:.2g}")):,}×' if slow>10 else f'SLOWED DOWN {slow:.1f}×'; text(d,540,150,s,font(30,700,112),CO,a*(1-S(T2-.25,T2-.08,t)),'ma',2)
     if live>0: text(d,540,150,'REAL SPEED OF LIGHT' if t<TE else 'EVERY ROAD IN AMERICA',font(30,800,112),GO,a*live,'ma',2)
     pop=1+.10*math.exp(-max(0,t-T2)*5)*(t>=T2)+.06*math.exp(-max(0,t-TE)*5)*(t>=TE); digits(d,540,312,fmt(T),font(int(132*pop),800,100),WH if t<TE else GO,a); text(d,540,334,'seconds',font(34,600,105),GO,a,'ma')
-    mi=T*C/1609.344; mi=min(mi,MILES); text(d,540,384,(f'{mi:.2f}' if mi<10 else f'{mi:,.0f}')+' miles of road',font(34,600,100),WH,a*.92,'ma')
+    mi=T*C/1609.344; text(d,540,384,(f'{mi:.2f}' if mi<10 else f'{mi:,.0f}')+' miles driven',font(34,600,100),WH,a*.92,'ma')
     n=sum(s['b']<=T+2e-4 and s['c']!='DC' for s in ST); b=S(T2,T2+.5,t)*a
     if b>0:
         x0,x1=190,890; d.rounded_rectangle((x0,446,x1,452),3,fill=(255,255,255,int(50*b))); d.rounded_rectangle((x0,446,x0+(x1-x0)*T/TOT,452),3,fill=GO+(int(255*b),)); 
@@ -82,10 +82,10 @@ def hud(im,t):
     if t<3: 
         x,y=project(t,E0[0]+60*EAST[0],E0[1]+60*EAST[1],75.); al=S(.3,.6,t)*(1-S(2.0,2.4,t)); x=min(max(x,230),850); text(d,x,y-120,'Lombard Street',font(38,700,100),WH,al,'ms'); d.line((x,y-106,x,y-20),fill=(255,255,255,int(170*al)),width=2)
     # car against light
-    k=S(L9+.1,L9+.5,t)*(1-ec)
+    k=S(L9+1.0,L9+1.4,t)*(1-ec)
     if k>0:
-        for j,(n1,n2,w,c1) in enumerate([('A car at 65 mph, nonstop','12 years',1.,WH),('Light','36.8 seconds',.006,GO)]):
-            y=1335+j*112; text(d,120,y,n1,font(34,600,100),WH,k*.9,'ls'); text(d,960,y,n2,font(46,800,104),c1,k,'rs'); g=S(L9+.2,L9+1.6,t); d.rounded_rectangle((120,y+18,960,y+28),5,fill=(255,255,255,int(36*k))); d.rounded_rectangle((120,y+18,120+max(10,840*w*g),y+28),5,fill=c1+(int(230*k),))
+        for j,(n1,n2,w,c1) in enumerate([('A car at 65 mph, nonstop','18 years',1.,WH),('Light','55 seconds',.006,GO)]):
+            y=1335+j*112; text(d,120,y,n1,font(34,600,100),WH,k*.9,'ls'); text(d,960,y,n2,font(46,800,104),c1,k,'rs'); g=S(L9+1.1,L9+2.4,t); d.rounded_rectangle((120,y+18,960,y+28),5,fill=(255,255,255,int(36*k))); d.rounded_rectangle((120,y+18,120+max(10,840*w*g),y+28),5,fill=c1+(int(230*k),))
     # captions
     for a0,b0,s in CAP:
         if a0<=t<b0+.02 and t<EC+.1:
@@ -97,7 +97,7 @@ DUR=round(max(l['at']+l['dur'] for l in LINES)+1.0,2)
 def full(t,ss=1.5):
     W=int(1080*ss)//2*2; f=frame(t,W,W*16//9); f=np.minimum(f,14.)
     if ss!=1: f=cv2.resize(f/(1+f.max(2,keepdims=True)*.35),(1080,1920),interpolation=cv2.INTER_AREA); f=f/np.maximum(1-f.max(2,keepdims=True)*.35,.02)
-    fl=.55*math.exp(-max(0,t-TE)*3)*(t>=TE)+.35*math.exp(-max(0,t-T2)*5)*(t>=T2); return hud(grade(f*(1+fl),t),t)
+    fl=.36*math.exp(-max(0,t-TE)*3)*(t>=TE)+.22*math.exp(-max(0,t-T2)*5)*(t>=T2); return hud(grade(f*(1+fl),t),t)
 if __name__=='__main__':
     ts=[float(a) for a in sys.argv[1].split(',')]; c=int(sys.argv[2]); ss=float(sys.argv[3]); o=[cv2.resize(full(t,ss),(int(sys.argv[4]),int(sys.argv[4])*16//9),interpolation=cv2.INTER_AREA) for t in ts]
     while len(o)%c: o.append(o[0]*0)

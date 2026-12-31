@@ -1,4 +1,4 @@
-# python chunk.py A B fps out.mp4 → frames A..B-1
+# python render_chunk.py A B fps out.mp4 → frames A..B-1
 import sys,subprocess
 A,B,fps,o=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),sys.argv[4]; SS=float(sys.argv[5]) if len(sys.argv)>5 else 1.5
 from hud import full
