@@ -1,27 +1,15 @@
 [
 {
 "key": "l1",
-"emo": 0.55,
-"gap": 0.5,
-"text": "This is one beam of light, in San Francisco. Slowed down three million times."
-},
-{
-"key": "l2",
-"emo": 0.55,
-"gap": 0.5,
-"text": "Its job: drive every road in America. A car would need seventeen years."
-},
-{
-"key": "l3",
 "emo": 0.7,
 "gap": 0.5,
-"text": "Now, full speed."
+"text": "If light had to drive every road in America, starting here in San Francisco, how long would it take?"
 },
 {
 "key": "l9",
 "emo": 0.7,
 "gap": 0.6,
-"text": "Every road in America. Fifty-three seconds."
+"text": "Fifty-three seconds. A car would need seventeen years."
 },
 {
 "key": "end",

@@ -2,12 +2,9 @@ import numpy as np, numba as nb, cv2, json, math, sys, os, time
 D=os.path.dirname(os.path.abspath(__file__)); C=299792458.; R=6371000.
 m=lambda q:np.load(f'{D}/pk_{q}.npy',mmap_mode='r'); PM,PH,PT,PZ,PA,PG,PB=[m(q) for q in 'MHTZAGB']; q=np.load(D+'/pk_meta.npz'); LV,OFF,BO=q['lv'],q['off'],q['bo']; HEAD=np.asfortranarray(np.load(D+'/head.npy'))
 # ---------------------------------------------------------------- the clock: film seconds → light seconds
-T1,T2=1.5,12.; K=math.log(C/100)/(T2-T1); S2=150+100*(math.exp(K*(T2-T1))-1)/K; TOT=HEAD[-1,0]; TE=T2+TOT-S2/C
-def clk(t):
-    if t<=T1: return max(t,0)*100/C
-    if t<=T2: return (150+100*(math.exp(K*(t-T1))-1)/K)/C
-    return min(TOT+1e-6,S2/C+t-T2)
-def speed(t): return 100. if t<=T1 else 100*math.exp(K*(t-T1)) if t<T2 else C
+from ramp import T1,T2,S2,speed,clk0
+TOT=HEAD[-1,0]; TE=T2+TOT-S2/C
+def clk(t): return min(TOT+1e-6,clk0(t))
 _t=np.linspace(0,TE,40001); _T=np.array([clk(a) for a in _t]); LG0,LG1=-11.,1.9; INV=np.interp(10**np.linspace(LG0,LG1,20001),_T,_t).astype(np.float32)
 def film(T): return np.interp(T,_T,_t)
 # ---------------------------------------------------------------- shading
@@ -37,7 +34,7 @@ def road(k,x,y,tf,LV,OFF,PM,PH,PT,INV,out):
         i=o+(j&1)+(j>>1)*w; g=(u if j&1 else 1-u)*(v if j>>1 else 1-v); M=PM[i]/255.; 
         if M<=0: continue
         Hh=PH[i]/255.; T=PT[i]; q=(math.log10(max(T,1e-11))+11.)/12.9*20000; f=INV[min(20000,max(0,int(q)))] if T<70 else 1e9; age=tf-f; s0+=g*M; s1+=g*Hh
-        if age>=0: s2+=g*M; s3+=g*M*math.exp(-age/.22); s4+=g*Hh
+        if age>=0: s2+=g*M; s3+=g*M*math.exp(-age/.045); s4+=g*Hh
     out[0]=s0; out[1]=s1; out[2]=s2; out[3]=s3; out[4]=s4
 @nb.njit(parallel=True,fastmath=True,cache=True,error_model="numpy")
 def shade(W,Hh,cx,cy,cz,d,p,ux,uy,tan,ex,tf,Lt,nl,ls,shad,x0s,LV,OFF,BO,PM,PH,PT,PZ,PA,PG,PB,INV):
@@ -105,7 +102,6 @@ def shade(W,Hh,cx,cy,cz,d,p,ux,uy,tan,ex,tf,Lt,nl,ls,shad,x0s,LV,OFF,BO,PM,PH,PT
                 for j in range(5): a[j]=a[j]*(1-fr)+b[j]*fr
             else:
                 for j in range(5): a[j]=0.
-            kb=pick(min(k0+4,len(LV)-1),x,y,LV); road(kb,x+nx*LV[kb,0]*.4,y+ny*LV[kb,0]*.4,tf,LV,OFF,PM,PH,PT,INV,b); glow=b[2]; hot=b[3]
             # surface colour, moon and sky
             alt=g/3000.
             if land==0: ar,ag,ab=.018,.040,.075
@@ -128,9 +124,8 @@ def shade(W,Hh,cx,cy,cz,d,p,ux,uy,tan,ex,tf,Lt,nl,ls,shad,x0s,LV,OFF,BO,PM,PH,PT
                         if height(kk,px,py,LV,OFF,PZ)*ex>z+vz*q*ss+.6: s*=.06; break
                         ss+=max(1.2,ss*.05)
                 s*=nd; lr+=s; lg+=s*.93; lb+=s*.80
-            f=(ar+ag+ab)/3+.05
-            gl=glow*(.22 if k0<=1 else .55 if land else .22)*(.6+.4*nz) if not wall else glow*.75*math.exp(-max(0.,z-g*ex)/22.)
-            cr+=ar*(lr*5.8+gl*1.65)+f*hot*.36; cg+=ag*(lg*5.8+gl*.92)+f*hot*.34; cb+=ab*(lb*5.8+gl*.36)+f*hot*.30
+            # owner 2026-12-31: no glow, no spreading. Only the road the light has driven is lit, and one bright point where it is now
+            cr+=ar*lr*5.; cg+=ag*lg*5.; cb+=ab*lb*5.
             if wall:
                 tx,ty=-ny,nx; u=(x*tx+y*ty)/2.6; v=(z-g*ex)/3.3; q1=u-math.floor(u); q2=v-math.floor(v); s=hsh(math.floor(u)+math.floor(x/25)*13,math.floor(v)+math.floor(y/25)*7)
                 if .22<q1<.78 and .28<q2<.80 and z<top-1.:
@@ -139,7 +134,7 @@ def shade(W,Hh,cx,cy,cz,d,p,ux,uy,tan,ex,tf,Lt,nl,ls,shad,x0s,LV,OFF,BO,PM,PH,PT
                     else: cr*=.55; cg*=.6; cb*=.75
             # streets: cold and dim before, white when the light is there, gold after
             un=max(0.,a[0]-a[2]); uh=max(0.,a[1]-a[4]); cr+=(un*.016+uh*.035)*dim; cg+=(un*.036+uh*.080)*dim; cb+=(un*.085+uh*.175)*dim
-            li=a[2]; lh=a[4]; w0=a[3]; cr+=li*.50+lh*1.05+w0*3.5; cg+=li*.265+lh*.66+w0*3.35; cb+=li*.075+lh*.25+w0*3.1
+            li=a[2]*(1.7 if d<9e3 else 1.25 if d<4e4 else 1.); lh=a[4]; w0=a[3]; cr+=li*.50+lh*1.05+w0*3.5; cg+=li*.265+lh*.66+w0*3.35; cb+=li*.075+lh*.25+w0*3.1
             if land==0 and nz>.5:
                 fz1=(1+dz); fz1=fz1*fz1*fz1*fz1; cr+=.02*fz1; cg+=.035*fz1; cb+=.07*fz1
             # air
@@ -164,9 +159,9 @@ _cc=np.array(_cc); _cc[:,2]=np.maximum.accumulate(_cc[:,2]); _cc=_gf(_cc,4.5,axi
 def cover(t): return np.array([np.interp(t,_ct,_cc[:,0]),np.interp(t,_ct,_cc[:,1])]),math.exp(np.interp(t,_ct,_cc[:,2]))
 V=lambda a:12+(a-12)*(TE-12)/36.13      # keys follow the length of the drive
 def _cam(t):
-    d=math.exp(key(t,[(a,math.log(b)) for a,b in [(0,250),(1.6,300),(3,560),(5,2300),(7,8500),(8.6,2.6e4),(10,1.6e5),(11.3,8e5),(13,1.75e6),(V(22),1.95e6),(V(31),1.8e6),(V(34),2.0e6),(V(43),1.75e6),(TE-.6,1.85e6),(TE+2.2,8.9e6),(TE+12,9.4e6)]]))
-    p=math.radians(key(t,[(0,33),(1.6,40),(3,52),(5,56),(7,53),(8.6,47),(10,40),(12,36),(V(22),40),(V(34),37),(V(43),40),(TE-.9,36),(TE+2.2,16),(TE+12,13)])); h=math.radians(key(t,[(0,-24),(3,-14),(5,-26),(8,-50),(11,-80),(14,-96),(V(22),-80),(V(31),-98),(V(40),-78),(TE-.9,-84),(TE+2.2,-90),(TE+12,-90)]))   # 0 = east, -90 = north up
-    s=key(t,[(0,.12),(1.5,.2),(3,.5),(6,.9),(12,1.2),(16,1.7),(TE,1.7)]); tt=min(t,TE); w=np.exp(-.5*((_ft-tt)/s)**2); c=(w[:,None]*_hc).sum(0)/w.sum(); cc,rr=cover(t); g=key(t,[(0,0),(2.2,0),(4,1),(11,1),(14,0),(15,0)]); c=c*(1-g)+cc*g; d=math.exp(math.log(d)*(1-g)+math.log(max(330.,rr*4.3))*g); q=key(t,[(TE-.7,0),(TE-.55,0),(TE+2.3,1),(TE+3,1)]); c=c*(1-q)+np.array([-4.5e4,-1.5e5])*q
+    d=math.exp(key(t,[(a,math.log(b)) for a,b in [(0,250),(1.6,300),(3,560),(5,2300),(7,8500),(8.6,2.6e4),(10,1.6e5),(11.3,8e5),(13,1.75e6),(V(22),1.95e6),(V(31),1.8e6),(V(34),2.0e6),(V(43),1.75e6),(TE-1.9,1.85e6),(TE-.45,9.0e6),(TE+2.2,1.04e7),(TE+12,1.07e7)]]))
+    p=math.radians(key(t,[(0,33),(1.6,38),(3,42),(5,37),(7,33),(8.6,35),(10,37),(12,36),(V(22),40),(V(34),37),(V(43),40),(TE-1.9,36),(TE-.3,17),(TE+2.2,15),(TE+12,13)])); h=math.radians(key(t,[(0,-24),(3,-14),(5,-26),(8,-50),(11,-80),(14,-96),(V(22),-80),(V(31),-98),(V(40),-78),(TE-1.9,-84),(TE-.3,-90),(TE+2.2,-90),(TE+12,-90)]))   # 0 = east, -90 = north up
+    s=key(t,[(0,.12),(1.5,.2),(3,.5),(6,.9),(12,1.2),(16,1.7),(TE,1.7)]); tt=min(t,TE); w=np.exp(-.5*((_ft-tt)/s)**2); c=(w[:,None]*_hc).sum(0)/w.sum(); cc,rr=cover(t); g=key(t,[(0,0),(2.2,0),(4,1),(11,1),(14,0),(15,0)]); c=c*(1-g)+cc*g; d=math.exp(math.log(d)*(1-g)+math.log(max(330.,rr*4.3))*g); q=key(t,[(TE-2.1,0),(TE-1.95,0),(TE-.4,1),(TE+3,1)]); c=c*(1-q)+np.array([-2.3e5,-2.2e5])*q
     E=EAST if t<11 else EAST*max(0,1-(t-11)/4)+np.array([1.,0])*min(1,(t-11)/4); E=E/np.hypot(*E); Nn=np.array([-E[1],E[0]]); u=E*math.cos(h)-Nn*math.sin(h); ex=key(t,[(0,1),(5,1),(8.6,1.5),(11,3.2),(13,5),(TE,5),(TE+2.2,7)]); return c,d,p,u,ex
 # the whole camera move as a table, smoothed so that no key shows as a jerk
 _kt=np.arange(0,TE+14,1/60); _k=[]
@@ -175,12 +170,12 @@ _k=_gf(np.array(_k),9,axis=0,mode='nearest')
 def cam(t): q=[float(np.interp(t,_kt,_k[:,j])) for j in range(7)]; n=math.hypot(q[4],q[5]); return np.array(q[:2]),math.exp(q[2]),q[3],np.array([q[4]/n,q[5]/n]),q[6]
 def frame(t,W=1080,H=1920):
     c,d,p,u,ex=cam(t); T=clk(t); L=[]; h0=headat(T)
-    for i in range(14):
+    for i in range(1):
         a=t-i*(.012 if t<9 else .016)
         if a<0 or a>TE+.2: continue
         x,y=headat(clk(a)); L.append((x,y,0.,1. if i==0 else .55*math.exp(-i*.28-math.hypot(x-h0[0],y-h0[1])/(d*.10))))   # one lamp: its tail stays close to it
     if not L: L=[(0,0,0,0.)]
-    L=np.array(L); r=max(1.,d/1000); ls=max(6.5,d*(.024 if d<4e3 else .015))
+    L=np.array(L); r=max(1.,d/1000); ls=max(5.,min(d*.012,60.))
     for i in range(len(L)): k=0 if d<3e3 else 9 if d>4e5 else 5; k=pick(k,L[i,0],L[i,1],LV); L[i,2]=height(max(k,3) if k<3 else k,L[i,0],L[i,1],LV,OFF,PG)*ex+max(2.2,d*.006)
     k=pick(3 if d<5e4 else 8,c[0],c[1],LV); cz=float(height(k,c[0],c[1],LV,OFF,PG))*ex*(1. if d<4e5 else .5)
     im=shade(W,H,c[0],c[1],cz,d,p,u[0],u[1],.466,ex,float(t),L,len(L),ls,d<2500,-.02,LV,OFF,BO,PM,PH,PT,PZ,PA,PG,PB,INV)
@@ -188,7 +183,7 @@ def frame(t,W=1080,H=1920):
 def grade(im,t):
     W=im.shape[1]; s=W/1080; im=np.minimum(im,14.); out=im.copy()
     b=im
-    for i,(q,g) in enumerate([(3,.10),(9,.085),(28,.06),(80,.045),(200,.03)]):
+    for i,(q,g) in enumerate([(2.5,.10),(7,.05)]):
         f=2**min(i+1,5); l=cv2.resize(np.maximum(b-.35,0),None,fx=1/f,fy=1/f,interpolation=cv2.INTER_AREA); l=cv2.GaussianBlur(l,(0,0),max(1.,q*s/f)); out+=cv2.resize(l,(im.shape[1],im.shape[0]),interpolation=cv2.INTER_LINEAR)*g*(1.15 if i<2 else 1.65)
     x=out*1.25; y=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14); h,w=y.shape[:2]; yy,xx=np.mgrid[0:h,0:w].astype(np.float32); v=1-.30*np.clip(((xx/w-.5)**2*1.1+(yy/h-.5)**2*1.5),0,1)[...,None]*1.6; y=np.clip(y*v,0,1)**(1/2.05)
     n=np.random.default_rng(int(t*1000)).normal(0,.006,(h,w,1)).astype(np.float32); return (np.clip(y+n,0,1)*255+.5).astype(np.uint8)

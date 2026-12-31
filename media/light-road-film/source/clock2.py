@@ -54,9 +54,21 @@ def stamp(out,hop,sp,ls,eu,ev,el,X,start,full,path):
         if not full:
             if i%max(1,len(out)//60)==0 and q<len(path): k=abs(ls[lo])-1; path[q,0]=s; path[q,1]=X[eu[k],0]; path[q,2]=X[eu[k],1]; q+=1
     return T0,T1,s,q
-def rings(M,x0,l,per):
-    # patches of about `per` streets, in rings around the entry, side to side like mowing a lawn
-    d=M-x0; r=np.hypot(d[:,0],d[:,1]); g=max(120.,math.sqrt(np.ptp(M[:,0])*np.ptp(M[:,1])*per/len(M))); a=np.arctan2(d[:,1],d[:,0]); ma=math.atan2(np.sin(a).mean(),np.cos(a).mean()); a=(a-ma+math.pi)%(2*math.pi); i=(r/g).astype(int); nb_=np.maximum(1,np.round(2*math.pi*(i+.5))).astype(int); s=np.minimum((a/(2*math.pi)*nb_).astype(int),nb_-1); s=np.where(i%2,nb_-1-s,s); _,q=np.unique(i.astype(np.int64)*100000+s,return_inverse=True); return q
+def strips(M,su,sv,X,l,x0,x1,w,far=(),B=1e9):
+    # like mowing a lawn: strips across the county, side to side, from the way in to the way out. Only the end where the light is moves.
+    d=X[sv]-X[su]; h=np.hypot(d[:,0],d[:,1]); a=(np.arctan2(d[:,1],d[:,0])%(math.pi/2)); H=np.bincount((a/(math.pi/2)*90).astype(int)%90,h,90); H=H+np.roll(H,1)+np.roll(H,-1); g=(np.argmax(H)+.5)/90*math.pi/2
+    v=x1-x0; best=max((g+k*math.pi/2 for k in range(4)),key=lambda q:v[0]*math.cos(q)+v[1]*math.sin(q)); f=np.array([math.cos(best),math.sin(best)]); s=np.array([-f[1],f[0]])
+    p=M@f; q=M@s; ok=np.ones(len(M),bool)
+    for m in far: ok&=~m
+    p=p-p[ok].min(); q=q-q[ok].min(); L=q[ok].max(); near=x0@s-(M@s)[ok].min()
+    if near>L/2: q=L-q                                                        # begin at the nearer side
+    if B<1e8: q=np.maximum(q-((L-near if near>L/2 else near)-1900.),0); L=q[ok].max()      # the first district reaches 1.9 km past the start, to the water
+    q=np.clip(q,0,L); p=np.maximum(p,0); I=(p/B).astype(int); J=(q/B).astype(int); nJ=J.max()+1; J2=np.where(I%2,nJ-1-J,J)        # districts, side to side
+    qq=np.where(I%2,L-q,q)%B if B<1e8 else q; i=((p-I*B)/w).astype(int); j=(np.where(I%2,(J+1)*B-q,q-J*B)/w).astype(int); n=j.max()+1; j=np.where(i%2,n-1-j,j)      # streets inside a district, side to side
+    r=((I.astype(np.int64)*nJ+J2)*10000+i)*n+j; r=r*4
+    for k,m in enumerate(far):      # a bridge or an island: one trip, when the light passes the way in
+        if m.any(): a=M[m]; t=cKDTree(M[ok]); d,o=t.query(a); r[m]=r[ok][o[np.argmin(d)]]+1+k
+    return np.unique(r,return_inverse=True)[1]
 def one(a):
     i,s0,g0=a; j,eu,ev,el,X,req,K,np_,LL=graph(i); f=F[i]
     if len(j): ja,jb=join(eu,ev,X); eu=np.r_[eu,ja]; ev=np.r_[ev,jb]; el=np.r_[el,np.maximum(np.hypot(*(X[ja]-X[jb]).T),.01)]; req=np.r_[req,np.zeros(len(ja),bool)]; gap=float(el[len(j):].sum())
@@ -68,8 +80,9 @@ def one(a):
     go=int(jn[tr.query(g0)[1]]) if g0 is not None else -1
     if i<SLOW:
         rq=np.array([req[np.abs(ls[a:b])-1].any() for a,b in zip(sp,sp[1:])]); M=(X[su]+X[sv])/2; best=None
-        for per in ((40,) if i==0 else (120,400)):
-            c=rings(M,X[st],sl,per); r=drive(su,sv,sl,X,c,c.max()+1,st,go,2200. if i==0 else 0.,1.,0.,0.,0.,rq); L=r[2]+r[3]+r[4]
+        x1=X[go] if go>=0 else M[np.argmax(np.hypot(*(M-X[st]).T))]; lon=(LL[su]+LL[sv])/2; far=((lon[:,0]>-122.3855)&(lon[:,1]>37.800),(lon[:,0]<-122.4725)&(lon[:,1]>37.8085)) if i==0 else (); g=math.sqrt(np.ptp(M[:,0])*np.ptp(M[:,1])/len(M))
+        for w in ((210.,) if i==0 else (g*7,g*14,g*28)):
+            c=strips(M,su,sv,X,sl,X[st],x1,w,far,2900. if i==0 else 1e9); r=drive(su,sv,sl,X,c,c.max()+1,st,go,600. if i==0 else 0.,1.,0.,0.,0.,rq); L=r[2]+r[3]+r[4]
             if best is None or L<best[0]: best=(L,r)
         out,hop,new,rep,hp=best[1]
     else: out,hop,new,rep,hp=postman(su,sv,sl,X,st,go)

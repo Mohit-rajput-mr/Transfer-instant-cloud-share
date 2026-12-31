@@ -67,15 +67,22 @@ def hud(im,t):
     used=[]
     for i,s in enumerate(ST):
         e=t-s['fb']; big=s['fb']-s['fa']>.33
-        if not -.05<e<1.25 or t>TE+.6: continue
+        if not -.05<e<1.25 or t>TE-1.6: continue
         if not big or s['c'] in('AK','HI'): continue
+        if i+1<len(ST) and any(q['fb']-q['fa']>.33 and q['fb']<=t for q in ST[i+1:]) and e>.35: continue      # never two names on top of each other
         x,y=project(t,s['x'],s['y'],600.); al=S(-.05,.12,e)*(1-S(.95,1.25,e))*(1-ec)
         if not(90<x<990 and 540<y<1290): continue
-        x=min(max(x,190),890); wd=max(font(38,800,108).getlength(NM[s['c']])+len(NM[s['c']]),120)/2+22; d.rounded_rectangle((x-wd,y-44,x+wd,y+50),14,fill=(6,12,28,int(165*al))); text(d,x,y,NM[s['c']],font(38,800,108),WH,al,'ms',1); text(d,x,y+36,f"{s['b']-s['a']:.2f} s",font(32,700,100),GO,al,'ms')
+        wd=max(font(38,800,108).getlength(NM[s['c']])+len(NM[s['c']]),120)/2+22; x=min(max(x,wd+30),1050-wd); d.rounded_rectangle((x-wd,y-44,x+wd,y+50),14,fill=(6,12,28,int(165*al))); text(d,x,y,NM[s['c']],font(38,800,108),WH,al,'ms',1); text(d,x,y+36,f"{s['b']-s['a']:.2f} s",font(32,700,100),GO,al,'ms')
+    # Alaska and Hawaii: the last two, named on the map
+    for s in ST:
+        if s['c'] in ('AK','HI') and t>s['fa']:
+            al=S(s['fa'],s['fa']+.15,t)*(1-ec); c1=GO if t<s['fb']+.5 else WH; v=f"{s['b']-s['a']:.2f} s"
+            if s['c']=='AK': x,y=project(t,-1.05e6,-1.55e6); text(d,x,y,'ALASKA',font(38,800,108),c1,al,'ls'); text(d,x,y+38,v,font(32,700,100),GO,al,'ls')
+            else: x,y=project(t,-2.6e6,-.42e6); text(d,22,y,'HAWAII',font(25,800,100),c1,al,'ls'); text(d,22,y+27,v,font(24,700,100),GO,al,'ls')
     # states too quick for a label of their own: a ticker at the left
-    q=[s for s in ST if (s['fb']-s['fa']<=.33 or s['c'] in('AK','HI')) and s['fb']<=t]
+    q=[s for s in ST if s['fb']-s['fa']<=.33 and s['c'] not in('AK','HI') and s['fb']<=t]
     if q:
-        al=S(q[0]['fb'],q[0]['fb']+.2,t)*(1-S(TE+.25,TE+.6,t))*(1-ec)
+        al=S(q[0]['fb'],q[0]['fb']+.2,t)*(1-S(TE-1.7,TE-1.2,t))*(1-ec)
         n7=min(len(q),7); d.rounded_rectangle((48,1250-n7*42-4,512,1268),16,fill=(6,12,28,int(175*al)))
         for j,s in enumerate(q[-7:][::-1]): y=1250-j*42; k=al*S(s['fb'],s['fb']+.1,t); text(d,72,y,NM[s['c']],font(29,800,100),WH,k,'ls',1); text(d,490,y,f"{s['b']-s['a']:.2f} s" if s['b']-s['a']>=.01 else f"{s['b']-s['a']:.3f} s",font(30,700,100),GO,k,'rs')
     # places on the first streets

@@ -5,7 +5,7 @@ from route import D
 os.makedirs(D+'/lv',exist_ok=True); r_=np.pi/180
 CR='+proj=aea +lat_1=29.5 +lat_2=45.5 +lat_0=37.5 +lon_0=-96 +datum=WGS84'; F=Transformer.from_crs('EPSG:4326',CR,always_xy=True); I=Transformer.from_crs(CR,'EPSG:4326',always_xy=True)
 AK=Transformer.from_crs('EPSG:4326','+proj=aea +lat_1=55 +lat_2=65 +lat_0=62 +lon_0=-153 +datum=WGS84',always_xy=True); HI=Transformer.from_crs('EPSG:4326','+proj=aea +lat_1=19 +lat_2=22 +lat_0=20.6 +lon_0=-157.5 +datum=WGS84',always_xy=True)
-INS={'02':(AK,.32,-2.12e6,-1.55e6),'15':(HI,1.0,-2.6e6,-0.72e6)}      # insets: transformer, scale, centre
+INS={'02':(AK,.42,-1.88e6,-1.60e6),'15':(HI,1.0,-2.6e6,-0.72e6)}      # insets: transformer, scale, centre
 CX,CY=F.transform(-122.4125,37.7985); N=4096; NX0,NY0,NW,NH=-3.0e6,2.0e6,11000,8000   # national: 512 m, left/top corner
 LV=[(1<<k,CX-N/2*(1<<k),CY+N/2*(1<<k),N,N) for k in range(9)]+[(512<<k,NX0,NY0,NW>>k,NH>>k) for k in range(5)]   # res, x of left edge, y of top edge, w, h
 def proj(st,lon,lat):

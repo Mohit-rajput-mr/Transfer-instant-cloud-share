@@ -3,34 +3,22 @@
  "lines": [
   {
    "key": "l1",
-   "text": "This is one beam of light, in San Francisco. Slowed down three million times.",
-   "at": 0.4,
-   "dur": 5.624
-  },
-  {
-   "key": "l2",
-   "text": "Its job: drive every road in America. A car would need seventeen years.",
-   "at": 6.32,
-   "dur": 5.191
-  },
-  {
-   "key": "l3",
-   "text": "Now, full speed.",
-   "at": 12.0,
-   "dur": 1.293
+   "text": "If light had to drive every road in America, starting here in San Francisco, how long would it take?",
+   "at": 0.5,
+   "dur": 6.029
   },
   {
    "key": "l9",
-   "text": "Every road in America. Fifty-three seconds.",
-   "at": 65.3,
-   "dur": 2.915
+   "text": "Fifty-three seconds. A car would need seventeen years.",
+   "at": 65.4,
+   "dur": 4.088
   },
   {
    "key": "end",
    "text": "Orbi Transfer dot com. Now you know.",
-   "at": 70.5,
+   "at": 70.6,
    "dur": 2.671
   }
  ],
- "duration": 74.17
+ "duration": 74.27
 }

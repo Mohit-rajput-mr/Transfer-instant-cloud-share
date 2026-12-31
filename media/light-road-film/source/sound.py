@@ -1,8 +1,8 @@
 # music.wav + extra.wav, all synthesised. Every county the light finishes is one tick, every state one rising note (times from clock.json).
 import json, wave, math, numpy as np
 from scipy.signal import butter, sosfilt
-SR=48000; J=json.load(open('lines.json')); N=int(SR*J['duration']); T=np.arange(N)/SR; TAU=2*np.pi; rng=np.random.default_rng(3); C=json.load(open('clock.json')); K=math.log(299792458/100)/10.5; S2=(150+100*(math.exp(K*10.5)-1)/K)/299792458
-film=lambda L: 12+L-S2 if L>S2 else (1.5+math.log(1+K*(L*299792458-150)/100)/K if L*299792458>150 else L*2997924.58); TE=film(C[-1][2])
+SR=48000; J=json.load(open('lines.json')); N=int(SR*J['duration']); T=np.arange(N)/SR; TAU=2*np.pi; rng=np.random.default_rng(3); C=json.load(open('clock.json')); from ramp import film0 as film, speed
+TE=film(C[-1][2])
 bp=lambda x,a,b:sosfilt(butter(2,[a,b],'band',fs=SR,output='sos'),x); lp=lambda x,a:sosfilt(butter(2,a,'low',fs=SR,output='sos'),x); hz=lambda m:440*2**((m-69)/12)
 mus=np.zeros((2,N)); fx=np.zeros((2,N))
 def put(b,s,t,g=1.,pan=0.):
@@ -40,7 +40,7 @@ for i,m in enumerate([62,66,69,74,78,81]): put(mus,bell(hz(m),3.,1.3),TE+i*.09,.
 e=next(l['at'] for l in J['lines'] if l['key']=='end')-.35
 for i,m in enumerate([74,78,81,86]): put(mus,bell(hz(m),2.,2),e+i*.08,.08)
 # ---- effects. the beam: a hum that climbs with its real speed, then a steady rush of air
-u=np.clip((T-1.5)/10.5,0,1); f=70*2**(u*4.6); ph=TAU*np.cumsum(f)/SR; g=np.minimum(1,T/.3)*(.35+.65*u)*(T<12); fx+=(np.sin(ph)+.5*np.sin(2.005*ph)+.25*np.sin(3.01*ph))*g*.034
+u=np.interp(T,np.linspace(0,12,400),[math.log(speed(x)/100)/math.log(299792458/100) for x in np.linspace(0,12,400)]); f=70*2**(u*4.6); ph=TAU*np.cumsum(f)/SR; g=np.minimum(1,T/.3)*(.35+.65*u)*(T<12); fx+=(np.sin(ph)+.5*np.sin(2.005*ph)+.25*np.sin(3.01*ph))*g*.034
 x=rng.standard_normal(N); fx+=bp(x,300,2600)*np.where(T<12,(u**3)*.28,0); fx+=bp(x,500,3800)*np.clip((T-12)*4,0,1)*np.clip((TE-T)*8,0,1)*(.035+.012*np.sin(TAU*.4*T))
 d=int(.9*SR); w=bp(rng.standard_normal(d),300,3000)*np.sin(np.linspace(0,np.pi,d))**2; put(fx,w,.05,.5,-.3)
 for a,g in ((12.,1.),(TE,1.15)):
