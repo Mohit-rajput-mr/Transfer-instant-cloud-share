@@ -84,7 +84,7 @@ def hud(im,t):
     # car against light
     k=S(L9+1.0,L9+1.4,t)*(1-ec)
     if k>0:
-        for j,(n1,n2,w,c1) in enumerate([('A car at 65 mph, nonstop','18 years',1.,WH),('Light','55 seconds',.006,GO)]):
+        for j,(n1,n2,w,c1) in enumerate([('A car at 65 mph, nonstop','17 years',1.,WH),('Light','53 seconds',.006,GO)]):
             y=1335+j*112; text(d,120,y,n1,font(34,600,100),WH,k*.9,'ls'); text(d,960,y,n2,font(46,800,104),c1,k,'rs'); g=S(L9+1.1,L9+2.4,t); d.rounded_rectangle((120,y+18,960,y+28),5,fill=(255,255,255,int(36*k))); d.rounded_rectangle((120,y+18,120+max(10,840*w*g),y+28),5,fill=c1+(int(230*k),))
     # captions
     for a0,b0,s in CAP:

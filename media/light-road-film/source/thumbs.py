@@ -10,4 +10,4 @@ def big(im,rows):
     return Image.alpha_composite(Image.fromarray(im).convert('RGBA'),L).convert('RGB')
 def clean(t,g=1.2): f=np.minimum(frame(t,1620,2880),14.); f=cv2.resize(f/(1+f.max(2,keepdims=True)*.35),(1080,1920),interpolation=cv2.INTER_AREA); return grade(f/np.maximum(1-f.max(2,keepdims=True)*.35,.02)*g,t)
 Y=(255,200,60)
-for i,(t,r) in enumerate([(70.8,[(330,'EVERY ROAD',150,WH),(480,'IN AMERICA',150,WH),(1400,'55',360,Y),(1540,'SECONDS',150,Y)]),(1.35,[(300,'LIGHT SPEED',150,WH),(450,'ON REAL STREETS',150,Y)]),(43.6,[(300,'HOW FAST',170,WH),(480,'IS LIGHT?',190,Y)])]): big(clean(t),r).save(f'{D}/../thumbnails/thumb-v{i+1}.jpg',quality=92)
+for i,(t,r) in enumerate([(69.1,[(330,'EVERY ROAD',150,WH),(480,'IN AMERICA',150,WH),(1400,'53',360,Y),(1540,'SECONDS',150,Y)]),(1.35,[(300,'LIGHT SPEED',150,WH),(450,'ON REAL STREETS',150,Y)]),(42.4,[(300,'HOW FAST',170,WH),(480,'IS LIGHT?',190,Y)])]): big(clean(t),r).save(f'{D}/../thumbnails/thumb-v{i+1}.jpg',quality=92)

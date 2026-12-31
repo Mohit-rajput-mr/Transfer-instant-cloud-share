@@ -11,7 +11,7 @@ defaults: { run: { working-directory: media/light-road-film/source } }
 jobs:
   map:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     outputs: { req: "${{ steps.r.outputs.req }}", idx: "${{ steps.r.outputs.idx }}", run: "${{ steps.r.outputs.run }}" }
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
   render:
     needs: map
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy: { fail-fast: true, matrix: { i: "${{ fromJson(needs.map.outputs.idx) }}" } }
     steps:
       - uses: actions/checkout@v4

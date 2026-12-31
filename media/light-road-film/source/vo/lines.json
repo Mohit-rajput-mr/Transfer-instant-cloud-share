@@ -9,9 +9,9 @@
   },
   {
    "key": "l2",
-   "text": "Its job: drive every road in America. A car would need eighteen years.",
+   "text": "Its job: drive every road in America. A car would need seventeen years.",
    "at": 6.32,
-   "dur": 5.027
+   "dur": 5.191
   },
   {
    "key": "l3",
@@ -21,16 +21,16 @@
   },
   {
    "key": "l9",
-   "text": "Every road in America. Fifty-five seconds.",
-   "at": 67.0,
-   "dur": 3.043
+   "text": "Every road in America. Fifty-three seconds.",
+   "at": 65.3,
+   "dur": 2.915
   },
   {
    "key": "end",
    "text": "Orbi Transfer dot com. Now you know.",
-   "at": 72.2,
+   "at": 70.5,
    "dur": 2.671
   }
  ],
- "duration": 75.87
+ "duration": 74.17
 }

@@ -12,6 +12,19 @@ def graph(i):
     U=K0 if i<SLOW else K        # slow part: roads already lit from the county next door may be used again to get around
     j=np.nonzero(U)[0]; key=(p[:,0].astype(np.int64)<<32)|(p[:,1].astype(np.int64)&0xffffffff); un,inv=np.unique(np.r_[key[j-1],key[j]],return_inverse=True); m=len(j)
     X=np.c_[(un>>32),((un&0xffffffff).astype(np.uint32).astype(np.int32))]*1e-6; x,y=albers(X[:,0],X[:,1]); return j,inv[:m],inv[m:],e['L'][j].astype(float),np.c_[x,y],K[j],K,len(p),X
+def join(eu,ev,X):
+    # streets that touch no other road in the data: bridge each group to the rest over its shortest gap, so the light never has to hop
+    A=[];B=[]; n=len(X)
+    while True:
+        u=np.r_[eu,np.array(A,np.int64)]; v=np.r_[ev,np.array(B,np.int64)]; c=comps(u,v,n); used=np.unique(u); used=np.unique(np.r_[used,v]); cu=c[used]; ids,sz=np.unique(cu,return_counts=True)
+        if len(ids)<2: break
+        big=ids[np.argmax(sz)]; m=cu==big; tb=cKDTree(X[used[m]]); small=[k for k in ids if k!=big]; o=np.argsort(cu,kind='stable'); st=np.searchsorted(cu[o],ids); en=np.r_[st[1:],len(o)]; pos={k:i for i,k in enumerate(ids)}; oth=cKDTree(X[used]); done=set()
+        for k in small:
+            q=used[o[st[pos[k]]:en[pos[k]]]]; d,j=tb.query(X[q]); a=np.argmin(d); bd,ba,bb=d[a],q[a],used[m][j[a]]
+            kk=min(len(q)+8,40,len(used)); d2,j2=oth.query(X[q],k=kk); d2=np.where(cu[j2]==k,1e18,d2); w=np.unravel_index(np.argmin(d2),d2.shape)
+            if d2[w]<bd: bd,ba,bb=d2[w],q[w[0]],used[j2[w]]
+            A.append(int(ba)); B.append(int(bb))
+    return np.array(A,np.int64),np.array(B,np.int64)
 def nodes(i):
     j,a,b,l,X,req,*_=graph(i)
     if len(j)==0: return np.zeros((0,2))
@@ -46,6 +59,7 @@ def rings(M,x0,l,per):
     d=M-x0; r=np.hypot(d[:,0],d[:,1]); g=max(120.,math.sqrt(np.ptp(M[:,0])*np.ptp(M[:,1])*per/len(M))); a=np.arctan2(d[:,1],d[:,0]); ma=math.atan2(np.sin(a).mean(),np.cos(a).mean()); a=(a-ma+math.pi)%(2*math.pi); i=(r/g).astype(int); nb_=np.maximum(1,np.round(2*math.pi*(i+.5))).astype(int); s=np.minimum((a/(2*math.pi)*nb_).astype(int),nb_-1); s=np.where(i%2,nb_-1-s,s); _,q=np.unique(i.astype(np.int64)*100000+s,return_inverse=True); return q
 def one(a):
     i,s0,g0=a; j,eu,ev,el,X,req,K,np_,LL=graph(i); f=F[i]
+    if len(j): ja,jb=join(eu,ev,X); eu=np.r_[eu,ja]; ev=np.r_[ev,jb]; el=np.r_[el,np.maximum(np.hypot(*(X[ja]-X[jb]).T),.01)]; req=np.r_[req,np.zeros(len(ja),bool)]; gap=float(el[len(j):].sum())
     Ts=np.zeros(np_,np.float32); Te=np.zeros(np_,np.float32)
     if len(j)==0: np.savez(f'{D}/t/{f}.npz',Ts=Ts,Te=Te,K=K.astype(np.uint8)); return i,0.,0.,0.,0,0,np.zeros((0,3)),0.
     su,sv,sl,sp,ls=contract(eu,ev,el,len(X)); jn=np.unique(np.r_[su,sv]); tr=cKDTree(X[jn])
@@ -60,8 +74,8 @@ def one(a):
         out,hop,new,rep,hp=best[1]
     else: out,hop,new,rep,hp=postman(su,sv,sl,X,st,go)
     out=np.array(out); hp_=np.array(hop if len(hop) else [(0,0,0)]); full=i<SLOW; path=np.zeros((int(np.diff(sp)[np.abs(out[out!=0])-1].sum())+len(hop)+2 if full else 200,3)); T0,T1,s,q=stamp(out,hp_,sp,ls,eu,ev,el,X,st,full,path)
-    miss=int((req&(T0<0)&(T1==0)).sum()); bad=check(out,hp_,su,sv,st,len(su))[0]; Ts[j]=np.maximum(T0,0)/C; Te[j]=T1/C; np.savez(f'{D}/t/{f}.npz',Ts=Ts,Te=Te,K=K.astype(np.uint8)); m=X.mean(0)
-    return i,s,float(el[req].sum()),hp,miss,int(bad),path[:q],(float(m[0]),float(m[1]))
+    miss=int((req&(T0<0)&(T1==0)).sum()); hp+=gap; bad=check(out,hp_,su,sv,st,len(su))[0]; T0=T0[:len(j)]; T1=T1[:len(j)]; Ts[j]=np.maximum(T0,0)/C; Te[j]=T1/C; np.savez(f'{D}/t/{f}.npz',Ts=Ts,Te=Te,K=K.astype(np.uint8)); m=X.mean(0)
+    return i,s,float(el[req].sum()),hp,miss,int(bad)+len(hop),path[:q],(float(m[0]),float(m[1]))
 if __name__=='__main__':
     t0=time.time()
 from numpy.lib import format as _fm
@@ -80,9 +94,9 @@ if __name__=='__main__':
     t=0.; info=[]; H=[]; road=0.
     for r in R:
         i,s,new,hp,miss,bad,path,m=r; H.append(np.c_[t+path[:,0]/C,path[:,1:]]); info.append([F[i],t,t+s/C,*(m if m else (0,0)),new/1609.344]); road+=new; t+=s/C+(g[i]/C if i<len(g) else 0)
-        if i<8: print(F[i],'miles',round(new/1609),'driven',round(s/1609),'hops km',round(hp/1000,1),'missed',miss,'breaks',bad,'t',round(t,5))
+        if i<8: print(F[i],'miles',round(new/1609),'driven',round(s/1609),'gaps km',round(hp/1000,1),'missed',miss,'breaks',bad,'t',round(t,5))
     json.dump(info,open(D+'/clock.json','w')); H=np.concatenate(H); H=H[np.argsort(H[:,0],kind='stable')]; np.save(D+'/headxy.npy',H)
-    print('ROAD miles',road/1609.344,'light s',road/C,'| DRIVEN',t*C/1609.344,'miles',t,'s | car years',t*C/1609.344/65/8766,'| missed',sum(r[4] for r in R),'breaks',sum(r[5] for r in R),'hop share',sum(r[3] for r in R)/road,'link km',g.sum()/1000,'| head',H.shape,round(time.time()-t0),'s')
+    print('ROAD miles',road/1609.344,'light s',road/C,'| DRIVEN',t*C/1609.344,'miles',t,'s | car years',t*C/1609.344/65/8766,'| missed',sum(r[4] for r in R),'breaks',sum(r[5] for r in R),'gap share',sum(r[3] for r in R)/road,'link km',g.sum()/1000,'| head',H.shape,round(time.time()-t0),'s')
     for s in SEQ:
         q=[i for i in info if i[0][:2]==s[2:]]
         if q: print(s[:2],round(q[-1][2]-q[0][1],3),round(q[-1][2],2),end=' | ')
