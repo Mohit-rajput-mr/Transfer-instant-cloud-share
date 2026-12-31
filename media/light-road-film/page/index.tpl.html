@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Every road in America at light speed</title>
+<title>Covering Each Single Street in America with Light Speed</title>
 <meta name="claude:search" content="A video player page for a short vertical 3D film: one beam of light drives every road in America, from Lombard Street in San Francisco to all 50 states, at the real speed of light with a running clock. The page loads the whole MP4, plays it, and offers downloads of the film and three thumbnails.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -36,7 +36,7 @@ button:disabled{opacity:.6;cursor:progress}
     <div class="load" id="load"><span id="lt">Loading the film…</span><div class="bar"><i id="fill"></i></div></div>
   </div>
   <div class="info">
-    <h1>Every road in America at light speed</h1>
+    <h1>Covering Each Single Street in America with Light Speed</h1>
     <p>One beam of light starts on Lombard Street in San Francisco, slowed down three million times. Then it runs at its real speed and drives every road in all 50 states, street by street, turning back at dead ends like a mapping car: 6,861,733 miles of road, 9.9 million miles driven. It reaches Alaska along the coast of Canada and comes back the same way. Roads: US Census TIGER 2024.</p>
     <ul class="facts"><li>@DUR@</li><li>1080×1920 · 60 fps</li><li>With sound</li><li>MP4 @MB@ MB</li></ul>
     <button id="dl" type="button" disabled>Download MP4</button>
@@ -93,7 +93,7 @@ button:disabled{opacity:.6;cursor:progress}
       const dl = await window.claude?.use?.('downloads');
       if (!dl) { msg.textContent = 'Download is not available in this view. Open the page on claude.ai.'; return; }
       msg.textContent = 'Confirm the save…';
-      await dl.save({ filename: 'OrbiTransfer-every-road-at-light-speed.mp4', data: blob });
+      await dl.save({ filename: 'Covering-Each-Single-Street-in-America-with-Light-Speed.mp4', data: blob });
       msg.textContent = 'Saved.';
     } catch (e) {
       msg.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'Download failed: ' + ((e && (e.code || e.message)) || e);
