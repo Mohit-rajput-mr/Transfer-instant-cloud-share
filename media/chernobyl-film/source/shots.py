@@ -59,7 +59,7 @@ def a_lid(t, s0, s1):
     if t < f - .10: stage("CUTB", "CUT0"); setv(CT["core"], "amt", .7); lights_on(.25)
     fill(t, f - .10, (255, 204, 128), .14)
     if t < f - .15: e.location = (0, 0, 28.3 + .10 * noise.noise(V((t * 14, 0, 0)))); X["mfire"].data.energy = 1500
-    j = (.5 * math.exp(-max(0, t - f) * 1.6) if t > f - .1 else .10) + (.45 * math.exp(-hit * 4) if hit else 0); x_, z_, h_ = MAP(t, [(s0, 0, 27, 44), (f - .1, 0, 28, 40), (f + 1, 0, 37, 52), (s1, 1, 32, 40)]); o = W_["cam"]; o.location.x += j * noise.noise(V((t * 11, 1, 1))); o.location.z += j * noise.noise(V((t * 11, 2, 1))); lab(t, (e.location.x, 0, e.location.z), "1,000 TONS", w("a_lid", "thousand", 0, .2), f + .1)
+    j = (.5 * math.exp(-max(0, t - f) * 1.6) if t > f - .1 else .10) + (.45 * math.exp(-hit * 4) if hit else 0); x_, z_, h_ = MAP(t, [(s0, 0, 27, 44), (f - .1, 0, 28, 40), (f + 1, 0, 37, 52), (s1, 1, 32, 40)]); o = W_["cam"]; o.location.x += j * noise.noise(V((t * 11, 1, 1))); o.location.z += j * noise.noise(V((t * 11, 2, 1))); lab(t, (e.location.x, 0, e.location.z), "1,000 TONNES", w("a_lid", "thousand", 0, .2), f + .1)
 @group("a_floor")
 def a_floor(t, s0, s1):
     p = w("a_floor", "punched", 0, .42, -.05); o = bpy.data.objects["OR1"]; cutset(t, "CUT1", "CUTF", key=.5); set_run(0, 1); u = span(t, p, p + .42) ** 2; z = lerp(15.3, 11.35, u); o.location = (-.6 * u, 0, z); o.rotation_euler = (0, math.radians(4 * u), 0); hit = max(0, t - p - .42); X["mfire"].data.energy = 5000; mapsmoke(t, s0 - 20, .45, .8); X["mapsh"].at(-1); X["maps2"].at(-1)
@@ -145,12 +145,12 @@ def miners(t):
 def d_mine(t, s0, s1):
     k = w("d_mine", "right", 0, .60)
     def a(x, y): stage("TUN", "TP"); sky("black"); EXP(1.0); miners(t); cam(t, x, y, (.55, 3.0, 1.75), (.50, 3.7, 1.7), (-.02, 9, 1.05), f0=54)
-    def b(x, y): cutset(t, "CUT1", "CUT3", key=.6); set_run(.70, .55); water(.3); MAP(t, [(x, 6, -8.6, 11), (x + .6, 6, -8.2, 13), (y, 5, -2, 30)]); lab(t, (6, 0, -9.4), "THE TUNNEL", x + .3, y)
+    def b(x, y): cutset(t, "CUT1", "CUT3", key=.6); set_run(.70, .55, pile=1); water(.3); MAP(t, [(x, 6, -8.6, 11), (x + .6, 6, -8.2, 13), (y, 5, -2, 30)]); lab(t, (6, 0, -9.4), "THE TUNNEL", x + .3, y)
     seq(t, s0, s1, (s0, a), (k, b))
 @group("d_never")
-def d_never(t, s0, s1): h = w("d_never", "stopped", 0, .70); cutset(t, "CUT1", "CUT3", key=.6 - .25 * ease(t, h, s1)); water(.3); set_run(.70 + .06 * span(t, s0, h), .45 + .55 * ease(t, h, s1)); MAP(t, [(s0, 5, -2, 30), (h - .4, 0, 3.4, 15), (s1, 0, 3.8, 13)])
+def d_never(t, s0, s1): h = w("d_never", "stopped", 0, .70); cutset(t, "CUT1", "CUT3", key=.6 - .25 * ease(t, h, s1)); water(.3); set_run(.70 + .06 * span(t, s0, h), .45 + .55 * ease(t, h, s1), pile=1); MAP(t, [(s0, 5, -2, 30), (h - .4, 0, 3.4, 15), (s1, 0, 3.8, 13)])
 @group("d_where")
-def d_where(t, s0, s1): cutset(t, "CUT1", "CUT3", key=.35 - .15 * ease(t, s0, s1)); water(.3); set_run(.76, 1); MAP(t, [(s0, 0, 3.8, 13), (s1, 0, 11, 16)])
+def d_where(t, s0, s1): cutset(t, "CUT1", "CUT3", key=.35 - .15 * ease(t, s0, s1)); water(.3); set_run(.76, 1, pile=1); MAP(t, [(s0, 0, 3.8, 13), (s1, 0, 11, 16)])
 @group("e_path")
 def e_path(t, s0, s1):
     a, b, c, d, e = (w("e_path", x, n, f) for x, n, f in (("Out", 0, .20), ("Through", 0, .34), ("Along", 0, .52), ("Down", 0, .64), ("And", 0, .84))); K = [(s0, .02), (a, .16), (b, .30), (c, .42), (d, .69), (e, .80), (s1 - .35, 1.0), (s1, 1.0)]; i = max(j for j, q in enumerate(K) if t >= q[0] or j == 0); p = lerp(K[i][1], K[min(i + 1, 7)][1], span(t, K[i][0], K[min(i + 1, 7)][0])) if i < 7 else 1.0
@@ -263,7 +263,7 @@ def r_drone(t, s0, s1):
 def arch_day(t, t0): cutset(t, "CUT1", "CUT2", "ARCH", "ADR", night=.30, key=1.0); X["arch"].location = (0, 0, 0); X["archl"].data.energy = 90000; water(.1); drone_at(t, t0); X["cover"].hide_render = True
 @group("r_fix")
 def r_fix(t, s0, s1):
-    k = w("r_fix", "covered", 0, .55); d0 = w("r_drone", "drone", 0, .8) + .62; arch_day(t, d0); X["hpl"].at(t, X["hit"][0] + V((0, 0, 2)), (3, 0, 9), 6.5, 2.0, 9, .16, (6, 0, 0), d0, s0 - .5); q = ease(t, k - .5, k + .5); c = X["cover"]; c.hide_render = t < k - .5; c.location = X["hit"][1] * 34 * (1 - q); X["hfire"].data.energy *= 1 - ease(t, s0, k - .5); drop(X["hph"]) if t > k - .3 else None; H_ = X["hit"][0]; cam(t, s0, s1, (118, -150, 178), (100, -118, 166), tuple(H_), tuple(H_.lerp(V((44, 36, 88)), .5)), f0=17, f1=32)
+    k = w("r_fix", "covered", 0, .55); d0 = w("r_drone", "drone", 0, .8) + .62; arch_day(t, d0); X["hpl"].at(t, X["hit"][0] + V((0, 0, 2)), (3, 0, 9), 6.5, 2.0, 9, .16, (6, 0, 0), d0, s0 - .5); setv(bpy.data.materials["hplm"], "amt", .7 * (1 - ease(t, s0 + .3, k - .6))); q = ease(t, k - .5, k + .5); c = X["cover"]; c.hide_render = t < k - .5; c.location = X["hit"][1] * 34 * (1 - q); X["hfire"].data.energy *= 1 - ease(t, s0, k - .5); drop(X["hph"]) if t > k - .3 else None; H_ = X["hit"][0]; cam(t, s0, s1, (118, -150, 178), (100, -118, 166), tuple(H_), tuple(H_.lerp(V((44, 36, 88)), .5)), f0=17, f1=32)
 # ================= the answer
 @group("z_ask")
 def z_ask(t, s0, s1): room(t, "RDUST", torch=((-3.6, -2.4, 1.5), (-.2, -.3, .8)), e=800, fill=22, rim=20, ang=42); setv(RM["lava"], "sand", .6); dust_at(t); cam(t, s0, s1, (-4.6, -1.9, 1.62), (-3.0, -2.0, 1.6), (-.1, -.3, .9), f0=48, shake=.03)

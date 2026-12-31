@@ -81,12 +81,19 @@ def build_ruin(M):
     ft = CT["foot"] = npz("foot", "cfoot", rl, c, Matrix.Translation((26.6, 2.9, 5.98)) @ Matrix.Diagonal((1.25, 1.25, 1.05, 1))); zz = np.empty(len(ft.data.vertices) * 3, np.float32); ft.data.vertices.foreach_get("co", zz); zz = zz.reshape(-1, 3); a = ft.data.attributes.new("u", "FLOAT", "POINT"); a.data.foreach_set("value", (.80 + .10 * (1 - np.clip(zz[:, 2] / 2.4, 0, 1)) + .07 * np.clip(np.hypot(zz[:, 0], zz[:, 1]) / 1.6, 0, 1)).astype(np.float32)); R.append(ft); R.append(lava_run("l217", [(26, 2.4, 6.0, 1.6, .22), (24.2, 2.2, 6.0, 1.2, .16), (22.8, 2.0, 6.0, .7, .10)], .92, 1.0, rl, c, 5))
     for i, x in enumerate((-5.7, 5.1)):                                                    # two more ways down, through the steam valves into the pools
         R += [lava_run("lv%d" % i, [(x, 2.2, 9.2, .42, .42), (x, 2.2, 7.2, .34, .34), (x, 2.2, 6.1, .5, .5)], .30, .46, rl, c, 6 + i), lava_run("lp%d" % i, [(x - 2.6, 2.3, 6.0, 1.3, .3), (x, 2.3, 6.0, 1.9, .8), (x + 2.4, 2.4, 6.0, 1.2, .28)], .44, .60, rl, c, 8 + i), lava_run("lq%d" % i, [(x - 1.6, 2.0, 2.9, 1.0, .4), (x, 2.0, 2.9, 1.5, 1.35), (x + 1.7, 2.1, 2.9, .9, .35)], .62, .76, rl, c, 10 + i)]
+    # the piles in the pools GROW from their middle (the wipe of run_mat cut them with a straight edge): own copy of the material, never see-through
+    CT["runq"] = q_ = rl.copy(); q_.name = "runlavaq"; [q_.node_tree.links.remove(l) for l in list(q_.node_tree.links) if l.to_node.type == "MIX_SHADER" and l.to_socket == l.to_node.inputs[0] and l.to_node.outputs[0].links[0].to_node.type == "OUTPUT_MATERIAL"]
+    for n_ in q_.node_tree.nodes:
+        if n_.type == "MIX_SHADER" and n_.outputs[0].links and n_.outputs[0].links[0].to_node.type == "OUTPUT_MATERIAL": n_.inputs[0].default_value = 1
+    CT["lq"] = [(o, V((x, 2.0, 2.9))) for x, o in zip((-5.7, 5.1), [o for o in R if o.name.startswith("lq")])]; [o.data.materials.__setitem__(0, q_) for o, _ in CT["lq"]]
     CT["glow"] = [point_light("lg%d" % i, p, 0, (1, .32, .06), c, .6) for i, p in enumerate(((0, .8, 11.0), (12, 1.5, 10.6), (19, 1.0, 10.2), (26.4, .8, 7.4), (-5.5, .6, 7.2), (5.2, .6, 7.2)))]
     # the miners' tunnel and its cold room under the foundation
     con3 = pbr("ctun", "rough_concrete", 2.4, (.8, .76, .70)); quick(con3, (.3, .28, .25)); slab(c3, 21.6, 22.0, -11.6, -7.5, con3, cut, 0, 6); box("tfl", (6.5, 5, -11.5), (31, 10, .2), con3, c3); box("tbk", (6.5, 9.4, -9.5), (31, .3, 4.2), con3, c3); [box("tpr", (x, .8, -9.6), (.22, .22, 3.8), pbr("ctw", "worn_plaster_wall", 1, (.5, .36, .22)), c3) for x in np.arange(-8, 21, 2.6)]; [box("tprb", (x, 4.8, -9.6), (.22, .22, 3.8), bpy.data.materials["ctw"], c3) for x in np.arange(-8, 21, 2.6)]
-def set_run(p, cold=0.0, k=1.0):
-    """How far the lava has run (0..1) and its light on the rooms."""
+def set_run(p, cold=0.0, k=1.0, pile=None):
+    """How far the lava has run (0..1) and its light on the rooms; pile = size of the piles in the pools (None: by p)."""
     m = CT["run"]; setv(m, "prog", p); setv(m, "cold", cold)
+    setv(CT["runq"], "prog", p if pile is None else max(p, .82)); setv(CT["runq"], "cold", cold); g = sst(.61, .79, p) if pile is None else pile
+    for o, c in CT["lq"]: k3 = V((.12 + .88 * g ** .5, .12 + .88 * g ** .5, max(.02, g))); o.hide_render = g <= .001; o.scale = k3; o.location = c - V((c.x * k3.x, c.y * k3.y, c.z * k3.z))
     for l, u in zip(CT["glow"], (.05, .32, .5, .8, .42, .42)): l.data.energy = 420 * k * (1 - cold) * sst(u, u + .08, p) * (1 - .6 * sst(u + .2, u + .7, p))
 def dress_lights():
     for x, y, z, w, e in ((0, 9, 63, 6, 5200), (-7, 6, 50.8, 3, 1400), (7, 6, 50.8, 3, 1400), (0, 1, 48, 0, 1800)): lit(coll("CUT0"), x, y, z, w, e, sz=6, strip=w > 0)

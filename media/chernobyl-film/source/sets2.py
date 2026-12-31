@@ -41,9 +41,9 @@ def build_table(c):
     """A dark table for close-ups: candle, chip of the Foot on a steel tray, watch."""
     top = pbr("tb_t", "metal_plate_02", 1.0, (.34, .35, .36)); quick(top, (.08, .08, .085)); box("tbtop", (0, 0, -.03), (3, 2, .06), top, c); bk = pbr("tb_b", "concrete_wall_008", 2.5, (.30, .29, .27)); quick(bk, (.07, .07, .065)); box("tbback", (0, 1.4, .7), (5, .1, 2.6), bk, c)
     # candle: the real holder, our wax
-    h = TB["holder"] = prop("brass_candleholders", c, keep=lambda o: "02" in o.name); fit(h, .24, 2); wax = bpy.data.materials.new("wax"); wax.use_nodes = True; b = wax.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (.86, .78, .62, 1); b.inputs["Roughness"].default_value = .32; b.inputs["Subsurface Weight"].default_value = .85; b.inputs["Subsurface Radius"].default_value = (.012, .006, .003); b.inputs["Subsurface Scale"].default_value = 1; TB["wax"] = wax; r = .017; n, m = 160, 260; vs = []
+    h = TB["holder"] = prop("brass_candleholders", c, keep=lambda o: "02" in o.name); fit(h, .24, 2); wax = bpy.data.materials.new("wax"); wax.use_nodes = True; b = wax.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (.86, .78, .62, 1); b.inputs["Roughness"].default_value = .32; b.inputs["Subsurface Weight"].default_value = .85; b.inputs["Subsurface Radius"].default_value = (.012, .006, .003); b.inputs["Subsurface Scale"].default_value = 1; TB["wax"] = wax; r = .017; n, m = 160, 520; vs = []
     for j in range(m + 1):
-        z = .235 + .17 * j / m
+        z = .405 * j / m
         for i in range(n): a = 6.2832 * i / n; k = 1 + .05 * noise.noise(V((math.cos(a) * 2, math.sin(a) * 2, z * 20))) + .16 * max(0, noise.noise(V((math.cos(a) * 3, math.sin(a) * 3, z * 4 + 3)))) ** 1.0; dip = .006 * (1 + math.sin(a * 2 + 1)) if j == m else 0; vs.append((r * k * math.cos(a), r * k * math.sin(a), z - dip))
     f = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m) for i in range(n)]; vs.append((0, 0, .398)); f += [(m * n + i, m * n + (i + 1) % n, len(vs) - 1) for i in range(n)]; o = mesh_obj("candle", vs, f, wax, c, True); TB["cv"] = (o, np.array(vs, np.float32)); cyl("wick", (0, 0, .398), (.001, 0, .414), .0011, flat("wick", (.01, .008, .006), 1), c, 8)
     fm, fac = glow_mat("flame", (1, .55, .16), 16); N, L = nodes(fm); g = N.new("ShaderNodeLayerWeight"); g.inputs[0].default_value = .35; L.new(mth(N, L, "SUBTRACT", 1.0, g.outputs["Facing"], cl=True), fac); q = sphere("flame", (0, 0, 0), 1, fm, c, 32, 24); q.visible_shadow = False
@@ -58,7 +58,9 @@ def build_table(c):
     P = {}; W = []
     for n_ in ("frame", "button", "ring", "hand_hours", "hand_minutes", "hand_secondes"): P[n_] = prop("pocket_watch", c, keep=lambda o, n_=n_: o.name.startswith("pocket_watch_" + n_)); P[n_].data.transform(Matrix.Translation((0, 0, .03))); W.append(P[n_])
     TB["watch"], TB["wparts"] = P, W; TB["key"] = area_light("tbk", (-.5, -.4, .8), (0, 0, .1), .35, 9, (1, .90, .78), c); TB["rim"] = area_light("tbr", (.6, .7, .6), (0, 0, .1), .4, 14, (.62, .78, 1), c)
-def table_show(what): [setattr(o, "hide_render", k != what) for k in ("candle", "chips", "wparts") for o in TB[k]]; TB["fl"].hide_render = what != "candle"; TB["flame"].hide_render = what != "candle"
+def table_show(what):
+    [setattr(o, "hide_render", k != what) for k in ("candle", "chips", "wparts") for o in TB[k]]; TB["holder"].hide_render = True;   # the scanned holder has small burning candles of its own: never in the picture
+    TB["fl"].hide_render = what != "candle"; TB["flame"].hide_render = what != "candle"
 def table_candle(t):
     """The flame breathes; drops of wax run down the side."""
     fl = TB["flame"]; k = 1 + .06 * math.sin(t * 9) + .04 * math.sin(t * 23); fl.location = (.0015 * math.sin(t * 5), 0, .424); fl.scale = (.0052, .0052, .0165 * k); TB["fl"].data.energy = .15 * k
