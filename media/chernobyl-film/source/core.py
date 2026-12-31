@@ -52,6 +52,9 @@ def reset_core():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"
+    if os.environ.get("FILM_GPU"):   # a rented graphics card (kit/modal_render.py); everywhere else the processor
+        pf = bpy.context.preferences.addons["cycles"].preferences; pf.compute_device_type = os.environ["FILM_GPU"]; pf.get_devices(); use = [d for d in pf.devices if d.type == os.environ["FILM_GPU"]]
+        assert use, "no graphics card found"; [setattr(d, "use", d in use) for d in pf.devices]; sc.cycles.device = "GPU"; sc.cycles.denoising_use_gpu = True; print("GPU", [d.name for d in use], flush=True)
     sc.cycles.samples = 32; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.03
     sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"
     sc.cycles.denoising_prefilter = "FAST"; sc.cycles.denoising_quality = "BALANCED"   # ~1 s a frame instead of ~4 s, same look at 800p
