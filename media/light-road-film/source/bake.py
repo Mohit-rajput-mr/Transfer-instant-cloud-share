@@ -5,9 +5,9 @@ from route import D
 os.makedirs(D+'/lv',exist_ok=True); r_=np.pi/180
 CR='+proj=aea +lat_1=29.5 +lat_2=45.5 +lat_0=37.5 +lon_0=-96 +datum=WGS84'; F=Transformer.from_crs('EPSG:4326',CR,always_xy=True); I=Transformer.from_crs(CR,'EPSG:4326',always_xy=True)
 AK=Transformer.from_crs('EPSG:4326','+proj=aea +lat_1=55 +lat_2=65 +lat_0=62 +lon_0=-153 +datum=WGS84',always_xy=True); HI=Transformer.from_crs('EPSG:4326','+proj=aea +lat_1=19 +lat_2=22 +lat_0=20.6 +lon_0=-157.5 +datum=WGS84',always_xy=True)
-INS={'02':(AK,.42,-1.88e6,-1.60e6),'15':(HI,1.0,-2.6e6,-0.72e6)}      # insets: transformer, scale, centre
+INS={'15':(HI,1.0,-2.46e6,-0.80e6)}      # insets: transformer, scale, centre
 CX,CY=F.transform(-122.4125,37.7985); N=4096; NX0,NY0,NW,NH=-3.0e6,2.0e6,11000,8000   # national: 512 m, left/top corner
-LV=[(1<<k,CX-N/2*(1<<k),CY+N/2*(1<<k),N,N) for k in range(9)]+[(512<<k,NX0,NY0,NW>>k,NH>>k) for k in range(5)]   # res, x of left edge, y of top edge, w, h
+LV=[(1<<k,CX-N/2*(1<<k),CY+N/2*(1<<k),N,N) for k in range(9)]+[(512<<k,NX0,NY0,NW>>k,NH>>k) for k in range(2)]+[(2048<<k,-5.7e6,5.6e6,4480>>k,3968>>k) for k in range(3)]      # from 2 km up the map reaches Alaska, at its true place and size   # res, x of left edge, y of top edge, w, h
 def proj(st,lon,lat):
     if st in INS: t,s,cx,cy=INS[st]; lon=np.where(np.asarray(lon)>0,np.asarray(lon)-360,lon); x,y=t.transform(lon,lat); return np.asarray(x)*s+cx,np.asarray(y)*s+cy
     return F.transform(lon,lat)
@@ -96,7 +96,7 @@ if __name__=='__main__':
                 for _,g in lakes:
                     if g[0][:,0].min()<-50 and g[0][:,1].max()>14: fill(A,g,'',L,0)
             for a,g in co:
-                if a['STATEFP'] in ('02','15') or a['STATEFP']>'56': continue
+                if a['STATEFP']=='15' or (a['STATEFP']=='02' and k<11) or a['STATEFP']>'56': continue
                 fill(A,g,'',L,2)
             if k<5: A[(Z>.8)&(A==0)]=2
             if k<=3:

@@ -30,7 +30,19 @@ def nodes(i):
     if len(j)==0: return np.zeros((0,2))
     c=comps(a,b,len(X)); w=np.bincount(c[a],l*req,len(X)); return X[c==np.argmax(w)]
 def prep(i): np.save(f'{D}/nd/{i}.npy',nodes(i)); return i
+from pyproj import Geod,Transformer
+GEO=Geod(ellps='WGS84'); INV=Transformer.from_crs('+proj=aea +lat_1=29.5 +lat_2=45.5 +lat_0=37.5 +lon_0=-96 +datum=WGS84','EPSG:4326',always_xy=True)
+# the ferry way along the coast of Canada, Bellingham to Haines; and Los Angeles to Hilo. There and back, on the clock.
+FERRY=[(-122.51,48.72),(-122.95,48.95),(-123.5,49.25),(-124.5,49.75),(-125.2,50.15),(-126.6,50.55),(-127.7,50.95),(-128.2,51.9),(-128.5,52.4),(-129.3,53.3),(-130.35,54.2),(-130.95,54.8),(-131.65,55.33),(-132.3,56.1),(-132.95,56.81),(-133.9,57.4),(-134.4,58.25),(-135.44,59.23)]
+SEA=[(-118.27,33.73),(-155.07,19.73)]; PORT={}
+for k,w in (('02',FERRY),('15',SEA)):
+    q=[i for i,f in enumerate(F) if f[:2]==k]; PORT[q[0]-1]=(k,w); PORT[q[-1]]=(k,w[::-1])
+def leg(i,A,B):
+    # length in metres and way (map plane) of a sea crossing
+    k,w=PORT[i]; ll=[INV.transform(*A)]+list(w)+[INV.transform(*B)]; d=[0.]+[GEO.inv(*a,*b)[2] for a,b in zip(ll,ll[1:])]; return np.cumsum(d),np.array([albers(*p) for p in ll],float).reshape(-1,2),ll,k
 def link(i):
+    if i in PORT:
+        w=np.array([albers(*PORT[i][1][q]) for q in (0,-1)],float); A,B=np.load(f'{D}/nd/{i}.npy'),np.load(f'{D}/nd/{i+1}.npy'); a=A[cKDTree(A).query(w[0])[1]]; b=B[cKDTree(B).query(w[1])[1]]; return a.tolist(),b.tolist(),float(leg(i,a,b)[0][-1])
     A,B=np.load(f'{D}/nd/{i}.npy'),np.load(f'{D}/nd/{i+1}.npy')
     if len(A)==0 or len(B)==0: return None
     d,q=cKDTree(A).query(B); k=np.argmin(d); return A[q[k]].tolist(),B[k].tolist(),float(d[k])
@@ -89,6 +101,22 @@ def one(a):
     out=np.array(out); hp_=np.array(hop if len(hop) else [(0,0,0)]); full=i<SLOW; path=np.zeros((int(np.diff(sp)[np.abs(out[out!=0])-1].sum())+len(hop)+2 if full else 200,3)); T0,T1,s,q=stamp(out,hp_,sp,ls,eu,ev,el,X,st,full,path)
     miss=int((req&(T0<0)&(T1==0)).sum()); hp+=gap; bad=check(out,hp_,su,sv,st,len(su))[0]; T0=T0[:len(j)]; T1=T1[:len(j)]; Ts[j]=np.maximum(T0,0)/C; Te[j]=T1/C; np.savez(f'{D}/t/{f}.npz',Ts=Ts,Te=Te,K=K.astype(np.uint8)); m=X.mean(0)
     return i,s,float(el[req].sum()),hp,miss,int(bad)+len(hop),path[:q],(float(m[0]),float(m[1]))
+def assemble(R,LK,g):
+    from bake import proj
+    t=0.; info=[]; H=[]; road=0.; legs=[]
+    for r in R:
+        i,s,new,hp,miss,bad,path,m=r
+        if i in PORT:
+            d,xy,ll,k=leg(i,np.array(LK[i][0]),np.array(LK[i][1])); u=t+s/C+d/C
+            if k=='15': xy=np.array([proj('15' if q[0]<-150 else '06',*q) for q in ll],float).reshape(-1,2)
+            legs.append(dict(to=k,back=F[i][:2]==k,T=u.tolist(),xy=xy.tolist(),km=float(d[-1]/1000)))
+        H.append(np.c_[t+path[:,0]/C,path[:,1:]]); info.append([F[i],t,t+s/C,*(m if m else (0,0)),new/1609.344]); road+=new; t+=s/C+(g[i]/C if i<len(g) else 0)
+        if i<8: print(F[i],'miles',round(new/1609),'driven',round(s/1609),'gaps km',round(hp/1000,1),'missed',miss,'breaks',bad,'t',round(t,5))
+    json.dump(info,open(D+'/clock.json','w')); json.dump(legs,open(D+'/legs.json','w')); H+=[np.c_[np.array(l['T']),np.array(l['xy'])] for l in legs]; print('legs',[(l['to'],round(l['km'])) for l in legs]); H=np.concatenate(H); H=H[np.argsort(H[:,0],kind='stable')]; np.save(D+'/headxy.npy',H)
+    print('ROAD miles',road/1609.344,'light s',road/C,'| DRIVEN',t*C/1609.344,'miles',t,'s | car years',t*C/1609.344/65/8766,'| missed',sum(r[4] for r in R),'breaks',sum(r[5] for r in R),'gap share',sum(r[3] for r in R)/road,'link km',g.sum()/1000,'| head',H.shape)
+    for s in SEQ:
+        q=[i for i in info if i[0][:2]==s[2:]]
+        if q: print(s[:2],round(sum(i[2]-i[1] for i in q),3),round(q[-1][2],2),end=' | ')
 if __name__=='__main__':
     t0=time.time()
 from numpy.lib import format as _fm
@@ -104,12 +132,4 @@ if __name__=='__main__':
     with ProcessPoolExecutor(4) as ex:
         list(ex.map(prep,range(n1),chunksize=4)); print('nodes',round(time.time()-t0),flush=True); LK=list(ex.map(link,range(n1-1),chunksize=8)); g=np.array([l[2] if l else 0 for l in LK]); print('links',round(time.time()-t0),'touching',(g<1).mean().round(3),'over 20 km',(g>2e4).sum(),'first',(g[:SLOW]/1000).round(1).tolist(),flush=True)
         R=list(ex.map(one,[(i,LK[i-1][1] if i and LK[i-1] else None,LK[i][0] if i<len(LK) and LK[i] else None) for i in range(n)],chunksize=2))
-    t=0.; info=[]; H=[]; road=0.
-    for r in R:
-        i,s,new,hp,miss,bad,path,m=r; H.append(np.c_[t+path[:,0]/C,path[:,1:]]); info.append([F[i],t,t+s/C,*(m if m else (0,0)),new/1609.344]); road+=new; t+=s/C+(g[i]/C if i<len(g) else 0)
-        if i<8: print(F[i],'miles',round(new/1609),'driven',round(s/1609),'gaps km',round(hp/1000,1),'missed',miss,'breaks',bad,'t',round(t,5))
-    json.dump(info,open(D+'/clock.json','w')); H=np.concatenate(H); H=H[np.argsort(H[:,0],kind='stable')]; np.save(D+'/headxy.npy',H)
-    print('ROAD miles',road/1609.344,'light s',road/C,'| DRIVEN',t*C/1609.344,'miles',t,'s | car years',t*C/1609.344/65/8766,'| missed',sum(r[4] for r in R),'breaks',sum(r[5] for r in R),'gap share',sum(r[3] for r in R)/road,'link km',g.sum()/1000,'| head',H.shape,round(time.time()-t0),'s')
-    for s in SEQ:
-        q=[i for i in info if i[0][:2]==s[2:]]
-        if q: print(s[:2],round(q[-1][2]-q[0][1],3),round(q[-1][2],2),end=' | ')
+    assemble(R,LK,g)

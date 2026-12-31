@@ -6,8 +6,8 @@ from order import SEQ
 NM=dict(CA='CALIFORNIA',NV='NEVADA',OR='OREGON',WA='WASHINGTON',ID='IDAHO',MT='MONTANA',WY='WYOMING',UT='UTAH',AZ='ARIZONA',NM='NEW MEXICO',CO='COLORADO',NE='NEBRASKA',SD='SOUTH DAKOTA',ND='NORTH DAKOTA',MN='MINNESOTA',WI='WISCONSIN',MI='MICHIGAN',IN='INDIANA',IL='ILLINOIS',IA='IOWA',MO='MISSOURI',KS='KANSAS',OK='OKLAHOMA',TX='TEXAS',LA='LOUISIANA',AR='ARKANSAS',MS='MISSISSIPPI',AL='ALABAMA',FL='FLORIDA',GA='GEORGIA',SC='SOUTH CAROLINA',NC='NORTH CAROLINA',TN='TENNESSEE',KY='KENTUCKY',OH='OHIO',WV='WEST VIRGINIA',VA='VIRGINIA',DC='WASHINGTON DC',MD='MARYLAND',DE='DELAWARE',PA='PENNSYLVANIA',NJ='NEW JERSEY',NY='NEW YORK',CT='CONNECTICUT',RI='RHODE ISLAND',MA='MASSACHUSETTS',VT='VERMONT',NH='NEW HAMPSHIRE',ME='MAINE',AK='ALASKA',HI='HAWAII')
 _c=json.load(open(D+'/clock.json')); ST=[]
 for s in SEQ:
-    q=[i for i in _c if i[0][:2]==s[2:]]; a,b=q[0][1],q[-1][2]; h=HEAD[(HEAD[:,0]>=a)&(HEAD[:,0]<=b)]; h=h[-6000:] if s[:2]!='CA' else h[h[:,0]>.1]; ST.append(dict(c=s[:2],a=a,b=b,fa=film(a),fb=film(b),x=(h[:,1].min()+h[:,1].max())/2,y=(h[:,2].min()+h[:,2].max())/2))
-MILES=sum(i[5] for i in _c); LINES=json.load(open(D+'/lines.json'))['lines']; _f={}
+    q=[i for i in _c if i[0][:2]==s[2:]]; a,b=q[0][1],q[-1][2]; h=HEAD[(HEAD[:,0]>=a)&(HEAD[:,0]<=b)]; h=h if s[:2] in('AK','HI') else h[~(((h[:,0]>=AK0)&(h[:,0]<=AK1))|((h[:,0]>=HI0)&(h[:,0]<=HI1)))]; h=h[-6000:] if s[:2]!='CA' else h[h[:,0]>.1]; own=sum(i[2]-i[1] for i in q)+sum(max(0,v[1]-u[2]) for u,v in zip(q,q[1:]) if v[1]-u[2]<.012); ST.append(dict(own=own,c=s[:2],a=a,b=b,fa=film(a),fb=film(b),x=(h[:,1].min()+h[:,1].max())/2,y=(h[:,2].min()+h[:,2].max())/2))
+ST.sort(key=lambda s:s['b']); MILES=sum(i[5] for i in _c); [l.update(X=[p[0] for p in l['xy']],Y=[p[1] for p in l['xy']]) for l in LEGS]; LINES=json.load(open(D+'/lines.json'))['lines']; _f={}
 def font(sz,w=800,wd=100,n='archivo'):
     k=(sz,w,wd,n)
     if k not in _f:
@@ -51,6 +51,12 @@ def hud(im,t):
     ec=S(EC,EC+.6,t); 
     if ec>0: im=(im*(1-.80*ec)).astype(np.uint8)
     H,W=im.shape[:2]; L=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(L); T=min(clk(t),TOT); a=S(.1,.5,t)*(1-ec); live=S(T2-.05,T2+.25,t)
+    # the way to Alaska and Hawaii: one line over the sea, there and back
+    if t>T2:
+        for l in LEGS:
+            if l['back'] or T<l['T'][0]: continue
+            q=np.linspace(l['T'][0],min(T,l['T'][-1]),60); P=[project(t,np.interp(u,l['T'],l['X']),np.interp(u,l['T'],l['Y'])) for u in q]; w=math.exp(-max(0,t-film(l['T'][-1]))/.12); c1=tuple(int(GO[i]*(1-w)+255*w) for i in range(3)); al=(1-ec)*(1-.35*S(TE+1,TE+2,t))
+            if all(abs(x)<6000 and abs(y)<6000 for x,y in P): d.line(P,fill=c1+(int(235*al),),width=4,joint='curve')
     # clock block
     yy=np.clip(1-np.arange(520)/520,0,1)**.8*.80*a; im=im.astype(np.float32); im[:520]*=(1-yy)[:,None,None]; 
     v=speed(min(t,T2)); slow=C/v
@@ -66,25 +72,22 @@ def hud(im,t):
     # state names over the map
     used=[]
     for i,s in enumerate(ST):
-        e=t-s['fb']; big=s['fb']-s['fa']>.33
-        if not -.05<e<1.25 or t>TE-1.6: continue
-        if not big or s['c'] in('AK','HI'): continue
-        if i+1<len(ST) and any(q['fb']-q['fa']>.33 and q['fb']<=t for q in ST[i+1:]) and e>.35: continue      # never two names on top of each other
+        e=t-s['fb']; big=(s['own']>.33 or s['c']=='AK')
+        if not -.05<e<1.25 or t>TE+.6: continue
+        if not big: continue
+        if i+1<len(ST) and any(q['own']>.33 and q['fb']<=t for q in ST[i+1:]) and e>.35: continue      # never two names on top of each other
         x,y=project(t,s['x'],s['y'],600.); al=S(-.05,.12,e)*(1-S(.95,1.25,e))*(1-ec)
         if not(90<x<990 and 540<y<1290): continue
-        wd=max(font(38,800,108).getlength(NM[s['c']])+len(NM[s['c']]),120)/2+22; x=min(max(x,wd+30),1050-wd); d.rounded_rectangle((x-wd,y-44,x+wd,y+50),14,fill=(6,12,28,int(165*al))); text(d,x,y,NM[s['c']],font(38,800,108),WH,al,'ms',1); text(d,x,y+36,f"{s['b']-s['a']:.2f} s",font(32,700,100),GO,al,'ms')
-    # Alaska and Hawaii: the last two, named on the map
-    for s in ST:
-        if s['c'] in ('AK','HI') and t>s['fa']:
-            al=S(s['fa'],s['fa']+.15,t)*(1-ec); c1=GO if t<s['fb']+.5 else WH; v=f"{s['b']-s['a']:.2f} s"
-            if s['c']=='AK': x,y=project(t,-1.05e6,-1.55e6); text(d,x,y,'ALASKA',font(38,800,108),c1,al,'ls'); text(d,x,y+38,v,font(32,700,100),GO,al,'ls')
-            else: x,y=project(t,-2.6e6,-.42e6); text(d,22,y,'HAWAII',font(25,800,100),c1,al,'ls'); text(d,22,y+27,v,font(24,700,100),GO,al,'ls')
+        wd=max(font(38,800,108).getlength(NM[s['c']])+len(NM[s['c']]),120)/2+22; x=min(max(x,wd+30),1050-wd); d.rounded_rectangle((x-wd,y-44,x+wd,y+50),14,fill=(6,12,28,int(165*al))); text(d,x,y,NM[s['c']],font(38,800,108),WH,al,'ms',1); text(d,x,y+36,f"{s['own']:.2f} s",font(32,700,100),GO,al,'ms')
+    # Alaska again in the last picture, Hawaii beside California
+    for c1,x1,y1,al in (('ALASKA',-3.1e6,3.75e6,S(TE+2.6,TE+3.2,t)),('HAWAII',-2.45e6,-4.6e5,S(film(HI0),film(HI0)+.2,t)*(1-S(film(HI1)+1.6,film(HI1)+2.,t))+S(TE+1.4,TE+1.9,t))):
+        if al>0: x,y=project(t,x1,y1); text(d,min(max(x,95),985),y,c1,font(30,800,106),WH,al*(1-ec),'ms')
     # states too quick for a label of their own: a ticker at the left
-    q=[s for s in ST if s['fb']-s['fa']<=.33 and s['c'] not in('AK','HI') and s['fb']<=t]
+    q=[s for s in ST if s['own']<=.33 and s['c']!='AK' and s['fb']<=t]
     if q:
-        al=S(q[0]['fb'],q[0]['fb']+.2,t)*(1-S(TE-1.7,TE-1.2,t))*(1-ec)
+        al=S(q[0]['fb'],q[0]['fb']+.2,t)*(1-S(TE+.25,TE+.6,t))*(1-ec)
         n7=min(len(q),7); d.rounded_rectangle((48,1250-n7*42-4,512,1268),16,fill=(6,12,28,int(175*al)))
-        for j,s in enumerate(q[-7:][::-1]): y=1250-j*42; k=al*S(s['fb'],s['fb']+.1,t); text(d,72,y,NM[s['c']],font(29,800,100),WH,k,'ls',1); text(d,490,y,f"{s['b']-s['a']:.2f} s" if s['b']-s['a']>=.01 else f"{s['b']-s['a']:.3f} s",font(30,700,100),GO,k,'rs')
+        for j,s in enumerate(q[-7:][::-1]): y=1250-j*42; k=al*S(s['fb'],s['fb']+.1,t); text(d,72,y,NM[s['c']],font(29,800,100),WH,k,'ls',1); text(d,490,y,f"{s['own']:.2f} s" if s['own']>=.01 else f"{s['own']:.3f} s",font(30,700,100),GO,k,'rs')
     # places on the first streets
     if t<3: 
         x,y=project(t,E0[0]+60*EAST[0],E0[1]+60*EAST[1],75.); al=S(.3,.6,t)*(1-S(2.0,2.4,t)); x=min(max(x,230),850); text(d,x,y-120,'Lombard Street',font(38,700,100),WH,al,'ms'); d.line((x,y-106,x,y-20),fill=(255,255,255,int(170*al)),width=2)

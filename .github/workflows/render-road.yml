@@ -30,7 +30,7 @@ jobs:
           time bash fetch.sh; time bash bake.sh; ls -la pk_* head.npy clock.json
       - if: steps.r.outputs.have == ''
         uses: actions/upload-artifact@v4
-        with: { name: road-map, path: "media/light-road-film/source/pk_*\nmedia/light-road-film/source/head.npy\nmedia/light-road-film/source/clock.json", compression-level: 1, retention-days: 5 }
+        with: { name: road-map, path: "media/light-road-film/source/pk_*\nmedia/light-road-film/source/head.npy\nmedia/light-road-film/source/clock.json\nmedia/light-road-film/source/legs.json", compression-level: 1, retention-days: 5 }
   render:
     needs: map
     runs-on: ubuntu-latest

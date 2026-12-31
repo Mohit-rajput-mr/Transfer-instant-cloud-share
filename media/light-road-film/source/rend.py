@@ -145,7 +145,10 @@ def shade(W,Hh,cx,cy,cz,d,p,ux,uy,tan,ex,tf,Lt,nl,ls,shad,x0s,LV,OFF,BO,PM,PH,PT
 # ---------------------------------------------------------------- camera
 E0=np.array([HEAD[0,1],HEAD[0,2]]); th=math.radians((-122.42+96)*.6); EAST=np.array([math.cos(th),-math.sin(th)]); NORTH=np.array([math.sin(th),math.cos(th)])
 _ft=np.linspace(0,TE,6001); _tt=np.array([clk(a) for a in _ft]); _hp=np.c_[np.interp(_tt,HEAD[:,0],HEAD[:,1]),np.interp(_tt,HEAD[:,0],HEAD[:,2])]
-_lo=max(i[2] for i in json.load(open(D+'/clock.json')) if i[0][:2] not in ('02','15')); _tt2=np.minimum(_tt,_lo); _hc=np.c_[np.interp(_tt2,HEAD[:,0],HEAD[:,1]),np.interp(_tt2,HEAD[:,0],HEAD[:,2])]   # the camera does not chase Alaska and Hawaii
+_ck=json.load(open(D+'/clock.json')); LEGS=json.load(open(D+'/legs.json'))
+def _trip(k): a=[l for l in LEGS if l['to']==k]; return min(l['T'][0] for l in a),max(l['T'][-1] for l in a)
+AK0,AK1=_trip('02'); HI0,HI1=_trip('15'); FA0,FA1=film(AK0),film(AK1)
+_tt2=np.where((_tt>AK0)&(_tt<AK1),AK0,np.where((_tt>HI0)&(_tt<HI1),HI0,_tt)); _hc=np.c_[np.interp(_tt2,HEAD[:,0],HEAD[:,1]),np.interp(_tt2,HEAD[:,0],HEAD[:,2])]   # the camera does not chase Alaska and Hawaii
 def headat(T): i=min(np.searchsorted(HEAD[:,0],T),len(HEAD)-1); return np.array([np.interp(T,HEAD[:,0],HEAD[:,1]),np.interp(T,HEAD[:,0],HEAD[:,2])])
 def key(t,ks):
     # smooth curve through keys (monotone Hermite)
@@ -159,9 +162,9 @@ _cc=np.array(_cc); _cc[:,2]=np.maximum.accumulate(_cc[:,2]); _cc=_gf(_cc,4.5,axi
 def cover(t): return np.array([np.interp(t,_ct,_cc[:,0]),np.interp(t,_ct,_cc[:,1])]),math.exp(np.interp(t,_ct,_cc[:,2]))
 V=lambda a:12+(a-12)*(TE-12)/36.13      # keys follow the length of the drive
 def _cam(t):
-    d=math.exp(key(t,[(a,math.log(b)) for a,b in [(0,250),(1.6,300),(3,560),(5,2300),(7,8500),(8.6,2.6e4),(10,1.6e5),(11.3,8e5),(13,1.75e6),(V(22),1.95e6),(V(31),1.8e6),(V(34),2.0e6),(V(43),1.75e6),(TE-1.9,1.85e6),(TE-.45,9.0e6),(TE+2.2,1.04e7),(TE+12,1.07e7)]]))
-    p=math.radians(key(t,[(0,33),(1.6,38),(3,42),(5,37),(7,33),(8.6,35),(10,37),(12,36),(V(22),40),(V(34),37),(V(43),40),(TE-1.9,36),(TE-.3,17),(TE+2.2,15),(TE+12,13)])); h=math.radians(key(t,[(0,-24),(3,-14),(5,-26),(8,-50),(11,-80),(14,-96),(V(22),-80),(V(31),-98),(V(40),-78),(TE-1.9,-84),(TE-.3,-90),(TE+2.2,-90),(TE+12,-90)]))   # 0 = east, -90 = north up
-    s=key(t,[(0,.12),(1.5,.2),(3,.5),(6,.9),(12,1.2),(16,1.7),(TE,1.7)]); tt=min(t,TE); w=np.exp(-.5*((_ft-tt)/s)**2); c=(w[:,None]*_hc).sum(0)/w.sum(); cc,rr=cover(t); g=key(t,[(0,0),(2.2,0),(4,1),(11,1),(14,0),(15,0)]); c=c*(1-g)+cc*g; d=math.exp(math.log(d)*(1-g)+math.log(max(330.,rr*4.3))*g); q=key(t,[(TE-2.1,0),(TE-1.95,0),(TE-.4,1),(TE+3,1)]); c=c*(1-q)+np.array([-2.3e5,-2.2e5])*q
+    d=math.exp(key(t,[(a,math.log(b)) for a,b in [(0,250),(1.6,300),(3,560),(5,2300),(7,8500),(8.6,2.6e4),(10,1.6e5),(11.3,8e5),(13,1.75e6),(V(22),1.95e6),(V(31),1.8e6),(V(34),2.0e6),(V(43),1.75e6),(TE-.35,1.85e6),(TE+1.7,8.6e6),(TE+4.2,1.48e7),(TE+12,1.52e7)]]))
+    p=math.radians(key(t,[(0,33),(1.6,38),(3,42),(5,37),(7,33),(8.6,35),(10,37),(12,36),(V(22),40),(V(34),37),(V(43),40),(TE-.7,36),(TE+1.7,16),(TE+4.2,12),(TE+12,13)])); h=math.radians(key(t,[(0,-24),(3,-14),(5,-26),(8,-50),(11,-80),(14,-96),(V(22),-80),(V(31),-98),(V(40),-78),(TE-.7,-84),(TE+1.7,-90),(TE+12,-90)]))   # 0 = east, -90 = north up
+    s=key(t,[(0,.12),(1.5,.2),(3,.5),(6,.9),(12,1.2),(16,1.7),(TE,1.7)]); tt=min(t,TE); w=np.exp(-.5*((_ft-tt)/s)**2); c=(w[:,None]*_hc).sum(0)/w.sum(); cc,rr=cover(t); g=key(t,[(0,0),(2.2,0),(4,1),(11,1),(14,0),(15,0)]); c=c*(1-g)+cc*g; d=math.exp(math.log(d)*(1-g)+math.log(max(330.,rr*4.3))*g); q=key(t,[(TE-.45,0),(TE-.3,0),(TE+1.8,1),(TE+3,1)]); q2=key(t,[(TE+1.2,0),(TE+4.2,1),(TE+5,1)]); c=c*(1-q)+(np.array([-4.5e4,-1.5e5])*(1-q2)+np.array([-1.1e6,1.35e6])*q2)*q; w=key(t,[(FA0-1.3,0),(FA0-.15,1),(FA1+.55,1),(FA1+2.,0),(FA1+3,0)]); d=math.exp(math.log(d)*(1-w)+math.log(6.6e6)*w); c=c*(1-w)+np.array([-2.75e6,2.55e6])*w; p=p*(1-w)+math.radians(20)*w; h=h*(1-w)+math.radians(-90)*w
     E=EAST if t<11 else EAST*max(0,1-(t-11)/4)+np.array([1.,0])*min(1,(t-11)/4); E=E/np.hypot(*E); Nn=np.array([-E[1],E[0]]); u=E*math.cos(h)-Nn*math.sin(h); ex=key(t,[(0,1),(5,1),(8.6,1.5),(11,3.2),(13,5),(TE,5),(TE+2.2,7)]); return c,d,p,u,ex
 # the whole camera move as a table, smoothed so that no key shows as a jerk
 _kt=np.arange(0,TE+14,1/60); _k=[]
