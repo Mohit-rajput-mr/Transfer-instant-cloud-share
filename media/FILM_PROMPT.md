@@ -12,7 +12,7 @@ It was written from the real mistakes made on the engine and mouse films. Do not
 - One sentence group at a time, then 0.4-0.9 s of silence. Calm, slow, simple documentary narrator, quiet suspense, short sentences.
 
 - Let the picture speak (owner 2026-12-31): hook, then the narrator may go fully silent while the main visual runs with music and effects, then one closing line. Check the reference's silences and copy the rhythm.
-- Anything that travels must travel: no teleporting, one light, a connected path (owner 2026-12-31, light-road-film).
+- Anything that travels must travel: no teleporting, one light, a connected path (owner 2026-12-31, light-road-film). No decorative glow and no area that grows on its own ("fungus"): only the moving point and the line it leaves.
 
 ## 1. The goal (what "good" means)
 

@@ -134,7 +134,7 @@ def shade(W,Hh,cx,cy,cz,d,p,ux,uy,tan,ex,tf,Lt,nl,ls,shad,x0s,LV,OFF,BO,PM,PH,PT
                     else: cr*=.55; cg*=.6; cb*=.75
             # streets: cold and dim before, white when the light is there, gold after
             un=max(0.,a[0]-a[2]); uh=max(0.,a[1]-a[4]); cr+=(un*.016+uh*.035)*dim; cg+=(un*.036+uh*.080)*dim; cb+=(un*.085+uh*.175)*dim
-            li=a[2]*(1.7 if d<9e3 else 1.25 if d<4e4 else 1.); lh=a[4]; w0=a[3]; cr+=li*.50+lh*1.05+w0*3.5; cg+=li*.265+lh*.66+w0*3.35; cb+=li*.075+lh*.25+w0*3.1
+            li=a[2]*(1.7 if d<9e3 else 1.25 if d<4e4 else 2.4 if (x<-2.05e6 and y>2.05e6) else 1.); lh=a[4]; w0=a[3]; cr+=li*.50+lh*1.05+w0*3.5; cg+=li*.265+lh*.66+w0*3.35; cb+=li*.075+lh*.25+w0*3.1
             if land==0 and nz>.5:
                 fz1=(1+dz); fz1=fz1*fz1*fz1*fz1; cr+=.02*fz1; cg+=.035*fz1; cb+=.07*fz1
             # air
@@ -164,7 +164,7 @@ V=lambda a:12+(a-12)*(TE-12)/36.13      # keys follow the length of the drive
 def _cam(t):
     d=math.exp(key(t,[(a,math.log(b)) for a,b in [(0,250),(1.6,300),(3,560),(5,2300),(7,8500),(8.6,2.6e4),(10,1.6e5),(11.3,8e5),(13,1.75e6),(V(22),1.95e6),(V(31),1.8e6),(V(34),2.0e6),(V(43),1.75e6),(TE-.35,1.85e6),(TE+1.7,8.6e6),(TE+4.2,1.48e7),(TE+12,1.52e7)]]))
     p=math.radians(key(t,[(0,33),(1.6,38),(3,42),(5,37),(7,33),(8.6,35),(10,37),(12,36),(V(22),40),(V(34),37),(V(43),40),(TE-.7,36),(TE+1.7,16),(TE+4.2,12),(TE+12,13)])); h=math.radians(key(t,[(0,-24),(3,-14),(5,-26),(8,-50),(11,-80),(14,-96),(V(22),-80),(V(31),-98),(V(40),-78),(TE-.7,-84),(TE+1.7,-90),(TE+12,-90)]))   # 0 = east, -90 = north up
-    s=key(t,[(0,.12),(1.5,.2),(3,.5),(6,.9),(12,1.2),(16,1.7),(TE,1.7)]); tt=min(t,TE); w=np.exp(-.5*((_ft-tt)/s)**2); c=(w[:,None]*_hc).sum(0)/w.sum(); cc,rr=cover(t); g=key(t,[(0,0),(2.2,0),(4,1),(11,1),(14,0),(15,0)]); c=c*(1-g)+cc*g; d=math.exp(math.log(d)*(1-g)+math.log(max(330.,rr*4.3))*g); q=key(t,[(TE-.45,0),(TE-.3,0),(TE+1.8,1),(TE+3,1)]); q2=key(t,[(TE+1.2,0),(TE+4.2,1),(TE+5,1)]); c=c*(1-q)+(np.array([-4.5e4,-1.5e5])*(1-q2)+np.array([-1.1e6,1.35e6])*q2)*q; w=key(t,[(FA0-1.3,0),(FA0-.15,1),(FA1+.55,1),(FA1+2.,0),(FA1+3,0)]); d=math.exp(math.log(d)*(1-w)+math.log(6.6e6)*w); c=c*(1-w)+np.array([-2.75e6,2.55e6])*w; p=p*(1-w)+math.radians(20)*w; h=h*(1-w)+math.radians(-90)*w
+    s=key(t,[(0,.12),(1.5,.2),(3,.5),(6,.9),(12,1.2),(16,1.7),(TE,1.7)]); tt=min(t,TE); w=np.exp(-.5*((_ft-tt)/s)**2); c=(w[:,None]*_hc).sum(0)/w.sum(); cc,rr=cover(t); g=key(t,[(0,0),(2.2,0),(4,1),(11,1),(14,0),(15,0)]); c=c*(1-g)+cc*g; d=math.exp(math.log(d)*(1-g)+math.log(max(330.,rr*4.3))*g); q=key(t,[(TE-.45,0),(TE-.3,0),(TE+1.8,1),(TE+3,1)]); q2=key(t,[(TE+1.2,0),(TE+4.2,1),(TE+5,1)]); c=c*(1-q)+(np.array([-4.5e4,-1.5e5])*(1-q2)+np.array([-1.1e6,1.35e6])*q2)*q; w=key(t,[(FA0-1.3,0),(FA0-.15,1),(FA1+.55,1),(FA1+2.,0),(FA1+3,0)]); d=math.exp(math.log(d)*(1-w)+math.log(7.6e6)*w); c=c*(1-w)+np.array([-2.95e6,3.1e6])*w; w2=key(t,[(film(HI0)-1.0,0),(film(HI0)-.1,1),(film(HI1)+.35,1),(film(HI1)+1.6,0),(film(HI1)+3,0)]); d=math.exp(math.log(d)*(1-w2)+math.log(2.05e6)*w2); c=c*(1-w2)+np.array([-2.15e6,-2.6e5])*w2; p=p*(1-w)+math.radians(20)*w; h=h*(1-w)+math.radians(-90)*w
     E=EAST if t<11 else EAST*max(0,1-(t-11)/4)+np.array([1.,0])*min(1,(t-11)/4); E=E/np.hypot(*E); Nn=np.array([-E[1],E[0]]); u=E*math.cos(h)-Nn*math.sin(h); ex=key(t,[(0,1),(5,1),(8.6,1.5),(11,3.2),(13,5),(TE,5),(TE+2.2,7)]); return c,d,p,u,ex
 # the whole camera move as a table, smoothed so that no key shows as a jerk
 _kt=np.arange(0,TE+14,1/60); _k=[]

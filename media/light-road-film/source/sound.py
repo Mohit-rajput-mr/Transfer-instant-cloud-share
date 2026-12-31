@@ -66,8 +66,10 @@ for i,(q,x0) in enumerate(st):      # every finished state = one shot past the e
     m=74+[0,3,5,7,10,12,15][i%7]; n=int(.22*SR); put(fx,saw(hz(m),n,5200)*np.exp(-np.arange(n)/SR*16),q,.07,(-1)**i*.4)
     if i%2==0 and q<TE-1.5: typing(q+.35,12,.10)
 for a,g in ((.25,.35),(1.9,.35),(3.6,.4),(5.2,.4),(7.,.45),(8.6,.5),(10.,.55),(10.9,.6),(11.5,.7)): bullet(a,g*(.6 if talk(a) else 1),1 if g*20%2<1 else -1)
+L2=json.load(open('legs.json'))      # the way to Alaska and Hawaii: a shot over the sea and back
+for l in L2: bullet(film(l['T'][0])+.05,.8,-1 if not l['back'] else 1)
 typing(.1,10,.08); typing(9.2,20,.07); typing(11.35,20,.12); n=int(1.1*SR); tt=np.arange(n)/SR; put(fx,bp(rng.standard_normal(n),900,9000)*(tt/1.1)**3,11.95-1.1,.5); n=int(.9*SR); tt=np.arange(n)/SR; put(fx,bp(rng.standard_normal(n),900,9000)*(tt/.9)**3,TE-.92,.5)
-lift=1+.45*np.clip((T-13.3)/.4,0,1)*np.clip((TE+.05-T)/.05,0,1); mus*=lift; fx*=lift      # nobody talks: the drive takes over
+lift=1+.45*np.clip((T-6.8)/.4,0,1)*np.clip((TE+.05-T)/.05,0,1); mus*=lift; fx*=lift      # nobody talks: the drive takes over
 def save(n,b): b=np.tanh(b); print(n,np.abs(b).max().round(2)); w=wave.open(n,'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((b.T*32000).astype('<i2').tobytes()); w.close()
 save('music.wav',mus*.85); save('extra.wav',fx)
 json.dump({'events':[],'vo':{l['key']:l['at'] for l in J['lines']},'duration':J['duration']},open('events.json','w'))
