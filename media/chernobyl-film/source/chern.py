@@ -6,8 +6,9 @@ from extra import *
 from room import build_room
 from sets2 import *
 from cut import build_cut
+from dose import *
 from site_ import drop,  build_site, site_night, site_day, fog_col, flush
-STN += ["SITE", "SITE0", "SITE1", "HELI", "CUTB", "CUT0", "CUT1", "CUT2", "CUT3", "CUTF", "CUTD", "CUTR", "NEU", "ADR", "CUTP", "ARCH", "ROOM", "RP", "RP2", "RGUN", "RBOT", "RDUST", "RMET", "RWAT", "FLOOD", "FP", "TUN", "TP", "TAB", "INS"]
+STN += ["SITE", "SITE0", "SITE1", "HELI", "CUTB", "CUT0", "CUT1", "CUT2", "CUT3", "CUTF", "CUTD", "CUTR", "NEU", "ADR", "CUTP", "ARCH", "ROOM", "RP", "RP2", "RGUN", "RBOT", "RDUST", "RMET", "RWAT", "FLOOD", "FP", "TUN", "TP", "TAB", "INS", "XR", "FILM", "STK", "AIR", "GAS", "SPD", "DNA", "MAR", "NUC", "BOIL", "TRB"]
 NOW = {"t": 0.0}; Q = {}
 CLOTH = (.86, .84, .76)
 def person(key, name, cl, loc, rz, tint=CLOTH, mask=True, wet=False, dirt=.25):
@@ -18,7 +19,7 @@ def pose(P, clip, t, **k):
     act(P, clip, t, **k)
     if "mask" in P: mask_tick(P)
 def build():
-    start(); sc = bpy.context.scene; build_site(); build_heli(coll("HELI")); B = build_cut(); build_ruin(B[3]); dress_lights(); build_map_extra(); r = coll("ROOM"); build_room(r); mk = load_mask(r); build_room_extra(); [f(coll(k)) for f, k in ((build_flood, "FLOOD"), (build_tunnel, "TUN"), (build_table, "TAB"), (build_inside, "INS"))]
+    start(); sc = bpy.context.scene; build_site(); build_heli(coll("HELI")); B = build_cut(); build_ruin(B[3]); dress_lights(); build_map_extra(); build_dose(); r = coll("ROOM"); build_room(r); mk = load_mask(r); build_room_extra(); [f(coll(k)) for f, k in ((build_flood, "FLOOD"), (build_tunnel, "TUN"), (build_table, "TAB"), (build_inside, "INS"))]
     c = coll("RP"); Q["a"], Q["b"] = person("m1", "ra", c, (0, 0, 0), 0), person("m2", "rb", coll("RP2"), (0, 0, 0), 0, (.62, .58, .46)); t = Q["torch"] = fit(glb_mesh(A("glb", "torch.glb"), "torchA", c), .16, 1, False); t.hide_render = False
     c = coll("FP"); Q["f"] = [person(k, "f%d" % i, c, (0, 0, 0), 0, (.10, .11, .12), True, True, .1) for i, k in enumerate(("m1", "m2", "m1"))]
     c = coll("TP"); Q["m"] = [person(k, "t" + k, c, (0, 0, 0), 0, (.40, .35, .28), False, False, .6) for k in ("m2", "m1")]
@@ -63,4 +64,5 @@ def water(k):
     for o in CT["water"]: o.scale = (1, 1, max(.02, k))
 RT = []
 exec(open(os.path.join(ROOT, "shots.py")).read())
+exec(open(os.path.join(ROOT, "shots2.py")).read())
 exec(open(os.path.join(ROOT, "run.py")).read())

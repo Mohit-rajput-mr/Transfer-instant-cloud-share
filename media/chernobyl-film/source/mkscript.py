@@ -4,7 +4,10 @@ L = [
  ("h_room", "Under the ruins of Chernobyl, there is a room where three minutes could kill you.", None, .65, .5),
  ("h_thing", "No fire. No sound. Just a strange black shape on the floor, like the foot of an elephant.", None, .6, .5),
  ("h_what", "What is it? How did it get there? And could you go in today?", None, .7, .9),
+ ("a_what", "Chernobyl was a power station in Ukraine, back when it was part of the Soviet Union. It had four nuclear reactors. Each one could power a big city.", None, .5, .5),
  ("a_cut", "This is reactor number four. And this is what you would see, if you could cut it open.", None, .55, .4),
+ ("a_how", "A reactor works like a giant kettle. Inside it, uranium atoms split, and that makes heat. The heat turns water into steam. The steam spins a turbine. And the turbine makes electricity.", None, .5, .4),
+ ("a_rule", "It works well, as long as the heat stays under control.", None, .6, .6),
  ("a_layers", "At the top, a great hall. Below it, the reactor. And under the reactor, a stack of dark concrete rooms that almost nobody ever thought about.", None, .5, .5),
  ("a_night", "Then came April 26th, 1986. At 1:23 in the morning, the reactor exploded.", "Then came April twenty-sixth, nineteen eighty-six. At one twenty-three in the morning, the reactor exploded.", .65, .8),
  ("a_lid", "Its lid weighed a thousand tonnes. It flew up like a bottle cap, and came down on its side.", "Its lid weighed a thousand tons. It flew up like a bottle cap, and came down on its side.", .65, .4),
@@ -32,7 +35,7 @@ L = [
  ("u_air", "A roentgen is a unit that measures radiation. Take a piece of air, the size of a sugar cube. One roentgen knocks two billion tiny electrons loose inside it.", "A rent-gen is a unit that measures radiation. Take a piece of air, the size of a sugar cube. One rent-gen knocks two billion tiny electrons loose inside it.", .55, .5),
  ("u_hour", "And per hour? That works like the speed of a car. It tells you how fast the radiation is hitting you.", None, .6, .5),
  ("u_xray", "One chest X-ray gives you about one hundredth of a roentgen. But next to this thing, you would take almost three hundred of them. Every second.", "One chest X-ray gives you about one hundredth of a rent-gen. But next to this thing, you would take almost three hundred of them. Every second.", .6, .5),
- ("u_stack", "In three minutes, that makes fifty thousand chest X-rays. Stack the films, and they would reach the roof of a house.", None, .6, .6),
+ ("u_stack", "In three minutes, that makes fifty thousand chest X-rays. Stack the films, and the pile would be five times as tall as you.", None, .6, .6),
  ("u_through", "A mask cannot stop it. The rays go straight through your skin, and into your bones.", None, .6, .4),
  ("u_dna", "Inside your cells, they cut your DNA. A few cuts, your body can repair. This many, it cannot.", None, .6, .4),
  ("u_marrow", "And deep in your bones, the cells that make new blood begin to die.", None, .65, .7),
@@ -64,6 +67,8 @@ L = [
  ("z_slow", "That does not make it safe. It only means that it kills more slowly.", None, .65, .6),
  ("z_when", "And the plutonium inside needs twenty-four thousand years, just to lose half of its power.", None, .6, .6),
  ("z_stay", "So yes, a few people have stood in that room. With a mask, a plan, and a clock. But nobody can stay.", None, .6, .7),
+ ("z_sum", "So here is the final answer. The black shape is melted fuel, sand and concrete. It got there by melting its way down. And today, a few careful minutes may not kill you. But an hour could.", None, .65, .7),
+ ("z_moral", "And the lesson? One night of mistakes can take thousands of years to undo. And it was ordinary people who went in, so that it did not get worse.", None, .65, .8),
  ("z_end", "The fire went out in 1986. But under Chernobyl, that room is still counting down.", "The fire went out in nineteen eighty-six. But under Chernobyl, that room is still counting down.", .65, .4),
 ]
 json.dump([dict(key=k, text=t, **({"say": s} if s else {}), emo=e, gap=g, voice="voices/narr.wav", cut="land") for k, t, s, e, g in L], open("script.json", "w"), indent=1, ensure_ascii=False)

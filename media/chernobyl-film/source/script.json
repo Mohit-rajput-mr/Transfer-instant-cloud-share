@@ -24,10 +24,34 @@
   "cut": "land"
  },
  {
+  "key": "a_what",
+  "text": "Chernobyl was a power station in Ukraine, back when it was part of the Soviet Union. It had four nuclear reactors. Each one could power a big city.",
+  "emo": 0.5,
+  "gap": 0.5,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
   "key": "a_cut",
   "text": "This is reactor number four. And this is what you would see, if you could cut it open.",
   "emo": 0.55,
   "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "a_how",
+  "text": "A reactor works like a giant kettle. Inside it, uranium atoms split, and that makes heat. The heat turns water into steam. The steam spins a turbine. And the turbine makes electricity.",
+  "emo": 0.5,
+  "gap": 0.4,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "a_rule",
+  "text": "It works well, as long as the heat stays under control.",
+  "emo": 0.6,
+  "gap": 0.6,
   "voice": "voices/narr.wav",
   "cut": "land"
  },
@@ -259,7 +283,7 @@
  },
  {
   "key": "u_stack",
-  "text": "In three minutes, that makes fifty thousand chest X-rays. Stack the films, and they would reach the roof of a house.",
+  "text": "In three minutes, that makes fifty thousand chest X-rays. Stack the films, and the pile would be five times as tall as you.",
   "emo": 0.6,
   "gap": 0.6,
   "voice": "voices/narr.wav",
@@ -520,6 +544,22 @@
   "text": "So yes, a few people have stood in that room. With a mask, a plan, and a clock. But nobody can stay.",
   "emo": 0.6,
   "gap": 0.7,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "z_sum",
+  "text": "So here is the final answer. The black shape is melted fuel, sand and concrete. It got there by melting its way down. And today, a few careful minutes may not kill you. But an hour could.",
+  "emo": 0.65,
+  "gap": 0.7,
+  "voice": "voices/narr.wav",
+  "cut": "land"
+ },
+ {
+  "key": "z_moral",
+  "text": "And the lesson? One night of mistakes can take thousands of years to undo. And it was ordinary people who went in, so that it did not get worse.",
+  "emo": 0.65,
+  "gap": 0.8,
   "voice": "voices/narr.wav",
   "cut": "land"
  },

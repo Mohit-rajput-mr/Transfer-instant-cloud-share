@@ -169,11 +169,7 @@ def e_found(t, s0, s1):
 def meter_shot(t, x, y, v):
     room(t, "RMET", torch=((-1.2, -3.0, 2.0), (.2, -1.6, .9)), e=420, fill=30, rim=20, ang=60); e = X["meter"]; e.location = (-.55, -2.05, 1.05); e.rotation_euler = (math.radians(-16), 0, math.radians(-8 + 1.2 * math.sin(t * 1.7))); e.scale = (1.35,) * 3; needle(v + (.012 * noise.noise(V((t * 30, 0, 0))) if v > .05 else 0)); cam(t, x, y, (-.60, -2.62, 1.20), (-.58, -2.54, 1.18), (-.50, -2.0, 1.04), f0=34, shake=.012, sf=1.4); dof((-.55, -2.06, 1.05), 3.2)
 @group("e_dose")
-def e_dose(t, s0, s1):
-    k, r = w("e_dose", "Stay", 0, .42), w("e_dose", "and", 0, .68)
-    def a(x, y): u = span(t, x, y); room(t, "RDUST", torch=((2.4, -2.7, 1.9), (0, -.3, .75)), e=900, fill=18); dust_at(t); cam(t, x, y, (.9, -2.75, 1.05), (.55, -2.2, .98), (.05, -.2, .80), f0=44)
-    def b(x, y): h = visitor(t, x, False); room(t, "RP", "RDUST", torch=(h, FOOT), e=560, ang=42, fill=24, rim=150); dust_at(t); cam(t, x, y, (-3.7, -2.75, 1.72), (-3.45, -2.55, 1.70), (-.2, -.5, .95), f0=42)
-    seq(t, s0, s1, (s0, a), (k, b))
+def e_dose(t, s0, s1): u = span(t, s0, s1); room(t, "RDUST", torch=((2.4, -2.7, 1.9), (0, -.3, .75)), e=900, fill=18); dust_at(t); cam(t, s0, s1, (.9, -2.75, 1.05), (.55, -2.2, .98), (.05, -.2, .80), f0=44)
 @group("e_feel")
 def e_feel(t, s0, s1): h = visitor(t, s0, False); room(t, "RP", torch=(h, FOOT), e=560, ang=42, fill=44, rim=140); RM["pop"].data.energy = 14; cam(t, s0, s1, (-1.30, -2.45, 1.60), (-1.55, -2.25, 1.61), (-2.18, -1.62, 1.60), f0=24); dof((-2.1, -1.66, 1.6), 3.2)
 @group("e_name")
