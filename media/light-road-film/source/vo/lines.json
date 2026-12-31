@@ -1,0 +1,66 @@
+{
+ "sr": 24000,
+ "lines": [
+  {
+   "key": "l1",
+   "text": "This is one beam of light, in San Francisco. Slowed down three million times.",
+   "at": 0.4,
+   "dur": 5.624
+  },
+  {
+   "key": "l2",
+   "text": "Its job: drive every road in America. A car would need twelve years.",
+   "at": 6.32,
+   "dur": 4.963
+  },
+  {
+   "key": "l3",
+   "text": "Now, full speed.",
+   "at": 12.0,
+   "dur": 1.293
+  },
+  {
+   "key": "l4",
+   "text": "Every flicker is a whole county. Every street in it.",
+   "at": 14.6,
+   "dur": 3.576
+  },
+  {
+   "key": "l5",
+   "text": "Nothing here is sped up. This is how fast light really is.",
+   "at": 20.0,
+   "dur": 4.6
+  },
+  {
+   "key": "l6",
+   "text": "Halfway. Eighteen seconds.",
+   "at": 28.9,
+   "dur": 2.168
+  },
+  {
+   "key": "l7",
+   "text": "Texas is the longest. Three and a half seconds.",
+   "at": 31.7,
+   "dur": 3.128
+  },
+  {
+   "key": "l8",
+   "text": "Some states are gone before you can say their name.",
+   "at": 43.0,
+   "dur": 2.744
+  },
+  {
+   "key": "l9",
+   "text": "Six point nine million miles of road. Thirty-seven seconds.",
+   "at": 48.9,
+   "dur": 4.216
+  },
+  {
+   "key": "end",
+   "text": "Orbi Transfer dot com. Now you know.",
+   "at": 53.9,
+   "dur": 2.671
+  }
+ ],
+ "duration": 57.57
+}

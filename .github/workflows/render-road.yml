@@ -1,0 +1,67 @@
+# media/light-road-film: one runner builds the map of every US road (~7 GB of public data → ~3 GB pack), then the chunks render in parallel.
+# Trigger: push a change to media/light-road-film/render.json {"fps":60,"frames":N,"chunks":40,"ss":1.5,"tag":"light-road-film-v1"}
+# optional "map": "<run id>" → reuse the map another run of this workflow built (artifacts live 5 days)
+name: render-road
+on:
+  push:
+    paths: [media/light-road-film/render.json]
+permissions: { contents: write, actions: read }
+concurrency: { group: "road-${{ github.ref }}", cancel-in-progress: true }
+defaults: { run: { working-directory: media/light-road-film/source } }
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs: { req: "${{ steps.r.outputs.req }}", idx: "${{ steps.r.outputs.idx }}", run: "${{ steps.r.outputs.run }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: media/light-road-film }
+      - id: r
+        run: |
+          echo "req=$(jq -c . ../render.json)" >> "$GITHUB_OUTPUT"; echo "idx=$(jq -c '[range(0; .chunks)]' ../render.json)" >> "$GITHUB_OUTPUT"
+          M=$(jq -r '.map // empty' ../render.json); echo "run=${M:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"; echo "have=$M" >> "$GITHUB_OUTPUT"
+      - if: steps.r.outputs.have == ''
+        uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - if: steps.r.outputs.have == ''
+        run: |
+          pip -q install numpy numba scipy opencv-python-headless pyproj pillow
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android; df -h . | tail -1
+          time bash fetch.sh; time bash bake.sh; ls -la pk_* head.npy clock.json
+      - if: steps.r.outputs.have == ''
+        uses: actions/upload-artifact@v4
+        with: { name: road-map, path: "media/light-road-film/source/pk_*\nmedia/light-road-film/source/head.npy\nmedia/light-road-film/source/clock.json", compression-level: 1, retention-days: 5 }
+  render:
+    needs: map
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: true, matrix: { i: "${{ fromJson(needs.map.outputs.idx) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: media/light-road-film }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: road-map, path: media/light-road-film/source, run-id: "${{ needs.map.outputs.run }}", github-token: "${{ github.token }}" }
+      - env: { REQ: "${{ needs.map.outputs.req }}", I: "${{ matrix.i }}" }
+        run: |
+          pip -q install numpy numba scipy opencv-python-headless pillow
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg) >/dev/null
+          q() { echo "$REQ" | jq -r ".$1"; }; N=$(q frames); C=$(q chunks); S=$(( (N+C-1)/C )); A=$(( I*S )); B=$(( A+S<N ? A+S : N ))
+          python chunk.py $A $B $(q fps) "$GITHUB_WORKSPACE/seg-$(printf %03d $I).mp4" $(q ss)
+          [ "$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$GITHUB_WORKSPACE/seg-$(printf %03d $I).mp4")" -eq $((B-A)) ]
+      - uses: actions/upload-artifact@v4
+        with: { name: "seg-${{ matrix.i }}", path: "seg-*.mp4", retention-days: 3 }
+  join:
+    needs: [map, render]
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: . } }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "seg-*", merge-multiple: true }
+      - env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ fromJson(needs.map.outputs.req).tag }}" }
+        run: |
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg) >/dev/null
+          ls seg-*.mp4 | sort | sed "s/.*/file '&'/" > list.txt; ffmpeg -v error -f concat -safe 0 -i list.txt -c copy -movflags +faststart frames.mp4
+          gh release delete "$TAG" -y --cleanup-tag -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$TAG" frames.mp4 -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "$TAG (render)" --notes "Film frames (video only)."
