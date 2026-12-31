@@ -133,11 +133,12 @@ def c_myth(t, s0, s1):
     cam(t, s0, s1, (.35, -2.7, 1.55), (.2, -1.7, 1.5), (0, 6, 1.2), f0=46)
 class _S: st = None
 def steam(t, k):
+    bpy.context.scene.cycles.transparent_max_bounces = 80   # 34 puffs lie over each other: with fewer the middle turns black
     if not _S.st: _S.st = Plume("stm", 34, smoke_mat("stmm", (.80, .84, .88)), coll("CUT1"), 31)
     setv(bpy.data.materials["stmm"], "t", t * .4); setv(bpy.data.materials["stmm"], "amt", .5 * k); _S.st.at(t, (5.1, 1.1, 4.0), (0, 0, .8), 2.1, .30, .95, .55)
     if k <= 0: [setattr(o, "hide_render", True) for o in _S.st.o]
 @group("c_sea")
-def c_sea(t, s0, s1): d = w("c_sea", "Some", 0, .28); h = w("c_sea", "hardened", 0, .66); cutset(t, "CUT1", key=.55); set_run(.58 + .24 * span(t, s0, d + 2.4), .92 * ease(t, h - .2, h + 1.6)); water(.5); steam(t, ease(t, d + .4, d + 1.4) * (1 - .6 * ease(t, h + .5, s1))); MAP(t, [(s0, 0, 4.4, 13), (d, 4.6, 4.7, 6), (s1, 5.1, 4.1, 4.4)])
+def c_sea(t, s0, s1): d = w("c_sea", "Some", 0, .28); h = w("c_sea", "hardened", 0, .66); cutset(t, "CUT1", key=.55); set_run(.58 + .24 * span(t, s0, d + 2.4), .92 * ease(t, h - .2, h + 1.6), pile=sst(d + .5, h + .1, t), drip=(span(t, d - .05, d + .5) ** 1.4, 1 - ease(t, h - .5, h + .4), 2.6 * (t - d))); water(.5); steam(t, ease(t, d + .55, d + 1.7) * (1 - .6 * ease(t, h + .5, s1))); MAP(t, [(s0, 0, 4.4, 13), (d, 4.6, 4.7, 6), (s1, 5.1, 4.1, 4.4)])
 # ================= the miners, and back up
 def miners(t):
     A_, B_ = Q["m"]; pose(A_, "m_work_mid", t, loc=(-.35, 19.9, .05), rz=175); u = t * .55; y = 8.6 - (u % 6.5) * .75; pose(B_, "m_walk_slow_01", t, loc=(0, y + 1.35, .05), rz=0); hold(B_, "L", V((.26, y + .78, .98))); hold(B_, "R", V((-.26, y + .78, .98))); grip(B_, "L"); grip(B_, "R"); TN["cart"].location = (0, y, .09); pk = TN["pick"]; h = A_["arm"].matrix_world @ A_["arm"].pose.bones["Bip01 R Hand"].head; pk.location = h; pk.rotation_euler = (math.radians(60 + 35 * math.sin(t * 5)), 0, 0); [setattr(l.data, "energy", 130 * (1 + .1 * noise.noise(V((t * 6, i, 0))))) for i, l in enumerate(TN["l"])]
