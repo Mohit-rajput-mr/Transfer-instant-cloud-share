@@ -1,7 +1,8 @@
 """Render frame ranges of a Blender film on Modal's graphics cards (next to, or instead of, the GitHub farm).
   MODAL_EXTRA_CA_CERT_FILE=/root/.ccr/ca-bundle.crt modal run media/kit/modal_render.py --film chernobyl-film --ranges "[[7133,7141]]" --out <dir>
 Writes seg_<first>.mp4 + ov_*.json into --out, exactly like the farm. Needs `pip install 'modal[api-proxy-support]'` and a token in ~/.modal.toml (never in the repo).
-Money: MAXC cards at most, LIMIT_S per job, no retries; the free credit is about $30 a month."""
+Money: MAXC machines at most, LIMIT_S per job, no retries. FILM_CARD=none = 16 processor cores (no payment method needed); any graphics card needs a payment method on the account.
+First real run 2026-12-31: 9 of 10 pieces in 4-7 min each (the farm needs 12-20), then Modal disabled the account mid-run: always keep the same ranges on the farm as a backup."""
 import json, os, pathlib, subprocess, sys, time
 import modal
 FILM = os.environ.get("FILM", "chernobyl-film"); GPU = os.environ.get("FILM_CARD", "A10"); CORES = 16.0 if GPU == "none" else 4.0      # FILM_CARD=none: 16 processor cores instead (no payment method needed)

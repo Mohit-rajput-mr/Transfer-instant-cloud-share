@@ -454,7 +454,7 @@
    "text": "AFTER HOURS: SICK",
    "t0": 295.87,
    "t1": 298.18,
-   "y": 76,
+   "y": 40,
    "px": 110,
    "color": "#ff8a3d",
    "sub": null
@@ -464,7 +464,7 @@
    "text": "AFTER DAYS: MAYBE BETTER",
    "t0": 298.33,
    "t1": 300.88,
-   "y": 76,
+   "y": 40,
    "px": 104,
    "color": "#7ee08a",
    "sub": null
@@ -474,7 +474,7 @@
    "text": "NO NEW BLOOD",
    "t0": 301.81,
    "t1": 303.72,
-   "y": 76,
+   "y": 40,
    "px": 120,
    "color": "#ff5a45",
    "sub": null
@@ -484,7 +484,7 @@
    "text": "AFTER WEEKS: IT CAN KILL",
    "t0": 303.87,
    "t1": 306.37,
-   "y": 76,
+   "y": 40,
    "px": 104,
    "color": "#ff5a45",
    "sub": null
