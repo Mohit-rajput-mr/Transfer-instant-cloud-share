@@ -24,7 +24,7 @@ a "spark" that looks like a cartoon star (keep effects subtle and physical).
 3. **Assets first**: real licensed models (rules/MODEL_SOURCING_RULES.md), Poly Haven textures/HDRIs (`kit/ph_get.py`), people =
    Rocketbox avatars (`kit/rocketbox.js`, MIT). Never build famous/real things from boxes. If nothing real exists → change the shot.
 4. **Voice**: `script.json` lines (same as reference, translated if needed, simple words; fill every silent gap with an extra
-   TRUE line explaining what is on screen). `/tmp/cb/bin/python kit/vo.py` (Chatterbox, George reference `kit/ref_george.wav`,
+   TRUE line explaining what is on screen). `/tmp/cb/bin/python kit/vo.py` (Chatterbox, CURRENT voice `kit/voice_narr.wav`, set `"voice"` on every line; `kit/ref_george.wav` = old voice, never for new films,
    emotion 0.75–1.2, every take Whisper-checked). Last line ALWAYS: "Orbi Transfer dot com. Now you know." + end card.
 5. **Build** `story.js` on `kit/hd.js` (PBR, soft shadows, bloom, DOF, motion blur, film grade, callouts). One shot per line,
    keyed to the voice times (`vo/lines.json`). Copy structure from an example.
@@ -52,7 +52,7 @@ a "spark" that looks like a cartoon star (keep effects subtle and physical).
   shake only on impacts. Fast repeating mechanics → 50–60 fps (`"fps": 55` in the request); calm films 30 fps.
 
 ## 5. Voice, text, sound
-- One calm male narrator (Chatterbox George clone), feeling in every line, never robotic. "Orbi" is spoken "Orbee".
+- One calm male narrator (Chatterbox, `kit/voice_narr.wav`), feeling in every line, never robotic. "Orbi" is spoken "Orbee".
 - Subtitles 1–3 words, white bold Archivo, black outline, mid-screen. HUD type: Archivo uppercase + JetBrains Mono numbers.
 - Every action has its own sound; no silent seconds; music/bed ducked under the voice. Credit every sound (CC0/CC BY only).
 - Only TRUE claims and real numbers on screen and in the voice. If something is modelled/estimated, say so on screen.

@@ -12,7 +12,7 @@ media/<name>/source/
 ```
 
 Pipeline (run inside `<name>/source`):
-1. Voice: `/tmp/cb/bin/python kit/vo.py` (Chatterbox George, every take checked by Whisper; `kit/vo.py end` redoes one line).
+1. Voice: `/tmp/cb/bin/python kit/vo.py` (Chatterbox; new films set `"voice": "voices/narr.wav"` = a copy of `kit/voice_narr.wav`, without it you get the OLD George voice; every take checked by Whisper; `kit/vo.py end` redoes one line).
    Setup once: venv + `pip install --extra-index-url https://download.pytorch.org/whl/cpu chatterbox-tts faster-whisper jiwer soundfile librosa "setuptools<81"`.
 2. ONE preview round: `node kit/render.cjs still 2,9,20,… /tmp/x` → contact sheet → fix → full render.
 3. Full: 4 × `node kit/render.cjs a b frames` (detached), `python3 make_events.py`, `python3 kit/synth.py`, ffmpeg (see password-film).

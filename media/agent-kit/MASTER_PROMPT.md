@@ -17,7 +17,7 @@ habits. Run `bash tools/setup.sh` once. Add `VOICE=1` for narration.
 | Real assets | `kit/ph_get.py model|tex|hdri <name> 1k` | Poly Haven (CC0): furniture, props, textures, skies. Famous real things → real licensed scans/models only (`rules/MODEL_SOURCING_RULES.md`). |
 | Stills / preview | `node kit/render.cjs still t1,t2,… <dir>` (env `RS=0.3 PAGE=film.html`) | Render chosen seconds only. Make contact sheets with ffmpeg `tile`. Look at them after EVERY change. |
 | Full render | `node kit/render.cjs a b frames` locally, or the GitHub render farm `tools/render-film.yml` | Farm: push `media/render-requests/<name>.json` → 12–20 free runners render shards → MP4 committed back / attached to a release. Bump `"v"` to re-render. |
-| Voice | `kit/vo.py` (Chatterbox TTS, reference voice `kit/ref_george.wav`) | Every take is checked by Whisper. Emotion 0.75–1.2. |
+| Voice | `kit/vo.py` (Chatterbox TTS, CURRENT reference voice `kit/voice_narr.wav` since 2026-12-23; `kit/ref_george.wav` is the OLD voice, only for redoing lines in old films) | Every take is checked by Whisper. Emotion 0.75–1.2. |
 | Sound mix | `kit/synth.py` + a film-specific sfx script | Time each sound with the same formula the picture uses. |
 | Sounds / photos | `tools/freesound_*.py`, `tools/commons_photos.py` | CC0 / CC BY only, credit everything. |
 | Copy check | `kit/script_copy_check.py` | Proves our script is not a copy of the reference wording. |
