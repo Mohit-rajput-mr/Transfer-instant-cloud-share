@@ -114,7 +114,7 @@ When the owner says "new version" / "next", make the next film from the story li
 | Colours | lead "you" teal `#4fc3bd`, friend coral `#f08a5d`, crowd soft greys/pastels; brand green `#3dff8c` for signal, beams, rings |
 | Sets | warm real places (wood floor, brick, blue walls, pendant lamps), the city from above with the green area cells, a server aisle of scrambled bytes, the 30-minute burn |
 | Phone screens | **real captures** of orbitransfer.com (`explainer-film/source/capture.cjs` → `shots/`), drawn into the phone screen texture |
-| Voice | **Chatterbox** cloned from George (`concert-film/source/ref_george.wav`, made from Kokoro `bm_george`), emotion 0.55 normal / 0.70 suspense (owner 2026-12-31, full settings in `FILM_PROMPT.md` §0; the older 0.75–1.2 is retired), every take checked by faster-whisper; "Orbi" spoken as "Orbee". Owner: Kokoro alone sounded robotic. |
+| Voice | **Chatterbox** cloned from the owner's narrator `kit/orbi-narrator-voice.wav` (deep calm American; the older George voice is rejected, owner 2026-12-31), emotion 0.55 normal / 0.70 suspense (owner 2026-12-31, full settings in `FILM_PROMPT.md` §0; the older 0.75–1.2 is retired), every take checked by faster-whisper; "Orbi" spoken as "Orbee". Owner: Kokoro alone sounded robotic. |
 | Subtitles | Archivo 800, 70 px, white, 3 px black stroke, at y≈1190, 1–3 words per chunk, broken at punctuation |
 | Music/SFX | `synth.py` (synthesized bed + whooshes, taps, chimes, burn), music ducked under the voice |
 | End card | emblem + logo + `orbitransfer.com` + "Try it on two phones" |
@@ -140,7 +140,7 @@ When the owner says "new version" / "next", make the next film from the story li
 - **Educational films always tie back to Orbi** (2026-10-18): teach the topic, then end with a true Orbi feature that connects (QR film → every Orbi file has its own QR + code), and the Orbi end card.
 - **Workspace films use the real /work page** (light theme reads best on screens) and end on something funny (owner liked a dance).
 - **No "within the city" wording** (2026-10-18): show one place (a house, an office) and the true same-Wi-Fi "Nearby". Go under the layers, not the same 2–3 claims. AirDrop comparison is fine when asked; keep its facts current and fair.
-- **The voice must have feeling, not robotic** (2026-10-18). Use `concert-film/source/vo.py` (Chatterbox + George reference,
+- **The voice must have feeling, not robotic** (2026-10-18). Use `concert-film/source/vo.py` (Chatterbox + `kit/orbi-narrator-voice.wav`,
   emotion per line, auto-checked takes). Write lines to be *spoken*: reactions, short punchy sentences, real exclamations.
   Setup: venv, `pip install --extra-index-url https://download.pytorch.org/whl/cpu chatterbox-tts faster-whisper jiwer soundfile "setuptools<81"`.
   About 7× slower than real time on CPU (≈20 min for 80 s). Don't clone a real person's voice.
@@ -209,7 +209,7 @@ Use them in every film where a feature is shown.
 - Pick something people use daily but don't understand (sending a photo, Wi-Fi, GPS, QR codes, phone batteries, touch
   screens, passwords, cloud storage…). Explain it with big, simple, low-poly visuals, in layers, with true numbers only.
 - The last ~25%: connect to Orbi Transfer ("That's why Orbi Transfer …") using only the verified facts above.
-- Hook: a surprising true fact about the everyday thing (not the Orbi hook line). Voice: the expressive George voice.
+- Hook: a surprising true fact about the everyday thing (not the Orbi hook line). Voice: the owner's narrator (`kit/orbi-narrator-voice.wav`).
 - First one: `packets-film/` ("Where your photos go": bits → packets → labels → Wi-Fi → router hops → sea cable →
   re-sorting → then Orbi locks before it leaves, big parts several at once, rough area, burn).
 - Next ideas: how Wi-Fi works · how GPS finds you · how a QR code holds a link · how passwords are stored (hashing) ·

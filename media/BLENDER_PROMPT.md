@@ -35,7 +35,7 @@ from it (or a new film branch made from it). The render workflow `.github/workfl
 | What | Tool | Set up once per session |
 |---|---|---|
 | 3-D + render | Blender as a Python module: **bpy 5.3.1**, Cycles on CPU | `python3.13 -m venv /tmp/bv && /tmp/bv/bin/pip install bpy==5.3.1 pillow numpy` |
-| Voice | **Chatterbox** (open TTS, cloned from `kit/ref_george.wav`); every take checked by **faster-whisper**, best of 3 kept | `python3 -m venv /tmp/cb && /tmp/cb/bin/pip install chatterbox-tts faster-whisper jiwer soundfile librosa "setuptools<81"` |
+| Voice | **Chatterbox** (open TTS, cloned from `kit/orbi-narrator-voice.wav`); every take checked by **faster-whisper**, best of 3 kept | `python3 -m venv /tmp/cb && /tmp/cb/bin/pip install chatterbox-tts faster-whisper jiwer soundfile librosa "setuptools<81"` |
 | Word timings | faster-whisper `small.en` → `vo/words.json` (captions + scene cues on the word) | same venv |
 | Music + SFX + mix | `sfx.py` (synthesized) + `kit/synth.py` | same venv |
 | Overlays | PIL in `comp.py` (labels, BIG text, captions, scale bar, bloom) drawn on top of each rendered frame | — |

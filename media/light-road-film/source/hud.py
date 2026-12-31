@@ -81,7 +81,7 @@ def hud(im,t):
         wd=max(font(38,800,108).getlength(NM[s['c']])+len(NM[s['c']]),120)/2+22; x=min(max(x,wd+30),1050-wd); d.rounded_rectangle((x-wd,y-44,x+wd,y+50),14,fill=(6,12,28,int(165*al))); text(d,x,y,NM[s['c']],font(38,800,108),WH,al,'ms',1); text(d,x,y+36,f"{s['own']:.2f} s",font(32,700,100),GO,al,'ms')
     # Alaska again in the last picture, Hawaii beside California
     own={q['c']:q['own'] for q in ST}
-    for c1,k1,x1,y1,al in (('ALASKA','AK',-4.0e6,2.65e6,S(FA0+.1,FA0+.4,t)*(1-S(FA1+.9,FA1+1.3,t))+S(TE+2.6,TE+3.2,t)),('HAWAII','HI',-2.55e6,-5.0e5 if t<TE else -1.35e6,S(film(HI0),film(HI0)+.2,t)*(1-S(film(HI1)+.8,film(HI1)+1.1,t))+S(TE+2.6,TE+3.2,t))):
+    for c1,k1,x1,y1,al in (('ALASKA','AK',-4.0e6,2.65e6,S(FA0+.1,FA0+.4,t)*(1-S(FA1+.9,FA1+1.3,t))+S(TE+2.6,TE+3.2,t)),('HAWAII','HI',-2.55e6 if t<TE else -2.95e6,-5.0e5 if t<TE else -5.2e5,S(film(HI0),film(HI0)+.2,t)*(1-S(film(HI1)+.8,film(HI1)+1.1,t))+S(TE+2.6,TE+3.2,t))):
         if al>.01:
             x,y=project(t,x1,y1); x=min(max(x,120),985); text(d,x,y,c1,font(34 if t<TE else 28,800,106),WH,al*(1-ec),'ms')
             if t<TE: text(d,x,y+34,f"{own[k1]:.2f} s",font(30,700,100),GO,al,'ms')

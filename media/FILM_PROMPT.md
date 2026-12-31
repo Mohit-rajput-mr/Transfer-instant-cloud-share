@@ -7,7 +7,7 @@ It was written from the real mistakes made on the engine and mouse films. Do not
 ---------------------------------------------------------------------------------------------------------
 ## 0. Narrator voice (owner 2026-12-31: use this voice for every film)
 
-- Chatterbox TTS, `audio_prompt_path` = `kit/ref_george.wav` (14 s, 24 kHz mono, made with Kokoro; the owner calls it `orbi-narrator-voice.wav`). Not a real person.
+- Chatterbox TTS, `audio_prompt_path` = `kit/orbi-narrator-voice.wav` (14.8 s, 24 kHz mono, made with Kokoro, a deep calm American man; the same sample as `vend-film/source/voices/narr.wav`). NEVER `ref_george.wav`: the owner rejected that voice (2026-12-31). Not a real person.
 - `exaggeration` 0.55 for normal lines, 0.70 for suspense lines (range 0.5-0.75; not the older 0.75-1.2); `cfg_weight` = max(0.25, 0.5 - 0.2 x exaggeration); `temperature` 0.8.
 - One sentence group at a time, then 0.4-0.9 s of silence. Calm, slow, simple documentary narrator, quiet suspense, short sentences.
 

@@ -1,5 +1,5 @@
-# Voiceover with feeling (emotion 0.75-1.2 per line: higher = livelier; above ~1.4 the voice strains): Chatterbox (open model, run locally, CPU) cloned from the house voice (Kokoro bm_george,
-# ref_george.wav), with an emotion level per line. Every take is checked by a speech recogniser (faster-whisper):
+# Voiceover with feeling (emotion 0.75-1.2 per line: higher = livelier; above ~1.4 the voice strains): Chatterbox (open model, run locally, CPU) cloned from the owner's narrator (made with Kokoro, not a real person,
+# orbi-narrator-voice.wav), with an emotion level per line. Every take is checked by a speech recogniser (faster-whisper):
 # the best-matching of up to 3 takes is kept, so no garbled line gets through.
 #   cd <film>/source && /tmp/cb/bin/python kit/vo.py [key …]            (needs: pip install chatterbox-tts faster-whisper jiwer soundfile "setuptools<81")
 import json, re, sys
@@ -21,7 +21,7 @@ NUMS = [("fifty-five", "55"), ("fifty-three", "53"), ("fifty three", "53"), ("se
         ("fifteen hundred", "1500"), ("eighteen", "18"), ("two thousand", "2000"), ("twenty four", "24"), ("one two three", "123"), ("thirty", "30"),
         ("thirteen", "13"), ("twelve", "12"), ("forty", "40"), ("twenty", "20"), ("ten", "10"), ("four", "4"), ("three", "3"), ("two", "2"), ("one", "1"), ("thirty", "30"), ("twenty", "20"), ("ten", "10"), ("four", "4"), ("three", "3")]
 def norm(s):
-    s = s.lower().replace("tons", "tonnes").replace("tonness", "tonnes").replace("meters", "metres").replace("meter", "metre").replace(".com", " dot com").replace("orbytransfer", "orbi transfer").replace("orbitransfer", "orbi transfer").replace("orbee", "orbi").replace("orby", "orbi")
+    s = s.lower().replace("orbeetransfer", "orbitransfer").replace("orbetransfer", "orbitransfer").replace("tons", "tonnes").replace("tonness", "tonnes").replace("meters", "metres").replace("meter", "metre").replace(".com", " dot com").replace("orbytransfer", "orbi transfer").replace("orbitransfer", "orbi transfer").replace("orbee", "orbi").replace("orby", "orbi")
     s = re.sub(r"\$(\d[\d,]*)", r"\1 dollars", s)   # whisper writes "$400,000" for "four hundred thousand dollars"
     s = re.sub(r"(\d),(\d)", r"\1\2", s).replace("%", " percent")
     for w, d in NUMS: s = re.sub(rf"\b{w}\b", d, s)
@@ -82,7 +82,7 @@ for key, text, ex, gap in LINES:
         strict = os.environ.get("WER0") == "1"   # house rule for new films: a take must have WER 0 (up to 8 tries)
         for take in range(8 if strict else 3):
             torch.manual_seed(take * 7 + len(key) + int(os.environ.get("SEED", "0")))
-            vp = VOICE.get(key, "kit/ref_george.wav")
+            vp = VOICE.get(key, "kit/orbi-narrator-voice.wav")
             if vp == "default": tts.conds = copy.deepcopy(CONDS0)
             w = tts.generate(spoken, audio_prompt_path=None if vp == "default" else vp, exaggeration=ex, cfg_weight=max(0.25, 0.5 - 0.2 * ex), temperature=0.8)
             y = trim(w.squeeze(0).numpy(), tts.sr)

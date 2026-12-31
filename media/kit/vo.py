@@ -1,5 +1,5 @@
-# Voiceover with feeling (emotion 0.75-1.2 per line: higher = livelier; above ~1.4 the voice strains): Chatterbox (open model, run locally, CPU) cloned from the house voice (Kokoro bm_george,
-# ref_george.wav), with an emotion level per line. Every take is checked by a speech recogniser (faster-whisper):
+# Voiceover with feeling (emotion 0.75-1.2 per line: higher = livelier; above ~1.4 the voice strains): Chatterbox (open model, run locally, CPU) cloned from the owner's narrator (made with Kokoro, not a real person,
+# orbi-narrator-voice.wav), with an emotion level per line. Every take is checked by a speech recogniser (faster-whisper):
 # the best-matching of up to 3 takes is kept, so no garbled line gets through.
 #   cd <film>/source && /tmp/cb/bin/python kit/vo.py [key …]            (needs: pip install chatterbox-tts faster-whisper jiwer soundfile "setuptools<81")
 import json, re, sys
@@ -48,7 +48,7 @@ for key, text, ex, gap in LINES:
         best = None
         for take in range(3):
             torch.manual_seed(take * 7 + len(key))
-            w = tts.generate(spoken, audio_prompt_path="kit/ref_george.wav", exaggeration=ex, cfg_weight=max(0.25, 0.5 - 0.2 * ex), temperature=0.8)
+            w = tts.generate(spoken, audio_prompt_path="kit/orbi-narrator-voice.wav", exaggeration=ex, cfg_weight=max(0.25, 0.5 - 0.2 * ex), temperature=0.8)
             y = trim(w.squeeze(0).numpy(), tts.sr)
             e, hyp = wer(text, y, tts.sr)
             print(f"{key} take {take}: wer {e:.2f} · {hyp.strip()}", flush=True)
