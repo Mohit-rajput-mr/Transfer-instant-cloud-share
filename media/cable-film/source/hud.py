@@ -63,8 +63,8 @@ def hud(im,t):
     # what is inside
     if t<3.6:
         pos,f,r,u=seabed.cam(t); pa=2*math.tan(seabed.FOV)/H
-        for i,(s,x,z) in enumerate((('GLASS FIBERS',11.3,.28),('COPPER',5.9 if 0 else 14.2,.75),('STEEL',17.,1.38))):
-            g=np.array([x,seabed.cyz(x)[0],seabed.cyz(x)[1]+z])-pos; k=g@f; px,py=W/2+(g@r)/k/pa,H/2-.02*H-(g@u)/k/pa; pin(d,t,px,py+12,s,'',S(1.35+i*.16,1.6+i*.16,t)*(1-S(3.0,3.3,t)),92+i*58)
+        for i,(s,x,z) in enumerate((('GLASS FIBERS',9.2,.25),('COPPER',13.45,.75))):
+            g=np.array([x,seabed.cyz(x)[0],seabed.cyz(x)[1]+z])-pos; k=g@f; px,py=W/2+(g@r)/k/pa,H/2-.02*H-(g@u)/k/pa; pin(d,t,px,py+12,s,'',S(1.35+i*.16,1.6+i*.16,t)*(1-S(3.0,3.3,t)),(150,120,120)[i])
     # first crossing
     if 6.6<t<16:
         c=cam(t); 

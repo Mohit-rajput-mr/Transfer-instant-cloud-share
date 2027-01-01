@@ -7,7 +7,7 @@ LAY=[1.9,1.42,1.02,.80,.52,.30]   # jacket, steel wires, white plastic, copper t
 def lx(t): return dist(t)*100
 def opened(t): return S(.55,1.45,t)
 def cut(t):    # half-lengths of the opened window of each layer
-    o=opened(t); return np.array([9.4,7.9,6.4,4.9,3.5])*o
+    o=opened(t); return np.array([5.9,4.9,3.9,3.0,2.1])*o
 CX=10.   # the window sits here on the cable
 @nb.njit(cache=True,inline='always')
 def h2(x,y):
@@ -131,9 +131,9 @@ unit=lambda v:v/np.linalg.norm(v)
 def cam(t):
     # one move: close to the cable, along with the light, then up and up through the water
     from scipy.interpolate import PchipInterpolator as Q
-    L=lx(t); X=10+(min(L,30.)-10)*.28 if t<3.3 else 10+(L-10)*.28*(1-S(3.3,5.2,t))+(L-10)*1.0*S(3.3,5.2,t)
-    d=10**float(Q([0,1.2,3.1,4.2,5.2,6.2,7.],[1.68,1.55,1.53,1.87,2.55,3.05,3.5])(t)); el=math.radians(float(Q([0,1.5,3.3,4.6,5.6,7],[17,27,31,38,58,72])(t))); az=math.radians(float(Q([0,1.5,3.3,4.6,5.6,7],[-128,-104,-82,-118,-150,-172])(t)))
-    cy,cz=cyz(X); T=np.array([X,cy,1.6]); v=np.array([math.cos(el)*math.cos(az),math.cos(el)*math.sin(az),math.sin(el)]); pos=T+d*v; f=-v; r=unit(np.cross(f,[0,0,1.])); return pos,f,r,np.cross(r,f)
+    L=lx(t); X=11.+(min(L,30.)-10)*.16 if t<3.3 else 10+1.*(1-S(3.3,5.2,t))+(L-10)*.16*(1-S(3.3,5.2,t))+(L-10)*1.0*S(3.3,5.2,t)
+    d=10**float(Q([0,1.2,3.1,4.2,5.2,6.2,7.],[1.62,1.32,1.29,1.80,2.55,3.05,3.5])(t)); el=math.radians(float(Q([0,1.5,3.3,4.6,5.6,7],[19,24,26,38,58,72])(t))); az=math.radians(float(Q([0,1.5,3.3,4.6,5.6,7],[-130,-120,-108,-122,-150,-172])(t)))
+    cy,cz=cyz(X); T=np.array([X,cy,1.6]); v=np.array([math.cos(el)*math.cos(az),math.cos(el)*math.sin(az),math.sin(el)]); pos=T+d*v; f=-v; r=unit(np.cross(f,[0,0,1.])); u=np.cross(r,f); a=-.30*(1-S(3.2,5.4,t))*(.55+.45*S(0,1.4,t)); return pos,f,r*math.cos(a)+u*math.sin(a),u*math.cos(a)-r*math.sin(a)
 FOV=.29
 def frame(t,W,H):
     pos,f,r,u=cam(t); L=lx(t); o=draw(W,H,pos,f,r,u,cut(t),L,t,1.3,FOV); k=W/1080; pa=2*math.tan(FOV)/H

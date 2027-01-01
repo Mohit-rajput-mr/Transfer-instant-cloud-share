@@ -44,7 +44,7 @@ sea=bp(rng.standard_normal(N),350,2600)*np.clip((T-6.4)/.4,0,1)*np.clip((9.5-T)/
 # the light itself: a hum that climbs with its speed, then air
 lo,hi=math.log(.045),math.log(V); u=np.interp(T,np.linspace(0,T2,600),[(math.log(speed(x))-lo)/(hi-lo) for x in np.linspace(0,T2,600)]); f=62*2**(u*4.4); ph=TAU*np.cumsum(f)/SR; g=np.minimum(1,T/.3)*(.35+.65*u)*np.clip((TE-T)*20,0,1); fx+=(np.sin(ph)+.5*np.sin(2.005*ph)+.25*np.sin(3.01*ph))*g*np.where(T<G0,.032,.016)
 fx+=bp(x,500,3800)*np.clip((T-G0)*2,0,1)*np.clip((TE-T)*8,0,1)*(.02+.035*u**4)
-n=int(.34*SR); tt=np.arange(n)/SR; put(fx,bell(880,.9,5)+.5*bell(1320,.9,6),1.35,.06)      # the light shows in the glass
+n=int(.34*SR); tt=np.arange(n)/SR; put(fx,bell(880,.9,5)+.5*bell(1320,.9,6),1.75,.07)      # the light shows in the glass
 for a,g_ in ((T2,1.),(TE,1.2)): tt=np.arange(int(1.6*SR))/SR; put(fx,np.sin(TAU*np.cumsum(38+110*np.exp(-tt*16))/SR)*np.exp(-tt*2.6),a,.60*g_); put(fx,lp(rng.standard_normal(len(tt)),2600)*np.exp(-tt*5),a,.28*g_)
 VO=[(l['at']-.1,l['at']+l['dur']+.1) for l in J['lines']]; talk=lambda q:any(a<q<b for a,b in VO)
 def bullet(a,g,way):    # a shot flying past: crack, doppler whistle and air from one ear to the other
