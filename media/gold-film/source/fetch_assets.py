@@ -11,9 +11,9 @@ def get(u,p):
         except Exception as e: err=e
     raise SystemExit(f'{u}: {err}')
 api=lambda a:json.load(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/'+a,headers=UA),timeout=60))
-MODELS={'namaqualand_boulder_02':'2k','namaqualand_boulder_04':'2k','namaqualand_boulder_05':'2k','boulder_01':'2k','rock_moss_set_01':'2k','rock_moss_set_02':'2k','namaqualand_stones_01':'1k','island_tree_02':'1k','tree_small_02':'1k','fir_tree_01':'1k','fern_02':'1k','grass_medium_01':'1k'}
-TEX={'ganges_river_pebbles':'4k','river_small_rocks':'4k','coast_sand_rocks_02':'2k','concrete_pavers':'2k','gravel_floor_02':'2k','dark_rock':'2k','forrest_ground_01':'2k'}
-HDRI={'kloofendal_48d_partly_cloudy_puresky':'4k','evening_road_01_puresky':'4k','river_rocks':'4k','stream':'4k','photo_studio_01':'1k','little_paris_under_tower':'2k'}
+MODELS={'namaqualand_boulder_02':'2k','namaqualand_boulder_04':'2k','namaqualand_boulder_05':'2k','boulder_01':'2k','rock_moss_set_01':'2k','rock_moss_set_02':'2k','namaqualand_stones_01':'1k','island_tree_02':'1k','tree_small_02':'1k','fir_tree_01':'1k','fern_02':'1k','grass_medium_01':'1k','treasure_chest':'2k','brass_vase_01':'1k','standing_picture_frame_01':'1k','steel_frame_shelves_01':'2k','wooden_bowl_01':'2k'}
+TEX={'ganges_river_pebbles':'4k','river_small_rocks':'4k','coast_sand_rocks_02':'2k','concrete_pavers':'2k','gravel_floor_02':'2k','wood_table_001':'2k','velour_velvet':'2k','forrest_ground_01':'2k'}
+HDRI={'evening_road_01_puresky':'4k','river_rocks':'4k','photo_studio_01':'1k','bank_vault':'4k','drachenfels_cellar':'4k','lythwood_room':'4k'}
 J=[]
 def model(a,r):
     f=api(a)['blend'][r]['blend']; J.append((f['url'],f'models/{a}/{a}.blend'))

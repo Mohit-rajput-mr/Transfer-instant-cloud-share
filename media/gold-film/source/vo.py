@@ -1,10 +1,10 @@
 # narrator: Chatterbox with the owner's fixed voice; 3 takes a line, the one Whisper hears best (then the calmest pace) is kept.  vo.py <part> <parts>
-import sys,json,re,torch,soundfile as sf,numpy as np,librosa
+import os,sys,json,re,torch,soundfile as sf,numpy as np,librosa
 torch.set_num_threads(2)
 from chatterbox.tts import ChatterboxTTS
 from faster_whisper import WhisperModel
 import jiwer
-i,n=int(sys.argv[1]),int(sys.argv[2]); S=json.load(open('script.json'))[i::n]
+i,n=int(sys.argv[1]),int(sys.argv[2]); S=[l for l in json.load(open('script.json')) if not os.path.exists(f"vo/{l['key']}.wav") and l["key"] not in os.environ.get("SKIP","").split(",")][i::n]
 m=ChatterboxTTS.from_pretrained('cpu'); w=WhisperModel('small.en',device='cpu',compute_type='int8',cpu_threads=2)
 norm=lambda s:re.sub(r'[^a-z0-9 ]','',s.lower().replace('1/3','one third').replace('5 ','five ').replace('4 ','four ').replace('6000','six thousand').replace('6,000','six thousand').replace('number 1','number one').replace('#1','number one').replace('-',' ')).split()
 for l in S:

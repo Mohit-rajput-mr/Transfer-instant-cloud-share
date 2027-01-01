@@ -15,6 +15,12 @@ def gold(name,rough=.2,scratch=60.,stamp=None,tint=GOLD,dent=.0004):
     q=NT(name); tc=q.n('TexCoord').outputs['Object']; f=q.noise(scratch,6,.7,tc); g=q.noise(scratch*.18,3,.5,tc); q.set(Base_Color=q.mix(g,tint,tuple(x*.86 for x in tint)),Metallic=1.,Roughness=q.math('ADD',q.math('MULTIPLY',f,.22),rough-.1)); h=q.bump(f,.25,dent)
     if stamp: t=q.n('TexImage',image=img(stamp,True)); q.l(q.n('UVMap').outputs[0],t.inputs[0]); h=q.bump(t.outputs[0],.9,.0011,h)
     q.set(Normal=h); return q.m
+def coin_mesh(mat):
+    bm=bmesh.new(); bmesh.ops.create_cone(bm,cap_ends=True,radius1=.0165,radius2=.0165,depth=.0028,segments=72); bmesh.ops.bevel(bm,geom=[e for e in bm.edges if abs(e.verts[0].co.z-e.verts[1].co.z)<1e-6],offset=.0004,segments=2,affect='EDGES'); ul=bm.loops.layers.uv.new('uv')
+    for f in bm.faces:
+        f.smooth=True
+        for lp in f.loops: lp[ul].uv=(lp.vert.co.x/.033+.5,lp.vert.co.y/.033+.5)
+    cm=bpy.data.meshes.new('coin'); bm.to_mesh(cm); bm.free(); cm.materials.append(mat); return cm
 def profile(z): return float(np.interp(z,[0,57.6,115.7,150,190,240,276,300],[62.5,34.,18.7,13.6,10.,7.,5.2,4.6])),float(np.interp(z,[0,57.6,115.7,190,300],[25,15.5,10.6,9.8,9.2]))
 def tower(cl):
     q=NT('iron'); tc=q.n('TexCoord').outputs['Object']; n=q.noise(.6,5,.6,tc); q.set(Base_Color=q.mix(n,(.16,.095,.055),(.235,.15,.09)),Roughness=.55,Metallic=.15); m=q.m; G=[]
@@ -81,29 +87,32 @@ def facade():
 def build(cl):
     b,c=stamps(); H={}
     # ground
-    inst('plaza',bbox('pl',150,900,.1,0,pbr('pave','concrete_pavers',3.2,tint=(1.,.95,.88),rough=.85).m),cl,(0,-200,-.05)); mesh('far',[(-4000,-4000,-.08),(4000,-4000,-.08),(4000,4000,-.08),(-4000,4000,-.08)],[(0,1,2,3)],pbr('grav','gravel_floor_02',5.,tint=(1.,.9,.74)).m,cl)
+    inst('plaza',bbox('pl',150,900,.1,0,pbr('pave','concrete_pavers',3.2,tint=(1.,.95,.88),rough=.85).m),cl,(0,-200,-.05)); mesh('far',[(-4000,-4000,-.08),(4000,-4000,-.08),(4000,4000,-.08),(-4000,4000,-.08)],[(0,1,2,3)],pbr('street','concrete_pavers',9.,tint=(.42,.41,.40)).m,cl); inst('park',bbox('pk',940,1120,.05,0,pbr('grav','forrest_ground_01',7.,tint=(.50,.66,.30)).m),cl,(0,95,-.0501))
     gr=pbr('lawn','forrest_ground_01',4.,tint=(.45,.72,.25)).m
     for sx in (1,-1): inst('lawn',bbox('lw',70,420,.12,0,gr),cl,(sx*112,300,-.03)); inst('lawn',bbox('lw',60,420,.16,0,gr),cl,(sx*66,-295,-.02)); inst('kerb',bbox('kb',61,421,.1,0,pbr('kerb','concrete_pavers',6.).m),cl,(sx*66,-295,-.01))
     tower(cl)
     # trees: rows that leave the camera's lane free
     T=lib('island_tree_02',['island_tree_02_LOD1'])[0].data; U=lib('tree_small_02',['tree_small_02_LOD1'])[0].data; R=random.Random(5)
     spots=[(sx*(92+R.uniform(0,45)),y+R.uniform(-3,3)) for sx in (1,-1) for y in range(-40,420,11)]+[(x+R.uniform(-4,4),R.uniform(118,150)) for x in range(-88,90,9) if abs(x)>20]+[(sx*(80+R.uniform(0,90)),-R.uniform(40,120)) for sx in (-1,) for _ in range(22)]+[(sx*(104+R.uniform(0,26)),y+R.uniform(-3,3)) for sx in (1,-1) for y in range(-400,-84,10)]
+    while len(spots)<1100:
+        x,y=R.uniform(-420,420),R.uniform(-420,620)
+        if abs(x)>80 and not(abs(x)<98 and y<-80) and not(77<abs(x)<147 and 90<y<510): spots.append((x,y))
     for x,y in spots: me,k=(T,R.uniform(3.6,5.)) if R.random()<.6 else (U,R.uniform(2.6,3.6)); inst('tree',me,cl,(x,y,-.1),(0,0,R.uniform(0,6.28)),k)
-    q=NT('facade'); t=q.n('TexImage',image=img(facade())); mp=q.n('Mapping'); mp.inputs['Scale'].default_value=(1/18,1/24,1); q.l(q.n('UVMap').outputs[0],mp.inputs[0]); q.l(mp.outputs[0],t.inputs[0]); q.set(Base_Color=q.mix(.25,t.outputs[0],(.72,.72,.74)),Roughness=.8)
-    for i in range(150):
-        a=R.uniform(-.25,math.pi+.25); r=R.uniform(330,1300); x,y=math.cos(a)*r,math.sin(a)*r
-        if abs(x)<150 and y<800: continue
-        w,l=R.choice([18,36,54]),R.choice([18,36]); h=24
-        me=bbox('bld',w,l,h,0,q.m,uvm=True)
+    q=NT('facade'); t=q.n('TexImage',image=img(facade())); mp=q.n('Mapping'); mp.inputs['Scale'].default_value=(1/18,1/24,1); q.l(q.n('UVMap').outputs[0],mp.inputs[0]); q.l(mp.outputs[0],t.inputs[0]); rnd=q.n('ObjectInfo').outputs['Random']; wall=q.mix(1.,t.outputs[0],q.mix(rnd,(.62,.56,.47),(.80,.72,.60)),'MULTIPLY'); nz=q.n('SeparateXYZ'); q.l(q.n('NewGeometry').outputs['Normal'],nz.inputs[0]); q.set(Base_Color=q.mix(q.math('GREATER_THAN',nz.outputs[2],.3),wall,q.mix(rnd,(.11,.125,.15),(.19,.20,.225))),Roughness=.75)
+    def house(w,l,h):        # a stone block with a mansard roof and a courtyard
+        me=bbox('bld',w,l,h,0,q.m,uvm=True); bm=bmesh.new(); bm.from_mesh(me); top=[f for f in bm.faces if f.normal.z>.9]; r=bmesh.ops.inset_region(bm,faces=top,thickness=3.,depth=0); bmesh.ops.translate(bm,verts=list({v for f in top for v in f.verts}),vec=(0,0,4.5)); r=bmesh.ops.inset_region(bm,faces=top,thickness=7.,depth=0); bmesh.ops.translate(bm,verts=list({v for f in top for v in f.verts}),vec=(0,0,-15)); bm.to_mesh(me); bm.free()
         for lp in me.uv_layers[0].data: lp.uv=(lp.uv[0]+9,lp.uv[1]+12)
-        inst('bld',me,cl,(x,y,11.9),(0,0,round(a/(math.pi/8))*math.pi/8),1.)
+        return me
+    MH=[house(w,l,24) for w in (36,44,50) for l in (40,48,52)]
+    for gx in range(-32,33):
+        for gy in range(-30,33):
+            x,y=gx*62+(10 if gy%5==0 else 0),gy*64
+            if abs(x)<500 and -500<y<690 or abs(x)<90: continue
+            if R.random()<.05: continue
+            inst('bld',R.choice(MH),cl,(x+R.uniform(-3,3),y+R.uniform(-3,3),11.9+R.uniform(-3,1.5)))
     # the falling treasure
     Z=np.load(os.path.join(ROOT,'sim.npz')); H['T'],K=Z['T'],Z['K']; gc,gr_,gb=gold('coin',.2,90,c),gold('ring',.1,40),gold('bar1k',.2,50,b); gw=gold('whitegold',.1,40,tint=(.8,.78,.74)); grs=gold('rosegold',.12,40,tint=(.95,.5,.3))
-    bm=bmesh.new(); bmesh.ops.create_cone(bm,cap_ends=True,radius1=.0165,radius2=.0165,depth=.0028,segments=72); bmesh.ops.bevel(bm,geom=[e for e in bm.edges if abs(e.verts[0].co.z-e.verts[1].co.z)<1e-6],offset=.0004,segments=2,affect='EDGES'); ul=bm.loops.layers.uv.new('uv')
-    for f in bm.faces:
-        f.smooth=True
-        for lp in f.loops: lp[ul].uv=(lp.vert.co.x/.033+.5,lp.vert.co.y/.033+.5)
-    cm=bpy.data.meshes.new('coin'); bm.to_mesh(cm); bm.free(); cm.materials.append(gc)
+    cm=coin_mesh(gc)
     def torus(m,flat):
         vs=[];fs=[];n,k=64,14
         for i in range(n):
@@ -125,10 +134,11 @@ def build(cl):
         for x in range(NB):
             for y in range(NB):
                 if x in (0,NB-1) or y in (0,NB-1) or k==NB-1: H['bl'].append((inst('pal',bk,cl),(x-NB/2+.5)*B,(y-NB/2+.5)*B,(k+.5)*B,(k+R.uniform(0,.95)+(y*.03))/NB))
-    q=NT('cube'); tc=q.n('TexCoord').outputs['Object']; n1=q.noise(.22,3,.5,tc); n2=q.noise(3.,5,.6,tc); q.set(Base_Color=q.mix(n1,GOLD,(1.,.55,.12)),Metallic=1.,Roughness=q.math('ADD',q.math('MULTIPLY',n2,.10),.07),Normal=q.bump(n2,.10,.02,q.bump(n1,.35,.25)))
+    q=NT('cube'); tc=q.n('TexCoord').outputs['Object']; n1=q.noise(.22,3,.5,tc); n2=q.noise(3.,5,.6,tc); q.set(Base_Color=q.mix(n1,GOLD,(1.,.55,.12)),Metallic=1.,Roughness=q.math('ADD',q.math('MULTIPLY',n2,.10),.07),Normal=q.bump(n2,.05,.02,q.bump(n1,.14,.25)))
     z=q.n('SeparateXYZ'); q.l(q.n('NewGeometry').outputs['Position'],z.inputs[0]); mz=q.val('melt',-1.); ab=q.math('GREATER_THAN',z.outputs[2],mz); hot=q.math('SUBTRACT',1.,q.math('DIVIDE',q.math('SUBTRACT',mz,z.outputs[2]),5.,cl=True),cl=True); q.set(Emission_Color=(1.,.30,.04),Emission_Strength=q.math('MULTIPLY',q.math('POWER',hot,2.5),q.val('hot',0.)))
     tr=q.n('BsdfTransparent'); mx=q.n('MixShader'); q.l(ab,mx.inputs[0]); q.l(q.b.outputs[0],mx.inputs[1]); q.l(tr.outputs[0],mx.inputs[2]); q.l(mx.outputs[0],q.o.inputs[0]); H['cube']=inst('cube',bbox('cube',SIDE,SIDE,SIDE,.28,q.m,5),cl,(0,0,SIDE/2)); H['cm']=q.m
     people(cl); sun('sunP',-118,30,8.5,(1.,.80,.56),cl); return H
+H_P=[]
 def people(cl):
     import glob
     R=random.Random(8); P=[('man',(-4.2,-15.5),160),('suit',(13.6,-13.2),200),('man',(15.2,-12.6),60),('suit',(-15.,-17.),140)]; D={}
@@ -151,9 +161,10 @@ def people(cl):
                 me.materials.append(q.m)
             for o in nw: bpy.data.objects.remove(o,do_unlink=True)
             D[k]=me; print('person',k,'height',round(co[:,2].max()-co[:,2].min(),2))
-        inst('person',D[k],cl,(x,y,0),(0,0,math.radians(rz)))
+        H_P.append(inst('person',D[k],cl,(x,y,0),(0,0,math.radians(rz))))
 def state(H,t,T):       # T: dict of moments
-    f=clamp(t*30,0,len(H['T'])-1.001); i=int(f); u=f-i; a,b=H['T'][i],H['T'][i+1]
+    for o in H_P: o.hide_render=t<T['away']
+    f=clamp((t-T['heap'])*30,0,len(H['T'])-1.001); i=int(f); u=f-i; a,b=H['T'][i],H['T'][i+1]
     for o,p,q in zip(H['it'],a,b):
         l=(p[:3]*(1-u)+q[:3]*u)*.1; o.location=HEAP+V(l); qq=Quaternion(p[3:]).slerp(Quaternion(q[3:]),u); o.rotation_quaternion=qq; o.hide_render=bool(l[2]>1.2 or t>T['away'])
     t0,t1=T['build']

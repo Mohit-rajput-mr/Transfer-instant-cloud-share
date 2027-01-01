@@ -29,18 +29,47 @@ def build(cl,gold):
         for k in range(tn//10): o=inst('slab',me,cl); o.rotation_mode='QUATERNION'; o.rotation_quaternion=M; L_.append(o)
         H['col'].append((L_,nn,tn))
     nn,e,no=frame(*SA); H['sq']=Matrix((e,no,nn)).transposed().to_quaternion(); H['sn']=nn; s=.22
-    H['third']=inst('third',bbox('th',s,s,s/3,.004,gold,3),cl); gm=NT('ghost'); gm.set(Base_Color=(1,.9,.7),Roughness=.04,Transmission_Weight=1.,IOR=1.12,Alpha=.35); H['ghost']=inst('ghost',bbox('gh',s,s,s*2/3-.004,.004,gm.m,3),cl); gm.m.use_backface_culling=False
+    H['third']=inst('third',bbox('th',s,s,s/3,.004,gold,3),cl); gm=NT('ghost'); gm.set(Base_Color=(1,.9,.7),Roughness=.04,Transmission_Weight=1.,IOR=1.04,Alpha=.16); H['ghost']=inst('ghost',bbox('gh',s,s,s*2/3-.004,.004,gm.m,3),cl); gm.m.use_backface_culling=False
     el=NT('edge'); el.set(Base_Color=(0,0,0),Emission_Color=(1,.66,.2),Emission_Strength=1.6); h=s/2; C=[(x*h,y*h) for x,y in ((1,1),(-1,1),(-1,-1),(1,-1))]; G=[]
     for z in (s/3,s):
         for i in range(4): G.append(((*C[i],z),(*C[(i+1)%4],z),.0028))
     for x,y in C: G.append(((x,y,s/3),(x,y,s),.0028))
     H['edge']=beams('edge',G,el.m,cl)
     for o in (H['third'],H['ghost'],H['edge']): o.rotation_mode='QUATERNION'; o.rotation_quaternion=H['sq']
+    flow_build(H,cl,gold); H['guess']=inst('guess',bbox('guess',1,1,1,.006,gold,3),cl); H['guess'].rotation_mode='QUATERNION'; nn,e,no=frame(*PARIS); H['guess'].rotation_quaternion=Matrix((e,no,nn)).transposed().to_quaternion(); H['gn']=nn
     st=NT('star'); st.set(Base_Color=(0,0,0),Emission_Color=(.9,.94,1),Emission_Strength=1.4); R=random.Random(3); G=[]
     for _ in range(1500): v=V((R.gauss(0,1),R.gauss(0,1),R.gauss(0,1))).normalized()*60; w=R.choice([.03,.04,.05,.09]); G.append((v,v+V((w,0,0)),w))
     beams('stars',G,st.m,cl); H['sun']=sun('sunG',0,0,4.2,(1,.96,.9),cl,1.); H['fill']=sun('fillG',0,0,.7,(.6,.75,1),cl,40.); return H
+PARIS=(48.86,2.30)
+def flow_build(H,cl,gold):       # gold leaving towns on every continent, along great circles to Paris; a comet-like grain train per route
+    from PIL import Image
+    im=np.asarray(Image.open(A('earth.jpg')).resize((1440,720)).convert('RGB'),float); R=random.Random(21); F=[]; n1=ll(*PARIS)
+    box=[(-35,35,-18,50),(36,60,-10,45),(5,55,60,140),(8,35,70,90),(-10,20,95,125),(-38,-12,114,153),(-50,10,-80,-36),(15,50,-122,-70),(50,65,-130,120)]
+    gm=NT('grain'); gm.set(Base_Color=GOLD,Metallic=1.,Roughness=.25,Emission_Color=(1.,.62,.16),Emission_Strength=.9); me=bbox('grain',.0125,.0062,.0034,.0009,gm.m,1); ln=[]
+    while len(F)<430:
+        a=R.choice(box); la,lo=R.uniform(a[0],a[1]),R.uniform(a[2],a[3]); px=im[int((90-la)*4)%720,int((lo+180)*4)%1440]
+        if px[2]-px[0]>8: continue
+        n0=ll(la,lo); w=math.acos(clamp(n0.dot(n1),-1,1))
+        if w<.06: continue
+        F.append((n0,w,R.uniform(0,1.2),.05+.17*w*R.uniform(.7,1.2),[inst('gr',me,cl) for _ in range(9)]))
+    for f in F:
+        for o in f[4]: o.rotation_mode='QUATERNION'
+    H['flow']=F; H['n1']=n1
+def flow_state(H,t,t0,on):
+    n1=H['n1']
+    for n0,w,d,h,O in H['flow']:
+        for i,o in enumerate(O):
+            u=(t-t0-d*.55-i*.085)/(1.15+.55*w); 
+            if not on: o.hide_render=True; continue
+            u=u%1.25 if u>0 else -1; o.hide_render=not 0<u<1
+            if 0<u<1:
+                def P(u): k=u*u*(3-2*u); return (n0*math.sin((1-k)*w)+n1*math.sin(k*w))/math.sin(w)*(1.004+h*4*k*(1-k))
+                p=P(u); o.location=p; o.rotation_quaternion=(P(min(1,u+.01))-P(u-.01)).to_track_quat('X','Z'); o.scale=(1+.0*i,)*3
+def guess_state(H,t,T):
+    o=H['guess']; a=S(T['g1'],T['g1']+.5,t); b=sm((t-T['g2'])/1.5); c=S(T['no']+.75,T['no']+1.35,t); s=(.155*a+(1.121-.155)*b)*(1-c)+.0012*c; o.hide_render=not(T['g1']<t<T['C5']) or s<.0011; bot=math.sqrt(max(.05,1-s*s/2)); o.scale=(s,)*3; o.location=H['gn']*(bot+s/2)
 # camera: (lat, lon it looks at, lat, lon it stands over, distance)
 def state(H,t,T):
+    flow_state(H,t,T['C3h'],t<T['C4p']); guess_state(H,t,T)
     for (L_,n,tn),t0 in zip(H['col'],T['col']):
         u=(t-t0)/1.15; k=(1-(1-clamp(u))**3)*len(L_)
         for i,o in enumerate(L_): d=clamp(k-i); o.hide_render=d<=0 or t>T['q']; o.location=n*(1+(i+.5)*10*HT+(1-d)*.05)
