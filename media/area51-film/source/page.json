@@ -5,13 +5,27 @@
   "poster": "/_blob/8e975ca6adad7cc9ab6f97381d749c50",
   "full": {
    "file": "area-51-most-secret-base-1080p.mp4",
-   "parts": [],
-   "total": 0
+   "parts": [
+    "/_blob/13e9c33c4dbfb1b24b5dfff9ceee7580",
+    "/_blob/c88697c19461bae2e059562041b4315d",
+    "/_blob/c32d5dea1a2ff3e4ead05f6ed8c4d491",
+    "/_blob/53532e8f8ec548753f9b13a7cb697dc7",
+    "/_blob/341b30080fe2a9864ee6fbfc44374fac",
+    "/_blob/43f6af0928e240ddf0b9dfbf099f6f63",
+    "/_blob/080e5e4a7351df724ee130501ce10b30",
+    "/_blob/c7ca1572424bfff1b7d2381e562e23ac",
+    "/_blob/8d56761a5dadbe595e6bc6169802697d",
+    "/_blob/31dd65b28bae0f9abe50086a8adea8d1",
+    "/_blob/93888a449d97d6ec6ce1c5dc243ad457"
+   ],
+   "total": 311970290
   },
   "small": {
    "file": "area-51-most-secret-base-720p.mp4",
-   "parts": [],
-   "total": 0
+   "parts": [
+    "/_blob/207219a34fee55d13679c2b1c9a26ed5"
+   ],
+   "total": 29230396
   }
  },
  "thumbs": [
