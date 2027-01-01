@@ -60,22 +60,32 @@ def draw(im,o):
                 if i!=act and o['col'][act][2]: X2,Y2=P(o['col'][act][2]); X2=max(190*k,min(W-190*k,X2)); al*=1 if abs(Y2-y)>170*k else max(0,min(1,(abs(X2-x)/k-250)/70))      # the old label leaves before the two touch
                 txt(x/k,y/k-92,nm,58 if i==act else 40,WH,al); txt(x/k,y/k-34,f'{int(round(tn*u/10)*10)} tonnes',50 if i==act else 34,Y,al)
         a=S(T['sa'],T['sa']+.4,t); txt(540,225,'SOUTH AFRICA',104,WH,S(T['sname'],T['sname']+.25,t)); b=S(T['third'],T['third']+.35,t); txt(540,345,'about 1/3 of all gold ever found',52,Y,b)
-    if sg==9:
-        txt(540,240,'WHICH RIVERS?',112,Y,S(C[9]+.1,C[9]+.4,t))
-        for i,(p,v) in enumerate(o['q']):
-            a=S(C[9]+.05+i*.06,C[9]+.3+i*.06,t)
-            if p and v and a>0: x,y=P(p); r=(37+4*math.sin(t*6+i))*k*a; d.ellipse((x-r,y-r,x+r,y+r),fill=(20,14,2,215),outline=Y+(255,),width=int(5*k)); txt(x/k,y/k,'?',52*a,Y,a,st=1)
+    if s in ('core','mount') or (s=='tree' and t>C[15]+.5): txt(540,1500,'gold specks enlarged' if s=='tree' else 'illustration',34,DIM,1.,st=3,w=600)
+    R1,R2=C[9],C[-2]      # the gold indicators: seven questions, no answers
+    if s=='core':
+        a=S(C[8]+.4,C[8]+.7,t)*(1-S(T['land']-.2,T['land'],t)); txt(540,200,'GOLD INSIDE',100,WH,a); txt(540,315,'THE EARTH',112,Y,a); a=S(T['land'],T['land']+.3,t); txt(540,190,'ENOUGH TO COVER',80,WH,a); txt(540,290,'ALL THE LAND',104,Y,a); txt(540,390,'about 50 cm (20 in) deep',56,WH,S(T['knee'],T['knee']+.3,t))
+    if R1<=t<R2:
+        NAMES=('WHICH MOUNTAINS?','WHICH ROCKS?','WHICH SOIL COLOR?','WHICH CHEMICAL?','WHICH SIDE?','HOW DEEP?','WHICH TREES?'); Z=T['sg']; n=sum(t>=z for z in Z)-1; off=S(R2-.15,R2,t); a=S(R1+.4,R1+.8,t)*(1-S(T['ind']-.15,T['ind']+.05,t)); txt(540,230,'HIDDEN IN THE',84,WH,a); txt(540,340,'MOUNTAINS',120,Y,a)
+        a=S(T['ind'],T['ind']+.3,t); txt(540,180,'GOLD INDICATORS',88,Y,a)
+        for q in range(7):
+            g=S(T['ind']+.15+q*.07,T['ind']+.4+q*.07,t); on=q<=n; r=(46+(7*math.exp(-3*(t-Z[q])) if on else 0))*k*g; x=540+(q-3)*128
+            if g>0: d.ellipse((x*k-r,292*k-r,x*k+r,292*k+r),fill=(Y if on else (18,16,12))+(int(225*a),),outline=Y+(int(255*a),),width=int(4*k)); txt(x,294,str(q+1) if on else '?',54*g,(20,14,0) if on else Y,a,st=0 if on else 2)
+        m=S(T['meet'],T['meet']+.3,t)
+        for q in range(7):
+            e=C[10+q]; b=S(Z[q],Z[q]+.2,t)*(1-S(e-.02,e,t)); txt(540,425,NAMES[q],96 if len(NAMES[q])<16 else 88,WH,b)
+        txt(540,425,'ALL 7 IN ONE PLACE',84,WH,m*(1-S(T['feet']-.2,T['feet'],t))); txt(540,425,'GOLD UNDER YOUR FEET?',72,WH,S(T['feet'],T['feet']+.25,t))
+        if o.get('q') and (s!='mount' or n>=0) and m<=0:
+            z0=Z[max(0,n)]
+            for q,p in enumerate(o['q']):
+                b=S(z0+.1+q*.08,z0+.35+q*.08,t)
+                if p and b>0 and -.1<p[0]<1.1 and .28<p[1]<.68:
+                    x,y=P(p)
+                    if s=='chem': txt(x/k,y/k-30,'?',70*b,Y,b)
+                    else: r=(44+4*math.sin(t*6+q))*k*b; y-=40*k; d.ellipse((x-r,y-r,x+r,y+r),fill=(20,14,2,215),outline=Y+(255,),width=int(5*k)); txt(x/k,y/k,'?',60*b,Y,b,st=1)
+        if o.get('z') is not None and o['i']==14:
+            m_=max(0,-o['z']); b=S(.1,.5,m_); txt(820,960,f'{m_:.0f} m' if m_<5.6 else '? m',120,Y,b)
     if s=='river':
-        a=S(T['five'],T['five']+.35,t)*(1-S(C[10]-.01,C[10],t)) if t<C[10] else 0
-        if a>0:
-            op=S(T['a15']+.1,T['a15']+.5,t); late=S(T['a16'],T['a16']+.4,t); txt(540,190,'5 SIGNS OF GOLD',76,WH,a)
-            for i in range(5):
-                x=540+(i-2)*178; g=S(T['five']+i*.13,T['five']+.3+i*.13,t); on=i==0 and op>.5; r=(66+(5*math.sin(t*7+i) if late and i else 0))*k*g
-                if g>0: d.ellipse((x*k-r,330*k-r,x*k+r,330*k+r),fill=(Y if on else (18,16,12))+(int(225*a),),outline=Y+(int(255*a),),width=int(5*k)); txt(x,332,'1' if on else '?',84*g,(20,14,0) if on else Y,a,st=0 if on else 2)
-            txt(540,455,'1. BEHIND THE BIG ROCKS',60,Y,a*op*(1-late)); txt(540,455,'THE OTHER 4?',84,Y,a*late)
-        g=S(T['a15e']-.6,T['a15e'],t)*(1-S(T['a16']+.3,T['a16']+.7,t))
-        if o.get('spot') and g>0: x,y=P(o['spot']); ln((x+70*k,y-90*k),(x+190*k,y-230*k),w=5,al=g); txt(x/k+215,y/k-262,'GOLD',76,Y,g)
-        if t>=C[10]:
+        if t>=C[-2]:
             a=S(T['full'],T['full']+.3,t); pill(540,300,900,150,(190,18,18,240),a); x,y=160*k,300*k
             if a>0: d.ellipse((x-44*k,y-44*k,x+44*k,y+44*k),fill=(255,255,255,int(255*a))); d.polygon([(x-13*k,y-22*k),(x-13*k,y+22*k),(x+25*k,y)],fill=(190,18,18,int(255*a)))
             txt(592,302,'FULL VIDEO ON YOUTUBE',52,WH,a,st=0); a=S(T['link'],T['link']+.3,t); txt(540,440,'LINK IN BIO',92,Y,a); a=S(T['subs'],T['subs']+.3,t); pu=1+.03*math.sin(t*8); pill(540,1560,620*pu,130*pu,(255,200,64,255),a); txt(540,1562,'SUBSCRIBE',76*pu,(20,14,0),a,st=0)

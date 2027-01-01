@@ -26,7 +26,7 @@ def whoosh(t,d,g,a=300,b=5000,peak=.5,pan=(0,0)):      # t = the loudest moment
 def boom(t,g,f=38,dec=2.4): q=tt_(1.9); put(fx,np.sin(TAU*np.cumsum(f+110*np.exp(-q*16))/SR)*np.exp(-q*dec),t,.62*g); put(fx,lp(R.standard_normal(len(q)),2200)*np.exp(-q*6),t,.24*g)
 def pop(t,f=900,g=.12): q=tt_(.14); put(fx,np.sin(TAU*(f*q+f*2*q*q))*np.exp(-q*30),t,g)
 def ding(t,g=.12,ms=(76,83,88)): [put(fx,bell(hz(m),1.8,2.6),t+i*.05,g,(-.3,.3,0)[i%3]) for i,m in enumerate(ms)]
-H2,H3,G1,P1,G2,P2,G3,R1,G4,R2=C[1:11]; no=K['no']
+H2,H3,G1,P1,G2,P2,G3,R1=C[1:9]; no=K['no']
 # 1 gold takes off: wonder that grows, then the melting
 pad([45,52,57,61],0,G1+.2,.20,700,.8,.4); pad([45,52,57,61,64],G1,P1+.2,.25,1500,.2,.4); pad([43,50,55,59,62],P1,K['build'][1]+.2,.24,1200,.2,.4); pad([41,48,53,57,60],K['build'][1],G2+.1,.27,1700,.2,.3)
 for i,a in enumerate(np.arange(.3,G2-.3,.268)):       # a running figure, brighter with every scene
@@ -56,17 +56,29 @@ pad([38,45,50,54,57],G3,K['sa'],.23,1100,.3,.3); pad([34,41,46,50,53],K['sa'],R1
 for i,a in enumerate(np.arange(G3+.2,R1-.2,.469)): q=tt_(.3); put(mus,np.sin(TAU*np.cumsum(46+90*np.exp(-q*40))/SR)*np.exp(-q*11),a,.24); put(mus,bell(hz([62,66,69,74][i%4]-(4 if a>K['sa'] else 0)),.5,8),a+.234,.05,.5*(-1)**i)
 for c,n in zip(K['col'],(38,31,28)): [put(fx,BR[j%12],c+1.15*(1-(1-j/n)**(1/3)),.085*(1+.4*j/n),.2) for j in range(n)]; whoosh(c-.25,.8,.2)
 whoosh(K['sa'],1.1,.35); boom(K['third']+.15,.95); many(BR,K['third'],K['third']+.7,40,.07)
-# 5 the river: real water, a low secret
-w=np.clip((T-R1)*2.5,0,1)*np.clip((G4-T)*5,0,1)+np.clip((T-R2)*2.5,0,1); sw=1+.25*np.sin(TAU*.31*T)+.18*np.sin(TAU*.83*T+1)
+# 5a the Earth opens
+c=K['cut']; M0=C[9]; pad([33,40,45,52],R1,c+.7,.24,700,.1,.3); pad([45,52,57,61,64,69],c+.7,M0+.1,.28,1500,.3,.3); d=.75; q=tt_(d); put(fx,bp(W[:len(q)],2500,9000)*np.minimum(1,q/.05)*(1-q/d)**.6,c,.30); ding(c+.05,.07,(88,93,100)); boom(c+.8,1.0); q=tt_(1.9); put(fx,lp(W[:len(q)],240)*np.sin(np.pi*q/1.9),c+.7,1.1); put(fx,bp(W[:len(q)],500,1800)*np.sin(np.pi*q/1.9)**2*(R.random(len(q))>.93),c+.7,.9)      # crack and deep rumble
+many(BR,c+1.,c+2.6,90,.06); many(CL,c+1.1,M0,150,.05); ding(K['land'],.08,(81,85,88)); whoosh(M0,.8,.3,300,5000); ding(M0+.45,.09,(76,81,85,88))
+for i,a in enumerate(np.arange(c+1.3,M0-.2,.268)): put(mus,bell(hz([69,73,76,81,85,81,76,73][i%8]),.6,6),a,.05,.5*(-1)**i)
+# 5 the gold indicators: a low pulse that climbs one step with every question; each place has its own sound
+M1,K1,S1,Q1,V1,D1,T1,D2,R2=C[9:18]
+w=np.clip((T-V1)*5,0,1)*np.clip((D1-T)*6,0,1)+np.clip((T-R2)*2.5,0,1); sw=1+.25*np.sin(TAU*.31*T)+.18*np.sin(TAU*.83*T+1)
 for k,s in ((0,0),(1,9000)): z=np.roll(W[:N],s); fx[k]+=(bp(z,350,1500)*.10+bp(z,1800,6000)*.032)*w*sw
 for _ in range(int(7*DU)):
-    a=R.uniform(R1,DU-.3)
-    if G4<a<R2: continue
+    a=R.uniform(M1,DU-.3)
+    if not (V1<a<D1 or a>R2): continue
     f=R.uniform(420,1500); q=tt_(.07); put(fx,np.sin(TAU*(f*q+f*4*q*q))*np.exp(-q*55)*np.minimum(1,q/.004),a,.035*R.uniform(.3,1),R.uniform(-.8,.8))
-pad([38,45,53,57],R1,G4,.19,600,.5,.2); pad([38,45,50,53,56],G4-.05,R2,.25,1000,.05,.2)
-for i,a in enumerate(np.arange(R1+.4,R2-.1,.75)): q=tt_(.25); hb=np.sin(TAU*np.cumsum(44+40*np.exp(-q*30))/SR)*np.exp(-q*14); put(mus,hb,a,.34); put(mus,hb,a+.17,.2); put(mus,bell(hz([74,77,81,80][i%4]),1.6,3),a+.375,.035,.5*(-1)**i)
-[pop(K['five']+i*.13+.05,700+110*i,.13) for i in range(5)]; ding(K['a15']+.35,.11); ding(K['a15e']-.3,.09,(88,93,97)); [pop(K['a16']+i*.09,520+60*i,.10) for i in range(4)]
-whoosh(G4,.8,.3); [pop(G4+.1+i*.06,640+40*(i%5),.08) for i in range(10)]; q=tt_(R2-G4); put(fx,bp(W[:len(q)],700,8000)*(q/q[-1])**3,G4,.2)
+wi=(np.clip((T-M1)*1.5,0,1)*np.clip((K1-T)*5,0,1))*(1+.5*np.sin(TAU*.23*T)); [fx[k].__iadd__(bp(np.roll(W[:N],k*7000),200,900)*.10*wi) for k in (0,1)]      # mountain wind
+pad([38,45,50,57],M1,K['sg'][0]+.1,.21,800,.5,.4)
+for i,(x,y) in enumerate(zip([M1+0]+[K1,S1,Q1,V1,D1,T1],[K1,S1,Q1,V1,D1,T1,D2])):
+    if i: pad([m+i for m in (38,45,50,53)],x,y+.1,.20,800+130*i,.08,.15)
+for i,a in enumerate(np.arange(M1+.4,R2-.1,.5)): q=tt_(.25); g=.6 if a<K['sg'][0] else 1; put(mus,np.sin(TAU*np.cumsum(44+40*np.exp(-q*30))/SR)*np.exp(-q*14),a,.34*g); put(mus,bell(hz([74,77,81,80][i%4]+min(6,sum(a>z for z in K['sg'])-1)),.5,8),a+.25,.04*g,.5*(-1)**i)
+[pop(K['ind']+.15+i*.07,640+70*i,.10) for i in range(7)]; ding(K['ind'],.09)
+for i,z in enumerate(K['sg']): ding(z,.085,(76+i,83+i)); 
+for c in (K1,S1,Q1,V1,D1,T1): whoosh(c,.55,.24,300,5000,.5,(-.4,.4))
+[put(fx,lp(R.standard_normal(int(.10*SR)),3500)*np.exp(-tt_(.10)*40),S1+.15+.22*i,.14,-.5+.33*i) for i in range(4)]      # soil
+many(CL,Q1+.1,Q1+.9,9,.045); d=T1-D1-.3; q=tt_(d); put(fx,lp(W[:len(q)],420)*np.minimum(1,q/.4)*np.clip((d-q)*6,0,1),D1+.35,.40)
+many(CL,T1+.6,T1+1.5,14,.05); d=K['feet']-D2-.3; q=tt_(d); put(fx,bp(W[:len(q)],200,2600)*(q/d)**2,D2+.3,.35); pad([45,52,57,61,64],D2,R2+.1,.26,1300,.3,.2); boom(K['feet']+.1,.95); many(BR,K['feet']+.1,K['feet']+.9,40,.07); many(CL,K['feet']+.1,K['feet']+1.,50,.05)
 # 6 follow
 boom(R2+.05,.7); pad([45,52,57,61,64],R2,K['subs'],.25,1500,.05,.3); pad([38,50,57,62,66,69],K['subs']-.1,DU,.27,1900,.2,1.)
 for i,a in enumerate(np.arange(R2+.1,DU-.6,.268)): put(mus,bell(hz([69,73,76,81,85,81,76,73][i%8]+(5 if a>K['subs'] else 0)-(0)),.6,6),a,.055,.5*(-1)**i)
@@ -76,5 +88,5 @@ vo=np.zeros(N)
 for l in J['lines']:
     y,sr=sf.read(f"vo/{l['key']}.wav"); y=resample_poly(y,SR,sr); i=int(l['at']*SR); y=y[:N-i]; vo[i:i+len(y)]+=y/np.sqrt((y[np.abs(y)>.02]**2).mean())*.15
 env=np.convolve(np.abs(vo)>.01,np.ones(4800)/4800,'same'); env=np.convolve(env,np.ones(7200)/7200,'same'); duck=1-.60*np.clip(env*2.5,0,1)
-mix=(mus*.85+fx*.9)*duck+vo*1.5; mix*=np.clip((DU-T)/.9,0,1); mix=np.tanh(mix*1.05)*.93; print('peak',round(abs(mix).max(),3)); [print(n,round(float(mix[:,int(a*SR):int(b*SR)].std()),3),round(float((mus+fx)[:,int(a*SR):int(b*SR)].std()),3)) for n,a,b in (('home',0,H2),('chest',H2,H3),('vault',H3,G1),('flow',G1,P1),('melt',P1,G2),('guess',G2,no),('fall',no,P2),('real',P2,G3),('map',G3,R1),('river',R1,G4),('end',R2,DU))]
+mix=(mus*.85+fx*.9)*duck+vo*1.5; mix*=np.clip((DU-T)/.9,0,1); mix=np.tanh(mix*1.05)*.93; print('peak',round(abs(mix).max(),3)); [print(n,round(float(mix[:,int(a*SR):int(b*SR)].std()),3),round(float((mus+fx)[:,int(a*SR):int(b*SR)].std()),3)) for n,a,b in (('home',0,H2),('chest',H2,H3),('vault',H3,G1),('flow',G1,P1),('melt',P1,G2),('guess',G2,no),('fall',no,P2),('real',P2,G3),('map',G3,R1),('core',R1,C[9]),('signs',C[9],R2),('end',R2,DU))]
 sf.write('score.wav',mix.T,SR,subtype='PCM_16')

@@ -1,6 +1,6 @@
 # when each line is spoken; line n2 ("Every ring. Every coin. Every bar.") is cut in three so each picture gets its moment
 import json,os,re,soundfile as sf,numpy as np
-S=json.load(open('script.json')); G=dict(n1=.75,n2a=.35,n2b=1.0,n2c=.95,n3=1.0,n4=2.0,n5=1.25,n6=.65,n7=1.45,n8=1.45,n9=1.7,n10=.7,n11=1.1,n12=1.,n13=1.,n14=.5,n15=.6,n16=1.3,n17=.5); t=0; R=[]
+S=json.load(open('script.json')); G=dict(n1=.75,n2a=.35,n2b=1.0,n2c=.95,n3=1.0,n4=2.0,n5=1.25,n6=.65,n7=1.45,n8=1.45,n9=1.7,n10=.7,n11=1.1,n12=1.,n13=1.,e1=.75,e2=.7,n14=.6,n15=1.,n16=1.05,n17=1.05,n18=1.05,n19=1.05,n20=1.05,n21=1.15,n22=1.35,n23=.9,n24=.5); t=0; R=[]
 def show(text,w):       # script words on the spoken clock: matching words are anchors, number words in between share the gap
     import difflib
     X=text.split(); w=[[a.strip(),b,c] for a,b,c in w]; n=lambda q:re.sub(r'[^a-z0-9]','',q.lower()); m=[None]*len(X)
