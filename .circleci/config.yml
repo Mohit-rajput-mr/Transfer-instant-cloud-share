@@ -4,7 +4,7 @@ parameters:
   render: { type: boolean, default: false }
   first: { type: integer, default: 0 }        # the first chunk of media/gold-film/circle.json
   nodes: { type: integer, default: 30 }       # machines side by side, one chunk each
-  spp: { type: integer, default: 40 }
+  spp: { type: integer, default: 24 }
   rs: { type: string, default: "1" }
 jobs:
   idle:

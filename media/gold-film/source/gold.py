@@ -65,7 +65,7 @@ def overlay(t,s):       # what comp.py needs: places on the picture
     if s=='globe': o['paris']=project(globe.ll(*globe.PARIS,1.)); o['seg']=seg(t); o['gc']=project(H['globe']['guess'].location)
     return o
 def render(t,path,rs,spp):
-    sc=bpy.context.scene; s=state(t); sc.render.resolution_percentage=int(rs*100); sc.cycles.samples=spp; sc.cycles.seed=int(t*FPS)%1000; sc.render.filepath=path; json.dump(overlay(t,s),open(path[:-4]+'.json','w')); bpy.ops.render.render(write_still=True)
+    sc=bpy.context.scene; s=state(t); sc.render.resolution_percentage=int(rs*100); sc.cycles.samples=max(1,round(spp*(.67 if s=='river' else 1))); sc.cycles.adaptive_threshold=.05; sc.cycles.seed=int(t*FPS)%1000; sc.render.filepath=path; json.dump(overlay(t,s),open(path[:-4]+'.json','w')); bpy.ops.render.render(write_still=True)
 if __name__=='__main__':
     import time; m=sys.argv[1]
     if m=='still':
