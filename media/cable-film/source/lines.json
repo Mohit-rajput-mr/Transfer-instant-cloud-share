@@ -1,0 +1,29 @@
+{
+ "lines": [
+  {
+   "key": "l1",
+   "text": "When the internet crosses an ocean, it travels as light, inside a cable like this.",
+   "at": 0.35,
+   "dur": 5.773
+  },
+  {
+   "key": "l2",
+   "text": "If one flash of light had to race down every single one, how long would it take?",
+   "at": 6.62,
+   "dur": 5.453
+  },
+  {
+   "key": "l3",
+   "text": "Eight seconds.",
+   "at": 35.8,
+   "dur": 1.037
+  },
+  {
+   "key": "l4",
+   "text": "That is enough cable to circle the Earth thirty-seven times.",
+   "at": 37.49,
+   "dur": 4.344
+  }
+ ],
+ "duration": 43.83
+}

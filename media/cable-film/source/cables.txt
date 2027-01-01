@@ -1,0 +1,385 @@
+# name | landings in order (Town.CC once, then Town); ';' starts a branch
+MAREA | Virginia Beach.US > Sopelana.ES
+Dunant | Virginia Beach > Saint-Hilaire-de-Riez.FR
+Grace Hopper | Bellport.US > Bude.GB ; Bude > Sopelana
+Amitié | Lynn.US > Bude ; Bude > Le Porge.FR
+Havfrue/AEC-2 | Wall.US > Blaabjerg.DK ; Blaabjerg > Lecanvey.IE ; Blaabjerg > Kristiansand.NO
+AEC-1 | Shirley.US > Killala.IE
+Apollo North | Shirley > Bude
+Apollo South | Manasquan.US > Lannion.FR
+AC-1 | Shirley > Sennen.GB > Beverwijk.NL > Westerland.DE > Shirley
+AC-2 Yellow | Bellport > Bude
+TGN Atlantic | Wall > Highbridge.GB ; Wall > Highbridge
+FLAG Atlantic-1 | Northport.US > Sennen ; Long Beach NY.US > Plerin.FR ; Sennen > Plerin
+Hibernia Atlantic | Lynn > Halifax.CA > Southport.GB > Dublin.IE ; Halifax > Lynn ; Dublin > Halifax ; Southport > Coleraine.GB
+GTT Express | Halifax > Cork.IE > Brean.GB
+Columbus-III | Hollywood FL.US > Ponta Delgada.PT > Carcavelos.PT > Conil de la Frontera.ES > Mazara del Vallo.IT
+Greenland Connect | Milton.CA > Nuuk.GL > Qaqortoq.GL > Landeyjasandur.IS
+Greenland Connect North | Nuuk > Maniitsoq.GL > Sisimiut.GL > Aasiaat.GL
+FARICE-1 | Seydisfjordur.IS > Funningsfjordur.FO > Dunnet.GB
+DANICE | Landeyjasandur > Blaabjerg
+IRIS | Thorlakshofn.IS > Galway.IE
+SHEFA-2 | Torshavn.FO > Sandwick.GB > Kirkwall.GB > Banff.GB
+Nuvem | Myrtle Beach.US > Hamilton.BM > Ponta Delgada > Sines.PT
+EllaLink | Fortaleza.BR > Praia.CV > Funchal.PT > Sines ; Praia > Nouadhibou.MR
+Challenger Bermuda-1 | Charlestown RI.US > Hamilton
+Gemini Bermuda | Manasquan > Hamilton
+CBUS | Hamilton > Tortola.VG
+GlobeNet | Tuckerton.US > Hamilton > Fortaleza ; Tuckerton > Boca Raton.US > Maiquetia.VE > Fortaleza > Rio de Janeiro.BR > Praia Grande.BR ; Maiquetia > Barranquilla.CO
+Malbec | Praia Grande > Porto Alegre.BR > Las Toninas.AR ; Praia Grande > Rio de Janeiro
+SAm-1 | Boca Raton > San Juan.PR > Fortaleza > Salvador.BR > Rio de Janeiro > Santos.BR > Las Toninas ; Valparaiso.CL > Arica.CL > Lurin.PE > Mancora.PE > Salinas.EC > Puerto San Jose.GT ; Puerto Barrios.GT > Boca Raton ; San Juan > Barranquilla ; San Juan > Punta Cana.DO
+SAC | Saint Croix.VI > Fortaleza > Rio de Janeiro > Santos > Las Toninas ; Valparaiso > Lurin > Buenaventura.CO > Fort Amador.PA ; Colon.PA > Puerto Viejo.VE > Saint Croix
+Mid-Atlantic Crossing | Shirley > Saint Croix > Hollywood FL > Shirley
+Pan-American Crossing | Fort Amador > Unqui.CR > Tijuana.MX > Grover Beach.US ; Unqui > Mazatlan.MX > Tijuana
+Seabras-1 | Wall > Praia Grande
+Monet | Boca Raton > Fortaleza > Praia Grande
+BRUSA | Virginia Beach > San Juan > Fortaleza > Rio de Janeiro
+AMX-1 | Jacksonville.US > Miami.US > Cancun.MX > Puerto Barrios > Cartagena.CO > Barranquilla > Puerto Plata.DO > San Juan > Fortaleza > Salvador > Rio de Janeiro ; Miami > San Juan ; Puerto Barrios > Limon.CR > Cartagena
+Firmina | Myrtle Beach > Praia Grande > Punta del Este.UY > Las Toninas
+Tannat | Santos > Maldonado.UY > Las Toninas
+Bicentenario | Maldonado > Las Toninas
+Unisur | Florianopolis.BR > Maldonado > Las Toninas
+ARBR | Praia Grande > Las Toninas
+Junior | Rio de Janeiro > Santos
+Atlantis-2 | Las Toninas > Rio de Janeiro > Fortaleza > Praia > El Medano.ES > Lisbon.PT ; Praia > Dakar.SN
+Brazilian Festoon | Natal.BR > Joao Pessoa.BR > Recife.BR > Maceio.BR > Aracaju.BR > Salvador > Ilheus.BR > Porto Seguro.BR > Vitoria.BR > Macae.BR > Rio de Janeiro
+SACS | Fortaleza > Luanda.AO
+SAIL | Fortaleza > Kribi.CM
+Americas-II | Hollywood FL > San Juan > Saint Croix > Fort-de-France.MQ > Port of Spain.TT > Cayenne.GF > Fortaleza ; Saint Croix > Willemstad.CW > Camuri.VE
+Kanawa | Kourou.GF > Fort-de-France
+SG-SCS | Georgetown.GY > Paramaribo.SR > Port of Spain
+Curie | El Segundo.US > Valparaiso ; El Segundo > Balboa.PA
+Mistral | Puerto San Jose > Salinas > Lurin > Arica > Valparaiso
+PCCS | Jacksonville > San Juan > Tortola ; San Juan > Willemstad > Oranjestad.AW > Cartagena > Maria Chiquita.PA ; Balboa > Manta.EC
+Prat | Arica > Iquique.CL > Antofagasta.CL > Caldera.CL > La Serena.CL > Valparaiso > Concepcion.CL > Puerto Montt.CL
+FOS Quellon-Chacabuco | Quellon.CL > Puerto Chacabuco.CL
+Fibra Optica Austral | Puerto Montt > Caleta Tortel.CL > Punta Arenas.CL > Puerto Williams.CL
+ARCOS | North Miami Beach.US > Cancun > Tulum.MX > Ladyville.BZ > Puerto Barrios > Puerto Cortes.HN > Trujillo.HN > Puerto Lempira.HN > Puerto Cabezas.NI > Bluefields.NI > Limon > Maria Chiquita > Ustupo.PA > Cartagena > Riohacha.CO > Punto Fijo.VE > Willemstad > San Juan > Punta Cana > Puerto Plata > Providenciales.TC > Crooked Island.BS > Cat Island.BS > Nassau.BS > North Miami Beach
+Maya-1 | Hollywood FL > Cancun > George Town.KY > Puerto Cortes > Limon > Maria Chiquita > Tolu.CO
+CFX-1 | Boca Raton > Morant Point.JM > Cartagena ; Morant Point > Copa Club.JM
+Colombia-Florida | Boca Raton > Copa Club
+Cayman-Jamaica | George Town > Kingston.JM
+Fibralink | Ocho Rios.JM > Bull Bay.JM > Jacmel.HT > Puerto Plata
+ALBA-1 | La Guaira.VE > Santiago de Cuba.CU > Ocho Rios
+Arimao | Cienfuegos.CU > Fort-de-France
+TCS-1 | San Juan > Santo Domingo.DO > Kingston > Barranquilla
+Antillas 1 | San Juan > Punta Cana > Santo Domingo
+SMPR-1 | San Juan > Philipsburg.SX
+ECFS | Tortola > The Valley.AI > Marigot.MF > Basseterre.KN > Saint John's.AG > Plymouth.MS > Basse-Terre.GP > Roseau.DM > Fort-de-France > Castries.LC > Bridgetown.BB > Kingstown.VC > Saint George's.GD > Port of Spain
+Southern Caribbean Fiber | San Juan > Saint Croix > Basseterre > Basse-Terre > Fort-de-France > Castries > Bridgetown ; Castries > Kingstown > Saint George's > Port of Spain
+Global Caribbean Network | San Juan > Gustavia.BL > Basse-Terre > Roseau
+Taino-Carib | Saint Croix > San Juan
+Bahamas Internet Cable | Boca Raton > Nassau > Freeport.BS > Boca Raton
+Bahamas-2 | Vero Beach.US > Freeport
+BDSNi | Nassau > Cat Island > George Town BS.BS > Crooked Island > Matthew Town.BS > Port-au-Prince.HT
+Deep Blue One | Port of Spain > Georgetown > Paramaribo > Cayenne
+San Andres | San Andres.CO > Tolu
+Gulf of Mexico Fiber | Freeport TX.US > Pascagoula.US
+Aurora GoM | Cancun > Veracruz.MX
+Sea of Cortez | Mazatlan > La Paz.MX > Topolobampo.MX
+Galapagos | Puerto Ayora.EC > Manta
+Southern Cross | Alexandria.AU > Suva.FJ > Kahe Point.US > Morro Bay.US ; Brookvale.AU > Whenuapai.NZ > Spencer Beach.US > Hillsboro.US ; Whenuapai > Takapuna.NZ ; Kahe Point > Spencer Beach
+Southern Cross NEXT | Alexandria > Takapuna > Apia.WS > Hermosa Beach.US ; Suva > Apia ; Nukunonu.TK > Apia ; Tabwakea.KI > Apia
+Hawaiki | Coogee.AU > Mangawhai.NZ > Kapolei.US > Pacific City.US ; Kapolei > Pago Pago.AS
+Telstra Endeavour | Tamarama.AU > Keawaula.US
+Japan-Guam-Australia North | Minamiboso.JP > Piti.GU
+Japan-Guam-Australia South | Piti > Sunshine Coast.AU > Coogee
+Australia-Japan Cable | Shima.JP > Tamuning.GU > Brookvale ; Minamiboso > Tamuning ; Tamuning > Paddington.AU
+PPC-1 | Brookvale > Madang.PG > Piti
+Gondwana-1 | Narrabeen.AU > Noumea.NC > Poindimie.NC > Fayaoue.NC > We.NC
+Gondwana-2 | Noumea > Suva
+Picot-2 | Poindimie > We > Tadine.NC > Noumea
+TGA | Raglan.NZ > Narrabeen
+Coral Sea Cable | Maroubra.AU > Port Moresby.PG ; Port Moresby > Honiara.SB > Auki.SB > Taro.SB
+Kumul Domestic | Port Moresby > Alotau.PG > Popondetta.PG > Lae.PG > Madang > Wewak.PG > Vanimo.PG > Jayapura.ID ; Lae > Kimbe.PG > Rabaul.PG > Kavieng.PG > Lorengau.PG ; Rabaul > Arawa.PG
+APNG-2 | Coogee > Port Moresby
+Interchange Cable 1 | Port-Vila.VU > Suva
+Tonga Cable | Nuku'alofa.TO > Suva
+Tonga Domestic | Nuku'alofa > Pangai.TO > Neiafu.TO
+Tui-Samoa | Apia > Salelologa.WS > Savusavu.FJ > Suva ; Apia > Mata-Utu.WF > Alo.WF
+Savusavu Cable | Savusavu > Suva
+American Samoa-Hawaii | Pago Pago > Apia ; Pago Pago > Keawaula
+Manatua | Apia > Alofi.NU > Amuri.CK > Avarua.CK > Vaitape.PF > Papenoo.PF
+Honotua | Papenoo > Moorea.PF > Fare.PF > Uturoa.PF > Vaitape > Spencer Beach
+Natitua | Papenoo > Rotoava.PF > Rangiroa.PF > Atuona.PF > Taiohae.PF ; Rotoava > Hao.PF
+Natitua Sud | Papenoo > Mataura.PF > Moerai.PF
+HANTRU-1 | Piti > Kolonia.FM > Ebeye.MH > Majuro.MH ; Piti > Weno.FM
+Palau Cable 1 | Koror.PW > Piti
+Yap Spur | Colonia.FM > Koror
+Bulikula | Piti > Suva > Papenoo
+Tuvalu Vaka | Funafuti.TV > Suva
+East Micronesia | Kosrae.FM > Kolonia ; Kosrae > Tarawa.KI > Yaren.NR
+Mariana-Guam | Saipan.MP > Tinian.MP > Rota.MP > Piti
+Atisa | Saipan > Piti
+TGN Pacific | Toyohashi.JP > Hillsboro ; Kamogawa.JP > Hermosa Beach ; Toyohashi > Kamogawa ; Toyohashi > Piti
+Japan-US | Shima > Makaha.US > Morro Bay ; Kitaibaraki.JP > Point Arena.US ; Minamiboso > Makaha ; Point Arena > Morro Bay
+PC-1 | Ajigaura.JP > Mukilteo.US > Grover Beach > Shima > Ajigaura
+Unity | Chikura.JP > Redondo Beach.US
+FASTER | Shima > Chikura > Bandon.US ; Chikura > Tamsui.TW
+TPE | Tamsui > Chongming.CN > Qingdao.CN > Geoje.KR > Chikura > Nedonna Beach.US ; Tamsui > Chikura
+NCP | Chongming > Toucheng.TW > Busan.KR > Chikura > Pacific City
+Jupiter | Shima > Chikura > Hermosa Beach ; Shima > Cloverdale.US ; Hermosa Beach > Daet.PH
+PLCN | El Segundo > Toucheng ; Toucheng > Baler.PH
+SEA-US | Davao.PH > Piti > Makaha > Hermosa Beach ; Manado.ID > Davao
+AAG | Mersing.MY > Changi.SG > Tungku.BN > Lantau.HK > Ballesteros.PH > Tamuning > Keawaula > San Luis Obispo.US ; Si Racha.TH > Vung Tau.VN > Lantau
+Echo | Eureka.US > Piti > Jakarta > Changi ; Piti > Koror
+Bifrost | Winema.US > Grover Beach > Piti > Davao > Manado > Balikpapan.ID > Jakarta.ID > Changi ; Grover Beach > Rosarito.MX
+Topaz | Port Alberni.CA > Vancouver.CA ; Port Alberni > Takahagi.JP > Shima
+CAP-1 | Grover Beach > Makaha > Daet
+TPU | Claveria.PH > Toucheng > Eureka
+Hawaiian Islands Fiber | Lihue.US > Kahe Point > Sandy Beach.US > Kihei.US > Kawaihae.US ; Sandy Beach > Kaunakakai.US > Lanai City.US > Kihei > Hilo.US
+Paniolo | Lihue > Makaha ; Kaunakakai > Kihei > Kawaihae
+TPC Alaska NorthStar | Whittier.US > Valdez.US > Juneau.US > Nedonna Beach
+AKORN | Homer.US > Anchorage.US ; Homer > Florence OR.US
+Alaska United East | Whittier > Juneau > Lynnwood.US
+Alaska United West | Seward.US > Warrenton.US
+Alaska United Southeast | Juneau > Sitka.US > Petersburg.US > Wrangell.US > Ketchikan.US
+Kodiak Kenai | Kodiak.US > Homer > Seward
+Aleutian | Kodiak > Chignik.US > Sand Point.US > King Cove.US > Unalaska.US
+Quintillion | Nome.US > Kotzebue.US > Point Hope.US > Wainwright.US > Utqiagvik.US > Prudhoe Bay.US
+Connected Coast | Vancouver > Port Hardy.CA > Prince Rupert.CA > Masset.CA
+EAC-C2C | Changi > Nasugbu.PH > Lantau > Fangshan.TW > Tamsui > Shanghai.CN > Qingdao > Taean.KR > Busan > Shima > Ajigaura > Chikura > Tamsui ; Changi > Lantau ; Nasugbu > Cavite.PH > Fangshan ; Lantau > Shanghai ; Busan > Chikura
+APCN-2 | Kuantan.MY > Singapore.SG > Lantau > Shantou.CN > Tamsui > Chongming > Busan > Kitaibaraki > Chikura > Batangas.PH > Singapore ; Batangas > Lantau
+FNAL/RNAL | Lantau > Toucheng > Busan > Wada.JP > Lantau
+TGN Intra-Asia | Changi > Vung Tau > Deep Water Bay.HK > Ballesteros > Toyohashi ; Changi > Ballesteros
+ASE | Maruyama.JP > Daet > Lantau > Changi ; Mersing > Changi ; Lantau > Sihanoukville.KH
+SJC | Chikura > Shantou > Lantau > Nasugbu > Tungku > Tuas.SG ; Songkhla.TH > Tuas
+SJC2 | Chikura > Shima > Busan > Shanghai > Tamsui > Fangshan > Lantau > Quy Nhon.VN > Songkhla > Changi ; Sihanoukville > Songkhla
+APG | Kuantan > Changi > Songkhla > Da Nang.VN > Lantau > Toucheng > Chongming > Busan > Maruyama > Shima ; Nanhui.CN > Chongming
+ADC | Chikura > Shanghai > Lantau > Quy Nhon > Si Racha > Tuas ; Shantou > Lantau ; Batangas > Lantau
+Apricot | Minamiboso > Toucheng > Baler > Piti ; Baler > Davao > Balikpapan > Batam.ID > Tuas
+MIST | Tuas > Satun.TH > Ngwe Saung.MM > Chennai.IN > Mumbai.IN
+ALC Asia Link | Changi > Tungku > Batangas > Lantau > Lingshui.CN ; Da Nang > Lingshui
+TVH | Si Racha > Vung Tau > Deep Water Bay
+TSE-1 | Fuzhou.CN > Tamsui
+TDM Penghu | Taoyuan.TW > Magong.TW > Tainan.TW
+Matsu Cable | Tamsui > Nangan.TW
+CSCN Kinmen | Magong > Kinmen.TW
+Sansha | Lingshui > Yongxing.CN
+KJCN | Busan > Fukuoka.JP ; Busan > Kitakyushu.JP
+RJK | Nakhodka.RU > Joetsu.JP ; Nakhodka > Busan ; Joetsu > Busan
+HSCS | Nevelsk.RU > Ishikari.JP
+Sakhalin-Kuril | Yuzhno-Sakhalinsk.RU > Kurilsk.RU > Yuzhno-Kurilsk.RU > Malokurilskoye.RU
+Petropavlovsk-Anadyr | Petropavlovsk-Kamchatskiy.RU > Ugol'nyye Kopi.RU
+Okha-Magadan-Petropavlovsk | Okha.RU > Magadan.RU ; Okha > Ust'-Bol'sheretsk.RU
+Japan Information Highway | Shima > Chikura > Kitaibaraki > Sendai.JP > Hachinohe.JP > Tomakomai.JP > Ishikari > Akita.JP > Joetsu > Kanazawa.JP > Matsue.JP > Fukuoka > Naha.JP > Miyazaki.JP > Kochi.JP > Shima
+Okinawa Cellular | Naha > Kagoshima.JP
+Okinawa Islands | Naha > Miyakojima.JP > Ishigaki.JP > Yonaguni.JP ; Naha > Minamidaito.JP
+Ogasawara | Hachijo.JP > Chichijima.JP ; Hachijo > Minamiboso
+Jeju Cable | Jeju.KR > Jindo.KR ; Jeju > Goheung.KR
+Ulleung | Ulleung.KR > Uljin.KR
+NDTN Philippines | La Union.PH > Batangas > Boracay.PH > Iloilo.PH > Bacolod.PH > Cebu.PH > Cagayan de Oro.PH > Davao ; Cebu > Tacloban.PH > Legazpi.PH > Daet
+Philippine Domestic Submarine | Batangas > Calapan.PH > Coron.PH > Puerto Princesa.PH > Zamboanga.PH > Cotabato.PH > General Santos.PH ; Roxas City.PH > Cebu > Surigao.PH > Cagayan de Oro > Dipolog.PH > Zamboanga
+SKR1M | Cherating.MY > Mersing > Kuching.MY > Bintulu.MY > Miri.MY > Kota Kinabalu.MY
+Jakarta-Kalimantan-Batam-Singapore | Jakarta > Pontianak.ID > Batam > Singapore
+Matrix | Jakarta > Batam > Changi
+B2JS | Jakarta > Pangkal Pinang.ID > Batam > Singapore
+BRCS | Batam > Tanjung Balai Karimun.ID > Dumai
+Jaka2Ladema | Jakarta > Surabaya.ID > Denpasar.ID > Mataram.ID ; Surabaya > Banjarmasin.ID > Makassar.ID > Balikpapan
+Palapa Ring West | Batam > Tarempa.ID > Ranai.ID > Singkawang.ID ; Batam > Tembilahan.ID
+Palapa Ring Middle | Manado > Tahuna.ID > Melonguane.ID > Morotai.ID > Ternate.ID > Luwuk.ID > Kendari.ID > Baubau.ID
+Palapa Ring East | Kupang.ID > Rote.ID > Sabu.ID > Waingapu.ID ; Kupang > Alor.ID > Saumlaki.ID > Tual.ID > Dobo.ID > Timika.ID > Merauke.ID
+SMPCS | Manado > Ternate > Sorong.ID > Manokwari.ID > Biak.ID > Jayapura ; Ternate > Ambon.ID > Fakfak.ID > Timika ; Ambon > Banda.ID > Tual ; Baubau > Ambon ; Makassar > Baubau
+IGG | Dumai.ID > Batam > Jakarta > Surabaya > Denpasar > Makassar > Balikpapan > Tarakan.ID > Manado ; Batam > Singapore
+Mataram-Kupang | Mataram > Sumbawa Besar.ID > Labuan Bajo.ID > Ende.ID > Kupang
+Sumatra Festoon | Medan.ID > Sibolga.ID > Gunungsitoli.ID > Padang.ID > Bengkulu.ID
+Dumai-Melaka | Dumai > Melaka.MY
+BDM | Batam > Dumai > Melaka
+TIS | Songkhla > Changi > Batam
+TSSLS | Kupang > Dili.TL
+Cross Straits | Kuala Terengganu.MY > Songkhla
+Mic-1/Thai Domestic | Si Racha > Chumphon.TH > Ko Samui.TH > Songkhla
+ASC | Perth.AU > Flying Fish Cove.CX > Anyer.ID > Singapore
+Indigo West | Perth > Jakarta > Singapore
+Indigo Central | Perth > Coogee
+SMAP | Perth > Adelaide.AU > Torquay.AU > Maroubra
+Oman Australia Cable | Perth > West Island.CC > Salalah.OM > Muscat.OM ; Diego Garcia.IO > West Island
+DARE1 Aus/DJSC | Port Hedland.AU > Darwin.AU > Dili
+NWCS | Darwin > Port Hedland
+Bass Strait 1 | Torquay > Devonport.AU
+Basslink Telecom | Gippsland.AU > George Town TAS.AU
+Aqualink NZ | Auckland.NZ > Christchurch.NZ ; Raglan > Greymouth.NZ > Christchurch
+SEA-ME-WE 4 | Tuas > Melaka > Satun > Cox's Bazar.BD > Chennai > Colombo.LK > Mumbai > Karachi.PK > Fujairah.AE > Jeddah.SA > Suez.EG ; Alexandria EG.EG > Palermo.IT > Bizerte.TN > Annaba.DZ > Marseille.FR
+SEA-ME-WE 5 | Tuas > Melaka > Medan > Kuakata.BD > Ngwe Saung > Matara.LK > Karachi > Fujairah > Muscat > Al Hudaydah.YE > Djibouti.DJ > Yanbu.SA > Zafarana.EG ; Alexandria EG > Marmaris.TR > Catania.IT > Toulon.FR
+SEA-ME-WE 6 | Tuas > Morib.MY > Cox's Bazar > Matara > Hulhumale.MV > Chennai > Mumbai > Karachi > Djibouti > Yanbu > Ras Gharib.EG ; Port Said.EG > Marseille
+AAE-1 | Deep Water Bay > Vung Tau > Sihanoukville > Songkhla ; Satun > Butterworth.MY > Ngwe Saung > Mumbai > Karachi > Doha.QA > Fujairah > Muscat > Aden.YE > Djibouti > Jeddah > Zafarana ; Alexandria EG > Chania.GR > Bari.IT > Marseille
+I-ME-WE | Mumbai > Karachi > Fujairah > Jeddah > Suez ; Alexandria EG > Tripoli LB.LB > Catania > Marseille
+EIG | Mumbai > Muscat > Fujairah > Djibouti > Jeddah > Zafarana ; Alexandria EG > Tripoli LY.LY > Monaco.MC > Gibraltar.GI > Sesimbra.PT > Bude
+FEA | Porthcurno.GB > Estepona.ES > Palermo > Alexandria EG ; Suez > Aqaba.JO > Jeddah > Fujairah > Mumbai > Penang.MY ; Satun > Songkhla > Lantau > Shanghai > Geoje > Ninomiya.JP
+FALCON | Suez > Aqaba > Jeddah > Port Sudan.SD > Al Hudaydah > Al Ghaydah.YE > Muscat > Khasab.OM > Dubai.AE > Doha > Manama.BH > Al Khobar.SA > Kuwait City.KW > Al Faw.IQ > Bandar Abbas.IR > Chabahar.IR > Mumbai > Thiruvananthapuram.IN > Hulhumale > Colombo
+PEACE | Karachi > Djibouti > Zafarana ; Alexandria EG > Marsaxlokk.MT > Bizerte > Marseille ; Djibouti > Bosaso.SO > Mogadishu.SO > Victoria.SC > Mombasa.KE ; Karachi > Kulhudhuffushi.MV > Tuas ; Alexandria EG > Geroskipou.CY
+IEX India Europe Xpress | Mumbai > Muscat > Djibouti > Jeddah > Zafarana ; Port Said > Savona.IT
+IAX India Asia Xpress | Mumbai > Matara > Chennai > Tuas ; Hulhumale > Matara ; Tuas > Satun
+Blue | Genoa.IT > Bastia.FR > Palermo > Chania > Geroskipou > Tel Aviv.IL ; Marseille > Genoa
+Raman | Aqaba > Duba.SA > Djibouti > Salalah > Muscat > Mumbai
+MENA/GBI Sea | Muscat > Jeddah > Zafarana ; Alexandria EG > Chania > Mazara del Vallo
+GBI | Mumbai > Muscat > Fujairah > Doha > Manama > Al Khobar > Kuwait City > Al Faw > Bushehr.IR
+Gulf2Africa | Salalah > Bosaso > Berbera.SO
+Africa-1 | Karachi > Kalba.AE > Djibouti > Mokha.YE > Duba > Ras Gharib ; Port Said > Marseille ; Djibouti > Berbera > Mombasa
+TWA-1 | Karachi > Fujairah > Muscat
+Bay of Bengal Gateway | Penang > Chennai > Mount Lavinia.LK > Mumbai > Fujairah > Barka.OM
+i2i | Chennai > Tuas
+TIISCS | Chennai > Changi
+CANI | Chennai > Port Blair.IN > Car Nicobar.IN
+KLI-SCS | Kochi.IN > Kavaratti.IN > Minicoy.IN ; Kavaratti > Agatti.IN
+Dhiraagu Cable | Hulhumale > Kulhudhuffushi > Hithadhoo.MV
+Ooredoo Maldives | Kulhudhuffushi > Hulhumale > Fuvahmulah.MV
+WARF | Kochi > Hulhumale > Colombo
+Bharat Lanka | Thoothukudi.IN > Mount Lavinia
+Dhivehi-Lanka | Hulhumale > Colombo
+Silk Route Gateway-1 | Karachi > Barka
+Omran 3PEG | Khasab > Bandar Abbas > Barka
+Gwadar-Gulf | Chabahar > Muscat
+UAE-Iran | Fujairah > Jask.IR
+Fiber Gulf FIG | Muscat > Dubai > Doha > Manama > Al Khobar > Kuwait City > Al Faw
+Kuwait-Iran | Kuwait City > Bushehr
+Tata TGN-Gulf | Mumbai > Muscat > Fujairah > Dubai > Doha > Manama > Al Khobar
+POI Oman | Muscat > Masirah.OM > Salalah
+Saudi Vision | Jeddah > Yanbu > Duba > Haql.SA
+Saudi-Sudan 1 and 2 | Jeddah > Port Sudan
+Aden-Djibouti | Aden > Djibouti
+SEACOM | Mtunzini.ZA > Maputo.MZ > Dar es Salaam.TZ > Mombasa > Djibouti > Zafarana ; Djibouti > Mumbai ; Alexandria EG > Marseille
+EASSy | Mtunzini > Maputo > Toliara.MG > Moroni.KM > Dar es Salaam > Mombasa > Mogadishu > Djibouti > Port Sudan
+TEAMS | Mombasa > Fujairah
+LION | Toamasina.MG > Saint-Denis.RE > Port Louis.MU
+LION2 | Toamasina > Mamoudzou.YT > Mombasa
+SAFE | Melkbosstrand.ZA > Mtunzini > Saint-Denis > Baie du Cap.MU > Kochi > Penang
+METISS | Baie du Cap > Saint-Denis > Tolanaro.MG > Amanzimtoti.ZA
+MARS | Port Louis > Port Mathurin.MU
+SEAS | Victoria > Dar es Salaam
+DARE1 | Djibouti > Bosaso > Mogadishu > Mombasa
+Avassa | Moroni > Mutsamudu.KM > Mamoudzou
+Seychelles Domestic | Victoria > Baie Sainte Anne.SC
+T3 | Baie du Cap > Amanzimtoti
+Zanzibar | Dar es Salaam > Zanzibar.TZ > Wete.TZ
+2Africa | Bude > Vigo.ES > Carcavelos > Telde.ES > Dakar > Abidjan.CI > Accra.GH > Lagos.NG > Libreville.GA > Pointe-Noire.CG > Moanda.CD > Luanda > Yzerfontein.ZA > Melkbosstrand > Gqeberha.ZA > Amanzimtoti > Maputo > Nacala.MZ > Mahajanga.MG > Dar es Salaam > Mombasa > Mogadishu > Berbera > Djibouti > Jeddah > Yanbu > Duba > Ras Gharib ; Port Said > Tympaki.GR > Genoa > Marseille > Barcelona.ES ; Mombasa > Victoria ; Lagos > Kribi ; Djibouti > Salalah > Muscat > Mumbai > Karachi > Kalba > Doha > Manama > Kuwait City
+ACE | Penmarch.FR > Carcavelos > Granadilla.ES > Nouakchott.MR > Dakar > Banjul.GM > Bissau.GW > Conakry.GN > Freetown.SL > Monrovia.LR > Abidjan > Accra > Cotonou.BJ > Lagos > Kribi > Bata.GQ > Libreville > Sao Tome.ST > Duynefontein.ZA
+WACS | Highbridge > Sesimbra > Telde > Praia > Abidjan > Accra > Lome.TG > Lagos > Limbe.CM > Pointe-Noire > Moanda > Luanda > Swakopmund.NA > Yzerfontein
+SAT-3/WASC | Sesimbra > Chipiona.ES > Telde > Dakar > Abidjan > Accra > Cotonou > Lagos > Douala.CM > Libreville > Luanda > Melkbosstrand
+MainOne | Seixal.PT > Dakar > Abidjan > Accra > Lagos
+Glo-1 | Bude > Vigo > Sesimbra > Casablanca.MA > Nouakchott > Dakar > Accra > Lagos
+Equiano | Sesimbra > Lome > Lagos > Swakopmund > Rupert's Bay.SH > Melkbosstrand
+NCSCS | Kribi > Lagos
+Ceiba-2 | Malabo.GQ > Bata > Kribi
+Ultramar GE | Sao Tome > Annobon.GQ > Bata
+Maroc Telecom West Africa | Casablanca > Dakhla.MA > Nouakchott > Abidjan > Lome > Cotonou > Libreville
+ADONES | Luanda > Benguela.AO > Namibe.AO ; Luanda > Cabinda.AO
+Cabo Verde Festoon | Praia > Mindelo.CV > Santa Maria.CV > Praia
+Canalink | Conil de la Frontera > Granadilla > Telde > Rota ES.ES ; Granadilla > Santa Cruz de la Palma.ES
+Canary Festoon | Telde > Arrecife.ES > Puerto del Rosario.ES > Telde ; Granadilla > Valverde.ES
+PENCAN-8 | Conil de la Frontera > Granadilla
+PENCAN-9 | Conil de la Frontera > Telde
+CAM Ring | Carcavelos > Funchal > Ponta Delgada > Carcavelos
+Azores Festoon | Ponta Delgada > Angra do Heroismo.PT > Horta.PT > Santa Cruz das Flores.PT
+TGN Western Europe | Highbridge > Seixal ; Highbridge > Bilbao.ES
+Estepona-Tetouan | Estepona > Tetouan.MA
+Atlas Offshore | Asilah.MA > Marseille
+Med Cable | Algiers.DZ > Oran.DZ ; Algiers > Annaba > Marseille
+ALPAL-2 | Algiers > Palma.ES
+ORVAL/ALVAL | Oran > Valencia.ES ; Algiers > Valencia
+Alexandros/TE North | Marseille > Alexandria EG ; Alexandria EG > Pentaskhinos.CY
+Hawk | Marseille > Geroskipou > Alexandria EG
+Didon | Kelibia.TN > Mazara del Vallo
+Hannibal | Kelibia > Mazara del Vallo
+Trapani-Kelibia | Trapani.IT > Kelibia
+Trans-Mediterranean Keltra | Bizerte > Trapani
+Italy-Libya | Tripoli LY > Mazara del Vallo
+Italy-Malta | Saint Paul's Bay.MT > Catania
+GO-1 | Saint Paul's Bay > Mazara del Vallo
+Epic Malta-Sicily | Catania > Marsaxlokk
+Silphium | Darnah.LY > Chania
+LFON Libya Festoon | Tripoli LY > Misratah.LY > Surt.LY > Benghazi.LY > Darnah > Tubruq.LY
+MedNautilus | Catania > Chania > Haifa.IL > Tel Aviv > Pentaskhinos > Chania > Koropi.GR > Istanbul.TR
+BIOS/Jonah | Bari > Tel Aviv
+LEV | Mazara del Vallo > Geroskipou > Tel Aviv
+CIOS | Nahariyya.IL > Ayia Napa.CY
+CADMOS | Pentaskhinos > Beirut.LB
+BERYTAR | Beirut > Tartus.SY
+UGARIT | Pentaskhinos > Tartus
+ALETAR | Alexandria EG > Tartus
+Aphrodite 2 | Chania > Geroskipou
+Turcyos-1 | Anamur.TR > Kyrenia.CY
+KAFOS | Mangalia.RO > Varna.BG > Istanbul
+ITUR | Palermo > Istanbul > Odesa.UA > Novorossiysk.RU
+BSFOCS | Varna > Odesa > Novorossiysk
+Caucasus Cable | Balchik.BG > Poti.GE
+Georgia-Russia | Sochi.RU > Poti
+Kerch Strait | Taman'.RU > Kerch.UA
+Adria-1 | Dubrovnik.HR > Durres.AL > Corfu.GR
+Trans Adriatic Express | Durres > Brindisi.IT
+Italy-Albania | Bari > Durres
+Italy-Croatia | Ancona.IT > Umag.HR ; Ancona > Split.HR
+OTE Ionian OTEGLOBE Kokkini-Bari | Corfu > Bari
+Italy-Greece 1 | Otranto.IT > Preveza.GR
+Ionian | Crotone.IT > Preveza
+Aegean Islands | Koropi > Syros.GR > Mykonos.GR > Chios.GR > Mytilini.GR ; Syros > Santorini.GR > Chania ; Mykonos > Kos.GR > Rhodes.GR > Marmaris ; Chania > Tympaki > Rhodes
+Janna | Civitavecchia.IT > Olbia.IT ; Mazara del Vallo > Cagliari.IT
+Sardinia-Sicily festoon | Olbia > Cagliari > Trapani ; Olbia > Bastia
+BlueMed | Palermo > Genoa > Bastia
+Corsica-Continent | Cannes.FR > Ajaccio.FR ; La Seyne-sur-Mer.FR > L'Ile-Rousse.FR
+Balearic Ring | Barcelona > Ciutadella.ES > Palma > Ibiza.ES > Valencia
+Penbal | Palma > Gandia.ES > Ibiza
+Medusa | Sesimbra > Tetouan > Torreguadiaro.ES > Algiers > Barcelona > Marseille > Bizerte > Mazara del Vallo > Chania > Geroskipou > Port Said
+Solas | Kilmore Quay.IE > Swansea.GB
+ESAT-1 | Kilmore Quay > Sennen
+ESAT-2 | Dublin > Southport
+Sirius South | Dublin > Blackpool.GB
+Sirius North | Carrickfergus.GB > Saltcoats.GB
+Emerald Bridge | Dublin > Holyhead.GB
+CeltixConnect-1 | Dublin > Holyhead
+CeltixConnect-2 | Loughshinny.IE > Port Erin.GB > Blackpool
+Lanis | Castletown.GB > Troon.GB > Larne.GB
+BT-MT-1 | Blackpool > Douglas.GB
+Havhingsten | Loughshinny > Blackpool ; Newcastle upon Tyne.GB > Blaabjerg
+Pan European Crossing IE | Ballinesker.IE > Bude ; Ballygrangans.IE > Milford Haven.GB
+UK-Channel Islands 8 | Dartmouth.GB > Saint Peter Port.GG > Saint Helier.JE
+HUGO | Porthcurno > Saint Peter Port > Lannion ; Saint Peter Port > Saint Helier > Saint-Malo.FR
+INGRID | Saint Helier > Surville.FR
+Isles of Scilly | Porthcurno > Hugh Town.GB
+Circe South | Eastbourne.GB > Cayeux-sur-Mer.FR
+Circe North | Lowestoft.GB > Zandvoort.NL
+Ulysses | Saint Margaret's.GB > Calais.FR ; Lowestoft > IJmuiden.NL
+PEC South | Broadstairs.GB > Bredene.BE
+PEC Channel | Seaford.GB > Veules-les-Roses.FR
+Tangerine | Broadstairs > Oostende.BE
+Concerto | Thorpeness.GB > Zandvoort > Zeebrugge.BE > Thorpeness
+Farland North | Aldeburgh.GB > Domburg.NL
+CrossChannel Fibre | Brighton.GB > Veules-les-Roses
+Zeus | Broadstairs > Zandvoort
+Scylla | Lowestoft > IJmuiden
+TGN Northern Europe | Hunmanby.GB > Eemshaven.NL
+Pangea North | Redcar.GB > Fano.DK
+Pangea South | Lowestoft > Beverwijk
+UK-Netherlands 14 | Winterton-on-Sea.GB > Egmond aan Zee.NL
+North Sea Connect | Stockton-on-Tees.GB > Esbjerg.DK
+NO-UK | Newcastle upon Tyne > Stavanger.NO
+NorSea Com | Lowestoft > Stavanger
+Tampnet | Aberdeen.GB > Karsto.NO ; Aberdeen > Bergen.NO
+COBRAcable | Eemshaven > Endrup.DK
+Skagen Fiber West | Hirtshals.DK > Kristiansand
+Skagerrak 4 | Hirtshals > Kristiansand
+Denmark-Sweden 17/18 | Copenhagen.DK > Malmo.SE
+Denmark-Norway | Hirtshals > Larvik.NO
+Kattegat | Frederikshavn.DK > Goteborg.SE ; Grenaa.DK > Halmstad.SE
+Denmark-Poland 2 | Ronne.DK > Mielno.PL ; Ronne > Ystad.SE
+Baltica | Kolobrzeg.PL > Ystad ; Gedser.DK > Warnemunde.DE
+Fehmarn Belt | Puttgarden.DE > Rodbyhavn.DK
+GC Rostock | Rostock.DE > Gedser ; Rostock > Trelleborg.SE
+C-Lion1 | Helsinki.FI > Hanko.FI > Rostock
+BCS East-West | Katthammarsvik.SE > Sventoji.LT
+BCS East | Liepaja.LV > Sventoji
+BCS North | Helsinki > Mariehamn.AX > Stockholm.SE ; Helsinki > Kotka.FI > Logi.RU
+LV-SE 1 | Ventspils.LV > Farosund.SE > Nynashamn.SE
+Sweden-Latvia | Nynashamn > Visby.SE > Vastervik.SE
+Sweden-Estonia EE-S1 | Tallinn.EE > Haapsalu.EE > Stavsnas.SE
+Estonia-Finland | Tallinn > Helsinki ; Tallinn > Hanko
+Baltika | Saint Petersburg.RU > Kaliningrad.RU
+Finland-Estonia Connection | Helsinki > Tallinn
+Sweden-Finland | Norrtalje.SE > Turku.FI ; Umea.SE > Vaasa.FI
+Botnia | Mariehamn > Turku
+Svalbard | Harstad.NO > Longyearbyen.NO ; Harstad > Longyearbyen
+Norway Coast Festoon | Bergen > Alesund.NO > Trondheim.NO > Bodo.NO > Harstad > Tromso.NO > Hammerfest.NO > Vardo.NO ; Bodo > Moskenes.NO
+Celtic Scottish Islands | Ullapool.GB > Stornoway.GB ; Oban.GB > Tobermory.GB > Tiree.GB ; Mallaig.GB > Lochboisdale.GB
+St Pierre et Miquelon | Saint-Pierre.PM > Lamaline.CA ; Saint-Pierre > Sydney CA.CA
+Persona | Sydney CA > Channel-Port aux Basques.CA ; Halifax > Saint John's CA.CA
+EAUFON Nunavik | Chisasibi.CA > Kuujjuarapik.CA > Inukjuak.CA > Puvirnituq.CA > Salluit.CA

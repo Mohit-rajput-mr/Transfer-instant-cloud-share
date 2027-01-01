@@ -1,0 +1,8 @@
+dem/
+tex/
+tex?.npy
+patch.npy
+__pycache__/
+*.jpg
+score.wav
+routes.npz

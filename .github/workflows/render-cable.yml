@@ -1,0 +1,66 @@
+# media/cable-film: one runner builds the Earth textures from public data, then the chunks render in parallel.
+# Trigger: push a change to media/cable-film/render.json {"fps":60,"frames":N,"ss":1.5,"cuts":[frame numbers],"tag":"cable-film-v1"}
+# optional "map": "<run id>" → reuse the textures another run built (kept 5 days)
+name: render-cable
+on:
+  push:
+    paths: [media/cable-film/render.json]
+permissions: { contents: write, actions: read }
+concurrency: { group: "cable-${{ github.ref }}", cancel-in-progress: true }
+defaults: { run: { working-directory: media/cable-film/source } }
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs: { req: "${{ steps.r.outputs.req }}", idx: "${{ steps.r.outputs.idx }}", run: "${{ steps.r.outputs.run }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: media/cable-film }
+      - id: r
+        run: |
+          echo "req=$(jq -c . ../render.json)" >> "$GITHUB_OUTPUT"; echo "idx=$(jq -c '[range(0; (.cuts|length)-1)]' ../render.json)" >> "$GITHUB_OUTPUT"
+          M=$(jq -r '.map // empty' ../render.json); echo "run=${M:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"; echo "have=$M" >> "$GITHUB_OUTPUT"
+      - if: steps.r.outputs.have == ''
+        uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - if: steps.r.outputs.have == ''
+        run: |
+          pip -q install numpy scipy opencv-python-headless
+          time bash fetch.sh; ls -la *.npy
+      - if: steps.r.outputs.have == ''
+        uses: actions/upload-artifact@v4
+        with: { name: earth-map, path: "media/cable-film/source/tex?.npy\nmedia/cable-film/source/patch.npy", compression-level: 1, retention-days: 5 }
+  render:
+    needs: map
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: { fail-fast: true, matrix: { i: "${{ fromJson(needs.map.outputs.idx) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: media/cable-film }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: earth-map, path: media/cable-film/source, run-id: "${{ needs.map.outputs.run }}", github-token: "${{ github.token }}" }
+      - env: { REQ: "${{ needs.map.outputs.req }}", I: "${{ matrix.i }}" }
+        run: |
+          pip -q install numpy numba scipy opencv-python-headless pillow
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg) >/dev/null
+          q() { echo "$REQ" | jq -r ".$1"; }; A=$(q cuts[$I]); B=$(q cuts[$((I+1))])
+          python render_chunk.py $A $B $(q fps) "$GITHUB_WORKSPACE/seg-$(printf %03d $I).mp4" $(q ss)
+          [ "$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$GITHUB_WORKSPACE/seg-$(printf %03d $I).mp4")" -eq $((B-A)) ]
+      - uses: actions/upload-artifact@v4
+        with: { name: "seg-${{ matrix.i }}", path: "seg-*.mp4", retention-days: 3 }
+  join:
+    needs: [map, render]
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: . } }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "seg-*", merge-multiple: true }
+      - env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ fromJson(needs.map.outputs.req).tag }}" }
+        run: |
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg) >/dev/null
+          ls seg-*.mp4 | sort | sed "s/.*/file '&'/" > list.txt; ffmpeg -v error -f concat -safe 0 -i list.txt -c copy -movflags +faststart frames.mp4
+          gh release delete "$TAG" -y --cleanup-tag -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$TAG" frames.mp4 -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "$TAG (render)" --notes "Film frames (video only)."
