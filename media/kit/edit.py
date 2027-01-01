@@ -13,6 +13,7 @@
 #   images   [{"file", "t0", "t1", "x", "y", "w", "opacity"}] a logo / sticker (png), x y = its centre
 #   photos   [{"file", "t0", "t1", "from": [cx, cy, w], "to": [cx, cy, w], "mode": "full" | "print", "fade": 0.4}] real photographs laid over the
 #            render with a slow move: cx cy w = the part shown, as fractions of the photo; "print" = the whole photo on a dark, blurred copy of itself.
+#            A .mp4 file plays as real footage: "start" = seconds into the clip, "speed"; "size": how much of the frame a print fills (0.76).
 #            Never graded or retouched: they are evidence. (layer switch: photos)
 #   look     {"exposure": stops, "contrast": 1, "saturation": 1, "warmth": -1..1} for the whole film
 #   shots    [{"from", "to", "speed": 1, "cut": false, "zoom": 1.2 or [1, 1.2], "x": 0.5, "y": 0.5, "look": {…}}]
@@ -86,15 +87,27 @@ def between(A_, B_, u):
     """A real in-between picture for slow motion: both neighbours moved along the optical flow, not a cross-fade."""
     g = [cv2.cvtColor(q, cv2.COLOR_RGB2GRAY) for q in (A_, B_)]; D = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST); X, Y = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32)); fw, bw = D.calc(g[0], g[1], None), D.calc(g[1], g[0], None)
     p = cv2.remap(A_, X + bw[..., 0] * u, Y + bw[..., 1] * u, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); q = cv2.remap(B_, X + fw[..., 0] * (1 - u), Y + fw[..., 1] * (1 - u), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); return cv2.addWeighted(p, 1 - u, q, u, 0)
+CL = {}
+def clip(x, t):
+    """One frame of a real film clip (.mp4) used like a photo; "start" = seconds into the clip."""
+    f = os.path.join(a.src, x["file"]); k = x["file"], x["t0"]
+    if k not in CL: c = cv2.VideoCapture(f); CL[k] = [c, c.get(cv2.CAP_PROP_FPS) or 25, int(c.get(cv2.CAP_PROP_FRAME_COUNT)), -1, None]
+    q = CL[k]; n = int((t - x["t0"] + x.get("start", 0)) * q[1] * x.get("speed", 1) + 1e-4); n = min(n, q[2] - 2)
+    if n < q[3]: q[0].set(cv2.CAP_PROP_POS_FRAMES, 0); q[3] = -1
+    while q[3] < n:
+        ok, fr = q[0].read(); q[3] += 1
+        if ok: q[4] = fr
+    return [cv2.cvtColor(q[4], cv2.COLOR_BGR2RGB)]
 PH = {}; PS = sorted(C.get("photos", []), key=lambda x: x["t0"])
 def photo(fr, t):
     for x in PS if on("photos") else []:
         if not x["t0"] <= t < x["t1"]: continue
-        if x["file"] not in PH:
+        mv = x["file"].endswith(".mp4")
+        if not mv and x["file"] not in PH:
             q = cv2.cvtColor(cv2.imread(os.path.join(a.src, x["file"])), cv2.COLOR_BGR2RGB); M = [q]
             while min(M[-1].shape[:2]) > 300: M.append(cv2.resize(M[-1], None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA))
             PH[x["file"]] = M
-        M = PH[x["file"]]; h0, w0 = M[0].shape[:2]; f = x.get("fade", 0.4); u = (t - x["t0"]) / (x["t1"] - x["t0"]); u = 0.35 * u + 0.65 * u * u * (3 - 2 * u)
+        M = clip(x, t) if mv else PH[x["file"]]; h0, w0 = M[0].shape[:2]; f = x.get("fade", 0.4); u = (t - x["t0"]) / (x["t1"] - x["t0"]); u = 0.35 * u + 0.65 * u * u * (3 - 2 * u)
         al = min(1.0, (t - x["t0"] + 0.5 / FPS) / f) if f else 1.0
         if f and not any(y is not x and y["t0"] < x["t1"] <= y["t1"] and y["t0"] > x["t0"] for y in PS): al = min(al, (x["t1"] - t) / f)   # the next photo covers this one, no fade out
         def put(cx, cy, sc, ox, oy, border):
@@ -108,7 +121,7 @@ def photo(fr, t):
         else:
             key = x["file"], "bg"
             if key not in PH: s_ = max(W / w0, H / h0) * 1.1; b = put(0.5, 0.5, s_, W / 2, H / 2, cv2.BORDER_REPLICATE); b = cv2.resize(cv2.GaussianBlur(cv2.resize(b, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), W / 240), (W, H), interpolation=cv2.INTER_CUBIC); PH[key] = (b * 0.22).astype(np.uint8)
-            z = x.get("zoom", [1.0, 1.06]); sc = min(W * 0.76 / w0, H * 0.74 / h0 / max(z)) * (z[0] + (z[1] - z[0]) * u); oy = H * x.get("y", 0.468); hw, hh = w0 * sc / 2, h0 * sc / 2; e = 5 * W / 1920; X, Y = np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32)[:, None]
+            z = x.get("zoom", [1.0, 1.06]); zz = x.get("size", 0.74); sc = min(W * (zz + 0.02) / w0, H * zz / h0 / max(z)) * (z[0] + (z[1] - z[0]) * u); oy = H * x.get("y", 0.468); hw, hh = w0 * sc / 2, h0 * sc / 2; e = 5 * W / 1920; X, Y = np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32)[:, None]
             box = lambda g: np.clip(hw + g - np.abs(X + 0.5 - W / 2) + 0.5, 0, 1) * np.clip(hh + g - np.abs(Y + 0.5 - oy) + 0.5, 0, 1); dst = np.hypot(np.maximum(np.abs(X - W / 2) - hw, 0), np.maximum(np.abs(Y - oy - 0.012 * H) - hh, 0))
             im = PH[key].astype(np.float32) * (1 - 0.75 * np.exp(-dst / (0.022 * W)))[..., None]; m = box(e)[..., None]; im = im * (1 - m) + np.array([232, 228, 220], np.float32) * m; m = box(0)[..., None]; im = (im * (1 - m) + put(0.5, 0.5, sc, W / 2, oy, cv2.BORDER_REPLICATE) * m).astype(np.uint8)
         fr = cv2.addWeighted(im, max(0.0, al), fr, 1 - max(0.0, al), 0)

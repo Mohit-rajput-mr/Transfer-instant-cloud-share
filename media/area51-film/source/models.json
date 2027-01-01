@@ -1,0 +1,171 @@
+{
+ "sr71": {
+  "uid": "1850c7bb7ac54902bd9868381ff8b652",
+  "dir": "000-096",
+  "name": "Lockheed SR-71 Blackbird",
+  "by": "helijah",
+  "license": "CC BY 4.0"
+ },
+ "f117b": {
+  "uid": "f97abc471f094013a77a88a1191f890e",
+  "dir": "000-026",
+  "name": "F117 Nighthawk",
+  "by": "davidre",
+  "license": "CC BY 4.0"
+ },
+ "mig21": {
+  "uid": "81469d15b6744114880bb978a8064901",
+  "dir": "000-089",
+  "name": "Mig-21 Fishbed F [Yugoslav Air Force]",
+  "by": "diablomj",
+  "license": "CC BY 4.0"
+ },
+ "ufo1": {
+  "uid": "48c09a95fb9a4ffebf6b45fd3b9f0c7a",
+  "dir": "000-012",
+  "name": "Maya UFO Model",
+  "by": "NE14ABJ",
+  "license": "CC BY 4.0"
+ },
+ "ufo2": {
+  "uid": "f4f0fd05ee884db1898fd7c0aab57711",
+  "dir": "000-143",
+  "name": "UFO - B4 Model - Nasa",
+  "by": "zunchomultimedia",
+  "license": "CC BY 4.0"
+ },
+ "ufo3": {
+  "uid": "8eb9f7aff3454ab2a096bc78804f549a",
+  "dir": "000-080",
+  "name": "My Dream Ufo",
+  "by": "vkarts",
+  "license": "CC BY 4.0"
+ },
+ "grey1": {
+  "uid": "7319eff76e5a4327b82929b6f24c6ca8",
+  "dir": "000-025",
+  "name": "Alien Character",
+  "by": "duanesmind",
+  "license": "CC BY 4.0"
+ },
+ "grey2": {
+  "uid": "a899d158b4d349d5880ce7dd463415fa",
+  "dir": "000-109",
+  "name": "Alien",
+  "by": "icenvain",
+  "license": "CC BY 4.0"
+ },
+ "grey3": {
+  "uid": "bc4db76ad4b54451b07d035cdaeed7de",
+  "dir": "000-157",
+  "name": "Alien",
+  "by": "sigifredo.valencia.ensinales",
+  "license": "CC BY 4.0"
+ },
+ "void": {
+  "uid": "a3a8d9ba14dd4a958075d87d575c8ab6",
+  "dir": "000-009",
+  "name": "Void Creature",
+  "by": "derrick.storm",
+  "license": "CC BY 4.0"
+ },
+ "worm": {
+  "uid": "e18dbcb6300b4421aac2bb51cc060aed",
+  "dir": "000-042",
+  "name": "Phenebub [free horror creature]",
+  "by": "Rysky",
+  "license": "CC BY 4.0"
+ },
+ "tank": {
+  "uid": "a57dd7c2172d4e009989782277c42c63",
+  "dir": "000-032",
+  "name": "Cryostasis Chamber",
+  "by": "re1monsen",
+  "license": "CC BY 4.0"
+ },
+ "fence": {
+  "uid": "f3bf62b0e9194cdf9a78b334d40f39c7",
+  "dir": "000-103",
+  "name": "Barbed-wire Fence",
+  "by": "xansan",
+  "license": "CC BY 4.0"
+ },
+ "sat": {
+  "uid": "f8bd72434281441db77e85ce830f89c1",
+  "dir": "000-101",
+  "name": "Satellite",
+  "by": "1majaxed",
+  "license": "CC BY 4.0"
+ },
+ "drums": {
+  "uid": "f98003d19cd247f8aa4daad50c28512a",
+  "dir": "000-140",
+  "name": "Oil Drums",
+  "by": "OliverTriplett",
+  "license": "CC BY 4.0"
+ },
+ "suv": {
+  "uid": "f8024595e11c48119877c9c7cc554abc",
+  "dir": "000-000",
+  "name": "Jeep Grand Cherokee Trackhawk",
+  "by": "David_Holiday",
+  "license": "CC BY 4.0"
+ },
+ "insect": {
+  "uid": "9ad1de14e7e8448fbc83c60638e88f0e",
+  "dir": "000-019",
+  "name": "Alien Insect",
+  "by": "davioly",
+  "license": "CC BY 4.0"
+ },
+ "crawl": {
+  "uid": "4028043549f64b40a14b6b12392663a7",
+  "dir": "000-019",
+  "name": "Alien",
+  "by": "bumstrum",
+  "license": "CC BY 4.0"
+ },
+ "u2": {
+  "uid": "615c4462e86f4a27b057203acad3702d",
+  "dir": "000-025",
+  "name": "U2",
+  "author": "manilov.ap",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/615c4462e86f4a27b057203acad3702d"
+ },
+ "conny": {
+  "uid": "543b88b1a9a64365b833a671ecfd5e48",
+  "dir": "000-148",
+  "name": "L1049",
+  "by": "manilov.ap",
+  "license": "CC BY 4.0"
+ },
+ "beech": {
+  "uid": "ec5ca3a3ac63457eaff4bf2c76fd04e2",
+  "dir": "000-006",
+  "name": "Beech35",
+  "by": "manilov.ap",
+  "license": "CC BY 4.0"
+ },
+ "bullet": {
+  "uid": "50728532d8cf489d9d02deeffb19ea31",
+  "dir": "000-076",
+  "name": "7.62 MM Bullet",
+  "by": "mucahitkutukde",
+  "license": "CC BY 4.0"
+ },
+ "gavel": {
+  "uid": "8d95b6f773474828ac1ee80de45b2e3d",
+  "dir": "000-104",
+  "name": "Judge's Gavel",
+  "by": "rynnytry",
+  "license": "CC BY 4.0"
+ },
+ "court": {
+  "uid": "7319dfb3ef8e4b499f1f503b33607cbe",
+  "dir": "000-123",
+  "name": "CourtRoom",
+  "by": "walkyre",
+  "license": "CC BY 4.0"
+ }
+}

@@ -1,0 +1,1133 @@
+{
+ "layers": {
+  "voice": true,
+  "effects": true,
+  "music": true,
+  "captions": true,
+  "titles": true,
+  "photos": true
+ },
+ "volume": {
+  "voice": 1.0,
+  "effects": 1.0,
+  "music": 1.0
+ },
+ "captions": {
+  "y": 962,
+  "size": 0.8
+ },
+ "titles": [
+  {
+   "k": "title",
+   "text": "WHAT WAS AREA 51 REALLY HIDING?",
+   "t0": -0.3,
+   "t1": 3.3,
+   "y": 150,
+   "px": 104,
+   "fade": 0.06,
+   "grad": [
+    "#ffffff",
+    "#ffd9a8"
+   ]
+  },
+  {
+   "k": "counter",
+   "text": "THE U.S. GOVERNMENT'S OWN MAP",
+   "t0": 3.5,
+   "t1": 6.69,
+   "y": 120,
+   "px": 88,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "REAL MAP  ·  USGS, THE NATIONAL MAP",
+   "t0": 3.3,
+   "t1": 11.07,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "NEVADA",
+   "t0": 9.28,
+   "t1": 10.36,
+   "y": 120,
+   "px": 130,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "AREA 51",
+   "t0": 11.57,
+   "t1": 12.99,
+   "y": 150,
+   "px": 170,
+   "grad": [
+    "#ffffff",
+    "#ffb48a"
+   ]
+  },
+  {
+   "k": "counter",
+   "text": "ALIENS?",
+   "t0": 18.36,
+   "t1": 19.14,
+   "y": 120,
+   "px": 150,
+   "color": "#7ee08a",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "SOMETHING WORSE?",
+   "t0": 19.24,
+   "t1": 20.75,
+   "y": 120,
+   "px": 130,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "REAL SATELLITE PICTURE  ·  COPERNICUS SENTINEL-2, 2026",
+   "t0": 21.2,
+   "t1": 29.6,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "A DRY LAKE",
+   "t0": 25.41,
+   "t1": 26.74,
+   "y": 120,
+   "px": 120,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "LONG RUNWAYS",
+   "t0": 26.84,
+   "t1": 28.24,
+   "y": 120,
+   "px": 120,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "ROWS OF HANGARS",
+   "t0": 28.34,
+   "t1": 29.6,
+   "y": 120,
+   "px": 120,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "WHO BUILT A BASE HERE?",
+   "t0": 29.8,
+   "t1": 33.69,
+   "y": 150,
+   "px": 112,
+   "grad": [
+    "#ffffff",
+    "#ffd9a8"
+   ]
+  },
+  {
+   "k": "year",
+   "text": "1955",
+   "t0": 33.74,
+   "t1": 37.67,
+   "sub": "April"
+  },
+  {
+   "k": "note",
+   "text": "REAL FILM  ·  NEVADA ATOMIC TEST, MAY 1955",
+   "t0": 41.71,
+   "t1": 45.11,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "title",
+   "text": "THE U-2",
+   "t0": 49.67,
+   "t1": 50.82,
+   "y": 150,
+   "px": 150
+  },
+  {
+   "k": "counter",
+   "text": "A SPY PLANE",
+   "t0": 50.94,
+   "t1": 54.05,
+   "y": 120,
+   "px": 120,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "REAL FILM  ·  CIA, “ANGELS IN PARADISE”, ABOUT 1960",
+   "t0": 56.67,
+   "t1": 75.1,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "THE TAIL SAYS “NACA”",
+   "t0": 65.87,
+   "t1": 69.15,
+   "y": 90,
+   "px": 90,
+   "color": "#ffd36b",
+   "sub": "a cover story"
+  },
+  {
+   "k": "counter",
+   "text": "“PARADISE RANCH”",
+   "t0": 73.45,
+   "t1": 75.1,
+   "y": 90,
+   "px": 100,
+   "color": "#ffd36b",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "AIRLINERS: BELOW 20,000 FEET",
+   "t0": 82.45,
+   "t1": 84.82,
+   "y": 120,
+   "px": 92,
+   "color": "#ffffff",
+   "sub": "about 6 km"
+  },
+  {
+   "k": "counter",
+   "text": "THE U-2: ABOVE 60,000 FEET",
+   "t0": 85.73,
+   "t1": 87.74,
+   "y": 120,
+   "px": 92,
+   "color": "#ffd36b",
+   "sub": "over 18 km"
+  },
+  {
+   "k": "note",
+   "text": "PROVEN  ·  CIA HISTORY, 2013",
+   "t0": 87.84,
+   "t1": 99.28,
+   "at": "tl",
+   "color": "#7ee08a"
+  },
+  {
+   "k": "note",
+   "text": "REAL DOCUMENT  ·  CIA HISTORY OF THE U-2, RELEASED 2013",
+   "t0": 99.58,
+   "t1": 106.24,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "SOME SAY: TOO MANY",
+   "t0": 106.29,
+   "t1": 108.82,
+   "y": 120,
+   "px": 100,
+   "color": "#ffffff",
+   "sub": "skeptic Robert Sheaffer, among others"
+  },
+  {
+   "k": "note",
+   "text": "REAL FILM  ·  U.S. AIR FORCE UFO INTERVIEW, 1966",
+   "t0": 108.92,
+   "t1": 112.41,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "title",
+   "text": "HOW DO WE KNOW?",
+   "t0": 112.51,
+   "t1": 114.68,
+   "y": 150,
+   "px": 120,
+   "grad": [
+    "#ffffff",
+    "#ffd9a8"
+   ]
+  },
+  {
+   "k": "counter",
+   "text": "JEFFREY T. RICHELSON",
+   "t0": 114.83,
+   "t1": 118.21,
+   "y": 120,
+   "px": 100,
+   "color": "#ffffff",
+   "sub": "National Security Archive, asked in 2005"
+  },
+  {
+   "k": "note",
+   "text": "REAL DOCUMENT  ·  CIA HISTORY OF THE U-2, RELEASED 2013",
+   "t0": 118.31,
+   "t1": 125.35,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "title",
+   "text": "THE A-12",
+   "t0": 128.63,
+   "t1": 129.36,
+   "y": 150,
+   "px": 150
+  },
+  {
+   "k": "counter",
+   "text": "TITANIUM",
+   "t0": 130.55,
+   "t1": 131.22,
+   "y": 120,
+   "px": 130,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "OVER 2,200 MPH",
+   "t0": 131.42,
+   "t1": 134.19,
+   "y": 120,
+   "px": 110,
+   "color": "#ffd36b",
+   "sub": "over 3,500 km/h"
+  },
+  {
+   "k": "note",
+   "text": "3D MODEL: ITS SISTER PLANE, THE SR-71",
+   "t0": 125.4,
+   "t1": 134.19,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTOS  ·  AREA 51 RADAR TEST, DECLASSIFIED BY THE CIA",
+   "t0": 134.29,
+   "t1": 140.82,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "SOURCE: AREA 51 VETERAN T. D. BARNES",
+   "t0": 140.92,
+   "t1": 148.87,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "SOURCE: T. D. BARNES  ·  HEAT VIEW DRAWN TO SHOW THE IDEA",
+   "t0": 150.59,
+   "t1": 157.39,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "note",
+   "text": "CLAIM  ·  VETERAN T. D. BARNES, NATIONAL GEOGRAPHIC, 2011",
+   "t0": 157.59,
+   "t1": 164.46,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "counter",
+   "text": "FAKE PLANES",
+   "t0": 159.77,
+   "t1": 161.65,
+   "y": 120,
+   "px": 120,
+   "color": "#ffd36b",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "FAKE SHADOWS",
+   "t0": 161.85,
+   "t1": 164.46,
+   "y": 120,
+   "px": 120,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "WHAT ABOUT THE ALIENS?",
+   "t0": 164.96,
+   "t1": 167.82,
+   "y": 150,
+   "px": 120,
+   "grad": [
+    "#ffffff",
+    "#b8ffd0"
+   ]
+  },
+  {
+   "k": "year",
+   "text": "1989",
+   "t0": 167.92,
+   "t1": 171.71,
+   "sub": "KLAS-TV, reporter George Knapp"
+  },
+  {
+   "k": "note",
+   "text": "REENACTMENT",
+   "t0": 167.97,
+   "t1": 176.43,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "counter",
+   "text": "BOB LAZAR",
+   "t0": 174.81,
+   "t1": 176.43,
+   "y": 120,
+   "px": 130,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "CLAIM  ·  BOB LAZAR, 1989",
+   "t0": 176.53,
+   "t1": 185.52,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "counter",
+   "text": "“S-4”",
+   "t0": 176.61,
+   "t1": 181.01,
+   "y": 120,
+   "px": 130,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "NINE SAUCERS",
+   "t0": 181.75,
+   "t1": 183.75,
+   "y": 120,
+   "px": 120,
+   "color": "#7ee08a",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "IS THERE PROOF?",
+   "t0": 185.72,
+   "t1": 187.02,
+   "y": 150,
+   "px": 120,
+   "grad": [
+    "#ffffff",
+    "#b8ffd0"
+   ]
+  },
+  {
+   "k": "note",
+   "text": "REENACTMENT",
+   "t0": 185.72,
+   "t1": 195.47,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "counter",
+   "text": "NO RECORD FOUND",
+   "t0": 190.56,
+   "t1": 192.98,
+   "y": 120,
+   "px": 116,
+   "color": "#ff5a45",
+   "sub": "at MIT or Caltech"
+  },
+  {
+   "k": "counter",
+   "text": "HIS ANSWER: RECORDS CHANGED",
+   "t0": 193.08,
+   "t1": 195.47,
+   "y": 120,
+   "px": 86,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "CLAIM  ·  BOB LAZAR",
+   "t0": 195.57,
+   "t1": 199.59,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "counter",
+   "text": "ELEMENT 115",
+   "t0": 197.33,
+   "t1": 199.59,
+   "y": 120,
+   "px": 130,
+   "color": "#7ee08a",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "PROVEN  ·  ELEMENT 115 (MOSCOVIUM), FIRST MADE IN 2003",
+   "t0": 199.69,
+   "t1": 204.86,
+   "at": "tl",
+   "color": "#7ee08a"
+  },
+  {
+   "k": "counter",
+   "text": "GONE IN UNDER 1 SECOND",
+   "t0": 202.63,
+   "t1": 204.86,
+   "y": 120,
+   "px": 100,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "CLAIM  ·  NO PROOF HAS EVER BEEN SHOWN",
+   "t0": 205.16,
+   "t1": 212.0,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "note",
+   "text": "CLAIM  ·  BOYD BUSHMAN, 2014  ·  OUR OWN COPY OF THE IDEA",
+   "t0": 212.3,
+   "t1": 219.22,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "counter",
+   "text": "IT WAS A TOY",
+   "t0": 221.69,
+   "t1": 222.86,
+   "y": 120,
+   "px": 130,
+   "color": "#ffd36b",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "WHO STARTED THE STORY?",
+   "t0": 223.26,
+   "t1": 225.76,
+   "y": 150,
+   "px": 116,
+   "grad": [
+    "#ffffff",
+    "#ffd9a8"
+   ]
+  },
+  {
+   "k": "counter",
+   "text": "THE AIR FORCE",
+   "t0": 229.82,
+   "t1": 230.95,
+   "y": 120,
+   "px": 130,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "REENACTMENT  ·  SOURCE: THE WALL STREET JOURNAL, 2025",
+   "t0": 231.15,
+   "t1": 247.38,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "counter",
+   "text": "FAKE PHOTOS",
+   "t0": 242.37,
+   "t1": 243.12,
+   "y": 120,
+   "px": 130,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "HE CONFESSED IN 2023",
+   "t0": 243.21,
+   "t1": 247.38,
+   "y": 120,
+   "px": 104,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "WHY?",
+   "t0": 247.53,
+   "t1": 249.31,
+   "y": 150,
+   "px": 150
+  },
+  {
+   "k": "title",
+   "text": "THE F-117",
+   "t0": 250.96,
+   "t1": 252.87,
+   "y": 150,
+   "px": 150
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  U.S. AIR FORCE",
+   "t0": 253.77,
+   "t1": 255.64,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "A UFO",
+   "t0": 259.02,
+   "t1": 260.83,
+   "y": 120,
+   "px": 150,
+   "color": "#7ee08a",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "PROVEN  ·  SOVIET MIGS TESTED HERE FROM 1968",
+   "t0": 262.59,
+   "t1": 266.77,
+   "at": "tl",
+   "color": "#7ee08a"
+  },
+  {
+   "k": "note",
+   "text": "REAL PHOTO  ·  U.S. JETS AND SOVIET MIGS, DECLASSIFIED",
+   "t0": 266.77,
+   "t1": 269.27,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "title",
+   "text": "WAS THERE SOMETHING WORSE?",
+   "t0": 269.32,
+   "t1": 271.76,
+   "y": 150,
+   "px": 104,
+   "grad": [
+    "#ffffff",
+    "#ffb0a0"
+   ]
+  },
+  {
+   "k": "counter",
+   "text": "YES",
+   "t0": 271.83,
+   "t1": 272.76,
+   "y": 120,
+   "px": 170,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "CLAIM  ·  WORKERS, IN COURT PAPERS, 1994",
+   "t0": 275.28,
+   "t1": 281.59,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "note",
+   "text": "REENACTMENT  ·  IN MEMORY OF THE WORKERS",
+   "t0": 281.79,
+   "t1": 284.15,
+   "at": "tl",
+   "color": "#ff8a3d"
+  },
+  {
+   "k": "counter",
+   "text": "ROBERT FROST  ·  WALTER KASZA",
+   "t0": 281.99,
+   "t1": 284.15,
+   "y": 120,
+   "px": 84,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "THE ANSWER?",
+   "t0": 288.22,
+   "t1": 289.52,
+   "y": 150,
+   "px": 130
+  },
+  {
+   "k": "counter",
+   "text": "A STATE SECRET",
+   "t0": 289.51,
+   "t1": 290.86,
+   "y": 120,
+   "px": 130,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "year",
+   "text": "1995",
+   "t0": 290.98,
+   "t1": 295.38,
+   "sub": "signed by President Clinton"
+  },
+  {
+   "k": "note",
+   "text": "SOURCE: COURT RECORDS  ·  PAPERS DRAWN TO SHOW THE IDEA",
+   "t0": 288.22,
+   "t1": 290.93,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "title",
+   "text": "WHAT IS IN THERE TODAY?",
+   "t0": 295.88,
+   "t1": 298.44,
+   "y": 150,
+   "px": 112,
+   "grad": [
+    "#ffffff",
+    "#ffd9a8"
+   ]
+  },
+  {
+   "k": "note",
+   "text": "REAL SATELLITE PICTURE  ·  COPERNICUS SENTINEL-2, 2026",
+   "t0": 300.82,
+   "t1": 304.2,
+   "at": "tl",
+   "color": "#ffffff"
+  },
+  {
+   "k": "counter",
+   "text": "HUGE NEW HANGARS",
+   "t0": 302.18,
+   "t1": 304.2,
+   "y": 120,
+   "px": 120,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "note",
+   "text": "OUR GUESS  ·  NOBODY OUTSIDE CAN PROVE IT",
+   "t0": 304.3,
+   "t1": 310.95,
+   "at": "tl",
+   "color": "#6db8ff"
+  },
+  {
+   "k": "counter",
+   "text": "THE NEXT SECRET PLANE",
+   "t0": 306.87,
+   "t1": 308.52,
+   "y": 120,
+   "px": 110,
+   "color": "#ffd36b",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "NO PILOT?",
+   "t0": 309.76,
+   "t1": 310.95,
+   "y": 120,
+   "px": 130,
+   "color": "#ffd36b",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "COULD THERE BE AN ALIEN?",
+   "t0": 311.25,
+   "t1": 313.43,
+   "y": 150,
+   "px": 112,
+   "grad": [
+    "#ffffff",
+    "#b8ffd0"
+   ]
+  },
+  {
+   "k": "note",
+   "text": "PROVEN  ·  PENTAGON UFO OFFICE (AARO) REPORT, 2024",
+   "t0": 313.53,
+   "t1": 317.53,
+   "at": "tl",
+   "color": "#7ee08a"
+  },
+  {
+   "k": "counter",
+   "text": "NO EVIDENCE",
+   "t0": 316.39,
+   "t1": 317.53,
+   "y": 120,
+   "px": 130,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "70 YEARS, NO REAL PROOF",
+   "t0": 319.57,
+   "t1": 322.87,
+   "y": 120,
+   "px": 100,
+   "color": "#ffffff",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "A PLANE, EVERY TIME",
+   "t0": 323.07,
+   "t1": 326.93,
+   "y": 120,
+   "px": 110,
+   "color": "#ffd36b",
+   "sub": null
+  },
+  {
+   "k": "title",
+   "text": "THE FINAL ANSWER",
+   "t0": 327.43,
+   "t1": 329.99,
+   "y": 150,
+   "px": 130,
+   "grad": [
+    "#ffffff",
+    "#ffd9a8"
+   ]
+  },
+  {
+   "k": "counter",
+   "text": "SPY PLANES",
+   "t0": 331.23,
+   "t1": 332.43,
+   "y": 120,
+   "px": 124,
+   "color": "#ffd36b",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "STEALTH PLANES",
+   "t0": 332.47,
+   "t1": 333.49,
+   "y": 120,
+   "px": 124,
+   "color": "#ffd36b",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "ENEMY PLANES",
+   "t0": 333.53,
+   "t1": 334.47,
+   "y": 120,
+   "px": 124,
+   "color": "#ffd36b",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "A POISONOUS FIRE",
+   "t0": 334.51,
+   "t1": 335.93,
+   "y": 120,
+   "px": 124,
+   "color": "#ff5a45",
+   "sub": null
+  },
+  {
+   "k": "counter",
+   "text": "NOT ALIENS",
+   "t0": 335.97,
+   "t1": 339.01,
+   "y": 120,
+   "px": 124,
+   "color": "#7ee08a",
+   "sub": "as far as anyone can prove"
+  },
+  {
+   "k": "title",
+   "text": "THE LESSON",
+   "t0": 339.31,
+   "t1": 340.59,
+   "y": 150,
+   "px": 130,
+   "grad": [
+    "#ffffff",
+    "#ffd9a8"
+   ]
+  },
+  {
+   "k": "title",
+   "text": "ORBI FILMS",
+   "t0": 356.35,
+   "t1": 358.75,
+   "y": 190,
+   "px": 120,
+   "fade": 0.5
+  },
+  {
+   "k": "title",
+   "text": "orbi.films",
+   "t0": 356.65,
+   "t1": 358.75,
+   "y": 300,
+   "px": 46,
+   "fade": 0.5
+  }
+ ],
+ "images": [],
+ "photos": [
+  {
+   "file": "real/bomb.mp4",
+   "t0": 41.71,
+   "t1": 45.16,
+   "mode": "print",
+   "fade": 0.25,
+   "size": 0.8
+  },
+  {
+   "file": "real/u2land.mp4",
+   "t0": 56.67,
+   "t1": 59.82,
+   "mode": "print",
+   "fade": 0.25,
+   "size": 0.8
+  },
+  {
+   "file": "real/u2fly.mp4",
+   "t0": 59.82,
+   "t1": 62.98,
+   "mode": "print",
+   "fade": 0.25,
+   "size": 0.8
+  },
+  {
+   "file": "real/naca.mp4",
+   "t0": 62.98,
+   "t1": 69.25,
+   "mode": "print",
+   "fade": 0.25,
+   "size": 0.8,
+   "start": 0.55,
+   "speed": 0.82
+  },
+  {
+   "file": "real/crew.mp4",
+   "t0": 69.25,
+   "t1": 73.2,
+   "mode": "print",
+   "fade": 0.25,
+   "size": 0.8,
+   "start": 0.9
+  },
+  {
+   "file": "real/ranch.mp4",
+   "t0": 73.2,
+   "t1": 75.1,
+   "mode": "print",
+   "fade": 0.25,
+   "size": 0.8,
+   "start": 1
+  },
+  {
+   "file": "real/doc_head.jpg",
+   "t0": 99.43,
+   "t1": 101.78,
+   "mode": "full",
+   "fade": 0.25,
+   "from": [
+    0.56,
+    0.56,
+    0.66
+   ],
+   "to": [
+    0.56,
+    0.53,
+    0.46
+   ]
+  },
+  {
+   "file": "real/doc_ufo.jpg",
+   "t0": 101.48,
+   "t1": 106.24,
+   "mode": "full",
+   "fade": 0.25,
+   "from": [
+    0.43,
+    0.34,
+    0.66
+   ],
+   "to": [
+    0.43,
+    0.375,
+    0.56
+   ]
+  },
+  {
+   "file": "real/ufo66.mp4",
+   "t0": 108.92,
+   "t1": 112.41,
+   "mode": "print",
+   "fade": 0.25,
+   "size": 0.8,
+   "start": 3.0
+  },
+  {
+   "file": "real/doc_cover.jpg",
+   "t0": 118.31,
+   "t1": 122.23,
+   "mode": "full",
+   "fade": 0.25,
+   "from": [
+    0.47,
+    0.22,
+    0.8
+   ],
+   "to": [
+    0.47,
+    0.12,
+    0.52
+   ]
+  },
+  {
+   "file": "real/doc_name.jpg",
+   "t0": 122.18,
+   "t1": 123.36,
+   "mode": "full",
+   "fade": 0.25,
+   "from": [
+    0.62,
+    0.57,
+    0.6
+   ],
+   "to": [
+    0.64,
+    0.595,
+    0.4
+   ]
+  },
+  {
+   "file": "real/map.jpg",
+   "t0": 123.36,
+   "t1": 125.35,
+   "mode": "print",
+   "fade": 0.25,
+   "size": 0.8
+  },
+  {
+   "file": "real/a12_20.jpg",
+   "t0": 134.29,
+   "t1": 136.46,
+   "mode": "print",
+   "fade": 0.25,
+   "zoom": [
+    1,
+    1.07
+   ],
+   "size": 0.8
+  },
+  {
+   "file": "real/a12_50.jpg",
+   "t0": 136.26,
+   "t1": 138.64,
+   "mode": "print",
+   "fade": 0.25,
+   "zoom": [
+    1,
+    1.07
+   ],
+   "size": 0.8
+  },
+  {
+   "file": "real/a12_60.jpg",
+   "t0": 138.44,
+   "t1": 140.82,
+   "mode": "print",
+   "fade": 0.25,
+   "zoom": [
+    1,
+    1.07
+   ],
+   "size": 0.8
+  },
+  {
+   "file": "real/f117.jpg",
+   "t0": 253.77,
+   "t1": 255.64,
+   "mode": "full",
+   "fade": 0.25,
+   "from": [
+    0.5,
+    0.5,
+    0.98
+   ],
+   "to": [
+    0.45,
+    0.5,
+    0.84
+   ]
+  },
+  {
+   "file": "real/mig17.jpg",
+   "t0": 266.77,
+   "t1": 269.27,
+   "mode": "print",
+   "fade": 0.25,
+   "size": 0.8
+  }
+ ],
+ "look": {
+  "exposure": 0.06,
+  "contrast": 1.05,
+  "saturation": 1.05
+ },
+ "shots": [],
+ "text_from": 0
+}
