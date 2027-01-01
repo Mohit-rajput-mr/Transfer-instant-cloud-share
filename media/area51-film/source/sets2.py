@@ -129,7 +129,8 @@ def build_court(c):
 def paper(k=1):
     """A plain page whose lines are blacked out: our own picture of the idea, not a copy of a real document."""
     im = Image.new("RGB", (1000, 1294), (238, 234, 222)); d = ImageDraw.Draw(im); r = random.Random(k); f = FT("fonts/archivo_800.ttf", 58)
-    d.text((500, 150), "STATE SECRET" if k == 1 else "HAZARDOUS WASTE", font=f, fill=(165, 24, 26), anchor="mm"); d.rectangle((270 if k == 1 else 190, 100, 730 if k == 1 else 810, 200), outline=(165, 24, 26), width=6)
+    if k == 1:   # the page underneath stays unstamped: its corner peeked out as a stray red mark
+        d.text((500, 150), "STATE SECRET", font=f, fill=(165, 24, 26), anchor="mm"); d.rectangle((270, 100, 730, 200), outline=(165, 24, 26), width=6)
     for i in range(21):
         y = 290 + i * 42; x = 110
         while x < 860: w = r.randint(60, 230); w = min(w, 890 - x); d.rectangle((x, y, x + w, y + 24), fill=(18, 18, 20) if r.random() < .62 else (196, 192, 182)); x += w + 14
