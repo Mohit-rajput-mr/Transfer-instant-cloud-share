@@ -6,21 +6,27 @@ TX=[np.load(f'{D}/tex{i}.npy',mmap_mode='r') for i in range(4)]; PT=np.load(D+'/
 PF=np.interp(PK,[dist(a) for a in np.linspace(0,TE,40001)],np.linspace(0,TE,40001))
 def unit(v): return v/np.linalg.norm(v)
 def ll(la,lo): la,lo=math.radians(la),math.radians(lo); return NP([math.cos(la)*math.cos(lo),math.cos(la)*math.sin(lo),math.sin(la)])
+PP[0]=ll(36.790,-75.935)     # the opening scene is under water, so the light comes up a little way off the beach (+2 km, nothing on the clock)
 def at(m):     # unit vector of the light at m metres
     i=min(max(np.searchsorted(PK,m,'right')-1,0),len(PK)-2); u=min(max((m-PK[i])/max(PK[i+1]-PK[i],1e-6),0),1); return unit(PP[i]*(1-u)+PP[i+1]*u)
 S=lambda a,b,t:(lambda q:q*q*(3-2*q))(min(1,max(0,(t-a)/(b-a))))
 from view import target,_a as _la,_o as _lo
+def follow(t):    # the light's own place, averaged over more and more time: the camera glides past the first landings, it does not turn with them
+    w=1.25*S(8.6,12.,t)
+    if w<.01: return at(dist(t))
+    u=np.linspace(-1,1,61); k=np.cos(u*math.pi/2)**2; return unit(sum(a*at(dist(max(0,t+w*b))) for a,b in zip(k,u)))
 def look(t):   # latitude and longitude under the camera; starts on the light itself, then the planned turn, then one slow turn to show every ocean
     u=max(0.,t-36.2); w=float(_lo(36.2))+_w*1.2*(1-math.exp(-u/1.2))+38.*(u-1.2*(1-math.exp(-u/1.2))) if u>0 else float(_lo(t)); la=float(_la(min(t,36.2)))+(14-float(_la(36.2)))*S(0,4,u)
     if t<14.6:
-        h=at(dist(t)); a,b=math.degrees(math.asin(h[2])),math.degrees(math.atan2(h[1],h[0])); k=S(12.4,14.6,t); return a+(la-a)*k,b+(w-b)*k
+        h=follow(t); a,b=math.degrees(math.asin(h[2])),math.degrees(math.atan2(h[1],h[0])); k=S(12.4,14.6,t); return a+(la-a)*k,b+(w-b)*k
     return la,w
 _w=float(_lo(36.2)-_lo(36.1))*10
 def alt(t):
     k=[(5.6,2.4),(6.3,3.1),(7.3,4.5),(8.3,5.55),(9.3,6.20),(11.,6.62),(13.5,7.0),(17,7.56),(36,7.56),(40,7.62),(70,7.62)]; x=[a for a,_ in k]; from scipy.interpolate import PchipInterpolator as Q; return 10**float(Q(x,[b for _,b in k])(t))
 def cam(t):
-    la,lo=look(t); c=ll(la,lo); d=alt(t); e=unit(np.cross([0,0,1.],c)); n=np.cross(c,e); p=.62*(1-S(6.9,9.6,t)); h=math.radians(100)*(1-S(7.5,10.5,t)); u=n*math.cos(h)+e*math.sin(h)   # at first we look along the cable
+    la,lo=look(t); c=ll(la,lo); d=alt(t); e=unit(np.cross([0,0,1.],c)); n=np.cross(c,e); p=.62*(1-S(6.9,9.6,t)); h=math.radians(100)*(1-S(6.7,11.2,t)); u=n*math.cos(h)+e*math.sin(h)   # at first we look along the cable
     pos=c*R+d*(c*math.cos(p)-u*math.sin(p)); f=unit(c*R-pos); r=unit(np.cross(f,u)); return pos,f,r,np.cross(r,f),d,SH(t)
+LF=lambda d:min(.0008,d*.01/R)      # the line floats a touch above the water, never above the camera
 SH=lambda t:.02-.072*S(12.6,16.5,t)
 @nb.njit(cache=True,fastmath=True)
 def samp(T,la,lo):
@@ -85,8 +91,8 @@ def seg(A,x0,y0,x1,y1,w,c0,c1,c2,a):
             u=((i+.5-x0)*dx+(j+.5-y0)*dy)/q; u=min(1.,max(0.,u)); e=math.hypot(i+.5-x0-u*dx,j+.5-y0-u*dy); k=min(1.,max(0.,w*.5+.5-e))*a
             if k>A[j,i,3] or (k>0 and k*c2>A[j,i,2]*A[j,i,3]): A[j,i,0]=c0;A[j,i,1]=c1;A[j,i,2]=c2;A[j,i,3]=max(k,A[j,i,3])
 @nb.njit(cache=True)
-def lines(A,P,PF,PS,n,head,t,pos,f,r,u,W,H,wd,sh):
-    pa=2*math.tan(.26)/H; ok=False; X=0.;Y=0.; R2=6371e3*1.0008; ch=6371e3**2
+def lines(A,P,PF,PS,n,head,t,pos,f,r,u,W,H,wd,sh,lift):
+    pa=2*math.tan(.26)/H; ok=False; X=0.;Y=0.; R2=6371e3*(1+lift); ch=6371e3**2
     for i in range(n+1):
         px=P[i] if i<n else head; gx=px[0]*R2-pos[0];gy=px[1]*R2-pos[1];gz=px[2]*R2-pos[2]; z=gx*f[0]+gy*f[1]+gz*f[2]
         vis=z>0 and -(gx*px[0]+gy*px[1]+gz*px[2])>0
@@ -99,13 +105,13 @@ def lines(A,P,PF,PS,n,head,t,pos,f,r,u,W,H,wd,sh):
                 if a>.02: seg(A,X,Y,x,y,wd*(1+.9*g),1.,.74+.26*g,.34+.66*g,a*(.86+.14*g))
             X=x;Y=y
         ok=vis
-def proj(p,c,W=1080,H=1920,k=1.0008):
-    pos,f,r,u,d=c[:5]; sh=c[5]; g=p*R*k-pos; z=g@f; pa=2*math.tan(.26)/H; return W/2+(g@r)/z/pa,H/2-sh*H-(g@u)/z/pa,-(g@p)/np.linalg.norm(g)
+def proj(p,c,W=1080,H=1920):
+    pos,f,r,u,d=c[:5]; sh=c[5]; g=p*R*(1+LF(d))-pos; z=g@f; pa=2*math.tan(.26)/H; return W/2+(g@r)/z/pa,H/2-sh*H-(g@u)/z/pa,-(g@p)/np.linalg.norm(g)
 def head(t): return at(dist(min(t,TE)))
 def frame(t,W,H):
     c=cam(t); pos,f,r,u,d,sh=c; lc=unit(pos); e=unit(np.cross([0,0,1.],lc)); sun=unit(lc+.55*np.cross(lc,e)-.55*e)
     o=draw(W,H,pos,f,r,u,*TX,PT,d,t,sun,sh); m=dist(min(t,TE)); n=int(np.searchsorted(PK,m,'right')); h=at(m); k=W/1080; A=np.zeros((H,W,4),np.float32)
-    lines(A,PP,PF,PS,n,h,t,pos,f,r,u,W,H,(2.1+2.4*(1-S(8,13,t)))*k,sh); a=A[...,3:]; o=o*(1-a)+A[...,:3]*a*1.05
+    lines(A,PP,PF,PS,n,h,t,pos,f,r,u,W,H,(2.1+2.4*(1-S(8,13,t)))*k,sh,LF(d)); a=A[...,3:]; o=o*(1-a)+A[...,:3]*a*1.05
     x,y,mu=proj(h,c,W,H); al=S(0,.15,mu)*(1-S(TE+.1,TE+.7,t))
     if al>0 and -50<x<W+50 and -50<y<H+50:    # the light: one bright point
         rr=int(46*k); x0,x1,y0,y1=max(0,int(x)-rr),min(W,int(x)+rr),max(0,int(y)-rr),min(H,int(y)+rr)

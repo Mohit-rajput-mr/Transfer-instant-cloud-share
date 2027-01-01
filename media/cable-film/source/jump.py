@@ -1,0 +1,5 @@
+# is the camera smooth? change of view direction, height and light per frame
+from earth import *
+t=np.arange(6.5,43.8,1/60); C=[cam(a) for a in t]; f=NP([c[1] for c in C]); d=np.log10(NP([c[4] for c in C])); w=np.degrees(np.arccos(np.clip((unit_:=NP([c[0]/np.linalg.norm(c[0]) for c in C]))[1:]*unit_[:-1],-1,1).sum(1).clip(-1,1)))*60
+print('deg/s over ground max',w[150:].max().round(1),'at',t[150+w[150:].argmax()].round(2),'jerk',np.abs(np.diff(w[150:])).max().round(2)); up=NP([c[3] for c in C]); r=np.degrees(np.arccos((up[1:]*up[:-1]).sum(1).clip(-1,1)))*60; print('roll max',r.max().round(1),t[r.argmax()].round(2),'zoom dec/s',(abs(np.diff(d))*60).max().round(2))
+j=np.abs(np.diff(w)); k=np.argsort(-j[150:])[:12]+150; print([(t[a].round(2),j[a].round(1)) for a in sorted(k)]); print([(a,w[int((a-6.5)*60)].round(0)) for a in np.arange(9,43,1.)]); import json; print([[round(x,1) for x in q] for q in json.load(open('view.json'))][:12],[[round(x,1) for x in q] for q in json.load(open('view.json'))][-4:])
