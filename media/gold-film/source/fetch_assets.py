@@ -46,5 +46,5 @@ if not os.path.exists(os.path.join(A,'rb','suit','pre.json')):
             n=os.path.basename(f)[:-4]; Image.open(f).convert('RGB').save(f'{d}/{n}.jpg',quality=92)
             if n.endswith('_body_color'): pre=n[:-11]
         json.dump(pre,open(d+'/pre.json','w'))
-    shutil.rmtree(T)
+    shutil.rmtree(T,ignore_errors=True)
 get('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson','countries.json'); print('people, outlines ok')
