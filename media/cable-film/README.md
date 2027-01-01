@@ -1,5 +1,5 @@
 # Every internet cable under the ocean at light speed (2027-01-01)
-Title: "Covering Each Single Internet Cable Under the Ocean with Light Speed". Same rules as the road film: one light point, never jumps, no spreading glow, question → silent race → answer, no end card.
+Title: "Light Speed Covering Each Single Internet Cable Under the Ocean". Same rules as the road film: one light point, never jumps, no spreading glow, question → silent race → answer, no end card.
 - Result: 384 cable systems, 1,314 legs, 1,498,997 km of cable (931,434 miles; public world total: about 1.5 million km). With the way back and land hops 1,669,281 km = 8.18 s at 204,000 km/s (light in glass fibre, index ~1.47). Cable alone: 7.35 s. 1,498,997 / 40,075 km = 37.4 times round the Earth.
 - What is NOT exact, say it when asked: the list (`cables.txt`) is hand-built from public lists and general knowledge, about 380 of the ~600 systems that exist, so "every cable on this map", not a count of all cables. Some small names are our short names for a link. Sea routes are calculated (cheapest way over the real sea floor, `route.py`), not surveyed routes.
 - TeleGeography's map data is sold under a licence: not used, never use it.

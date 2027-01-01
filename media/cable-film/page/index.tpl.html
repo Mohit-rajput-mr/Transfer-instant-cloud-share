@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Covering Each Single Internet Cable Under the Ocean with Light Speed</title>
+<title>Light Speed Covering Each Single Internet Cable Under the Ocean</title>
 <meta name="claude:search" content="A video player page for a short vertical 3D film: one flash of light races through 384 undersea internet cable systems, from inside a cable on the sea floor to the whole globe, with a running clock. The page loads the whole MP4, plays it, and offers downloads of the film and three thumbnails.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -36,7 +36,7 @@ button:disabled{opacity:.6;cursor:progress}
     <div class="load" id="load"><span id="lt">Loading the film…</span><div class="bar"><i id="fill"></i></div></div>
   </div>
   <div class="info">
-    <h1>Covering Each Single Internet Cable Under the Ocean with Light Speed</h1>
+    <h1>Light Speed Covering Each Single Internet Cable Under the Ocean</h1>
     <p>One flash of light starts inside a cable off Virginia Beach, slowed down 4.5 billion times. Then it speeds up to the real speed of light in glass, 204,000 km per second, and runs through 384 undersea cable systems: 931,000 miles of cable in 8.18 seconds, the way back included. Cables and landing towns come from public lists (Wikipedia, GeoNames). The exact sea routes are our own calculation on the real ocean floor. Earth: NASA Blue Marble.</p>
     <ul class="facts"><li>@DUR@</li><li>1080×1920 · 60 fps</li><li>With sound</li><li>MP4 @MB@ MB</li></ul>
     <button id="dl" type="button" disabled>Download MP4</button>
@@ -93,7 +93,7 @@ button:disabled{opacity:.6;cursor:progress}
       const dl = await window.claude?.use?.('downloads');
       if (!dl) { msg.textContent = 'Download is not available in this view. Open the page on claude.ai.'; return; }
       msg.textContent = 'Confirm the save…';
-      await dl.save({ filename: 'Covering-Each-Single-Internet-Cable-Under-the-Ocean-with-Light-Speed.mp4', data: blob });
+      await dl.save({ filename: 'Light-Speed-Covering-Each-Single-Internet-Cable-Under-the-Ocean.mp4', data: blob });
       msg.textContent = 'Saved.';
     } catch (e) {
       msg.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'Download failed: ' + ((e && (e.code || e.message)) || e);
