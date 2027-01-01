@@ -8,3 +8,4 @@ Title: "Covering Each Single Internet Cable Under the Ocean with Light Speed". S
 - Picture: `seabed.py` (ray-marched sea floor and cable, 0-6.5 s), `earth.py` (globe from 1 km to 41,000 km), `hud.py` (text, joins both). `fetch.sh` + `bake.py` make the Earth textures on the runner. Render: `.github/workflows/render-cable.yml`, trigger `render.json` (`cuts` = uneven chunks because sea-floor frames cost 25x more; `map` = run id whose textures are reused).
 - Sound: `lay.py` (line times), `sound.py` → score.wav. Voice: Chatterbox with `kit/orbi-narrator-voice.wav`.
 Credits: NASA Blue Marble Next Generation; AWS Terrain Tiles (ETOPO1, GMTED, SRTM, USGS and others); GeoNames (CC BY 4.0); Wikipedia contributors (CC BY-SA 4.0) for cable landing points.
+Delivered 2027-01-01: release `cable-film-v3` frames (2,630, 43.8 s) + `score.wav` (loudnorm -14 LUFS). Page: artifact 76dd9fd4-91e3-4285-8799-3701fcce65ba (`page/index.tpl.html`, play.mp4 28 MB).
