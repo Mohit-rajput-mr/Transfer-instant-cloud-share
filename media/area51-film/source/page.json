@@ -1,0 +1,31 @@
+{
+ "film": {
+  "name": "the film",
+  "says": "5:59, wide (16:9), for YouTube. Captions and sound are in the video.",
+  "poster": "/_blob/8e975ca6adad7cc9ab6f97381d749c50",
+  "full": {
+   "file": "area-51-most-secret-base-1080p.mp4",
+   "parts": [],
+   "total": 0
+  },
+  "small": {
+   "file": "area-51-most-secret-base-720p.mp4",
+   "parts": [],
+   "total": 0
+  }
+ },
+ "thumbs": [
+  {
+   "url": "/_blob/8e975ca6adad7cc9ab6f97381d749c50",
+   "alt": "World's most secret base"
+  },
+  {
+   "url": "/_blob/dd66cc294a1b542ec6bc50d8f512b2f5",
+   "alt": "Area 51: erased from the map"
+  },
+  {
+   "url": "/_blob/e51a5529c032f26d431fc97923f5e205",
+   "alt": "Area 51: real or fake"
+  }
+ ]
+}
