@@ -5,7 +5,7 @@ D=os.path.dirname(os.path.abspath(__file__)); J=json.load(open(D+'/vo/lines.json
 def font(s,w=800):
     k=(int(s),w)
     if k not in _F:
-        f=ImageFont.truetype(D+'/archivo.ttf',int(s))
+        f=ImageFont.truetype(D+'/archivo.ttf',max(1,int(s)))
         try: f.set_variation_by_axes([w,100])
         except Exception:
             try: f.set_variation_by_axes([100,w])
@@ -74,9 +74,9 @@ def draw(im,o):
         g=S(T['a15e']-.6,T['a15e'],t)*(1-S(T['a16']+.3,T['a16']+.7,t))
         if o.get('spot') and g>0: x,y=P(o['spot']); ln((x+70*k,y-90*k),(x+190*k,y-230*k),w=5,al=g); txt(x/k+215,y/k-262,'GOLD',76,Y,g)
         if t>=C[10]:
-            a=S(T['full'],T['full']+.3,t); pill(540,300,900,150,(190,18,18,240),a); x,y=185*k,300*k
+            a=S(T['full'],T['full']+.3,t); pill(540,300,900,150,(190,18,18,240),a); x,y=160*k,300*k
             if a>0: d.ellipse((x-44*k,y-44*k,x+44*k,y+44*k),fill=(255,255,255,int(255*a))); d.polygon([(x-13*k,y-22*k),(x-13*k,y+22*k),(x+25*k,y)],fill=(190,18,18,int(255*a)))
-            txt(585,302,'FULL VIDEO ON YOUTUBE',56,WH,a,st=0); a=S(T['link'],T['link']+.3,t); txt(540,440,'LINK IN BIO',92,Y,a); a=S(T['subs'],T['subs']+.3,t); pu=1+.03*math.sin(t*8); pill(540,1560,620*pu,130*pu,(255,200,64,255),a); txt(540,1562,'SUBSCRIBE',76*pu,(20,14,0),a,st=0)
+            txt(592,302,'FULL VIDEO ON YOUTUBE',52,WH,a,st=0); a=S(T['link'],T['link']+.3,t); txt(540,440,'LINK IN BIO',92,Y,a); a=S(T['subs'],T['subs']+.3,t); pu=1+.03*math.sin(t*8); pill(540,1560,620*pu,130*pu,(255,200,64,255),a); txt(540,1562,'SUBSCRIBE',76*pu,(20,14,0),a,st=0)
     # captions: short groups, the spoken word in gold
     for l in J['lines']:
         u=t-l['at']

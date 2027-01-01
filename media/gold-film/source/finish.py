@@ -16,4 +16,4 @@ if __name__=='__main__':
         it=read(src,d,a0)
         while c:=list(itertools.islice(it,16)):
             for b in P.map(one,c): p.stdin.write(b); n+=1
-    p.stdin.close(); p.wait(); print(n,'frames',os.path.getsize(out)//1000,'kB')
+    p.stdin.close(); assert p.wait()==0; assert n==len([f for f in os.listdir(d) if f.endswith('.json')]),n; print(n,'frames',os.path.getsize(out)//1000,'kB')
