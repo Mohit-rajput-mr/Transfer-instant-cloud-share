@@ -38,6 +38,16 @@ def build(only=None):
     if 'paris' in need: H['paris']=paris.build(coll('paris'))
     if 'globe' in need: H['globe']=globe.build(coll('globe'),paris.gold('goldE',.18,140,dent=.0003))
     if 'river' in need: H['river']=river.build(coll('river'),paris.gold('goldN',.20,9.,dent=.02)); H['rc']=rc(H['river']['spot'])
+def clear_lens(h,s):
+    # flying gold goes round the camera, never through the lens (one frame full of gold looks like a flash)
+    o=bpy.context.scene.camera; bpy.context.view_layer.update(); c=o.matrix_world.translation.copy(); M=o.matrix_world.to_3x3(); q=-(M@V((0,0,1))).normalized(); tn=math.tan(o.data.angle/2)*1.05; N={'home':.21,'vault':1.25}[s]
+    L=[(f.o,f is h['hero']) for f in h['fl']]+[(x,False) for x in h.get('chain',[])]+([(h['pend'],False)] if 'pend' in h else [])
+    for x,hero in L:
+        if hero or x.hide_render: continue
+        r=x.location-c; z=r.dot(q)
+        if z>N or z<-N: continue
+        e=r-q*z; l=e.length; d=max(x.dimensions)/2; w=1-sm((z-N*.45)/(N*.55)); want=max(z,0)*tn+d*1.25
+        if l<want: n=e/l if l>1e-5 else (M@V((1,0,0))); x.location=c+q*z+n*lerp(l,want,w)
 def state(t):
     i=seg(t); s=CUT[i][0]; sc=bpy.context.scene
     for c in ('home','chest','vault','paris','globe','river'):
@@ -53,7 +63,9 @@ def state(t):
     elif s=='river': river.state(H['river'],t); fs=7. if d<1.2 else 0
     else:
         h=homes.home_state(H[s],t) if s=='home' else homes.fly_state(H[s],t); H['hero']=V(h); fs={'home':5.6,'chest':5.,'vault':6.}[s]; q=(V(h)-V(k[:3])).dot((V(k[3:6])-V(k[:3])).normalized()); foc=min(max(q,{'home':.15,'chest':.6,'vault':1.}[s]),d*1.25)
-    camera(k[:3],k[3:6],k[6],foc,fs); return s
+    camera(k[:3],k[3:6],k[6],foc,fs)
+    if s in ('home','vault'): clear_lens(H[s],s)
+    return s
 def overlay(t,s):       # what comp.py needs: places on the picture
     o=dict(t=t,s=s); h=paris.SIDE/2
     if s=='paris': o['cube']=[project(p) for p in ((-h,-h,0),(h,-h,0),(h,-h,2*h),(h,h,0),(-h,-h,2*h))]
