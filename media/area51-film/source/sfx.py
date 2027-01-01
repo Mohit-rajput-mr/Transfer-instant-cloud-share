@@ -99,12 +99,12 @@ def blip(t0, g=.03, f=1180): put(tone(f, .32) * dec(.32, 11), t0, g, 0, room=.7)
 def beds(ks, fn, g=1.0): fn(T[ks[0]] - .1, nx(ks[-1]) + .05, g)
 # ---- the hook
 bl, i_, k_ = W("h_map", "black") - .1, W("h_name", "Area") - .45, W("h_name", "For") - .1
-v0 = T["h_map"] - .2; c = v0 / 5; [(boom(j * c, .28, 1.3), whoosh(j * c - .1, .5, .08)) for j in range(5)]; hangar(0, c, 1, .05); eerie(0, 2 * c, 2.2, .05); water(c, 2 * c, .6, .05); fire(2 * c, 3 * c, 1.6, .05); hangar(3 * c, 4 * c, 1.2, .05); jet(4 * c, v0, 1.8, .06, 1.2, 4.6 * c); paper(v0, .07); hum(((55, .5), (82.5, .3)), .016, win(v0, bl, .2)); whoosh(W("h_map", "And") - .1, 1.6, .09); low(bl, .34, 3.6); eerie(bl, T["h_name"], 1.2); paper(T["h_name"], .04); wind(i_, k_, 1.1, .2); low(i_ + .1, .24, 2.6); gavel(i_ + .2, .10)
+v0 = T["h_map"] - .2; c = v0 / 5; [(boom(j * c, .14, 1.2), whoosh(j * c - .1, .5, .08)) for j in range(5)]; hangar(0, c, 1, .05); eerie(0, 2 * c, 2.2, .05); water(c, 2 * c, .6, .05); fire(2 * c, 3 * c, 1.6, .05); hangar(3 * c, 4 * c, 1.2, .05); jet(4 * c, v0, 1.8, .06, 1.2, 4.6 * c); paper(v0, .07); hum(((55, .5), (82.5, .3)), .016, win(v0, bl, .2)); whoosh(W("h_map", "And") - .1, 1.6, .09); low(bl, .34, 3.6); eerie(bl, T["h_name"], 1.2); paper(T["h_name"], .04); wind(i_, k_, 1.1, .2); low(i_ + .1, .24, 2.6); gavel(i_ + .2, .10)
 c = (nx("h_name") - .15 - k_) / 5; [(whoosh(k_ + j * c - .12, .55, .07), low(k_ + j * c, .16, 1.4)) for j in range(5)]; jet(k_, k_ + c, .8, .1); jet(k_ + c, k_ + 2 * c, 1.3, .1, 1, k_ + 1.5 * c); radio(k_ + 2 * c, k_ + 3 * c, 1.2); jet(k_ + 3 * c, k_ + 4 * c, 1.5, .1, 1.4); glass(k_ + 4 * c + .2)
 swell(W("h_ask", "Aliens"), 1.0, .05); eerie(W("h_ask", "Aliens") - .1, W("h_ask", "Or"), 2.2, .15); low(W("h_ask", "Or") - .1, .30, 3.2); fire(W("h_ask", "Or") - .1, E["h_ask"] + .3, .7, .2)
 # ---- the base
 wind(T["a_space"], E["a_space"], .8); [whoosh(W("a_space", q) - .12, 1.1, .05) for q in ("Long", "Rows")]; whoosh(T["a_space"] - .2, 1.8, .08); low(T["a_how"], .16, 2.6); wind(T["a_how"] - .1, T["a_nobody"], .7); wind(T["a_nobody"], T["a_u2"], 1.3)
-p0 = W("a_1955", "next") - .1; prop(T["a_1955"] - .2, p0, 1.0); projector(p0, E["a_1955"] + .35); swell(p0 + .1, .6, .05); boom(p0 + .1, .5, 2.0); boom(p0 + 2.0, .85, 4.0)
+p0 = W("a_1955", "next") - .1; prop(T["a_1955"] - .2, p0, 1.0); projector(p0, E["a_1955"] + .35); swell(p0 + .1, .6, .05); boom(p0 + .1, .3, 2.0); boom(p0 + 2.0, .55, 4.0)
 jet(T["a_u2"], nx("a_u2"), 1.0, .5, .8); hangar(T["a_u2"], W("a_u2", "A"), .6); low(W("a_u2", "The") - .05, .22, 2.6)
 t_, p_, q_ = T["a_tail"] - .15, W("a_tail", "And") - .1, W("a_tail", "Paradise") - .35; projector(T["a_film"] - .1, E["a_tail"] + .35, 1.1); jet(T["a_film"] - .1, t_, .7, .2, .5); wind(t_, p_, .6); prop(p_, q_, .7, .2, 48); wind(q_, E["a_tail"] + .3, .7); tick(W("a_tail", "NACA") - .05, .05, 0, 900)
 # ---- the reports
