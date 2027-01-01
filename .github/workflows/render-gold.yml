@@ -6,7 +6,7 @@ on:
   push:
     paths: [media/gold-film/render.json]
 permissions: { contents: write, actions: read }
-concurrency: { group: "gold-${{ github.ref }}", cancel-in-progress: true }
+concurrency: { group: "gold-${{ github.sha }}", cancel-in-progress: false }      # a repair run must not stop the main run
 defaults: { run: { working-directory: media/gold-film/source } }
 jobs:
   assets:
