@@ -1,0 +1,10 @@
+# Every internet cable under the ocean at light speed (2027-01-01)
+Title: "Covering Each Single Internet Cable Under the Ocean with Light Speed". Same rules as the road film: one light point, never jumps, no spreading glow, question → silent race → answer, no end card.
+- Result: 384 cable systems, 1,314 legs, 1,498,997 km of cable (931,434 miles; public world total: about 1.5 million km). With the way back and land hops 1,669,281 km = 8.18 s at 204,000 km/s (light in glass fibre, index ~1.47). Cable alone: 7.35 s. 1,498,997 / 40,075 km = 37.4 times round the Earth.
+- What is NOT exact, say it when asked: the list (`cables.txt`) is hand-built from public lists and general knowledge, about 380 of the ~600 systems that exist, so "every cable on this map", not a count of all cables. Some small names are our short names for a link. Sea routes are calculated (cheapest way over the real sea floor, `route.py`), not surveyed routes.
+- TeleGeography's map data is sold under a licence: not used, never use it.
+- Route: `geo.py` (town → place) → `route.py` (sea routes) → `tour.py Sopelana 300` (one connected walk over every leg, ordered so that the light stays on the side we look at; also rewrites view.json) → `fitview.py` (fits the camera's turn to the finished walk). Light on screen 98 % of the race. `vis.py` and `jump.py` check that and the smoothness of the camera.
+- Clock (`ramp.py`): 4.5 billion times slower at first, real speed from film second 31.5 to 35.25.
+- Picture: `seabed.py` (ray-marched sea floor and cable, 0-6.5 s), `earth.py` (globe from 1 km to 41,000 km), `hud.py` (text, joins both). `fetch.sh` + `bake.py` make the Earth textures on the runner. Render: `.github/workflows/render-cable.yml`, trigger `render.json` (`cuts` = uneven chunks because sea-floor frames cost 25x more; `map` = run id whose textures are reused).
+- Sound: `lay.py` (line times), `sound.py` → score.wav. Voice: Chatterbox with `kit/orbi-narrator-voice.wav`.
+Credits: NASA Blue Marble Next Generation; AWS Terrain Tiles (ETOPO1, GMTED, SRTM, USGS and others); GeoNames (CC BY 4.0); Wikipedia contributors (CC BY-SA 4.0) for cable landing points.
