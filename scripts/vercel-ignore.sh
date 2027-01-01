@@ -6,7 +6,7 @@
 [ "$VERCEL_GIT_COMMIT_REF" = "claude/festive-keller-rln4jk" ] || { echo "skip: not the live branch ($VERCEL_GIT_COMMIT_REF)"; exit 0; }
 base="${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}"
 git cat-file -e "$base^{commit}" 2>/dev/null || { echo "build: no previous commit to compare"; exit 1; }
-if git diff --quiet "$base" HEAD -- . ':(exclude)*.md' ':(exclude)media' ':(exclude)docs' ':(exclude)live' ':(exclude)supabase' ':(exclude)scripts' ':(exclude).github'; then
+if git diff --quiet "$base" HEAD -- . ':(exclude)*.md' ':(exclude)media' ':(exclude)docs' ':(exclude)live' ':(exclude)supabase' ':(exclude)scripts' ':(exclude).github' ':(exclude).circleci'; then
   echo "skip: only notes, media, the live Worker, migrations or scripts changed"; exit 0
 fi
 echo "build: site code changed"; exit 1

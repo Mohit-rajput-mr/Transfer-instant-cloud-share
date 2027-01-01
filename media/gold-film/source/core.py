@@ -11,6 +11,7 @@ def reset():
         p=bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type=os.environ['FILM_GPU']; p.get_devices()
         for d in p.devices: d.use=d.type==os.environ['FILM_GPU']
         c.device='GPU'; c.denoising_use_gpu=True; print('GPU',[(d.name,d.type) for d in p.devices if d.use],flush=True)
+    if os.environ.get('FILM_THREADS'): sc.render.threads_mode='FIXED'; sc.render.threads=int(os.environ['FILM_THREADS'])
     c.use_adaptive_sampling=True; c.adaptive_threshold=.03; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_prefilter='ACCURATE'; c.denoising_quality='HIGH'
     c.max_bounces=7; c.diffuse_bounces=3; c.glossy_bounces=4; c.transmission_bounces=6; c.transparent_max_bounces=8; c.caustics_reflective=False; c.caustics_refractive=False; c.blur_glossy=.6; c.sample_clamp_indirect=6
     sc.render.use_persistent_data=True; sc.render.resolution_x,sc.render.resolution_y=BW,BH; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Punchy'

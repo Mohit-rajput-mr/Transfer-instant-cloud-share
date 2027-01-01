@@ -1,0 +1,47 @@
+# CircleCI renders film frames only when asked through the API (parameter render=true). A normal push runs nothing.
+version: 2.1
+parameters:
+  render: { type: boolean, default: false }
+  first: { type: integer, default: 0 }        # the first chunk of media/gold-film/circle.json
+  nodes: { type: integer, default: 30 }       # machines side by side, one chunk each
+  spp: { type: integer, default: 40 }
+  rs: { type: string, default: "1" }
+jobs:
+  idle:
+    docker: [{ image: cimg/base:current }]
+    resource_class: small
+    steps: [{ run: "true" }]
+  assets:
+    docker: [{ image: cimg/python:3.13 }]
+    resource_class: large
+    steps:
+      - checkout
+      - restore_cache: { keys: ["gold-assets-{{ checksum \"media/gold-film/source/fetch_assets.py\" }}"] }
+      - run: { name: assets, command: "cd media/gold-film/source && pip install -q pillow numpy && python fetch_assets.py && rm -rf assets/earth21k.jpg assets/_rb && du -sh assets" }
+      - save_cache: { key: "gold-assets-{{ checksum \"media/gold-film/source/fetch_assets.py\" }}", paths: [media/gold-film/source/assets] }
+  render:
+    docker: [{ image: cimg/python:3.13 }]
+    resource_class: large
+    parallelism: << pipeline.parameters.nodes >>
+    steps:
+      - checkout
+      - restore_cache: { keys: ["gold-assets-{{ checksum \"media/gold-film/source/fetch_assets.py\" }}"] }
+      - run:
+          name: frames
+          no_output_timeout: 30m
+          command: |
+            sudo apt-get update -q >/dev/null; sudo apt-get install -y -q ffmpeg jq libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 >/dev/null
+            pip install -q bpy==5.3.1 pillow numpy scipy; cd media/gold-film/source; mkdir -p /tmp/out build/frames; export FILM_FPS=30 FILM_THREADS=4
+            I=$(( << pipeline.parameters.first >> + CIRCLE_NODE_INDEX )); A=$(jq ".cuts[$I]" ../circle.json); B=$(jq ".cuts[$((I+1))]" ../circle.json); [ "$B" = null ] && { echo nothing left; exit 0; }
+            python gold.py frames $A $B << pipeline.parameters.rs >> << pipeline.parameters.spp >> | grep --line-buffered -E "FRAME|Error|Traceback" || true
+            [ "$(ls build/frames/*.png | wc -l)" -eq $((B-A)) ]; N=$(printf %05d $A)
+            ffmpeg -v error -framerate 30 -start_number $A -i build/frames/%05d.png -c:v libx264 -preset medium -crf 11 -pix_fmt yuv420p -x264-params keyint=30 /tmp/out/seg-$N.mp4
+            tar czf /tmp/out/seg-$N.tgz -C build/frames $(cd build/frames && ls *.json)
+      - store_artifacts: { path: /tmp/out, destination: out }
+workflows:
+  nothing:
+    when: { not: << pipeline.parameters.render >> }
+    jobs: [idle]
+  film:
+    when: << pipeline.parameters.render >>
+    jobs: [assets, { render: { requires: [assets] } }]
