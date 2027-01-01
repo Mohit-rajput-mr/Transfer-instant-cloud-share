@@ -42,7 +42,7 @@ def h_ask(t, s0, s1):
 # ================= the base and why it is there
 @group("a_space")
 def a_space(t, s0, s1):
-    r, l, n, h = w("a_space", "But", 0, .2), w("a_space", "dry", 0, .5), w("a_space", "Long", 0, .68), w("a_space", "Rows", 0, .84); stage("TER", "BASE"); ter(R=-60 + 480 * sst(0, 1, span(t, r - .2, r + 2.3)) ** 1.3); setv(X["term"], "rim", 6 * (1 - span(t, r + 1.5, r + 2.4)))
+    r, l, n, h = w("a_space", "But", 0, .2), w("a_space", "dry", 0, .5), w("a_space", "Long", 0, .68), w("a_space", "Rows", 0, .84); stage("TER", *(("BASE",) if t > r - .05 else ())); ter(R=-60 + 480 * sst(0, 1, span(t, r - .2, r + 2.3)) ** 1.3); setv(X["term"], "rim", 6 * (1 - span(t, r + 1.5, r + 2.4)))
     p, g, f = path(t, [(s0, (0, -120, 330), (0, 6, 0), 46), (r + .6, (0, -128, 290), (0, 8, 0), 46), (l + .2, (-34, -38, 62), (6, 32, 0), 40), (n + .25, (30, -66, 27), (11, -8, 0), 38), (h + .15, (14, -44, 17), (-8, 1, 0), 30), (s1, (9, -38, 14), (-9, 2, 0), 27)]); look(p, g, f)
 @group("a_how")
 def a_how(t, s0, s1): stage("LAKE", "MTN"); day(d=(.75, .25, -.20), k=3.2, hz=(.80, .68, .58)); cam(t, s0, s1, (0, -30, 1.1), (0, -18, 1.7), (-60, 300, 14), (-40, 300, 20), f0=44)
