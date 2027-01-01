@@ -9,12 +9,12 @@ def patches():      # FIX=<dir with seg-<first frame>.mp4>: these frames replace
     R={}; D=os.environ.get('FIX')
     for f in sorted(os.listdir(D)) if D else []:
         if f.startswith('seg-') and f.endswith('.mp4'):
-            b=subprocess.run([X,'-v','error','-i',f'{D}/{f}','-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE).stdout; n=W*H*3
+            b=subprocess.run([X,'-v','error','-i',f'{D}/{f}','-fps_mode','passthrough','-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE).stdout; n=W*H*3
             for k in range(len(b)//n): R[int(f[4:9])+k]=b[k*n:(k+1)*n]
     print('patched frames',len(R)); return R
 def read(src,d,a0):
     R=patches()
-    p=subprocess.Popen([X,'-v','error','-i',src,'-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE); i=a0
+    p=subprocess.Popen([X,'-v','error','-i',src,'-fps_mode','passthrough','-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE); i=a0
     while len(b:=p.stdout.read(W*H*3))==W*H*3: yield i,R.get(i,b),d; i+=1
 if __name__=='__main__':
     src,d,out=sys.argv[1:4]; a0=int((sys.argv+['0']*5)[4]); crf=(sys.argv+['']*6)[5] or '16'
