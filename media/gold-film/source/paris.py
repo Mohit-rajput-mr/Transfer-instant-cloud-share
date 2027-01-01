@@ -134,7 +134,7 @@ def build(cl):
         for x in range(NB):
             for y in range(NB):
                 if x in (0,NB-1) or y in (0,NB-1) or k==NB-1: H['bl'].append((inst('pal',bk,cl),(x-NB/2+.5)*B,(y-NB/2+.5)*B,(k+.5)*B,(k+R.uniform(0,.95)+(y*.03))/NB))
-    q=NT('cube'); tc=q.n('TexCoord').outputs['Object']; n1=q.noise(.22,3,.5,tc); n2=q.noise(3.,5,.6,tc); q.set(Base_Color=q.mix(n1,GOLD,(1.,.55,.12)),Metallic=1.,Roughness=q.math('ADD',q.math('MULTIPLY',n2,.10),.07),Normal=q.bump(n2,.05,.02,q.bump(n1,.14,.25)))
+    q=NT('cube'); tc=q.n('TexCoord').outputs['Object']; n1=q.noise(.22,3,.5,tc); n2=q.noise(.9,4,.55,tc); n3=q.noise(9.,7,.65,tc); q.set(Base_Color=q.mix(n1,(1.,.62,.17),(.95,.48,.09)),Metallic=1.,Roughness=q.math('ADD',q.math('MULTIPLY',n3,.08),.0,cl=True),Normal=q.bump(n3,.35,.006,q.bump(n2,.22,.02,q.bump(n1,.12,.25))))
     z=q.n('SeparateXYZ'); q.l(q.n('NewGeometry').outputs['Position'],z.inputs[0]); mz=q.val('melt',-1.); ab=q.math('GREATER_THAN',z.outputs[2],mz); hot=q.math('SUBTRACT',1.,q.math('DIVIDE',q.math('SUBTRACT',mz,z.outputs[2]),5.,cl=True),cl=True); q.set(Emission_Color=(1.,.30,.04),Emission_Strength=q.math('MULTIPLY',q.math('POWER',hot,2.5),q.val('hot',0.)))
     tr=q.n('BsdfTransparent'); mx=q.n('MixShader'); q.l(ab,mx.inputs[0]); q.l(q.b.outputs[0],mx.inputs[1]); q.l(tr.outputs[0],mx.inputs[2]); q.l(mx.outputs[0],q.o.inputs[0]); H['cube']=inst('cube',bbox('cube',SIDE,SIDE,SIDE,.28,q.m,5),cl,(0,0,SIDE/2)); H['cm']=q.m
     people(cl); sun('sunP',-118,30,8.5,(1.,.80,.56),cl); return H
