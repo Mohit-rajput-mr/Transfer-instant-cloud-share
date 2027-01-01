@@ -73,7 +73,7 @@ def draw(im,o):
         m=S(T['meet'],T['meet']+.3,t)
         for q in range(7):
             e=C[10+q]; b=S(Z[q],Z[q]+.2,t)*(1-S(e-.02,e,t)); txt(540,425,NAMES[q],96 if len(NAMES[q])<16 else 88,WH,b)
-        txt(540,425,'ALL 7 IN ONE PLACE',84,WH,m*(1-S(T['feet']-.2,T['feet'],t))); txt(540,425,'GOLD UNDER YOUR FEET?',72,WH,S(T['feet'],T['feet']+.25,t))
+        txt(540,425,'SEE JUST ONE SIGN?',84,WH,m*(1-S(T['feet']-.2,T['feet'],t))); txt(540,425,'GOLD UNDER YOUR FEET?',72,WH,S(T['feet'],T['feet']+.25,t))
         if o.get('q') and (s!='mount' or n>=0) and m<=0:
             z0=Z[max(0,n)]
             for q,p in enumerate(o['q']):

@@ -27,5 +27,6 @@ for l in S:
         for j,c in enumerate('abc'):
             a,b=cut[j],cut[j+1]; z=y[int(a*sr):int(b*sr)]; nz=np.where(np.abs(z)>.012)[0]; i0=max(0,nz[0]-600); i1=min(len(z),nz[-1]+1800); z=z[i0:i1]; z[-1200:]*=np.linspace(1,0,1200); sf.write(f'vo/n2{c}.wav',z,sr); a+=i0/sr; U.append((f'n2{c}',' '.join(q[0] for q in s[2*j:2*j+2]),len(z)/sr,[[q[0],max(0,q[1]-a),q[2]-a] for q in s[2*j:2*j+2]]))
     else: U.append((k,l['text'],d,s))
-for k,x,d,s in U: t+=G[k]; R.append(dict(key=k,text=x,at=round(t,2),dur=round(d,3),show=s)); t+=d
+GOLD_AT=107.30999999999999; AT=dict(n22=lambda s:GOLD_AT-next(q[1] for q in s if q[0]=='gold'),n23=lambda s:110.07)      # new words on finished pictures: 'gold' is said when the camera reaches the gold
+for k,x,d,s in U: t=AT[k](s) if k in AT else t+G[k]; R.append(dict(key=k,text=x,at=round(t,2),dur=round(d,3),show=s)); t+=d
 json.dump(dict(lines=R,duration=round(t+1.9,2)),open('vo/lines.json','w'),indent=0); print([(r['key'],r['at'],r['dur']) for r in R],round(t+1.9,2))

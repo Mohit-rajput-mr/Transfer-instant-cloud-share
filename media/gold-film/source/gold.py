@@ -5,7 +5,7 @@ ST=json.load(open('script.json')); J=json.load(open('vo/lines.json')) if os.path
 L={l['key']:l for l in J['lines']}; at=lambda k:L[k]['at']; end=lambda k:at(k)+L[k]['dur']; DUR=J['duration']
 def W(k,w,n=0): return at(k)+[q[1] for q in L[k]['show'] if q[0].lower().strip('.,?!-').startswith(w)][n]
 a=at
-H2,H3,G1,P1,G2,P2,G3,R1=a('n2b')-.5,a('n2c')-.45,a('n3')-.4,a('n4')-1.8,a('n5')-.4,a('n8')-.6,a('n11')-.5,a('n13')-.4; M1=W('e2','but')-.15; K1,S1,Q1,V1,D1,T1,D2,R2=[a(f'n{i}')-.4 for i in range(16,24)]
+H2,H3,G1,P1,G2,P2,G3,R1=a('n2b')-.5,a('n2c')-.45,a('n3')-.4,a('n4')-1.8,a('n5')-.4,a('n8')-.6,a('n11')-.5,a('n13')-.4; M1=W('e2','but')-.15; K1,S1,Q1,V1,D1,T1,D2,R2=[a(f'n{i}')-.4 for i in range(16,24)]; D2=103.44999999999999      # the dive underground keeps its own clock, whatever the narrator says over it
 CUT=[('home',0),('chest',H2),('vault',H3),('globe',G1),('paris',P1),('globe',G2),('paris',P2),('globe',G3),('core',R1),('mount',M1),('rock',K1),('soil',S1),('chem',Q1),('river',V1),('deep',D1),('tree',T1),('deep',D2),('river',R2)]
 TM=dict(lift=1.15,c2=H2,c3=H3,C3h=G1-1.5,C4p=P1,C5=P2,g1=a('n5')+.7,g2=W('n6','covers')-.5,no=a('n7'),heap=P1-1.1,build=(a('n4')-.1,W('n4','cube')+.15),away=P2,melt=(W('n4','cube')+.2,end('n4')+.55),col=(W('n11','china')-.1,W('n11','russia')-.1,W('n11','australia')-.1),sa=W('n12','south')-.55,third=W('n12','third')-.1,q=DUR,cut=a('n13')+.75)
 CUTS=[c for _,c in CUT]+[DUR]; seg=lambda t:max(i for i,(s,c) in enumerate(CUT) if t>=c-1e-6)
@@ -27,7 +27,7 @@ SC=[(S1-.05,(-.62,-.62,.40,-.34,.02,.05,46)),(Q1+.1,(.46,-.62,.36,.26,.02,.05,46
 QC=[(Q1-.05,(-.13,-.50,.21,-.01,0,.095,38)),(V1+.1,(.08,-.31,.155,.01,0,.092,38))]
 DC=[(D1-.05,(.3,-3.1,1.0,0,0,-.35,54)),(D1+.55,(.25,-3.0,.3,0,0,-.9,54)),(T1+.15,(.1,-2.8,-6.3,0,0,-6.9,54))]
 TC=[(T1-.05,(-.03,-.40,.05,0,0,.02,40)),(D2+.1,(.012,-.105,.005,.004,0,-.004,34))]
-DD=[(D2-.05,(.2,-3.1,.95,0,0,-.5,54)),(D2+.9,(.2,-3.0,-.6,0,0,-1.6,54)),(W('n22','gold')-.2,(.15,-2.6,-8.6,.1,0,-9.2,52)),(R2+.1,(.12,-1.15,-9.12,.1,0,-9.2,44))]
+DD=[(D2-.05,(.2,-3.1,.95,0,0,-.5,54)),(D2+.9,(.2,-3.0,-.6,0,0,-1.6,54)),(107.30999999999999-.2,(.15,-2.6,-8.6,.1,0,-9.2,52)),(R2+.1,(.12,-1.15,-9.12,.1,0,-9.2,44))]
 SHOTS=dict(mount=MC,rock=KC,soil=SC,chem=QC,tree=TC)
 CAM={0:HC,1:CC,2:VC,3:GC1,4:PC1,5:GC2,6:PC2,7:GC3,8:EC,9:MC,10:KC,11:SC,12:QC,14:DC,15:TC,16:DD}
 def rc(x):
