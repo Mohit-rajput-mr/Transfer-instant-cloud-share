@@ -7,6 +7,10 @@ BW,BH=1080,1920
 clamp=lambda x,a=0.,b=1.:min(b,max(a,x)); sm=lambda x:(lambda q:q*q*(3-2*q))(clamp(x)); S=lambda a,b,t:sm((t-a)/(b-a)); lerp=lambda a,b,k:a+(b-a)*k
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; c=sc.cycles; sc.render.engine='CYCLES'; c.device='CPU'
+    if os.environ.get('FILM_GPU'):       # OPTIX or CUDA: a rented / free graphics card
+        p=bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type=os.environ['FILM_GPU']; p.get_devices()
+        for d in p.devices: d.use=d.type==os.environ['FILM_GPU']
+        c.device='GPU'; c.denoising_use_gpu=True; print('GPU',[(d.name,d.type) for d in p.devices if d.use],flush=True)
     c.use_adaptive_sampling=True; c.adaptive_threshold=.03; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_prefilter='ACCURATE'; c.denoising_quality='HIGH'
     c.max_bounces=7; c.diffuse_bounces=3; c.glossy_bounces=4; c.transmission_bounces=6; c.transparent_max_bounces=8; c.caustics_reflective=False; c.caustics_refractive=False; c.blur_glossy=.6; c.sample_clamp_indirect=6
     sc.render.use_persistent_data=True; sc.render.resolution_x,sc.render.resolution_y=BW,BH; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Punchy'
