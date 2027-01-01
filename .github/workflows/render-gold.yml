@@ -30,7 +30,7 @@ jobs:
   render:
     needs: assets
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 120
     strategy: { fail-fast: false, max-parallel: 20, matrix: { i: "${{ fromJson(needs.assets.outputs.idx) }}" } }
     steps:
       - uses: actions/checkout@v4

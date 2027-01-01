@@ -12,7 +12,7 @@ Vertical film, 1080×1920, 30 fps, made in Blender (Cycles). Gold leaves homes a
 - "10 % of the Earth": the cube's base is 10 % of the Earth's surface. The live total in the opening counts up for the story; only the end number is a fact.
 
 ## Make it again (in `source/`)
-`fetch_assets.py` → `sim.py` → `vo.py 0 1` → `lay.py` → `gold.py times` → `plan.py 40 48 gold-film-v1` → push `render.json` (GitHub renders, release holds `frames.mp4` without text + `overlays.tgz`) → `comp.py` (text) → `sound.py` → mux. Text can change without a new render.
+`fetch_assets.py` → `sim.py` → `vo.py 0 1` → `lay.py` → `gold.py times` → `plan.py 40 48 gold-film-v1` → push `render.json` (GitHub renders, release holds `frames.mp4` without text + `overlays.tgz`) → or `kaggle/film.py` (Kaggle 2x T4, ~1.5 h) → `sound.py` → `finish.py frames.mp4 <json dir> film.mp4` (text + sound). Text can change without a new render.
 
 ## Credits
 Poly Haven (CC0), Microsoft Rocketbox people (MIT), NASA Blue Marble, Natural Earth, Archivo (OFL).

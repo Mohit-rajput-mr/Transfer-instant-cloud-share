@@ -56,7 +56,9 @@ def draw(im,o):
         act=sum(t>=c for c in T['col'])-1
         for i,(nm,tn,p,u) in enumerate(o['col']):
             if u>0 and p and t<T['sa']-.1:
-                x,y=P(p); al=S(0,.25,u)*(1. if i==act else .0 if act==2 else .55); x=max(190*k,min(W-190*k,x)); txt(x/k,y/k-92,nm,58 if i==act else 40,WH,al); txt(x/k,y/k-34,f'{int(round(tn*u/10)*10)} tonnes',50 if i==act else 34,Y,al)
+                x,y=P(p); al=S(0,.25,u)*(1. if i==act else .0 if act==2 else .55); x=max(190*k,min(W-190*k,x))
+                if i!=act and o['col'][act][2]: X2,Y2=P(o['col'][act][2]); X2=max(190*k,min(W-190*k,X2)); al*=1 if abs(Y2-y)>170*k else max(0,min(1,(abs(X2-x)/k-250)/70))      # the old label leaves before the two touch
+                txt(x/k,y/k-92,nm,58 if i==act else 40,WH,al); txt(x/k,y/k-34,f'{int(round(tn*u/10)*10)} tonnes',50 if i==act else 34,Y,al)
         a=S(T['sa'],T['sa']+.4,t); txt(540,225,'SOUTH AFRICA',104,WH,S(T['sname'],T['sname']+.25,t)); b=S(T['third'],T['third']+.35,t); txt(540,345,'about 1/3 of all gold ever found',52,Y,b)
     if sg==9:
         txt(540,240,'WHICH RIVERS?',112,Y,S(C[9]+.1,C[9]+.4,t))
