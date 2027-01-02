@@ -1,5 +1,5 @@
 # YouTube
-**Title:** World's Most Secret Base: What Area 51 Was Really Hiding
+**Title:** Area 51: What the World's Most Secret Base Was Really Hiding
 **Thumbnail:** `thumbnails/1-most-secret-base.png` first; test it against 2 and 3.
 
 **Description**
